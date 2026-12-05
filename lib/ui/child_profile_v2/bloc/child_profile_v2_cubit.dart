@@ -9,6 +9,7 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 
 import 'child_profile_v2_state.dart';
@@ -145,7 +146,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
 
     if (localChild != null) {
       final String initialAge = localChild.childAge ?? user?.childAge ?? '';
-      final DateTime initialDob = localChild.childDob ?? today;
+      final DateTime initialDob = localChild.effectiveDobOrEdd ?? today;
       _locationData =
           localChild.locationData ??
           user?.locationData ??
@@ -200,7 +201,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
 
           final String resolvedAge =
               childModel.childAge ?? user?.childAge ?? '';
-          final DateTime resolvedDob = childModel.childDob ?? today;
+          final DateTime resolvedDob = childModel.effectiveDobOrEdd ?? today;
           final String conditionsStr = data['conditions'] is List
               ? (data['conditions'] as List)
                     .map((e) => e?.toString() ?? '')
@@ -376,6 +377,10 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             doc.reference,
           );
           await preferences.saveDefaultChildModel(newChild);
+          CarePartnerRepo.instance.loadSnapshot(
+            childId: childRef.id,
+            syncCareSchedule: true,
+          );
           changeProps(
             childModel: newChild,
             name: trimmedName,

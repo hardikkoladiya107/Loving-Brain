@@ -26,6 +26,7 @@ class SharedPreference {
   static const energyBridgeExplainerSeen = "energyBridgeExplainerSeen";
   static const isFamilyConsentGranted = "isFamilyConsentGranted";
   static const micExplainerSeen = "micExplainerSeen";
+  static const pendingPartnerCode = "pendingPartnerCode";
 
   bool? getBool(String key, {bool defValue = false}) {
     return _preferences == null

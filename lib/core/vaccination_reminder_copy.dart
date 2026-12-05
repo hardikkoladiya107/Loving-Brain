@@ -42,9 +42,7 @@ class VaccinationReminderCopy {
     required ChildCareEventModel event,
     ClinicPartnerModel? clinic,
   }) {
-    final String clinicLine = clinic != null
-        ? ' with ${clinic.name}'
-        : '';
+    final String clinicLine = clinic != null ? ' with ${clinic.name}' : '';
     switch (event.status) {
       case CareEventStatus.upcoming:
         return '${event.displayLabel} may be due around this stage$clinicLine.';

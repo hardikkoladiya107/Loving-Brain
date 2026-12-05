@@ -7,6 +7,7 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 
 import '../../../../model/api_result_status.dart';
 import 'onboarding_state.dart';
@@ -140,6 +141,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
           childName: (draft['childName'] as String?) ?? '',
           dateOfBirth: savedDob ?? '',
           childDob: dob,
+          isExpectedDueDate: (draft['isExpectedDueDate'] as bool?) ?? false,
           childGender: (draft['childGender'] as String?) ?? '',
           usualWakeTime: (draft['usualWakeTime'] as String?) ?? '',
           usualBedtime: (draft['usualBedtime'] as String?) ?? '',
@@ -191,6 +193,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     String? childName,
     String? dateOfBirth,
     DateTime? childDob,
+    bool clearChildDob = false,
+    bool? isExpectedDueDate,
     String? childGender,
     String? childGenderError,
     String? usualWakeTime,
@@ -232,7 +236,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         childPhotoPath: childPhotoPath ?? state.childPhotoPath,
         childName: childName ?? state.childName,
         dateOfBirth: dateOfBirth ?? state.dateOfBirth,
-        childDob: childDob ?? state.childDob,
+        childDob: clearChildDob ? null : (childDob ?? state.childDob),
+        isExpectedDueDate: isExpectedDueDate ?? state.isExpectedDueDate,
         childGender: childGender ?? state.childGender,
         childGenderError: childGenderError ?? state.childGenderError,
         usualWakeTime: usualWakeTime ?? state.usualWakeTime,
@@ -273,6 +278,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       'childName': next.childName,
       'dateOfBirth': next.dateOfBirth,
       'childDob': next.childDob?.toIso8601String(),
+      'isExpectedDueDate': next.isExpectedDueDate,
       'childGender': next.childGender,
       'usualWakeTime': next.usualWakeTime,
       'usualBedtime': next.usualBedtime,
@@ -343,12 +349,26 @@ class OnboardingCubit extends Cubit<OnboardingState> {
           isValid = false;
         }
         if (state.dateOfBirth.isEmpty || state.childDob == null) {
-          changeProps(dateOfBirthError: "Please select date of birth");
+          changeProps(
+            dateOfBirthError: state.isExpectedDueDate
+                ? "Please select expected due date"
+                : "Please select date of birth",
+          );
           isValid = false;
-        } else if (state.childDob!.isAfter(
-          DateTime.now().subtract(const Duration(days: 1)),
-        )) {
+        } else if (!state.isExpectedDueDate &&
+            state.childDob!.isAfter(
+              DateTime.now().subtract(const Duration(days: 1)),
+            )) {
           changeProps(dateOfBirthError: "Date of birth must be in the past");
+          isValid = false;
+        } else if (state.isExpectedDueDate &&
+            state.childDob!.isBefore(
+              DateTime.now().subtract(const Duration(days: 1)),
+            )) {
+          changeProps(
+            dateOfBirthError:
+                "Expected due date should be today or in the future",
+          );
           isValid = false;
         }
         if (state.childGender.isEmpty) {
@@ -466,6 +486,18 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     changeProps(childName: name, childNameError: "");
   }
 
+  void setExpectedDueDateMode(bool isEdd) {
+    if (state.isExpectedDueDate == isEdd) {
+      return;
+    }
+    changeProps(
+      isExpectedDueDate: isEdd,
+      dateOfBirth: '',
+      clearChildDob: true,
+      dateOfBirthError: '',
+    );
+  }
+
   void updateChildDob({required String formattedDate, required DateTime dob}) {
     changeProps(
       dateOfBirth: formattedDate,
@@ -575,7 +607,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       childName: state.childName.trim().isNotEmpty
           ? state.childName.trim()
           : null,
-      childDob: state.childDob,
+      childDob: state.isExpectedDueDate ? null : state.childDob,
+      expectedDueDate: state.isExpectedDueDate ? state.childDob : null,
       childAge: computedChildAge.isNotEmpty ? computedChildAge : null,
       childGender: state.childGender.isNotEmpty ? state.childGender : null,
       relationshipToChild: state.parentRole.isNotEmpty
@@ -701,6 +734,10 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       await AuthRepo.instance.syncUserAndDefaultChild(uId: user.uid!);
       await preferences.saveDefaultChildModel(childModel);
       await preferences.clearOnboardingDraft(uid: user.uid);
+      CarePartnerRepo.instance.loadSnapshot(
+        childId: childDoc.id,
+        syncCareSchedule: true,
+      );
 
       _locationData = null;
       emit(

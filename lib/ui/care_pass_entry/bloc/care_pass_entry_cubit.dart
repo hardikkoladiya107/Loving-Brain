@@ -14,10 +14,19 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
     bool fromOnboarding = false,
     String initialCode = '',
   }) async {
+    String resolvedInitial = initialCode.trim();
+    if (resolvedInitial.isEmpty) {
+      final String pending =
+          preferences.getString(SharedPreference.pendingPartnerCode) ?? '';
+      if (pending.trim().isNotEmpty) {
+        resolvedInitial = pending.trim();
+        await preferences.putString(SharedPreference.pendingPartnerCode, '');
+      }
+    }
     emit(
       CarePassEntryState(
         fromOnboarding: fromOnboarding,
-        codeInput: initialCode.trim(),
+        codeInput: resolvedInitial,
       ),
     );
     await CarePartnerAnalytics.instance.logEvent(
@@ -30,10 +39,7 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
         .instance
         .loadSnapshot(childId: childId, syncCareSchedule: false);
     if (res is Data<CarePartnerSnapshot>) {
-      changeProps(
-        snapshot: res.data,
-        loadStatus: res,
-      );
+      changeProps(snapshot: res.data, loadStatus: res);
     } else if (res is Error<CarePartnerSnapshot>) {
       changeProps(loadStatus: res);
     }
@@ -115,9 +121,7 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
       if (!data.ok) {
         changeProps(
           codeError: data.message,
-          submitStatus: ApiResultStatus.error(
-            error: Exception(data.message),
-          ),
+          submitStatus: ApiResultStatus.error(error: Exception(data.message)),
         );
         return;
       }
@@ -131,10 +135,7 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
       );
     } else if (result is Error<RedeemPartnerCodeResult>) {
       final String msg = result.error.toString().replaceAll('Exception: ', '');
-      changeProps(
-        codeError: msg,
-        submitStatus: result,
-      );
+      changeProps(codeError: msg, submitStatus: result);
     }
   }
 

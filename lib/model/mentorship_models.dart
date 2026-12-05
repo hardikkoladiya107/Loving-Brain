@@ -151,6 +151,8 @@ class GuideProfileModel {
   final List<String> languages;
   final List<String> supportAreas;
   final int sessionDurationMinutes;
+  final double priceAmount;
+  final String currency;
   final double rating;
   final bool isVerified;
   final bool isActive;
@@ -167,6 +169,8 @@ class GuideProfileModel {
     required this.languages,
     required this.supportAreas,
     this.sessionDurationMinutes = 45,
+    this.priceAmount = 999,
+    this.currency = 'INR',
     this.rating = 4.9,
     this.isVerified = true,
     this.isActive = true,
@@ -185,6 +189,8 @@ class GuideProfileModel {
       'languages': languages,
       'supportAreas': supportAreas,
       'sessionDurationMinutes': sessionDurationMinutes,
+      'priceAmount': priceAmount,
+      'currency': currency,
       'rating': rating,
       'isVerified': isVerified,
       'isActive': isActive,
@@ -201,6 +207,8 @@ class GuideProfileModel {
       map['sessionDurationMinutes'],
       45,
     );
+    final double priceAmount = _readDouble(map['priceAmount'], 999);
+    final String currency = map['currency']?.toString() ?? 'INR';
     final double rating = _readDouble(map['rating'], 4.9);
     final int sortOrder = _readInt(map['sortOrder'], 0);
 
@@ -220,6 +228,8 @@ class GuideProfileModel {
               .toList() ??
           <String>['Sleep'],
       sessionDurationMinutes: sessionDurationMinutes,
+      priceAmount: priceAmount,
+      currency: currency,
       rating: rating,
       isVerified: map['isVerified'] != false,
       isActive: map['isActive'] != false,

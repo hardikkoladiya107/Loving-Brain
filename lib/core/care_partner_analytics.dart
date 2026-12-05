@@ -62,15 +62,15 @@ class CarePartnerAnalytics {
       if (uid == null || uid.isEmpty) {
         return;
       }
-      await FirebaseFirestore.instance.collection('analytics_events').add(
-        <String, dynamic>{
-          'event_name': name,
-          'user_id': uid,
-          'family_id': uid,
-          'params': parameters ?? <String, Object>{},
-          'created_at': FieldValue.serverTimestamp(),
-        },
-      );
+      await FirebaseFirestore.instance
+          .collection('analytics_events')
+          .add(<String, dynamic>{
+            'event_name': name,
+            'user_id': uid,
+            'family_id': uid,
+            'params': parameters ?? <String, Object>{},
+            'created_at': FieldValue.serverTimestamp(),
+          });
     } catch (_) {
       // Never block user flows on analytics write failure.
     }

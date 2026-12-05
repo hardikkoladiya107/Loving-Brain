@@ -249,17 +249,22 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: <Widget>[
-                                InfoChip(
-                                  chipTitle: unlocked
-                                      ? 'UNLOCKED WITH CARE PASS'
-                                      : 'FREE PREVIEW · ${activeProgram.freePreviewCount} LESSONS',
-                                  bgColor: unlocked
-                                      ? const Color(0xFFEAF7EF)
-                                      : const Color(0xFFF3F2FF),
-                                  color: unlocked ? greenColor : secondaryColor,
+                                Flexible(
+                                  child: InfoChip(
+                                    chipTitle: unlocked
+                                        ? 'UNLOCKED WITH CARE PASS'
+                                        : 'FREE PREVIEW · ${activeProgram.freePreviewCount} LESSONS',
+                                    bgColor: unlocked
+                                        ? const Color(0xFFEAF7EF)
+                                        : const Color(0xFFF3F2FF),
+                                    color: unlocked
+                                        ? greenColor
+                                        : secondaryColor,
+                                  ),
                                 ),
-                                const Spacer(),
+                                8.spaceW,
                                 activeProgram.ageBand.appText(
                                   fontSize: 12,
                                   color: greyColor6,

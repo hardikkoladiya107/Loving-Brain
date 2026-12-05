@@ -77,6 +77,13 @@ class RoutePaths {
   static const String statesGallery = '/states-gallery';
   static const String loadingSkeleton = '/loading-skeleton';
 
+  // Clinic Care Partner ARR Layer paths
+  static const String carePassEntry = '/care-pass-entry';
+  static const String careTimeline = '/care-timeline';
+  static const String preOpdBrief = '/pre-opd-brief';
+  static const String programs = '/programs';
+  static const String myExperts = '/my-experts';
+
   static String childProfilePath(
     String userId, {
     bool fromManageChildren = false,

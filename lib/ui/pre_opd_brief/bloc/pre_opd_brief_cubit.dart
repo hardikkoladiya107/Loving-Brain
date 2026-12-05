@@ -96,10 +96,7 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       return;
     }
 
-    changeProps(
-      formError: '',
-      saveStatus: const ApiResultStatus.loading(),
-    );
+    changeProps(formError: '', saveStatus: const ApiResultStatus.loading());
 
     final PreOpdSummaryOutput formatted = PreOpdFormatter.build(
       childName: state.childName,
@@ -125,8 +122,7 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       createdAt: DateTime.now(),
     );
 
-    final ApiResultStatus<PreOpdBriefModel> res = await CarePartnerRepo
-        .instance
+    final ApiResultStatus<PreOpdBriefModel> res = await CarePartnerRepo.instance
         .savePreOpdBrief(draft);
     if (res is Data<PreOpdBriefModel>) {
       changeProps(

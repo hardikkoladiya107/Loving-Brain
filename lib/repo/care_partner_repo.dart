@@ -155,10 +155,8 @@ class CarePartnerRepo {
           careEvents.add(ChildCareEventModel.fromMap(doc.data()));
         }
         careEvents.sort((ChildCareEventModel a, ChildCareEventModel b) {
-          final DateTime da =
-              a.recommendedWindowStart ?? DateTime(2100);
-          final DateTime db =
-              b.recommendedWindowStart ?? DateTime(2100);
+          final DateTime da = a.recommendedWindowStart ?? DateTime(2100);
+          final DateTime db = b.recommendedWindowStart ?? DateTime(2100);
           return da.compareTo(db);
         });
       }
@@ -245,9 +243,7 @@ class CarePartnerRepo {
           .get();
       for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
           in bookingSnap.docs) {
-        expertBookings.add(
-          ExpertBookingModel.fromMap(doc.data(), id: doc.id),
-        );
+        expertBookings.add(ExpertBookingModel.fromMap(doc.data(), id: doc.id));
       }
       expertBookings.sort(
         (ExpertBookingModel a, ExpertBookingModel b) =>
@@ -268,7 +264,9 @@ class CarePartnerRepo {
       return ApiResultStatus<CarePartnerSnapshot>.data(data: snapshot);
     } catch (e) {
       if (_cachedSnapshot != null) {
-        return ApiResultStatus<CarePartnerSnapshot>.data(data: _cachedSnapshot!);
+        return ApiResultStatus<CarePartnerSnapshot>.data(
+          data: _cachedSnapshot!,
+        );
       }
       return ApiResultStatus<CarePartnerSnapshot>.error(
         error: Exception(e.toString()),
@@ -464,16 +462,16 @@ class CarePartnerRepo {
         case CareEventStatus.unknown:
           statusStr = 'unknown';
       }
-      await _functions.httpsCallable('updateCareEventStatus').call(
-        <String, dynamic>{
-          'childId': childId,
-          'careEventId': careEventId,
-          'status': statusStr,
-          if (confirmedDate != null)
-            'confirmedDate': confirmedDate.toIso8601String(),
-          'notes': notes,
-        },
-      );
+      await _functions
+          .httpsCallable('updateCareEventStatus')
+          .call(<String, dynamic>{
+            'childId': childId,
+            'careEventId': careEventId,
+            'status': statusStr,
+            if (confirmedDate != null)
+              'confirmedDate': confirmedDate.toIso8601String(),
+            'notes': notes,
+          });
       await loadSnapshot(childId: childId, syncCareSchedule: false);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
@@ -485,7 +483,8 @@ class CarePartnerRepo {
     PreOpdBriefModel brief,
   ) async {
     try {
-      final DocumentReference<Map<String, dynamic>> docRef = brief.briefId.isEmpty
+      final DocumentReference<Map<String, dynamic>> docRef =
+          brief.briefId.isEmpty
           ? _db.collection('pre_opd_briefs').doc()
           : _db.collection('pre_opd_briefs').doc(brief.briefId);
       final PreOpdBriefModel saved = PreOpdBriefModel(
@@ -684,9 +683,7 @@ class CarePartnerRepo {
     final String target = clinic.effectiveBookingUrl;
     await CarePartnerAnalytics.instance.logEvent(
       CarePartnerAnalytics.bookNextOpdClicked,
-      parameters: <String, Object>{
-        'clinic_partner_id': clinic.clinicPartnerId,
-      },
+      parameters: <String, Object>{'clinic_partner_id': clinic.clinicPartnerId},
     );
     if (target.isEmpty) {
       return false;

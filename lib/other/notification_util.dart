@@ -67,6 +67,17 @@ class NotificationUtil {
       return RoutePaths.weeklyReview;
     }
 
+    // Clinic Care Partner ARR Layer notification routes
+    if (clean == 'care_partner' ||
+        clean == 'vaccination_due' ||
+        clean == 'upcoming_clinic_visit' ||
+        clean == 'pass_expiring') {
+      return RoutePaths.careTimeline;
+    }
+    if (clean == 'prepare_for_visit' || clean == 'pre_opd') {
+      return RoutePaths.preOpdBrief;
+    }
+
     // V2 Mentorship session booking & reminders (Doc 03 §2)
     if (clean == 'mentorship_booking' ||
         clean == 'mentorship_reminder' ||

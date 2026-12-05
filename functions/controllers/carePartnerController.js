@@ -11,7 +11,7 @@ const db = admin.firestore();
 
 /**
  * Ensures request has an authenticated user.
- * @param {import('firebase-functions/v2/https').CallableRequest} request
+ * @param {object} request
  * @return {string}
  */
 function requireAuth(request) {

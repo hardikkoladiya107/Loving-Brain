@@ -18,6 +18,8 @@ import 'package:loving_brain/ui/brainy_history/brainy_history_screen.dart';
 import 'package:loving_brain/ui/brainy_saved_guidance/brainy_saved_guidance_screen.dart';
 import 'package:loving_brain/ui/calm_heads_up/calm_heads_up_screen.dart';
 import 'package:loving_brain/ui/calm_plan/calm_plan_screen.dart';
+import 'package:loving_brain/ui/care_pass_entry/care_pass_entry_screen.dart';
+import 'package:loving_brain/ui/care_timeline/care_timeline_screen.dart';
 import 'package:loving_brain/ui/child_essentials/allergies_screen.dart';
 import 'package:loving_brain/ui/child_essentials/child_essentials_screen.dart';
 import 'package:loving_brain/ui/child_essentials/medications_screen.dart';
@@ -44,6 +46,7 @@ import 'package:loving_brain/ui/invite_respond/invite_respond_screen.dart';
 import 'package:loving_brain/ui/mentorship_landing/mentorship_landing_screen.dart';
 import 'package:loving_brain/ui/mentorship_unavailable/mentorship_unavailable_screen.dart';
 import 'package:loving_brain/ui/microphone_permission/microphone_permission_screen.dart';
+import 'package:loving_brain/ui/my_experts/my_experts_screen.dart';
 import 'package:loving_brain/ui/notifications/notifications_screen.dart';
 import 'package:loving_brain/ui/notifications_permission/notifications_permission_screen.dart';
 import 'package:loving_brain/ui/onboarding/onboarding_screen.dart';
@@ -51,10 +54,12 @@ import 'package:loving_brain/ui/parent_profile_v2/parent_profile_screen.dart';
 import 'package:loving_brain/ui/parent_success_guide/parent_success_guide_screen.dart';
 import 'package:loving_brain/ui/permissions/permissions_screen.dart';
 import 'package:loving_brain/ui/post_session_plan/post_session_plan_screen.dart';
+import 'package:loving_brain/ui/pre_opd_brief/pre_opd_brief_screen.dart';
 import 'package:loving_brain/ui/privacy_data/privacy_data_screen.dart';
 import 'package:loving_brain/ui/privacy_policy/privacy_policy_screen.dart';
 import 'package:loving_brain/ui/program_recommendation/program_recommendation_screen.dart';
 import 'package:loving_brain/ui/programme_detail/programme_detail_screen.dart';
+import 'package:loving_brain/ui/programs/programs_screen.dart';
 import 'package:loving_brain/ui/request_session/request_session_screen.dart';
 import 'package:loving_brain/ui/session_request_confirmation/session_request_confirmation_screen.dart';
 import 'package:loving_brain/ui/shared_child_summary/shared_child_summary_screen.dart';
@@ -108,6 +113,7 @@ class AppRouter {
         if (isLoggedIn) {
           if (!isOnboarded) {
             if (location == RoutePaths.onboarding ||
+                location == RoutePaths.carePassEntry ||
                 location == RoutePaths.familySnapshot ||
                 location == RoutePaths.terms ||
                 location == RoutePaths.privacy ||
@@ -676,6 +682,58 @@ class AppRouter {
           path: RoutePaths.loadingSkeleton,
           builder: (BuildContext context, GoRouterState state) =>
               const LoadingSkeletonScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.carePassEntry,
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            bool fromOnboarding = false;
+            String initialCode = state.uri.queryParameters['code'] ?? '';
+            if (extra is Map<String, dynamic>) {
+              fromOnboarding = extra['fromOnboarding'] == true;
+              initialCode = extra['initialCode']?.toString() ?? initialCode;
+            }
+            return CarePassEntryScreen(
+              fromOnboarding: fromOnboarding,
+              initialCode: initialCode,
+            );
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.careTimeline,
+          builder: (BuildContext context, GoRouterState state) =>
+              const CareTimelineScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.preOpdBrief,
+          builder: (BuildContext context, GoRouterState state) =>
+              const PreOpdBriefScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.programs,
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            String programId = '';
+            if (extra is String) {
+              programId = extra;
+            } else if (extra is Map<String, dynamic>) {
+              programId = extra['programId']?.toString() ?? '';
+            }
+            return ProgramsScreen(initialProgramId: programId);
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.myExperts,
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            String category = 'All';
+            if (extra is String && extra.trim().isNotEmpty) {
+              category = extra.trim();
+            } else if (extra is Map<String, dynamic>) {
+              category = extra['category']?.toString() ?? 'All';
+            }
+            return MyExpertsScreen(initialCategory: category);
+          },
         ),
       ],
       errorBuilder: (BuildContext context, GoRouterState state) {

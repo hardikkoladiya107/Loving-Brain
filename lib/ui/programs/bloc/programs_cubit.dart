@@ -39,10 +39,7 @@ class ProgramsCubit extends Cubit<ProgramsState> {
           parameters: <String, Object>{'program_id': selected},
         );
       }
-      changeProps(
-        snapshot: res.data,
-        loadStatus: res,
-      );
+      changeProps(snapshot: res.data, loadStatus: res);
     } else if (res is Error<CarePartnerSnapshot>) {
       changeProps(loadStatus: res);
     }

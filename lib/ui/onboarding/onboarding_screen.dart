@@ -588,19 +588,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _pickChildDob(BuildContext context) async {
     final OnboardingCubit cubit = context.read<OnboardingCubit>();
+    final bool isEdd = cubit.state.isExpectedDueDate;
     final DateTime now = DateTime.now();
-    final DateTime maxPast = DateTime(now.year, now.month, now.day);
-    final DateTime defaultToddler = DateTime(now.year - 2, 6, 15);
-    final DateTime rawInitial = cubit.state.childDob ?? defaultToddler;
-    final DateTime initialDate = rawInitial.isAfter(maxPast)
-        ? maxPast
-        : rawInitial;
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime firstDate = isEdd ? today : DateTime(2010);
+    final DateTime lastDate = isEdd
+        ? DateTime(now.year + 1, now.month, now.day)
+        : today;
+    final DateTime defaultDate = isEdd
+        ? today.add(const Duration(days: 60))
+        : DateTime(now.year - 2, 6, 15);
+    DateTime initialDate = cubit.state.childDob ?? defaultDate;
+    if (initialDate.isBefore(firstDate)) {
+      initialDate = firstDate;
+    } else if (initialDate.isAfter(lastDate)) {
+      initialDate = lastDate;
+    }
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
-      firstDate: DateTime(2010),
-      lastDate: maxPast,
-      initialDatePickerMode: cubit.state.childDob == null
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialDatePickerMode: (!isEdd && cubit.state.childDob == null)
           ? DatePickerMode.year
           : DatePickerMode.day,
       builder: (BuildContext ctx, Widget? child) {
@@ -1091,7 +1100,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ).appPadding(left: 20.r, right: 20.r),
           16.spaceH,
 
-          // Field 2: DATE OF BIRTH
+          // Field 2: DATE OF BIRTH / EXPECTED DUE DATE
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20.r),
+            child: Wrap(
+              spacing: 10.w,
+              runSpacing: 8.h,
+              children: <Widget>[
+                _buildChip(
+                  label: 'Date of birth',
+                  isSelected: !state.isExpectedDueDate,
+                  onTap: () => context
+                      .read<OnboardingCubit>()
+                      .setExpectedDueDateMode(false),
+                ),
+                _buildChip(
+                  label: 'Expected due date',
+                  isSelected: state.isExpectedDueDate,
+                  onTap: () => context
+                      .read<OnboardingCubit>()
+                      .setExpectedDueDateMode(true),
+                ),
+              ],
+            ),
+          ),
+          12.spaceH,
           BaseButton(
             onTap: () => _pickChildDob(context),
             child: Container(
@@ -1118,15 +1151,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
-                        "DATE OF BIRTH".appText(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: state.dateOfBirthError.isNotEmpty
-                              ? Colors.red
-                              : greyColor4,
-                          letterSpacing: 0.8,
-                          textAlign: TextAlign.start,
-                        ),
+                        (state.isExpectedDueDate
+                                ? "EXPECTED DUE DATE"
+                                : "DATE OF BIRTH")
+                            .appText(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: state.dateOfBirthError.isNotEmpty
+                                  ? Colors.red
+                                  : greyColor4,
+                              letterSpacing: 0.8,
+                              textAlign: TextAlign.start,
+                            ),
                         4.spaceH,
                         (state.dateOfBirth.isEmpty
                                 ? 'Select Date'
@@ -1718,7 +1754,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               }
               return;
             }
-            context.push(RoutePaths.familySnapshot);
+            context.push(
+              RoutePaths.carePassEntry,
+              extra: <String, dynamic>{'fromOnboarding': true},
+            );
           },
           error: (Exception exception) {
             showSnackBar(

@@ -28,6 +28,7 @@ abstract class OnboardingState with _$OnboardingState {
     @Default('') String dateOfBirth,
     @Default('') String dateOfBirthError,
     DateTime? childDob,
+    @Default(false) bool isExpectedDueDate,
     @Default('') String childGender,
     @Default('') String childGenderError,
     @Default('') String usualWakeTime,

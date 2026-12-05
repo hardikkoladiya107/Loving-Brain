@@ -66,8 +66,10 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
         } else if (finishStatus is Error) {
           EasyLoading.dismiss();
           showSnackBar(
-            message:
-                finishStatus.error.toString().replaceAll('Exception: ', ''),
+            message: finishStatus.error.toString().replaceAll(
+              'Exception: ',
+              '',
+            ),
             type: SnackBarType.ERROR,
           );
         }

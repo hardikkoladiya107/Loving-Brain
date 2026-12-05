@@ -19,54 +19,54 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
     'Parent Coach',
   ];
 
-  static const List<GuideProfileModel> defaultExpertProfiles =
-      <GuideProfileModel>[
-        GuideProfileModel(
-          id: 'expert_lactation_ananya',
-          name: 'Ananya Menon',
-          title: 'Certified Lactation & Newborn Feeding Specialist',
-          experienceYears: 9,
-          languages: <String>['English', 'Malayalam', 'Hindi'],
-          supportAreas: <String>['Lactation'],
-          sessionDurationMinutes: 45,
-          priceAmount: 999,
-          currency: 'INR',
-          rating: 4.96,
-          bio:
-              'Supports latch comfort, milk supply rhythm, and gentle newborn feeding transitions without replacing medical care.',
-          calendarUrl: 'https://cal.lovingbrain.com/ananya-lactation',
-        ),
-        GuideProfileModel(
-          id: 'expert_sleep_elena',
-          name: 'Elena Rostova',
-          title: 'Pediatric Sleep & Routine Specialist',
-          experienceYears: 8,
-          languages: <String>['English', 'Hindi'],
-          supportAreas: <String>['Sleep & Routine', 'Sleep'],
-          sessionDurationMinutes: 45,
-          priceAmount: 1199,
-          currency: 'INR',
-          rating: 4.95,
-          bio:
-              'Gentle, developmentally-attuned settling routines and predictable nap & bedtime plans.',
-          calendarUrl: 'https://cal.lovingbrain.com/elena-sleep',
-        ),
-        GuideProfileModel(
-          id: 'expert_coach_priya',
-          name: 'Priya Sharma',
-          title: 'Certified Parent Coach & Co-Regulation Mentor',
-          experienceYears: 7,
-          languages: <String>['English', 'Hindi'],
-          supportAreas: <String>['Parent Coach', 'Co-parenting', 'Behaviour'],
-          sessionDurationMinutes: 45,
-          priceAmount: 1099,
-          currency: 'INR',
-          rating: 4.98,
-          bio:
-              'Guides parents through tantrums, daily transitions, and calmer caregiver alignment.',
-          calendarUrl: 'https://cal.lovingbrain.com/priya-coach',
-        ),
-      ];
+  static const List<GuideProfileModel>
+  defaultExpertProfiles = <GuideProfileModel>[
+    GuideProfileModel(
+      id: 'expert_lactation_ananya',
+      name: 'Ananya Menon',
+      title: 'Certified Lactation & Newborn Feeding Specialist',
+      experienceYears: 9,
+      languages: <String>['English', 'Malayalam', 'Hindi'],
+      supportAreas: <String>['Lactation'],
+      sessionDurationMinutes: 45,
+      priceAmount: 999,
+      currency: 'INR',
+      rating: 4.96,
+      bio:
+          'Supports latch comfort, milk supply rhythm, and gentle newborn feeding transitions without replacing medical care.',
+      calendarUrl: 'https://cal.lovingbrain.com/ananya-lactation',
+    ),
+    GuideProfileModel(
+      id: 'expert_sleep_elena',
+      name: 'Elena Rostova',
+      title: 'Pediatric Sleep & Routine Specialist',
+      experienceYears: 8,
+      languages: <String>['English', 'Hindi'],
+      supportAreas: <String>['Sleep & Routine', 'Sleep'],
+      sessionDurationMinutes: 45,
+      priceAmount: 1199,
+      currency: 'INR',
+      rating: 4.95,
+      bio:
+          'Gentle, developmentally-attuned settling routines and predictable nap & bedtime plans.',
+      calendarUrl: 'https://cal.lovingbrain.com/elena-sleep',
+    ),
+    GuideProfileModel(
+      id: 'expert_coach_priya',
+      name: 'Priya Sharma',
+      title: 'Certified Parent Coach & Co-Regulation Mentor',
+      experienceYears: 7,
+      languages: <String>['English', 'Hindi'],
+      supportAreas: <String>['Parent Coach', 'Co-parenting', 'Behaviour'],
+      sessionDurationMinutes: 45,
+      priceAmount: 1099,
+      currency: 'INR',
+      rating: 4.98,
+      bio:
+          'Guides parents through tantrums, daily transitions, and calmer caregiver alignment.',
+      calendarUrl: 'https://cal.lovingbrain.com/priya-coach',
+    ),
+  ];
 
   Future<void> init({String initialCategory = 'All'}) async {
     changeProps(
@@ -76,7 +76,7 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
 
     final String? childId = preferences.getChildModel()?.reference?.id;
     final ApiResultStatus<List<GuideProfileModel>> guidesRes =
-        await MentorshipRepo.instance.getGuides();
+        await MentorshipRepo.instance.getGuideProfiles();
     final List<GuideProfileModel> fetchedGuides =
         guidesRes is Data<List<GuideProfileModel>> && guidesRes.data.isNotEmpty
         ? guidesRes.data
@@ -194,7 +194,8 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
         );
     if (res is Data<ExpertBookingModel>) {
       changeProps(
-        bookings: CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
+        bookings:
+            CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
             <ExpertBookingModel>[res.data, ...state.bookings],
         bookingStatus: const ApiResultStatus.data(
           data: '1-on-1 specialist booking saved.',
@@ -217,7 +218,8 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
         );
     if (res is Data<bool>) {
       changeProps(
-        bookings: CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
+        bookings:
+            CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
             state.bookings,
         bookingStatus: const ApiResultStatus.data(
           data: 'Session marked completed and plan synced to Journey.',

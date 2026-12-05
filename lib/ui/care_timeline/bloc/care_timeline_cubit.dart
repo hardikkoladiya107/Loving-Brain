@@ -26,10 +26,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         .instance
         .loadSnapshot(childId: childId, syncCareSchedule: syncSchedule);
     if (res is Data<CarePartnerSnapshot>) {
-      changeProps(
-        snapshot: res.data,
-        loadStatus: res,
-      );
+      changeProps(snapshot: res.data, loadStatus: res);
       if (res.data.isLinkedToClinic) {
         await CarePartnerAnalytics.instance.logEvent(
           CarePartnerAnalytics.carePartnerCardOpened,

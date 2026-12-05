@@ -274,5 +274,92 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
+
+    // Clinic Care Partner ARR Layer collections
+    match /clinic_partners/{partnerId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /partner_codes/{codeId} {
+      // Redeemed exclusively via Admin SDK Cloud Function so pass inventory
+      // and clinic contract rules cannot be tampered with from the client.
+      allow read, write: if false;
+    }
+
+    match /care_passes/{familyId} {
+      allow read: if isSelf(familyId);
+      allow write: if isAdmin();
+    }
+
+    match /program_entitlements/{docId} {
+      allow read: if isSignedIn() && resource.data.family_id == request.auth.uid;
+      allow write: if isAdmin();
+    }
+
+    match /program_progress/{docId} {
+      allow read, write: if isSignedIn() &&
+        (resource == null
+          ? request.resource.data.family_id == request.auth.uid
+          : resource.data.family_id == request.auth.uid);
+    }
+
+    match /clinic_visits/{visitId} {
+      allow read, write: if isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.family_id == request.auth.uid ||
+             (request.resource.data.child_id != null &&
+              isLinkedParent(request.resource.data.child_id)))
+          : (resource.data.family_id == request.auth.uid ||
+             (resource.data.child_id != null &&
+              isLinkedParent(resource.data.child_id))));
+    }
+
+    match /vaccination_schedules/{scheduleId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /child_care_events/{eventId} {
+      allow read, write: if isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.family_id == request.auth.uid ||
+             (request.resource.data.child_id != null &&
+              isLinkedParent(request.resource.data.child_id)))
+          : (resource.data.family_id == request.auth.uid ||
+             (resource.data.child_id != null &&
+              isLinkedParent(resource.data.child_id))));
+    }
+
+    match /pre_opd_briefs/{briefId} {
+      allow read, write: if isSignedIn() &&
+        (resource == null
+          ? request.resource.data.family_id == request.auth.uid
+          : resource.data.family_id == request.auth.uid);
+    }
+
+    match /expert_bookings/{bookingId} {
+      allow read, write: if isSignedIn() &&
+        (resource == null
+          ? request.resource.data.family_id == request.auth.uid
+          : resource.data.family_id == request.auth.uid);
+    }
+
+    match /notification_events/{eventId} {
+      allow read: if isSignedIn() &&
+        (resource.data.user_id == request.auth.uid ||
+         resource.data.family_id == request.auth.uid);
+      allow create, update: if isSignedIn() &&
+        (request.resource.data.user_id == request.auth.uid ||
+         request.resource.data.family_id == request.auth.uid);
+      allow delete: if false;
+    }
+
+    match /analytics_events/{eventId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.user_id == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
   }
 }

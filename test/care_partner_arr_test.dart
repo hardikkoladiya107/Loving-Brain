@@ -8,6 +8,7 @@ import 'package:loving_brain/core/pre_opd_formatter.dart';
 import 'package:loving_brain/core/vaccination_reminder_copy.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
@@ -50,53 +51,56 @@ void main() {
       expect(out.summaryText, contains('non-diagnostic'));
     });
 
-    test('CarePassModel handles active, expiringSoon (<=15d), expired, and personalPass', () {
-      final DateTime now = DateTime(2026, 6, 1);
+    test(
+      'CarePassModel handles active, expiringSoon (<=15d), expired, and personalPass',
+      () {
+        final DateTime now = DateTime(2026, 6, 1);
 
-      final CarePassModel active = CarePassModel(
-        familyId: 'u1',
-        clinicPartnerId: 'clinic_1',
-        passType: CarePassType.clinicSponsored,
-        expiresAt: DateTime(2026, 7, 15),
-        status: CarePassStatus.active,
-      );
-      expect(active.effectiveStatus(now: now), CarePassStatus.active);
-      expect(active.hasFullProgramAccess(now: now), true);
+        final CarePassModel active = CarePassModel(
+          familyId: 'u1',
+          clinicPartnerId: 'clinic_1',
+          passType: CarePassType.clinicSponsored,
+          expiresAt: DateTime(2026, 7, 15),
+          status: CarePassStatus.active,
+        );
+        expect(active.effectiveStatus(now: now), CarePassStatus.active);
+        expect(active.hasFullProgramAccess(now: now), true);
 
-      final CarePassModel expiringSoon = CarePassModel(
-        familyId: 'u1',
-        clinicPartnerId: 'clinic_1',
-        passType: CarePassType.clinicSponsored,
-        expiresAt: DateTime(2026, 6, 10),
-        status: CarePassStatus.active,
-      );
-      expect(
-        expiringSoon.effectiveStatus(now: now),
-        CarePassStatus.expiringSoon,
-      );
-      expect(expiringSoon.hasFullProgramAccess(now: now), true);
+        final CarePassModel expiringSoon = CarePassModel(
+          familyId: 'u1',
+          clinicPartnerId: 'clinic_1',
+          passType: CarePassType.clinicSponsored,
+          expiresAt: DateTime(2026, 6, 10),
+          status: CarePassStatus.active,
+        );
+        expect(
+          expiringSoon.effectiveStatus(now: now),
+          CarePassStatus.expiringSoon,
+        );
+        expect(expiringSoon.hasFullProgramAccess(now: now), true);
 
-      final CarePassModel expired = CarePassModel(
-        familyId: 'u1',
-        clinicPartnerId: 'clinic_1',
-        passType: CarePassType.clinicSponsored,
-        expiresAt: DateTime(2026, 5, 20),
-        status: CarePassStatus.active,
-      );
-      expect(expired.effectiveStatus(now: now), CarePassStatus.expired);
-      expect(expired.hasFullProgramAccess(now: now), false);
-      expect(expired.isLinkedToClinic, true);
+        final CarePassModel expired = CarePassModel(
+          familyId: 'u1',
+          clinicPartnerId: 'clinic_1',
+          passType: CarePassType.clinicSponsored,
+          expiresAt: DateTime(2026, 5, 20),
+          status: CarePassStatus.active,
+        );
+        expect(expired.effectiveStatus(now: now), CarePassStatus.expired);
+        expect(expired.hasFullProgramAccess(now: now), false);
+        expect(expired.isLinkedToClinic, true);
 
-      final CarePassModel personal = CarePassModel(
-        familyId: 'u1',
-        clinicPartnerId: 'clinic_1',
-        passType: CarePassType.personalPass,
-        expiresAt: DateTime(2026, 12, 1),
-        status: CarePassStatus.active,
-      );
-      expect(personal.isLinkedToClinic, true);
-      expect(personal.hasFullProgramAccess(now: now), true);
-    });
+        final CarePassModel personal = CarePassModel(
+          familyId: 'u1',
+          clinicPartnerId: 'clinic_1',
+          passType: CarePassType.personalPass,
+          expiresAt: DateTime(2026, 12, 1),
+          status: CarePassStatus.active,
+        );
+        expect(personal.isLinkedToClinic, true);
+        expect(personal.hasFullProgramAccess(now: now), true);
+      },
+    );
 
     test('VaccinationReminderCopy avoids guilt and never invents dates', () {
       final ChildCareEventModel dueSoon = ChildCareEventModel(
@@ -139,55 +143,55 @@ void main() {
       expect(unknownTitle.toLowerCase(), isNot(contains('missed')));
     });
 
-    test('ProgramsCatalog provides Foundations (3 free) and Growth (2 free)', () {
-      final ProgramCatalogItem? foundations = ProgramsCatalog.byId(
-        ProgramsCatalog.foundationsProgramId,
-      );
-      final ProgramCatalogItem? growth = ProgramsCatalog.byId(
-        ProgramsCatalog.growthProgramId,
-      );
-      expect(foundations, isNotNull);
-      expect(growth, isNotNull);
-      expect(
-        foundations!.modules.where((m) => m.isFreePreview).length,
-        3,
-      );
-      expect(
-        growth!.modules.where((m) => m.isFreePreview).length,
-        2,
-      );
-    });
+    test(
+      'ProgramsCatalog provides Foundations (3 free) and Growth (2 free)',
+      () {
+        final ProgramCatalogItem? foundations = ProgramsCatalog.byId(
+          ProgramsCatalog.foundationsProgramId,
+        );
+        final ProgramCatalogItem? growth = ProgramsCatalog.byId(
+          ProgramsCatalog.growthProgramId,
+        );
+        expect(foundations, isNotNull);
+        expect(growth, isNotNull);
+        expect(foundations!.modules.where((m) => m.isFreePreview).length, 3);
+        expect(growth!.modules.where((m) => m.isFreePreview).length, 2);
+      },
+    );
 
-    test('ChildModel & UserModel serialize EDD and Care Partner fields cleanly', () {
-      final DateTime edd = DateTime(2027, 2, 14);
-      final ChildModel child = ChildModel(
-        childName: 'Baby',
-        expectedDueDate: edd,
-        scheduleRegion: 'IN_IAP',
-      );
-      expect(child.isExpectedDueDateOnly, true);
-      expect(child.effectiveDobOrEdd, edd);
+    test(
+      'ChildModel & UserModel serialize EDD and Care Partner fields cleanly',
+      () {
+        final DateTime edd = DateTime(2027, 2, 14);
+        final ChildModel child = ChildModel(
+          childName: 'Baby',
+          expectedDueDate: edd,
+          scheduleRegion: 'IN_IAP',
+        );
+        expect(child.isExpectedDueDateOnly, true);
+        expect(child.effectiveDobOrEdd, edd);
 
-      final Map<String, dynamic> childJson = child.toJson(forConvert: true);
-      final ChildModel restoredChild = ChildModel.fromJson(childJson);
-      expect(restoredChild.expectedDueDate?.year, 2027);
-      expect(restoredChild.scheduleRegion, 'IN_IAP');
+        final Map<String, dynamic> childJson = child.toJson(forConvert: true);
+        final ChildModel restoredChild = ChildModel.fromJson(childJson);
+        expect(restoredChild.expectedDueDate?.year, 2027);
+        expect(restoredChild.scheduleRegion, 'IN_IAP');
 
-      final UserModel user = UserModel(
-        uid: 'u1',
-        clinicPartnerId: 'clinic_kochi_arun',
-        carePassStatus: 'active',
-        carePassType: 'clinic_sponsored',
-        carePassExpiresAt: DateTime(2026, 12, 31),
-      );
-      final UserModel restoredUser = UserModel.fromJson(
-        user.toJson(forConvert: true),
-        fromConvert: true,
-      );
-      expect(restoredUser.clinicPartnerId, 'clinic_kochi_arun');
-      expect(restoredUser.carePassStatus, 'active');
-      expect(restoredUser.carePassType, 'clinic_sponsored');
-    });
+        final UserModel user = UserModel(
+          uid: 'u1',
+          clinicPartnerId: 'clinic_kochi_arun',
+          carePassStatus: 'active',
+          carePassType: 'clinic_sponsored',
+          carePassExpiresAt: DateTime(2026, 12, 31),
+        );
+        final UserModel restoredUser = UserModel.fromJson(
+          user.toJson(forConvert: true),
+          fromConvert: true,
+        );
+        expect(restoredUser.clinicPartnerId, 'clinic_kochi_arun');
+        expect(restoredUser.carePassStatus, 'active');
+        expect(restoredUser.carePassType, 'clinic_sponsored');
+      },
+    );
 
     test('OnboardingCubit validates Expected Due Date mode accurately', () {
       final OnboardingCubit cubit = OnboardingCubit();
@@ -201,6 +205,15 @@ void main() {
       );
       expect(cubit.validateCurrentPage(), true);
       cubit.close();
+    });
+
+    test('NotificationPreferencesModel allows Care Partner reminder types', () {
+      final NotificationPreferencesModel prefs =
+          NotificationPreferencesModel.defaultPreferences();
+      expect(prefs.isNotificationAllowed(type: 'care_partner'), true);
+      expect(prefs.isNotificationAllowed(type: 'vaccination_due'), true);
+      expect(prefs.isNotificationAllowed(type: 'pass_expiring'), true);
+      expect(prefs.isNotificationAllowed(type: 'mentor_booking'), false);
     });
   });
 
@@ -235,6 +248,19 @@ void main() {
               status: CareEventStatus.dueSoon,
             ),
           ],
+          preOpdBriefs: <PreOpdBriefModel>[
+            PreOpdBriefModel(
+              briefId: 'b1',
+              familyId: 'u1',
+              childId: 'c1',
+              sleepObservation: 'Waking at 3am',
+              feedingRoutineObservation: 'Steady feeds',
+              topQuestion: 'Check 6w schedule',
+              bullets: const <String>['Sleep', 'Feeding', 'Question'],
+              summaryText: 'Summary',
+              createdAt: DateTime(2026, 6, 1),
+            ),
+          ],
         ),
       );
 
@@ -244,7 +270,9 @@ void main() {
           builder: (_, _) => MaterialApp(
             home: BlocProvider<TodayCubit>.value(
               value: todayCubit,
-              child: const Scaffold(body: SingleChildScrollView(child: CarePartnerCard())),
+              child: const Scaffold(
+                body: SingleChildScrollView(child: CarePartnerCard()),
+              ),
             ),
           ),
         ),
@@ -253,6 +281,10 @@ void main() {
 
       expect(find.text("Dr. Arun's Child Care Clinic"), findsOneWidget);
       expect(find.text('Pass Expiring Soon'), findsOneWidget);
+      expect(
+        find.text('Ready for your visit · Pre-OPD summary'),
+        findsOneWidget,
+      );
       expect(find.text('Book Next OPD / Vaccination'), findsOneWidget);
       expect(find.text('Renew via clinic'), findsOneWidget);
       expect(find.text('Personal Pass'), findsOneWidget);
@@ -290,14 +322,19 @@ void main() {
           builder: (_, _) => MaterialApp(
             home: BlocProvider<TodayCubit>.value(
               value: todayCubit,
-              child: const Scaffold(body: SingleChildScrollView(child: CarePartnerCard())),
+              child: const Scaffold(
+                body: SingleChildScrollView(child: CarePartnerCard()),
+              ),
             ),
           ),
         ),
       );
       await tester.pump();
 
-      expect(find.text('Routine care is coming up around this stage'), findsOneWidget);
+      expect(
+        find.text('Routine care is coming up around this stage'),
+        findsOneWidget,
+      );
       expect(find.text('Link a Clinic Care Pass'), findsOneWidget);
       expect(find.text('Enter Clinic Code'), findsOneWidget);
       expect(find.text('Personal Pass'), findsOneWidget);

@@ -69,8 +69,8 @@ async function assertLinkedChild(db, uid, childId) {
 /**
  * Validates and redeems a clinic partner code inside a Firestore transaction.
  * Preserves all existing child logs, Brainy history, and Journey progress.
- * @param {FirebaseFirestore.Firestore} db
- * @param {{uid: string, code: string, childId?: string}} params
+ * @param {object} db
+ * @param {object} params
  * @return {Promise<object>}
  */
 async function validateAndRedeemPartnerCode(db, {uid, code, childId}) {
@@ -240,8 +240,8 @@ async function validateAndRedeemPartnerCode(db, {uid, code, childId}) {
 /**
  * Activates or renews a Personal Care Pass while preserving any linked
  * clinic_partner_id so the medical relationship remains visible.
- * @param {FirebaseFirestore.Firestore} db
- * @param {{uid: string, paymentRef?: string, durationDays?: number}} params
+ * @param {object} db
+ * @param {object} params
  * @return {Promise<object>}
  */
 async function activatePersonalCarePass(
@@ -315,8 +315,8 @@ async function activatePersonalCarePass(
 /**
  * Explicitly unlinks a clinic partner from a family account.
  * Preserves child logs, Brainy history, Journey, and Personal Care Pass.
- * @param {FirebaseFirestore.Firestore} db
- * @param {{uid: string}} params
+ * @param {object} db
+ * @param {object} params
  * @return {Promise<object>}
  */
 async function unlinkClinicPartner(db, {uid}) {
@@ -406,9 +406,9 @@ async function unlinkClinicPartner(db, {uid}) {
  * Loads backend-configurable vaccination schedule for clinic or region.
  * Bootstraps `vaccination_schedules/DEFAULT` once if empty so clinical teams
  * can modify schedules in Firestore without releasing a new app version.
- * @param {FirebaseFirestore.Firestore} db
- * @param {{scheduleRegion: string, clinicPartnerId?: string|null}} params
- * @return {Promise<{scheduleRegion: string, milestones: Array<object>}>}
+ * @param {object} db
+ * @param {object} params
+ * @return {Promise<object>}
  */
 async function resolveVaccinationSchedule(
     db,
@@ -473,8 +473,8 @@ async function resolveVaccinationSchedule(
 
 /**
  * Syncs vaccination & routine care windows for a child based on DOB/EDD.
- * @param {FirebaseFirestore.Firestore} db
- * @param {{uid: string, childId: string}} params
+ * @param {object} db
+ * @param {object} params
  * @return {Promise<object>}
  */
 async function syncChildCareEvents(db, {uid, childId}) {
@@ -661,8 +661,8 @@ async function updateCareEventStatus(
 }
 
 /**
- * Creates a paid 1-on-1 My Experts booking with LovingBrain commission tracking.
- * @param {FirebaseFirestore.Firestore} db
+ * Creates a paid 1-on-1 My Experts booking with commission tracking.
+ * @param {object} db
  * @param {object} params
  * @return {Promise<object>}
  */
@@ -736,10 +736,13 @@ async function createExpertBooking(db, params) {
     dedupe_key: `mentor_booking_${bookingRef.id}`,
   });
 
+  const {booking_id: createdId, ...rest} = payload;
+  void createdId;
   return {
     ok: true,
     booking: {
-      ...payload,
+      ...rest,
+      booking_id: bookingRef.id,
       created_at: now.toISOString(),
       slot_at: parsedSlot ? parsedSlot.toISOString() : null,
     },
@@ -809,9 +812,9 @@ async function completeExpertBooking(
 /**
  * Sends deduplicated Care Partner notifications (pass expiring & care windows)
  * while respecting quiet hours and daily cap via notificationDelivery.js.
- * @param {FirebaseFirestore.Firestore} db
- * @param {{now?: Date}} params
- * @return {Promise<{sent: number, skipped: number}>}
+ * @param {object} db
+ * @param {object=} params
+ * @return {Promise<object>}
  */
 async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
   let sent = 0;
@@ -883,7 +886,8 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     if (isBooked) {
       const confirmed = toDateOrNull(ev.confirmed_date);
       if (!confirmed) continue;
-      const hoursUntil = (confirmed.getTime() - now.getTime()) / (60 * 60 * 1000);
+      const hoursUntil =
+        (confirmed.getTime() - now.getTime()) / (60 * 60 * 1000);
       if (hoursUntil < 0 || hoursUntil > 48) continue;
     }
 

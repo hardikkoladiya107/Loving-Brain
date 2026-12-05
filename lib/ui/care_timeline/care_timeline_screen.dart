@@ -253,17 +253,20 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              InfoChip(
-                chipTitle: passLabel,
-                bgColor: passStatus == CarePassStatus.expiringSoon
-                    ? const Color(0xFFFFF3E0)
-                    : const Color(0xFFEAF7EF),
-                color: passStatus == CarePassStatus.expiringSoon
-                    ? const Color(0xFFB45309)
-                    : greenColor,
+              Flexible(
+                child: InfoChip(
+                  chipTitle: passLabel,
+                  bgColor: passStatus == CarePassStatus.expiringSoon
+                      ? const Color(0xFFFFF3E0)
+                      : const Color(0xFFEAF7EF),
+                  color: passStatus == CarePassStatus.expiringSoon
+                      ? const Color(0xFFB45309)
+                      : greenColor,
+                ),
               ),
-              const Spacer(),
+              8.spaceW,
               TextButton(
                 onPressed: () async {
                   await context.push(RoutePaths.carePassEntry);
@@ -518,10 +521,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
     );
   }
 
-  Widget _buildPreOpdCard(
-    BuildContext context,
-    PreOpdBriefModel? latestBrief,
-  ) {
+  Widget _buildPreOpdCard(BuildContext context, PreOpdBriefModel? latestBrief) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(18.w),
@@ -651,8 +651,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
   }
 
   Widget _buildVisitRow(ClinicVisitModel visit) {
-    final DateTime? date =
-        visit.completedAt ?? visit.bookedAt ?? visit.dueAt;
+    final DateTime? date = visit.completedAt ?? visit.bookedAt ?? visit.dueAt;
     final String dateText = date != null
         ? DateFormat('d MMM yyyy').format(date)
         : 'Window tracked';

@@ -392,6 +392,26 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           12.spaceH,
                           SettingTile(
                             icon: const Icon(
+                              Icons.medical_services_outlined,
+                              color: primaryColor,
+                            ),
+                            iconBackgroundColor: const Color(0xFFFFF0E5),
+                            title: "Care Pass & Partner Clinic",
+                            subtitle:
+                                (state.user?.clinicPartnerId != null &&
+                                    state.user!.clinicPartnerId!.isNotEmpty)
+                                ? "Manage clinic Care Pass & timeline"
+                                : "Enter clinic partner code or get Personal Pass",
+                            onTap: () async {
+                              await context.push(RoutePaths.carePassEntry);
+                              if (context.mounted) {
+                                cubit.init();
+                              }
+                            },
+                          ),
+                          12.spaceH,
+                          SettingTile(
+                            icon: const Icon(
                               Icons.group_outlined,
                               color: secondaryColor,
                             ),

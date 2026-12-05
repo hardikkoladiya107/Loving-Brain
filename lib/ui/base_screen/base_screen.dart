@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
 import 'package:loving_brain/ui/journey/journey_screen.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/today_screen.dart';
 
 import '../../other/app_color.dart';
@@ -94,8 +95,12 @@ class _BaseScreenState extends State<BaseScreen> {
             selectedIndex: state.bottomNavigationIndex,
             iconPath: "assets/v2/icons/ic_today.svg",
             title: "Today",
-            onTap: () =>
-                context.read<BaseCubit>().changeProps(bottomNavigationIndex: 0),
+            onTap: () {
+              context.read<BaseCubit>().changeProps(bottomNavigationIndex: 0);
+              context.read<TodayCubit>().refreshCarePartnerSnapshot(
+                syncCareSchedule: false,
+              );
+            },
           ),
           _animatedNavItem(
             index: 1,

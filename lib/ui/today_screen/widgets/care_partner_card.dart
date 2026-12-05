@@ -33,6 +33,7 @@ class CarePartnerCard extends StatelessWidget {
     final CarePassStatus passStatus = pass.effectiveStatus();
     final ChildCareEventModel? primaryEvent = snap.primaryCareEvent;
     final ChildCareEventModel? postVisitEvent = snap.postVisitPromptEvent;
+    final bool hasPreOpdBrief = snap.preOpdBriefs.isNotEmpty;
 
     if (snap.isLinkedToClinic && clinic != null) {
       return Column(
@@ -46,6 +47,7 @@ class CarePartnerCard extends StatelessWidget {
             passStatus: passStatus,
             primaryEvent: primaryEvent,
             childName: state.childName,
+            hasPreOpdBrief: hasPreOpdBrief,
           ),
           if (postVisitEvent != null &&
               postVisitEvent.careEventId !=
@@ -93,6 +95,7 @@ class CarePartnerCard extends StatelessWidget {
     required CarePassStatus passStatus,
     required ChildCareEventModel? primaryEvent,
     required String childName,
+    required bool hasPreOpdBrief,
   }) {
     final bool hasUrgentVisit =
         primaryEvent != null &&
@@ -152,14 +155,18 @@ class CarePartnerCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                InfoChip(
-                  chipTitle: passBadgeText,
-                  bgColor: passBg,
-                  color: passText,
+                Flexible(
+                  child: InfoChip(
+                    chipTitle: passBadgeText,
+                    bgColor: passBg,
+                    color: passText,
+                  ),
                 ),
-                const Spacer(),
+                8.spaceW,
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     'Care Timeline'.appText(
                       fontSize: 12,
@@ -177,22 +184,96 @@ class CarePartnerCard extends StatelessWidget {
               ],
             ),
             10.spaceH,
-            clinic.name.appText(
-              fontSize: 19,
-              fraunces: true,
-              color: darkBlue,
-              textAlign: TextAlign.start,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                if (clinic.photoUrl.trim().isNotEmpty ||
+                    clinic.badgeUrl.trim().isNotEmpty) ...<Widget>[
+                  ClipOval(
+                    child: Image.network(
+                      clinic.photoUrl.trim().isNotEmpty
+                          ? clinic.photoUrl.trim()
+                          : clinic.badgeUrl.trim(),
+                      width: 40.w,
+                      height: 40.w,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => CircleAvatar(
+                        radius: 20.r,
+                        backgroundColor: const Color(0xFFFFF0E5),
+                        child: Icon(
+                          Icons.local_hospital_rounded,
+                          color: primaryColor,
+                          size: 20.sp,
+                        ),
+                      ),
+                    ),
+                  ),
+                  12.spaceW,
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      clinic.name.appText(
+                        fontSize: 19,
+                        fraunces: true,
+                        color: darkBlue,
+                        textAlign: TextAlign.start,
+                      ),
+                      if (clinic.doctorName.isNotEmpty ||
+                          clinic.location.isNotEmpty) ...<Widget>[
+                        4.spaceH,
+                        <String>[
+                              if (clinic.doctorName.isNotEmpty)
+                                clinic.doctorName,
+                              if (clinic.location.isNotEmpty) clinic.location,
+                            ]
+                            .join(' · ')
+                            .appText(
+                              fontSize: 12,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
-            if (clinic.doctorName.isNotEmpty ||
-                clinic.location.isNotEmpty) ...<Widget>[
-              4.spaceH,
-              <String>[
-                if (clinic.doctorName.isNotEmpty) clinic.doctorName,
-                if (clinic.location.isNotEmpty) clinic.location,
-              ].join(' · ').appText(
-                fontSize: 12,
-                color: greyColor6,
-                textAlign: TextAlign.start,
+            if (hasPreOpdBrief) ...<Widget>[
+              10.spaceH,
+              InkWell(
+                borderRadius: BorderRadius.circular(14.r),
+                onTap: () => context.push(RoutePaths.preOpdBrief),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF7EF),
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.assignment_turned_in_rounded,
+                        color: greenColor,
+                        size: 16.sp,
+                      ),
+                      6.spaceW,
+                      Flexible(
+                        child: 'Ready for your visit · Pre-OPD summary'.appText(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: greenColor,
+                          textAlign: TextAlign.start,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
             if (pass.expiresAt != null) ...<Widget>[
@@ -544,10 +625,7 @@ class CarePartnerCard extends StatelessWidget {
     );
   }
 
-  Widget _miniActionChip({
-    required String label,
-    required VoidCallback onTap,
-  }) {
+  Widget _miniActionChip({required String label, required VoidCallback onTap}) {
     return InkWell(
       borderRadius: BorderRadius.circular(20.r),
       onTap: onTap,

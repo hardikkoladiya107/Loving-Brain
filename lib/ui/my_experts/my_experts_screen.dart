@@ -381,13 +381,17 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: <Widget>[
-                                    InfoChip(
-                                      chipTitle: guide.supportAreas.isNotEmpty
-                                          ? guide.supportAreas.first
-                                          : 'Specialist',
+                                    Flexible(
+                                      child: InfoChip(
+                                        chipTitle: guide.supportAreas.isNotEmpty
+                                            ? guide.supportAreas.first
+                                            : 'Specialist',
+                                      ),
                                     ),
-                                    const Spacer(),
+                                    8.spaceW,
                                     '${guide.currency} ${guide.priceAmount.toStringAsFixed(0)} · ${guide.sessionDurationMinutes}m'
                                         .appText(
                                           fontSize: 13,
@@ -410,11 +414,12 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                   textAlign: TextAlign.start,
                                 ),
                                 6.spaceH,
-                                'Languages: ${guide.languages.join(', ')}'.appText(
-                                  fontSize: 12,
-                                  color: greyColor4,
-                                  textAlign: TextAlign.start,
-                                ),
+                                'Languages: ${guide.languages.join(', ')}'
+                                    .appText(
+                                      fontSize: 12,
+                                      color: greyColor4,
+                                      textAlign: TextAlign.start,
+                                    ),
                                 12.spaceH,
                                 AppButton(
                                   padding: EdgeInsets.zero,

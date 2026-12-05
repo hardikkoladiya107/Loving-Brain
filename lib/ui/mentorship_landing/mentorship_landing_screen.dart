@@ -132,6 +132,41 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                         ),
                     24.spaceH,
                     _buildMainMentorshipCard(context),
+                    14.spaceH,
+                    GestureDetector(
+                      onTap: () => context.push(RoutePaths.myExperts),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16.w,
+                          vertical: 14.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20.r),
+                          border: Border.all(color: const Color(0xFFF0E9E2)),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            const InfoChip(chipTitle: 'MY EXPERTS'),
+                            10.spaceW,
+                            Expanded(
+                              child: '1-on-1 Lactation, Sleep & Parent Coach'
+                                  .appText(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: darkBlue,
+                                    textAlign: TextAlign.start,
+                                  ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              color: greyColor,
+                              size: 20.sp,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     24.spaceH,
                     "MORE GUIDANCE OPTIONS".appText(
                       fontSize: 12.sp,

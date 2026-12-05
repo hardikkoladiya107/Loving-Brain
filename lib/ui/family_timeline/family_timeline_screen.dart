@@ -151,10 +151,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                                 padding: EdgeInsets.symmetric(vertical: 32.h),
                                 child: LocaleKeys.journeyTimelineLoading
                                     .tr()
-                                    .appText(
-                                      fontSize: 14.sp,
-                                      color: greyColor,
-                                    ),
+                                    .appText(fontSize: 14.sp, color: greyColor),
                               ),
                             )
                           : state.fetchStatus is Error
@@ -163,10 +160,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                                 padding: EdgeInsets.symmetric(vertical: 32.h),
                                 child: LocaleKeys.journeyTimelineError
                                     .tr()
-                                    .appText(
-                                      fontSize: 14.sp,
-                                      color: greyColor,
-                                    ),
+                                    .appText(fontSize: 14.sp, color: greyColor),
                               ),
                             )
                           : state.filteredEvents.isEmpty
@@ -175,10 +169,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                                 padding: EdgeInsets.symmetric(vertical: 32.h),
                                 child: LocaleKeys.journeyTimelineEmpty
                                     .tr()
-                                    .appText(
-                                      fontSize: 14.sp,
-                                      color: greyColor,
-                                    ),
+                                    .appText(fontSize: 14.sp, color: greyColor),
                               ),
                             )
                           : Column(

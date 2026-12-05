@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/base_screen/bloc/base_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -186,6 +187,22 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                   onTap: _goToHelpSafety,
                 ),
               ] else ...[
+                if (CarePartnerRepo.instance.cachedSnapshot?.isLinkedToClinic ==
+                        true &&
+                    CarePartnerRepo.instance.cachedSnapshot?.clinicPartner !=
+                        null) ...[
+                  AppButton(
+                    title:
+                        'Contact ${CarePartnerRepo.instance.cachedSnapshot!.clinicPartner!.name}',
+                    backgroundColor: primaryColor,
+                    textColor: Colors.white,
+                    height: 52,
+                    onTap: () => CarePartnerRepo.instance.launchClinicBooking(
+                      CarePartnerRepo.instance.cachedSnapshot!.clinicPartner!,
+                    ),
+                  ),
+                  12.spaceH,
+                ],
                 AppButton(
                   title: 'Read safety information',
                   backgroundColor: const Color(0xFFB45309),

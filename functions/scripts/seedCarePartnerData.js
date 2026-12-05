@@ -93,7 +93,9 @@ async function main() {
       isActive: true,
       isAvailable: true,
       sortOrder: 1,
-      bio: "Supports latch comfort, milk supply rhythm, and gentle newborn feeding transitions without replacing medical care.",
+      bio:
+        "Supports latch comfort, milk supply rhythm, and gentle newborn " +
+        "feeding transitions without replacing medical care.",
       calendarUrl: "https://cal.lovingbrain.com/ananya-lactation",
     },
     {
@@ -111,7 +113,9 @@ async function main() {
       isActive: true,
       isAvailable: true,
       sortOrder: 2,
-      bio: "Gentle, developmentally-attuned settling routines and predictable nap & bedtime plans.",
+      bio:
+        "Gentle, developmentally-attuned settling routines and predictable " +
+        "nap & bedtime plans.",
       calendarUrl: "https://cal.lovingbrain.com/elena-sleep",
     },
     {
@@ -129,7 +133,9 @@ async function main() {
       isActive: true,
       isAvailable: true,
       sortOrder: 3,
-      bio: "Guides parents through tantrums, daily transitions, and calmer caregiver alignment.",
+      bio:
+        "Guides parents through tantrums, daily transitions, and calmer " +
+        "caregiver alignment.",
       calendarUrl: "https://cal.lovingbrain.com/priya-coach",
     },
   ];

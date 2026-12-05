@@ -8,6 +8,8 @@ class ChildModel {
   ChildModel({
     String? childAge,
     DateTime? childDob,
+    DateTime? expectedDueDate,
+    String? scheduleRegion,
     String? childName,
     String? childGender,
     String? relationshipToChild,
@@ -34,6 +36,8 @@ class ChildModel {
   }) {
     _childAge = childAge;
     _childDob = childDob;
+    _expectedDueDate = expectedDueDate;
+    _scheduleRegion = scheduleRegion;
     _childName = childName;
     _childGender = childGender;
     _relationshipToChild = relationshipToChild;
@@ -82,6 +86,15 @@ class ChildModel {
     } else if (rawChildDob is String) {
       _childDob = DateTime.tryParse(rawChildDob);
     }
+    final dynamic rawEdd = jsonObject['expected_due_date'];
+    if (rawEdd is Timestamp) {
+      _expectedDueDate = rawEdd.toDate();
+    } else if (rawEdd is DateTime) {
+      _expectedDueDate = rawEdd;
+    } else if (rawEdd is String) {
+      _expectedDueDate = DateTime.tryParse(rawEdd);
+    }
+    _scheduleRegion = jsonObject['schedule_region']?.toString();
     _childName = jsonObject['child_name']?.toString();
     _childGender = jsonObject['child_gender']?.toString();
     _relationshipToChild = jsonObject['relationship_to_child']?.toString();
@@ -170,6 +183,8 @@ class ChildModel {
 
   String? _childAge;
   DateTime? _childDob;
+  DateTime? _expectedDueDate;
+  String? _scheduleRegion;
   String? _childName;
   String? _childGender;
   String? _relationshipToChild;
@@ -197,6 +212,11 @@ class ChildModel {
   // Getters
   String? get childAge => _childAge;
   DateTime? get childDob => _childDob;
+  DateTime? get expectedDueDate => _expectedDueDate;
+  DateTime? get effectiveDobOrEdd => _childDob ?? _expectedDueDate;
+  bool get isExpectedDueDateOnly =>
+      _childDob == null && _expectedDueDate != null;
+  String? get scheduleRegion => _scheduleRegion;
   String? get childName => _childName;
   String? get childGender => _childGender;
   String? get relationshipToChild => _relationshipToChild;
@@ -225,6 +245,8 @@ class ChildModel {
   ChildModel copyWith({
     String? childAge,
     DateTime? childDob,
+    DateTime? expectedDueDate,
+    String? scheduleRegion,
     String? childName,
     String? childGender,
     String? relationshipToChild,
@@ -251,6 +273,8 @@ class ChildModel {
   }) => ChildModel(
     childAge: childAge ?? _childAge,
     childDob: childDob ?? _childDob,
+    expectedDueDate: expectedDueDate ?? _expectedDueDate,
+    scheduleRegion: scheduleRegion ?? _scheduleRegion,
     childName: childName ?? _childName,
     childGender: childGender ?? _childGender,
     relationshipToChild: relationshipToChild ?? _relationshipToChild,
@@ -283,16 +307,21 @@ class ChildModel {
 
     if (forConvert) {
       map['child_dob'] = _childDob?.toIso8601String();
+      map['expected_due_date'] = _expectedDueDate?.toIso8601String();
       map['state_updated_at'] = _stateUpdatedAt?.toIso8601String();
       map['reference_path'] = _reference?.path;
     } else {
       map['child_dob'] = _childDob != null
           ? Timestamp.fromDate(_childDob!)
           : null;
+      map['expected_due_date'] = _expectedDueDate != null
+          ? Timestamp.fromDate(_expectedDueDate!)
+          : null;
       map['state_updated_at'] = _stateUpdatedAt != null
           ? Timestamp.fromDate(_stateUpdatedAt!)
           : null;
     }
+    map['schedule_region'] = _scheduleRegion;
 
     map['child_name'] = _childName;
     map['child_gender'] = _childGender;

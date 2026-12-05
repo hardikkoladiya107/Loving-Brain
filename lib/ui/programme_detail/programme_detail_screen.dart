@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
@@ -147,6 +148,29 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
                                 "6 weeks of guidance with up to 3 video sessions",
                             subtitle:
                                 "Weekly check-ins and direct messaging included.",
+                          ),
+                          16.spaceH,
+                          CommonInfoCard(
+                            chipTitle:
+                                (CarePartnerRepo
+                                        .instance
+                                        .cachedSnapshot
+                                        ?.carePass
+                                        .hasFullProgramAccess() ==
+                                    true)
+                                ? "Care Pass Access"
+                                : "Program Access",
+                            title:
+                                (CarePartnerRepo
+                                        .instance
+                                        .cachedSnapshot
+                                        ?.carePass
+                                        .hasFullProgramAccess() ==
+                                    true)
+                                ? "Included with your active Care Pass"
+                                : "Included with Clinic Care Pass or Personal Pass",
+                            subtitle:
+                                "Explore 0-3 Foundations and Growth programs alongside structured sleep support.",
                           ),
                           140.spaceH,
                         ],

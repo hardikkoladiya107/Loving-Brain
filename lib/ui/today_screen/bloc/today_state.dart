@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 
 part 'today_state.freezed.dart';
@@ -134,5 +135,8 @@ abstract class TodayState with _$TodayState {
     // Notes
     @Default('') String quickNoteText,
     @Default(false) bool showNotesUpdateErrors,
+
+    // Clinic Care Partner ARR Layer
+    CarePartnerSnapshot? carePartnerSnapshot,
   }) = _TodayState;
 }

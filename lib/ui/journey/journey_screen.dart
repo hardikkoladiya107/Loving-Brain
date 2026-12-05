@@ -115,6 +115,12 @@ class _JourneyScreenState extends State<JourneyScreen> {
                       _buildConsistencyCard(context, state),
                       12.spaceH,
                       _buildGuidedMentorshipCard(context),
+                      12.spaceH,
+                      _buildProgramsCard(context),
+                      12.spaceH,
+                      _buildMyExpertsCard(context),
+                      12.spaceH,
+                      _buildCareTimelineCard(context),
                       40.spaceH,
                     ],
                   ),
@@ -560,6 +566,96 @@ class _JourneyScreenState extends State<JourneyScreen> {
                   ),
                   4.spaceH,
                   '1:1 guidance for sleep & routines'.appText(
+                    fontSize: 12.sp,
+                    color: greyColor,
+                    textAlign: TextAlign.start,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: greyColor, size: 24.sp),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProgramsCard(BuildContext context) {
+    return _buildArrCard(
+      icon: Icons.menu_book_rounded,
+      iconColor: secondaryColor,
+      iconBg: const Color(0xFFF1EEFF),
+      title: '0-3 Programs & Resources',
+      subtitle: 'Foundations: Newborn & Lactation · Growth: Sleep & Routine',
+      onTap: () => context.push(RoutePaths.programs),
+    );
+  }
+
+  Widget _buildMyExpertsCard(BuildContext context) {
+    return _buildArrCard(
+      icon: Icons.support_agent_rounded,
+      iconColor: primaryColor,
+      iconBg: const Color(0xFFFFF0E5),
+      title: 'My Experts (1-on-1)',
+      subtitle: 'Lactation · Sleep & Routine · Parent Coach',
+      onTap: () => context.push(RoutePaths.myExperts),
+    );
+  }
+
+  Widget _buildCareTimelineCard(BuildContext context) {
+    return _buildArrCard(
+      icon: Icons.vaccines_outlined,
+      iconColor: greenColor,
+      iconBg: const Color(0xFFEAF7EF),
+      title: 'Care Timeline & Pre-OPD Brief',
+      subtitle: 'Clinic visits, vaccinations & 3-bullet visit prep',
+      onTap: () => context.push(RoutePaths.careTimeline),
+    );
+  }
+
+  Widget _buildArrCard({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48.w,
+              height: 48.w,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Center(
+                child: Icon(icon, color: iconColor, size: 24.sp),
+              ),
+            ),
+            16.spaceW,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  title.appText(
+                    fontSize: 16.sp,
+                    color: greyColor9,
+                    fontWeight: FontWeight.w600,
+                    textAlign: TextAlign.start,
+                  ),
+                  4.spaceH,
+                  subtitle.appText(
                     fontSize: 12.sp,
                     color: greyColor,
                     textAlign: TextAlign.start,

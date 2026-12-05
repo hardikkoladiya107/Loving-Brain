@@ -62,13 +62,9 @@ class ClinicPartnerModel {
       effectiveBookingUrl.toLowerCase().contains('wa.me') ||
       effectiveBookingUrl.toLowerCase().contains('whatsapp');
 
-  factory ClinicPartnerModel.fromMap(
-    Map<String, dynamic> map, {
-    String? id,
-  }) {
+  factory ClinicPartnerModel.fromMap(Map<String, dynamic> map, {String? id}) {
     return ClinicPartnerModel(
-      clinicPartnerId:
-          id ?? map['clinic_partner_id']?.toString() ?? '',
+      clinicPartnerId: id ?? map['clinic_partner_id']?.toString() ?? '',
       name: map['name']?.toString() ?? 'Partner Clinic',
       doctorName: map['doctor_name']?.toString() ?? '',
       location: map['location']?.toString() ?? '',

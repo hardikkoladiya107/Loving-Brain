@@ -2,10 +2,7 @@
 /// Organizes parent observations for a ~10-second pediatrician read without
 /// diagnosing, scoring disease risk, or replacing medical assessment.
 class PreOpdSummaryOutput {
-  const PreOpdSummaryOutput({
-    required this.bullets,
-    required this.summaryText,
-  });
+  const PreOpdSummaryOutput({required this.bullets, required this.summaryText});
 
   final List<String> bullets;
   final String summaryText;
@@ -39,10 +36,7 @@ class PreOpdFormatter {
         '• ${bullets[1]}\n'
         '• ${bullets[2]}';
 
-    return PreOpdSummaryOutput(
-      bullets: bullets,
-      summaryText: summaryText,
-    );
+    return PreOpdSummaryOutput(bullets: bullets, summaryText: summaryText);
   }
 
   static String _sanitize(String raw) {

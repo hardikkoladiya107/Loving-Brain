@@ -109,7 +109,7 @@ test("computeCarePassStatus flags expiring_soon within 15 days and expired",
       assert.equal(expired.isSponsoredActive, false);
     });
 
-test("computeChildCareEvents computes due_soon and preserves parent confirmation",
+test("computeChildCareEvents computes due_soon & keeps confirmation",
     () => {
       const now = new Date("2026-06-15T00:00:00Z");
       // 42 days old -> 6-week window (38..56 days) should be due_soon

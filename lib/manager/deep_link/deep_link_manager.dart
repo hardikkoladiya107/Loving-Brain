@@ -75,6 +75,38 @@ class DeepLinkManager {
   }
 
   Future<void> _handleUri(Uri uri) async {
+    final String pathLower = uri.path.toLowerCase();
+    final String hostLower = uri.host.toLowerCase();
+    final String? partnerCode = uri.queryParameters['code'];
+    if (pathLower.contains('care-pass') ||
+        hostLower.contains('care-pass') ||
+        (partnerCode != null && partnerCode.trim().isNotEmpty)) {
+      final String code = (partnerCode != null && partnerCode.trim().isNotEmpty)
+          ? partnerCode.trim().toUpperCase()
+          : (uri.pathSegments.isNotEmpty
+                ? uri.pathSegments.last.trim().toUpperCase()
+                : '');
+      if (code.isNotEmpty) {
+        final UserModel? loggedUser = preferences.getUserModel();
+        final bool isLoggedIn =
+            (preferences.getBool(SharedPreference.isLogin) ?? false) &&
+            (loggedUser?.uid?.trim().isNotEmpty ?? false);
+        final BuildContext? ctx = navigatorKey.currentContext;
+        if (isLoggedIn && ctx != null && ctx.mounted) {
+          GoRouter.of(ctx).push(
+            RoutePaths.carePassEntry,
+            extra: <String, dynamic>{'initialCode': code},
+          );
+        } else {
+          await preferences.putString(
+            SharedPreference.pendingPartnerCode,
+            code,
+          );
+        }
+      }
+      return;
+    }
+
     final String? invitationId =
         CoParentInvitationHelpers.parseInvitationIdFromUri(uri);
     if (invitationId == null) {

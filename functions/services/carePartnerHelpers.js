@@ -180,8 +180,8 @@ function toDateOrNull(raw) {
 
 /**
  * Validates partner code and clinic contract without throwing.
- * @param {{codeDoc: object|null, clinicDoc: object|null, now?: Date}} params
- * @return {{ok: boolean, reason?: string, message?: string}}
+ * @param {object} params
+ * @return {object}
  */
 function validatePartnerCodeRecord({codeDoc, clinicDoc, now = new Date()}) {
   if (!codeDoc) {
@@ -264,8 +264,8 @@ function validatePartnerCodeRecord({codeDoc, clinicDoc, now = new Date()}) {
 
 /**
  * Computes Care Pass effective state and remaining days.
- * @param {{passData: object|null, now?: Date}} params
- * @return {{status: string, daysRemaining: number|null, isSponsoredActive: boolean}}
+ * @param {object} params
+ * @return {object}
  */
 function computeCarePassStatus({passData, now = new Date()}) {
   if (!passData) {
@@ -453,8 +453,8 @@ function computeChildCareEvents({
 
 /**
  * Calculates LovingBrain commission for a paid 1-on-1 expert booking.
- * @param {{amount: number, commissionRate?: number}} params
- * @return {{commissionRate: number, commissionAmount: number}}
+ * @param {object} params
+ * @return {object}
  */
 function calculateExpertCommission({
   amount,

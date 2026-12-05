@@ -33,6 +33,10 @@ class UserModel {
     String? location,
     LocationDataModel? locationData,
     bool? isOnboardingCompleted,
+    String? clinicPartnerId,
+    String? carePassStatus,
+    String? carePassType,
+    DateTime? carePassExpiresAt,
   }) {
     _uid = uid;
     _email = email;
@@ -63,6 +67,10 @@ class UserModel {
     _locationData = locationData ?? LocationDataModel.tryParse(location);
     _location = location ?? _locationData?.formatted;
     _isOnboardingCompleted = isOnboardingCompleted;
+    _clinicPartnerId = clinicPartnerId;
+    _carePassStatus = carePassStatus;
+    _carePassType = carePassType;
+    _carePassExpiresAt = carePassExpiresAt;
   }
 
   UserModel.fromJson(
@@ -106,6 +114,17 @@ class UserModel {
       _location = _locationData?.formatted;
     }
     _isOnboardingCompleted = jsonObject['is_onboarding_completed'] as bool?;
+    _clinicPartnerId = jsonObject['clinic_partner_id']?.toString();
+    _carePassStatus = jsonObject['care_pass_status']?.toString();
+    _carePassType = jsonObject['care_pass_type']?.toString();
+    final dynamic rawCarePassExpires = jsonObject['care_pass_expires_at'];
+    if (rawCarePassExpires is Timestamp) {
+      _carePassExpiresAt = rawCarePassExpires.toDate();
+    } else if (rawCarePassExpires is DateTime) {
+      _carePassExpiresAt = rawCarePassExpires;
+    } else if (rawCarePassExpires is String) {
+      _carePassExpiresAt = DateTime.tryParse(rawCarePassExpires);
+    }
     _originalJson = jsonObject;
 
     try {
@@ -260,6 +279,10 @@ class UserModel {
   String? _location;
   LocationDataModel? _locationData;
   bool? _isOnboardingCompleted;
+  String? _clinicPartnerId;
+  String? _carePassStatus;
+  String? _carePassType;
+  DateTime? _carePassExpiresAt;
   Map<String, dynamic>? _originalJson;
 
   UserModel copyWith({
@@ -294,6 +317,11 @@ class UserModel {
     String? location,
     LocationDataModel? locationData,
     bool? isOnboardingCompleted,
+    String? clinicPartnerId,
+    bool clearClinicPartnerId = false,
+    String? carePassStatus,
+    String? carePassType,
+    DateTime? carePassExpiresAt,
   }) {
     return UserModel(
       uid: uid ?? _uid,
@@ -327,6 +355,12 @@ class UserModel {
       location: location ?? _location,
       locationData: locationData ?? _locationData,
       isOnboardingCompleted: isOnboardingCompleted ?? _isOnboardingCompleted,
+      clinicPartnerId: clearClinicPartnerId
+          ? null
+          : (clinicPartnerId ?? _clinicPartnerId),
+      carePassStatus: carePassStatus ?? _carePassStatus,
+      carePassType: carePassType ?? _carePassType,
+      carePassExpiresAt: carePassExpiresAt ?? _carePassExpiresAt,
     );
   }
 
@@ -401,6 +435,10 @@ class UserModel {
   String? get preferredLanguage => _preferredLanguage;
   String? get location => _location ?? _locationData?.formatted;
   LocationDataModel? get locationData => _locationData;
+  String? get clinicPartnerId => _clinicPartnerId;
+  String? get carePassStatus => _carePassStatus;
+  String? get carePassType => _carePassType;
+  DateTime? get carePassExpiresAt => _carePassExpiresAt;
 
   /// Returns true if onboarding is explicitly marked completed OR if the user
   /// already has both a parent name and at least one linked child.
@@ -448,6 +486,14 @@ class UserModel {
       map['location_data'] = resolvedLoc.toJson();
     }
     map['is_onboarding_completed'] = _isOnboardingCompleted;
+    map['clinic_partner_id'] = _clinicPartnerId;
+    map['care_pass_status'] = _carePassStatus;
+    map['care_pass_type'] = _carePassType;
+    if (_carePassExpiresAt != null) {
+      map['care_pass_expires_at'] = forConvert
+          ? _carePassExpiresAt!.toIso8601String()
+          : Timestamp.fromDate(_carePassExpiresAt!);
+    }
 
     try {
       if (forConvert) {

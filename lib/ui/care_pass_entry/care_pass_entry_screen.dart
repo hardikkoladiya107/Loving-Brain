@@ -39,11 +39,17 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
   void initState() {
     super.initState();
     _codeController = TextEditingController(text: widget.initialCode);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<CarePassEntryCubit>().init(
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final CarePassEntryCubit cubit = context.read<CarePassEntryCubit>();
+      await cubit.init(
         fromOnboarding: widget.fromOnboarding,
         initialCode: widget.initialCode,
       );
+      if (mounted &&
+          _codeController.text.isEmpty &&
+          cubit.state.codeInput.isNotEmpty) {
+        _codeController.text = cubit.state.codeInput;
+      }
     });
   }
 
@@ -104,11 +110,7 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                 ),
                 10.spaceH,
                 'Removing this clinic relationship may end clinic-sponsored program access. Your child logs, Journey history, and Brainy notes stay saved.'
-                    .appText(
-                      fontSize: 13,
-                      color: greyColor6,
-                      height: 1.4,
-                    ),
+                    .appText(fontSize: 13, color: greyColor6, height: 1.4),
                 20.spaceH,
                 AppButton(
                   title: 'Yes, unlink clinic',
@@ -289,9 +291,7 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(24.r),
-                            border: Border.all(
-                              color: const Color(0xFFF0E9E2),
-                            ),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -384,10 +384,7 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
     );
   }
 
-  Widget _buildConfirmedBanner(
-    ClinicPartnerModel clinic,
-    CarePassModel? pass,
-  ) {
+  Widget _buildConfirmedBanner(ClinicPartnerModel clinic, CarePassModel? pass) {
     final String validUntil = pass?.expiresAt != null
         ? 'Valid until ${DateFormat('d MMM yyyy').format(pass!.expiresAt!)}'
         : 'Sponsored 0-3 program access unlocked';
@@ -404,11 +401,7 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                Icons.verified_rounded,
-                color: greenColor,
-                size: 24.sp,
-              ),
+              Icon(Icons.verified_rounded, color: greenColor, size: 24.sp),
               10.spaceW,
               'Your Care Pass is active'.appText(
                 fontSize: 18,

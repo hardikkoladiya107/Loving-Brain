@@ -45,13 +45,19 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     DateTime? currentDob,
   ) async {
     final DateTime now = DateTime.now();
+    final bool allowFutureEdd =
+        cubit.state.childModel?.isExpectedDueDateOnly == true ||
+        (currentDob != null && currentDob.isAfter(now));
     final DateTime defaultToddler = DateTime(now.year - 2, 6, 15);
+    final DateTime maxDate = allowFutureEdd
+        ? DateTime(now.year + 1, now.month, now.day)
+        : now;
     final DateTime initialDate = currentDob ?? defaultToddler;
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: initialDate.isAfter(now) ? now : initialDate,
+      initialDate: initialDate.isAfter(maxDate) ? maxDate : initialDate,
       firstDate: DateTime(now.year - 18, 1, 1),
-      lastDate: now,
+      lastDate: maxDate,
       initialDatePickerMode: currentDob == null
           ? DatePickerMode.year
           : DatePickerMode.day,

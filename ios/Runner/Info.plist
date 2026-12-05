@@ -109,6 +109,7 @@
         <string>https</string>
         <string>http</string>
         <string>tel</string>
+        <string>whatsapp</string>
     </array>
 </dict>
 </plist>

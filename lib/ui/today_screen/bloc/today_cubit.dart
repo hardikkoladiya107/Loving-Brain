@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/core/today_home_assembler.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
@@ -18,6 +20,7 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/v2_notification_scheduler.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
@@ -150,6 +153,7 @@ class TodayCubit extends Cubit<TodayState> {
     int? sleepQualityIndex,
     String? quickNoteText,
     bool? showNotesUpdateErrors,
+    CarePartnerSnapshot? carePartnerSnapshot,
     ApiResultStatus? saveStatus,
   }) {
     if (isClosed) return;
@@ -242,9 +246,92 @@ class TodayCubit extends Cubit<TodayState> {
         quickNoteText: quickNoteText ?? state.quickNoteText,
         showNotesUpdateErrors:
             showNotesUpdateErrors ?? state.showNotesUpdateErrors,
+        carePartnerSnapshot: carePartnerSnapshot ?? state.carePartnerSnapshot,
         saveStatus: saveStatus ?? const ApiResultStatus.initial(),
       ),
     );
+  }
+
+  Future<void> refreshCarePartnerSnapshot({
+    String? childId,
+    bool syncCareSchedule = true,
+  }) async {
+    final String resolvedId = (childId != null && childId.isNotEmpty)
+        ? childId
+        : state.activeChildId;
+    if (resolvedId.isEmpty || resolvedId.startsWith('local_')) {
+      return;
+    }
+    final ApiResultStatus<CarePartnerSnapshot> res = await CarePartnerRepo
+        .instance
+        .loadSnapshot(childId: resolvedId, syncCareSchedule: syncCareSchedule);
+    if (res is Data<CarePartnerSnapshot>) {
+      changeProps(carePartnerSnapshot: res.data);
+      if (res.data.isLinkedToClinic) {
+        await CarePartnerAnalytics.instance.logEvent(
+          CarePartnerAnalytics.carePartnerCardViewed,
+          parameters: <String, Object>{
+            'clinic_partner_id': res.data.clinicPartner!.clinicPartnerId,
+          },
+        );
+      }
+      if (res.data.carePass.effectiveStatus() == CarePassStatus.expiringSoon) {
+        await CarePartnerAnalytics.instance.logEvent(
+          CarePartnerAnalytics.passExpiryBannerViewed,
+        );
+      }
+    }
+  }
+
+  Future<void> updateCareEventFromToday({
+    required String careEventId,
+    required CareEventStatus status,
+    DateTime? confirmedDate,
+  }) async {
+    final String childId = _resolveTargetChildId();
+    if (childId.isEmpty) {
+      return;
+    }
+    changeProps(saveStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateCareEventStatus(
+          childId: childId,
+          careEventId: careEventId,
+          status: status,
+          confirmedDate: confirmedDate,
+        );
+    if (res is Data<bool>) {
+      changeProps(
+        carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
+        saveStatus: const ApiResultStatus.data(data: 'Care visit updated.'),
+      );
+    } else if (res is Error<bool>) {
+      changeProps(saveStatus: res);
+    }
+  }
+
+  Future<void> activatePersonalCarePassFromToday() async {
+    changeProps(saveStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<CarePassModel> res = await CarePartnerRepo.instance
+        .activatePersonalCarePass();
+    if (res is Data<CarePassModel>) {
+      changeProps(
+        carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
+        saveStatus: const ApiResultStatus.data(
+          data: 'Personal Care Pass is active.',
+        ),
+      );
+    } else if (res is Error<CarePassModel>) {
+      changeProps(saveStatus: res);
+    }
+  }
+
+  Future<void> openClinicBookingFromToday() async {
+    final ClinicPartnerModel? clinic = state.carePartnerSnapshot?.clinicPartner;
+    if (clinic == null) {
+      return;
+    }
+    await CarePartnerRepo.instance.launchClinicBooking(clinic);
   }
 
   void applyHomeSnapshot(TodayHomeSnapshot snapshot) {
@@ -528,6 +615,7 @@ class TodayCubit extends Cubit<TodayState> {
       // Sync any pending offline quick updates in the background
       OfflineSyncRepo.instance.syncPendingUpdates();
       await recalculateForecast();
+      await refreshCarePartnerSnapshot(childId: finalChildId);
     } else {
       changeProps(
         mode: TodayMode.newParent,

@@ -43,6 +43,16 @@ const {
   deleteMyAccount,
   resendInvitationEmail,
 } = require("./controllers/familyController");
+const {
+  validateAndRedeemPartnerCode,
+  activatePersonalCarePass,
+  unlinkClinicPartner,
+  syncChildCareEvents,
+  updateCareEventStatus,
+  createExpertBooking,
+  completeExpertBooking,
+  processCarePartnerNotifications,
+} = require("./controllers/carePartnerController");
 
 exports.sendScheduledNotification = sendScheduledNotification;
 exports.sendNotificationToAll = sendNotificationToAll;
@@ -69,4 +79,12 @@ exports.leaveChild = leaveChild;
 exports.removeChild = removeChild;
 exports.deleteMyAccount = deleteMyAccount;
 exports.resendInvitationEmail = resendInvitationEmail;
+exports.validateAndRedeemPartnerCode = validateAndRedeemPartnerCode;
+exports.activatePersonalCarePass = activatePersonalCarePass;
+exports.unlinkClinicPartner = unlinkClinicPartner;
+exports.syncChildCareEvents = syncChildCareEvents;
+exports.updateCareEventStatus = updateCareEventStatus;
+exports.createExpertBooking = createExpertBooking;
+exports.completeExpertBooking = completeExpertBooking;
+exports.processCarePartnerNotifications = processCarePartnerNotifications;
 
