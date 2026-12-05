@@ -3,7 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
 import 'package:loving_brain/ui/journey/journey_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
@@ -26,7 +29,29 @@ class _BaseScreenState extends State<BaseScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       context.read<BaseCubit>().init();
+      _consumePendingPartnerCode();
     });
+  }
+
+  Future<void> _consumePendingPartnerCode() async {
+    final String pending =
+        preferences.getString(SharedPreference.pendingPartnerCode) ?? '';
+    if (pending.trim().isEmpty || !mounted) {
+      return;
+    }
+    await preferences.putString(SharedPreference.pendingPartnerCode, '');
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePaths.carePassEntry,
+      extra: <String, dynamic>{'initialCode': pending.trim()},
+    );
+    if (mounted) {
+      context.read<TodayCubit>().refreshCarePartnerSnapshot(
+        syncCareSchedule: true,
+      );
+    }
   }
 
   @override

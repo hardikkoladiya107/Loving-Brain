@@ -56,6 +56,7 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
     bool? isActivatedBannerVisible,
     CarePartnerSnapshot? snapshot,
     ClinicPartnerModel? activatedClinic,
+    bool clearActivatedClinic = false,
     ApiResultStatus? loadStatus,
     ApiResultStatus? submitStatus,
     ApiResultStatus? personalPassStatus,
@@ -72,7 +73,9 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
         isActivatedBannerVisible:
             isActivatedBannerVisible ?? state.isActivatedBannerVisible,
         snapshot: snapshot ?? state.snapshot,
-        activatedClinic: activatedClinic ?? state.activatedClinic,
+        activatedClinic: clearActivatedClinic
+            ? null
+            : (activatedClinic ?? state.activatedClinic),
         loadStatus: loadStatus ?? const ApiResultStatus.initial(),
         submitStatus: submitStatus ?? const ApiResultStatus.initial(),
         personalPassStatus:
@@ -162,6 +165,7 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
     if (res is Data<bool>) {
       changeProps(
         isActivatedBannerVisible: false,
+        clearActivatedClinic: true,
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
         unlinkStatus: const ApiResultStatus.data(
           data: 'Clinic link removed. Your family history remains intact.',

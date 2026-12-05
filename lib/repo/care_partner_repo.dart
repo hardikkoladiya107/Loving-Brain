@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/payment_provider.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -43,16 +44,44 @@ class CarePartnerRepo {
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   CarePartnerSnapshot? _cachedSnapshot;
+  String _cachedUid = '';
+  String _cachedChildId = '';
   CarePartnerSnapshot? get cachedSnapshot => _cachedSnapshot;
 
   void clearCache() {
     _cachedSnapshot = null;
+    _cachedUid = '';
+    _cachedChildId = '';
+  }
+
+  String _formatError(Object error) {
+    if (error is FirebaseFunctionsException) {
+      final String msg = error.message?.trim() ?? '';
+      if (msg.isNotEmpty) {
+        return msg;
+      }
+      return 'Request failed (${error.code}). Please try again.';
+    }
+    if (error is FirebaseException) {
+      final String msg = error.message?.trim() ?? '';
+      if (msg.isNotEmpty) {
+        return msg;
+      }
+    }
+    return error.toString().replaceAll('Exception: ', '').trim();
   }
 
   String _currentUid() {
-    return FirebaseAuth.instance.currentUser?.uid ??
-        preferences.getUserModel()?.uid ??
-        '';
+    try {
+      if (Firebase.apps.isEmpty) {
+        return preferences.getUserModel()?.uid ?? '';
+      }
+      return FirebaseAuth.instance.currentUser?.uid ??
+          preferences.getUserModel()?.uid ??
+          '';
+    } catch (_) {
+      return preferences.getUserModel()?.uid ?? '';
+    }
   }
 
   String normalizeCode(String rawInput) {
@@ -80,11 +109,13 @@ class CarePartnerRepo {
     bool syncCareSchedule = true,
   }) async {
     final String uid = _currentUid();
-    if (uid.isEmpty) {
-      final CarePartnerSnapshot empty = CarePartnerSnapshot(
-        carePass: CarePassModel(familyId: ''),
-      );
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
+      final CarePartnerSnapshot empty =
+          (_cachedSnapshot != null && _cachedUid == uid && uid.isNotEmpty)
+          ? _cachedSnapshot!
+          : CarePartnerSnapshot(carePass: CarePassModel(familyId: uid));
       _cachedSnapshot = empty;
+      _cachedUid = uid;
       return ApiResultStatus<CarePartnerSnapshot>.data(data: empty);
     }
 
@@ -132,16 +163,31 @@ class CarePartnerRepo {
       if (carePass.isLinkedToClinic &&
           carePass.clinicPartnerId != null &&
           carePass.clinicPartnerId!.isNotEmpty) {
-        final DocumentSnapshot<Map<String, dynamic>> clinicSnap = await _db
-            .collection('clinic_partners')
-            .doc(carePass.clinicPartnerId)
-            .get();
-        if (clinicSnap.exists && clinicSnap.data() != null) {
-          clinicPartner = ClinicPartnerModel.fromMap(
-            clinicSnap.data()!,
-            id: clinicSnap.id,
-          );
+        try {
+          final DocumentSnapshot<Map<String, dynamic>> clinicSnap = await _db
+              .collection('clinic_partners')
+              .doc(carePass.clinicPartnerId)
+              .get();
+          if (clinicSnap.exists && clinicSnap.data() != null) {
+            clinicPartner = ClinicPartnerModel.fromMap(
+              clinicSnap.data()!,
+              id: clinicSnap.id,
+            );
+          }
+        } catch (_) {
+          // Offline fallback handled below.
         }
+        clinicPartner ??=
+            (_cachedSnapshot?.clinicPartner?.clinicPartnerId ==
+                    carePass.clinicPartnerId
+                ? _cachedSnapshot?.clinicPartner
+                : null) ??
+            ClinicPartnerModel(
+              clinicPartnerId: carePass.clinicPartnerId!,
+              name: carePass.clinicSponsorName.isNotEmpty
+                  ? carePass.clinicSponsorName
+                  : 'Partner Clinic',
+            );
       }
 
       final List<ChildCareEventModel> careEvents = <ChildCareEventModel>[];
@@ -261,15 +307,21 @@ class CarePartnerRepo {
         expertBookings: expertBookings,
       );
       _cachedSnapshot = snapshot;
+      _cachedUid = uid;
+      _cachedChildId = resolvedChildId;
       return ApiResultStatus<CarePartnerSnapshot>.data(data: snapshot);
     } catch (e) {
-      if (_cachedSnapshot != null) {
+      if (_cachedSnapshot != null &&
+          _cachedUid == uid &&
+          (_cachedChildId == childId ||
+              childId == null ||
+              childId.trim().isEmpty)) {
         return ApiResultStatus<CarePartnerSnapshot>.data(
           data: _cachedSnapshot!,
         );
       }
       return ApiResultStatus<CarePartnerSnapshot>.error(
-        error: Exception(e.toString()),
+        error: Exception(_formatError(e)),
       );
     }
   }
@@ -293,11 +345,16 @@ class CarePartnerRepo {
     );
 
     try {
+      final String? resolvedChildId =
+          (childId != null && childId.trim().isNotEmpty)
+          ? childId.trim()
+          : preferences.getChildModel()?.reference?.id;
       final HttpsCallableResult<dynamic> res = await _functions
           .httpsCallable('validateAndRedeemPartnerCode')
           .call(<String, dynamic>{
             'code': normalized,
-            if (childId != null && childId.isNotEmpty) 'childId': childId,
+            if (resolvedChildId != null && resolvedChildId.isNotEmpty)
+              'childId': resolvedChildId,
           });
       final Map<String, dynamic> data = Map<String, dynamic>.from(
         res.data as Map,
@@ -334,7 +391,11 @@ class CarePartnerRepo {
           : null;
 
       await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
-      await loadSnapshot(childId: childId, syncCareSchedule: true);
+      final String? activeChildId =
+          (childId != null && childId.trim().isNotEmpty)
+          ? childId.trim()
+          : preferences.getChildModel()?.reference?.id;
+      await loadSnapshot(childId: activeChildId, syncCareSchedule: true);
 
       await CarePartnerAnalytics.instance.logEvent(
         CarePartnerAnalytics.partnerCodeActivated,
@@ -365,7 +426,7 @@ class CarePartnerRepo {
         parameters: <String, Object>{'reason': 'network_or_server_error'},
       );
       return ApiResultStatus<RedeemPartnerCodeResult>.error(
-        error: Exception(e.toString().replaceAll('Exception: ', '')),
+        error: Exception(_formatError(e)),
       );
     }
   }
@@ -419,7 +480,7 @@ class CarePartnerRepo {
       return ApiResultStatus<CarePassModel>.data(data: pass);
     } catch (e) {
       return ApiResultStatus<CarePassModel>.error(
-        error: Exception(e.toString()),
+        error: Exception(_formatError(e)),
       );
     }
   }
@@ -435,7 +496,7 @@ class CarePartnerRepo {
       await loadSnapshot(syncCareSchedule: true);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
-      return ApiResultStatus<bool>.error(error: Exception(e.toString()));
+      return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));
     }
   }
 
@@ -475,7 +536,7 @@ class CarePartnerRepo {
       await loadSnapshot(childId: childId, syncCareSchedule: false);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
-      return ApiResultStatus<bool>.error(error: Exception(e.toString()));
+      return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));
     }
   }
 
@@ -509,7 +570,7 @@ class CarePartnerRepo {
       return ApiResultStatus<PreOpdBriefModel>.data(data: saved);
     } catch (e) {
       return ApiResultStatus<PreOpdBriefModel>.error(
-        error: Exception(e.toString()),
+        error: Exception(_formatError(e)),
       );
     }
   }
@@ -571,7 +632,7 @@ class CarePartnerRepo {
       return ApiResultStatus<ProgramProgressModel>.data(data: updated);
     } catch (e) {
       return ApiResultStatus<ProgramProgressModel>.error(
-        error: Exception(e.toString()),
+        error: Exception(_formatError(e)),
       );
     }
   }
@@ -608,6 +669,15 @@ class CarePartnerRepo {
               externalCheckoutUrl: bookingUrl,
             ),
           );
+      if (!payment.succeeded) {
+        return ApiResultStatus<ExpertBookingModel>.error(
+          error: Exception(
+            payment.message.isNotEmpty
+                ? payment.message
+                : 'Payment was not completed.',
+          ),
+        );
+      }
       final HttpsCallableResult<dynamic> res = await _functions
           .httpsCallable('createExpertBooking')
           .call(<String, dynamic>{
@@ -652,7 +722,7 @@ class CarePartnerRepo {
       return ApiResultStatus<ExpertBookingModel>.data(data: booking);
     } catch (e) {
       return ApiResultStatus<ExpertBookingModel>.error(
-        error: Exception(e.toString()),
+        error: Exception(_formatError(e)),
       );
     }
   }
@@ -675,7 +745,7 @@ class CarePartnerRepo {
       await loadSnapshot(syncCareSchedule: false);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
-      return ApiResultStatus<bool>.error(error: Exception(e.toString()));
+      return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));
     }
   }
 
@@ -708,7 +778,17 @@ class CarePartnerRepo {
       return false;
     }
     try {
-      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final bool launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) {
+        return true;
+      }
+      if (uri.scheme == 'http' || uri.scheme == 'https') {
+        return await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
+      return false;
     } catch (_) {
       return false;
     }

@@ -45,20 +45,27 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     DateTime? currentDob,
   ) async {
     final DateTime now = DateTime.now();
-    final bool allowFutureEdd =
-        cubit.state.childModel?.isExpectedDueDateOnly == true ||
-        (currentDob != null && currentDob.isAfter(now));
-    final DateTime defaultToddler = DateTime(now.year - 2, 6, 15);
-    final DateTime maxDate = allowFutureEdd
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final bool isEdd = cubit.state.isExpectedDueDate;
+    final DateTime defaultDate = isEdd
+        ? today.add(const Duration(days: 60))
+        : DateTime(now.year - 2, 6, 15);
+    final DateTime firstDate = isEdd ? today : DateTime(now.year - 18, 1, 1);
+    final DateTime lastDate = isEdd
         ? DateTime(now.year + 1, now.month, now.day)
-        : now;
-    final DateTime initialDate = currentDob ?? defaultToddler;
+        : today;
+    DateTime initialDate = currentDob ?? defaultDate;
+    if (initialDate.isBefore(firstDate)) {
+      initialDate = firstDate;
+    } else if (initialDate.isAfter(lastDate)) {
+      initialDate = lastDate;
+    }
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: initialDate.isAfter(maxDate) ? maxDate : initialDate,
-      firstDate: DateTime(now.year - 18, 1, 1),
-      lastDate: maxDate,
-      initialDatePickerMode: currentDob == null
+      initialDate: initialDate,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialDatePickerMode: (!isEdd && currentDob == null)
           ? DatePickerMode.year
           : DatePickerMode.day,
     );
@@ -308,10 +315,33 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             onEdit: () {},
                           ),
                           12.spaceH,
+                          Wrap(
+                            spacing: 8.w,
+                            runSpacing: 8.h,
+                            children: <Widget>[
+                              ChoiceChip(
+                                label: const Text('Date of birth'),
+                                selected: !state.isExpectedDueDate,
+                                onSelected: (_) =>
+                                    cubit.setExpectedDueDateMode(false),
+                              ),
+                              ChoiceChip(
+                                label: const Text('Expected due date'),
+                                selected: state.isExpectedDueDate,
+                                onSelected: (_) =>
+                                    cubit.setExpectedDueDateMode(true),
+                              ),
+                            ],
+                          ),
+                          8.spaceH,
                           EditableFieldCard(
-                            label: "DATE OF BIRTH",
+                            label: state.isExpectedDueDate
+                                ? "EXPECTED DUE DATE"
+                                : "DATE OF BIRTH",
                             value: state.dob,
-                            hintText: "Select date of birth",
+                            hintText: state.isExpectedDueDate
+                                ? "Select expected due date"
+                                : "Select date of birth",
                             readOnly: true,
                             onTap: () =>
                                 _pickDob(context, cubit, state.childDob),

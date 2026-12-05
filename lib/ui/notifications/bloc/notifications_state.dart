@@ -12,6 +12,7 @@ abstract class NotificationsState with _$NotificationsState {
     @Default(true) bool checkInEnabled,
     @Default(false) bool mentorshipEnabled,
     @Default(true) bool weeklyReviewEnabled,
+    @Default(true) bool carePartnerEnabled,
     @Default('7:15 PM') String sleepReminderTime,
     @Default('8:30 PM') String checkInReminderTime,
     @Default(false) bool sleepReminderTimeCustomized,

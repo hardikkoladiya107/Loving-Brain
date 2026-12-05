@@ -158,3 +158,22 @@ test("explicit is_notification false blocks every kind", () => {
   assert.equal(decision.allow, false);
   assert.equal(decision.reason, "notifications_disabled");
 });
+
+test("care_partner categories honor toggle and mentor_booking stays enabled",
+    () => {
+      const blocked = evaluateDelivery({
+        notification_preferences: {
+          carePartnerReminders: false,
+          checkInReminders: true,
+        },
+        location_data: {timezone: "UTC"},
+      }, "vaccination_due", noon);
+      assert.equal(blocked.allow, false);
+      assert.equal(blocked.reason, "toggle_off");
+
+      const allowedBooking = evaluateDelivery({
+        notification_preferences: {mentorshipUpdates: false},
+        location_data: {timezone: "UTC"},
+      }, "mentor_booking", noon);
+      assert.equal(allowedBooking.allow, true);
+    });

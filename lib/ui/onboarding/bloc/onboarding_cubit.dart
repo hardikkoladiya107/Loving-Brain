@@ -355,21 +355,26 @@ class OnboardingCubit extends Cubit<OnboardingState> {
                 : "Please select date of birth",
           );
           isValid = false;
-        } else if (!state.isExpectedDueDate &&
-            state.childDob!.isAfter(
-              DateTime.now().subtract(const Duration(days: 1)),
-            )) {
-          changeProps(dateOfBirthError: "Date of birth must be in the past");
-          isValid = false;
-        } else if (state.isExpectedDueDate &&
-            state.childDob!.isBefore(
-              DateTime.now().subtract(const Duration(days: 1)),
-            )) {
-          changeProps(
-            dateOfBirthError:
-                "Expected due date should be today or in the future",
+        } else {
+          final DateTime now = DateTime.now();
+          final DateTime today = DateTime(now.year, now.month, now.day);
+          final DateTime selectedDay = DateTime(
+            state.childDob!.year,
+            state.childDob!.month,
+            state.childDob!.day,
           );
-          isValid = false;
+          if (!state.isExpectedDueDate && selectedDay.isAfter(today)) {
+            changeProps(
+              dateOfBirthError: "Date of birth cannot be in the future",
+            );
+            isValid = false;
+          } else if (state.isExpectedDueDate && selectedDay.isBefore(today)) {
+            changeProps(
+              dateOfBirthError:
+                  "Expected due date should be today or in the future",
+            );
+            isValid = false;
+          }
         }
         if (state.childGender.isEmpty) {
           changeProps(childGenderError: "Please select a gender");

@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/sheets/add_tantrums_update_sheet.dart';
 import 'package:loving_brain/ui/today_screen/sheets/view_support_sheet.dart';
@@ -90,7 +93,28 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<TodayCubit, TodayState>(
+    return BlocConsumer<TodayCubit, TodayState>(
+      listenWhen: (TodayState prev, TodayState curr) =>
+          prev.carePartnerStatus != curr.carePartnerStatus,
+      listener: (BuildContext context, TodayState state) {
+        state.carePartnerStatus.whenOrNull(
+          loading: () => EasyLoading.show(),
+          data: (dynamic msg) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: msg?.toString() ?? 'Updated',
+              type: SnackBarType.SUCCESS,
+            );
+          },
+          error: (Exception error) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+      },
       builder: (BuildContext context, TodayState state) {
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),

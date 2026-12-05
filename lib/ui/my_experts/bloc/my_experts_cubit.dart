@@ -173,6 +173,7 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
     required String category,
     required String language,
     required String slotLabel,
+    DateTime? slotAt,
     String notes = '',
   }) async {
     changeProps(bookingStatus: const ApiResultStatus.loading());
@@ -187,6 +188,7 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
           language: language,
           durationMinutes: guide.sessionDurationMinutes,
           slotLabel: slotLabel,
+          slotAt: slotAt,
           bookingUrl: guide.calendarUrl ?? '',
           amount: guide.priceAmount,
           currency: guide.currency,

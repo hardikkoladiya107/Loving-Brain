@@ -218,7 +218,13 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                     children: <Widget>[
                       if (!widget.fromOnboarding)
                         InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(RoutePaths.base);
+                            }
+                          },
                           child: Container(
                             padding: EdgeInsets.all(8.r),
                             decoration: const BoxDecoration(
@@ -271,6 +277,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                               height: 1.45,
                             ),
                         20.spaceH,
+                        if (state.loadStatus is Loging && snap == null)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 20),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
                         if (state.isActivatedBannerVisible &&
                             currentClinic != null) ...<Widget>[
                           _buildConfirmedBanner(currentClinic, pass),

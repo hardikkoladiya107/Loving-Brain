@@ -38,6 +38,7 @@ class JourneyCubit extends Cubit<JourneyState> {
     ChildModel? child,
     WeeklyInsightsResult? weeklyInsights,
     ActiveExperimentModel? activeExperiment,
+    PostSessionPlanModel? postSessionPlan,
     int? savedGuidanceCount,
     int? timelineEventCount,
     bool? isSleepJourneyEnrolled,
@@ -51,6 +52,7 @@ class JourneyCubit extends Cubit<JourneyState> {
         child: child ?? state.child,
         weeklyInsights: weeklyInsights ?? state.weeklyInsights,
         activeExperiment: activeExperiment ?? state.activeExperiment,
+        postSessionPlan: postSessionPlan ?? state.postSessionPlan,
         savedGuidanceCount: savedGuidanceCount ?? state.savedGuidanceCount,
         timelineEventCount: timelineEventCount ?? state.timelineEventCount,
         isSleepJourneyEnrolled:
@@ -156,6 +158,7 @@ class JourneyCubit extends Cubit<JourneyState> {
     bool isEnrolled = false;
     int currentWeek = 1;
     int totalWeeks = 6;
+    PostSessionPlanModel? postSessionPlan;
     if (childId.isNotEmpty) {
       try {
         final ApiResultStatus<EnrolledProgramModel?> progRes =
@@ -165,6 +168,13 @@ class JourneyCubit extends Cubit<JourneyState> {
           isEnrolled = true;
           currentWeek = program.currentWeek;
           totalWeeks = program.totalWeeks <= 0 ? 6 : program.totalWeeks;
+        }
+      } catch (_) {}
+      try {
+        final ApiResultStatus<PostSessionPlanModel?> planRes =
+            await MentorshipRepo.instance.getPostSessionPlan(childId);
+        if (planRes is Data<PostSessionPlanModel?>) {
+          postSessionPlan = planRes.data;
         }
       } catch (_) {}
     }
@@ -193,6 +203,7 @@ class JourneyCubit extends Cubit<JourneyState> {
       child: child,
       weeklyInsights: insights,
       activeExperiment: activeExperiment,
+      postSessionPlan: postSessionPlan,
       mode: calculatedMode,
       savedGuidanceCount: savedCount,
       isSleepJourneyEnrolled: isEnrolled,

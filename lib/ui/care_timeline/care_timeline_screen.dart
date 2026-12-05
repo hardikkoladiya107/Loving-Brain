@@ -10,6 +10,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
@@ -60,6 +61,17 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<CareTimelineCubit, CareTimelineState>(
       listener: (BuildContext context, CareTimelineState state) {
+        state.loadStatus.whenOrNull(
+          error: (Exception error) {
+            if (state.snapshot == null) {
+              showSnackBar(
+                message: error.toString().replaceAll('Exception: ', ''),
+                type: SnackBarType.ERROR,
+              );
+            }
+          },
+        );
+
         state.actionStatus.whenOrNull(
           loading: () => EasyLoading.show(),
           data: (dynamic msg) {
@@ -104,7 +116,13 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                   child: Row(
                     children: <Widget>[
                       InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(RoutePaths.base);
+                          }
+                        },
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(
@@ -131,89 +149,95 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                   ),
                 ),
                 Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: () => cubit.init(syncSchedule: true),
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 32.h),
-                      children: <Widget>[
-                        if (clinic != null)
-                          _buildClinicPartnerCard(
-                            context,
-                            cubit,
-                            clinic,
-                            pass!,
-                            passStatus,
-                          )
-                        else
-                          _buildDirectModeCard(context),
-                        16.spaceH,
-                        if (nextEvent != null) ...<Widget>[
-                          _buildHighlightedEventCard(
-                            context,
-                            cubit,
-                            nextEvent,
-                            clinic,
-                            state.childName,
-                          ),
-                          16.spaceH,
-                        ],
-                        _buildPreOpdCard(context, latestBrief),
-                        16.spaceH,
-                        if ((snap?.careEvents.isNotEmpty ?? false)) ...<Widget>[
-                          'CARE & VACCINATION SCHEDULE'.appText(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: secondaryColor,
-                            textAlign: TextAlign.start,
-                          ),
-                          10.spaceH,
-                          ...snap!.careEvents.map(
-                            (ChildCareEventModel ev) => Padding(
-                              padding: EdgeInsets.only(bottom: 10.h),
-                              child: _buildScheduleRow(
-                                context,
-                                cubit,
-                                ev,
-                                clinic,
-                                state.childName,
-                              ),
-                            ),
-                          ),
-                          12.spaceH,
-                        ],
-                        'CLINIC VISIT TIMELINE'.appText(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: secondaryColor,
-                          textAlign: TextAlign.start,
-                        ),
-                        10.spaceH,
-                        if (snap == null || snap.visits.isEmpty)
-                          Container(
-                            padding: EdgeInsets.all(16.w),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20.r),
-                            ),
-                            child:
-                                'Completed and booked clinic visits will appear here once you confirm or log a visit.'
-                                    .appText(
-                                      fontSize: 13,
-                                      color: greyColor6,
-                                      textAlign: TextAlign.start,
-                                      height: 1.4,
+                  child: state.loadStatus is Loging && snap == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : RefreshIndicator(
+                          onRefresh: () => cubit.init(syncSchedule: true),
+                          child: ListView(
+                            padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 32.h),
+                            children: <Widget>[
+                              if (clinic != null)
+                                _buildClinicPartnerCard(
+                                  context,
+                                  cubit,
+                                  clinic,
+                                  pass!,
+                                  passStatus,
+                                )
+                              else
+                                _buildDirectModeCard(context),
+                              16.spaceH,
+                              if (nextEvent != null) ...<Widget>[
+                                _buildHighlightedEventCard(
+                                  context,
+                                  cubit,
+                                  nextEvent,
+                                  clinic,
+                                  state.childName,
+                                ),
+                                16.spaceH,
+                              ],
+                              _buildPreOpdCard(context, latestBrief),
+                              16.spaceH,
+                              if ((snap?.careEvents.isNotEmpty ??
+                                  false)) ...<Widget>[
+                                'CARE & VACCINATION SCHEDULE'.appText(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: secondaryColor,
+                                  textAlign: TextAlign.start,
+                                ),
+                                10.spaceH,
+                                ...snap!.careEvents.map(
+                                  (ChildCareEventModel ev) => Padding(
+                                    padding: EdgeInsets.only(bottom: 10.h),
+                                    child: _buildScheduleRow(
+                                      context,
+                                      cubit,
+                                      ev,
+                                      clinic,
+                                      state.childName,
                                     ),
-                          )
-                        else
-                          ...snap.visits.map(
-                            (ClinicVisitModel visit) => Padding(
-                              padding: EdgeInsets.only(bottom: 10.h),
-                              child: _buildVisitRow(visit),
-                            ),
+                                  ),
+                                ),
+                                12.spaceH,
+                              ] else ...<Widget>[
+                                _buildEmptyScheduleCard(context, state.childId),
+                                16.spaceH,
+                              ],
+                              'CLINIC VISIT TIMELINE'.appText(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: secondaryColor,
+                                textAlign: TextAlign.start,
+                              ),
+                              10.spaceH,
+                              if (snap == null || snap.visits.isEmpty)
+                                Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20.r),
+                                  ),
+                                  child:
+                                      'Completed and booked clinic visits will appear here once you confirm or log a visit.'
+                                          .appText(
+                                            fontSize: 13,
+                                            color: greyColor6,
+                                            textAlign: TextAlign.start,
+                                            height: 1.4,
+                                          ),
+                                )
+                              else
+                                ...snap.visits.map(
+                                  (ClinicVisitModel visit) => Padding(
+                                    padding: EdgeInsets.only(bottom: 10.h),
+                                    child: _buildVisitRow(visit),
+                                  ),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
-                  ),
+                        ),
                 ),
               ],
             ),
@@ -282,30 +306,65 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
               ),
             ],
           ),
-          8.spaceH,
-          clinic.name.appText(
-            fontSize: 22,
-            fraunces: true,
-            color: darkBlue,
-            textAlign: TextAlign.start,
+          10.spaceH,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              if (clinic.photoUrl.trim().isNotEmpty ||
+                  clinic.badgeUrl.trim().isNotEmpty) ...<Widget>[
+                ClipOval(
+                  child: Image.network(
+                    clinic.photoUrl.trim().isNotEmpty
+                        ? clinic.photoUrl.trim()
+                        : clinic.badgeUrl.trim(),
+                    width: 44.w,
+                    height: 44.w,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => CircleAvatar(
+                      radius: 22.r,
+                      backgroundColor: const Color(0xFFFFF0E5),
+                      child: Icon(
+                        Icons.local_hospital_rounded,
+                        color: primaryColor,
+                        size: 22.sp,
+                      ),
+                    ),
+                  ),
+                ),
+                12.spaceW,
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    clinic.name.appText(
+                      fontSize: 22,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
+                    if (clinic.doctorName.isNotEmpty) ...<Widget>[
+                      4.spaceH,
+                      clinic.doctorName.appText(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: greyColor9,
+                        textAlign: TextAlign.start,
+                      ),
+                    ],
+                    if (clinic.location.isNotEmpty) ...<Widget>[
+                      4.spaceH,
+                      clinic.location.appText(
+                        fontSize: 13,
+                        color: greyColor6,
+                        textAlign: TextAlign.start,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          if (clinic.doctorName.isNotEmpty) ...<Widget>[
-            4.spaceH,
-            clinic.doctorName.appText(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: greyColor9,
-              textAlign: TextAlign.start,
-            ),
-          ],
-          if (clinic.location.isNotEmpty) ...<Widget>[
-            4.spaceH,
-            clinic.location.appText(
-              fontSize: 13,
-              color: greyColor6,
-              textAlign: TextAlign.start,
-            ),
-          ],
           if (pass.expiresAt != null) ...<Widget>[
             8.spaceH,
             'Valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}'
@@ -500,7 +559,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                 onTap: () => _pickBookedDateAndSave(context, event),
               ),
               _smallPillButton(
-                label: 'Mark completed',
+                label: 'Yes, completed',
                 onTap: () => cubit.updateEventStatus(
                   careEventId: event.careEventId,
                   status: CareEventStatus.completed,
@@ -508,7 +567,14 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                 ),
               ),
               _smallPillButton(
-                label: 'Not yet / Reschedule',
+                label: 'Not yet',
+                onTap: () => cubit.updateEventStatus(
+                  careEventId: event.careEventId,
+                  status: CareEventStatus.unknown,
+                ),
+              ),
+              _smallPillButton(
+                label: 'Reschedule',
                 onTap: () => cubit.updateEventStatus(
                   careEventId: event.careEventId,
                   status: CareEventStatus.postponed,
@@ -709,6 +775,55 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
           fontWeight: FontWeight.w700,
           color: filled ? Colors.white : darkBlue,
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyScheduleCard(BuildContext context, String childId) {
+    return Container(
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const InfoChip(chipTitle: 'CARE SCHEDULE'),
+          8.spaceH,
+          'Age-based care windows need a birth or due date'.appText(
+            fontSize: 16,
+            fraunces: true,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          6.spaceH,
+          'Add your child\'s date of birth or expected due date to see upcoming routine care and vaccination reminders.'
+              .appText(
+                fontSize: 13,
+                color: greyColor6,
+                textAlign: TextAlign.start,
+                height: 1.4,
+              ),
+          12.spaceH,
+          AppButton(
+            padding: EdgeInsets.zero,
+            height: 44.h,
+            fontSize: 13,
+            title: 'Update Child Profile',
+            backgroundColor: const Color(0xFFF3F2FF),
+            borderColor: secondaryColor.withValues(alpha: 0.35),
+            textColor: secondaryColor,
+            onTap: () async {
+              final String uid = preferences.getUserModel()?.uid ?? '';
+              await context.push(RoutePaths.childProfilePath(uid));
+              if (context.mounted) {
+                context.read<CareTimelineCubit>().init(syncSchedule: true);
+              }
+            },
+          ),
+        ],
       ),
     );
   }

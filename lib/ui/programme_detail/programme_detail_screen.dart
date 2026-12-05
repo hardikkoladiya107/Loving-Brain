@@ -27,8 +27,14 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       context.read<ProgrammeDetailCubit>().init();
+      if (CarePartnerRepo.instance.cachedSnapshot == null) {
+        await CarePartnerRepo.instance.loadSnapshot(syncCareSchedule: false);
+        if (mounted) {
+          setState(() {});
+        }
+      }
     });
   }
 
@@ -91,7 +97,13 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go(RoutePaths.base);
+                            }
+                          },
                           child: Container(
                             padding: EdgeInsets.all(8.r),
                             decoration: const BoxDecoration(

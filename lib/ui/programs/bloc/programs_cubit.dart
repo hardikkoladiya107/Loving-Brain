@@ -92,6 +92,11 @@ class ProgramsCubit extends Cubit<ProgramsState> {
     }
     final ProgramEntitlementModel? ent = snap.entitlements[programId];
     if (ent != null && ent.fullAccess) {
+      if (ent.source == 'clinic_pass' &&
+          (!snap.isLinkedToClinic ||
+              snap.carePass.status == CarePassStatus.unlinked)) {
+        return false;
+      }
       if (ent.unlockedUntil == null ||
           ent.unlockedUntil!.isAfter(DateTime.now())) {
         return true;

@@ -401,14 +401,23 @@ function computeChildCareEvents({
 
     const existing = existingEventsById[eventId] || {};
     const existingStatus = String(existing.status || "");
+    const existingNextReminder = toDateOrNull(existing.next_reminder_at);
+    const postponedReminderDue =
+      existingStatus === "postponed" &&
+      existingNextReminder &&
+      existingNextReminder.getTime() <= now.getTime();
+
     const isParentPreserved =
       existingStatus === "completed" ||
       existingStatus === "booked" ||
-      existingStatus === "postponed";
+      (existingStatus === "postponed" && !postponedReminderDue);
 
     let status;
     if (isParentPreserved) {
       status = existingStatus;
+    } else if (existingStatus === "unknown") {
+      // Preserve parent "Not yet" marker without resetting to upcoming.
+      status = "unknown";
     } else if (
       now.getTime() >= dueSoonStart.getTime() &&
       now.getTime() <= windowEnd.getTime()
@@ -427,6 +436,11 @@ function computeChildCareEvents({
       continue;
     }
 
+    const keepConfirmedDate =
+      status === "booked" ||
+      status === "completed" ||
+      (status === "postponed" && Boolean(existing.confirmed_date));
+
     results.push({
       child_id: childId,
       family_id: familyId,
@@ -439,13 +453,17 @@ function computeChildCareEvents({
       display_label: String(milestone.display_label || eventId),
       description: String(milestone.description || ""),
       status,
-      confirmed_date: existing.confirmed_date || null,
+      confirmed_date: keepConfirmedDate ?
+        (existing.confirmed_date || null) :
+        null,
       confirmation_source: existing.confirmation_source || "parent",
       partner_clinic_id: partnerClinicId,
       booking_url: bookingUrl,
       last_reminder_sent_at: existing.last_reminder_sent_at || null,
-      next_reminder_at: existing.next_reminder_at ||
-        (status === "due_soon" ? now : dueSoonStart),
+      next_reminder_at: postponedReminderDue ?
+        now :
+        (existing.next_reminder_at ||
+          (status === "due_soon" ? now : dueSoonStart)),
     });
   }
   return results;

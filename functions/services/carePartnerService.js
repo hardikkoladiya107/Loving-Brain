@@ -110,15 +110,31 @@ async function validateAndRedeemPartnerCode(db, {uid, code, childId}) {
     const existingPassSnap = await tx.get(passRef);
     const existingPass =
       existingPassSnap.exists ? existingPassSnap.data() || {} : null;
+    const existingExpiry = existingPass ?
+      toDateOrNull(existingPass.expires_at) :
+      null;
+    const clinicPartnerId = String(codeDoc.clinic_partner_id);
+    const inRenewalWindow = Boolean(
+        existingExpiry &&
+        existingExpiry.getTime() <= now.getTime() + 15 * DAY_MS,
+    );
     const alreadyRedeemedSameCode = Boolean(
         existingPass &&
         existingPass.partner_code === normalizedCode &&
-        existingPass.status === "active",
+        existingPass.status === "active" &&
+        !inRenewalWindow,
     );
 
     const durationDays = Number(codeDoc.sponsored_duration_days || 180);
-    const expiresAt = new Date(now.getTime() + durationDays * DAY_MS);
-    const clinicPartnerId = String(codeDoc.clinic_partner_id);
+    const baseTimeMs =
+      existingPass &&
+      existingPass.clinic_partner_id === clinicPartnerId &&
+      existingExpiry &&
+      existingExpiry.getTime() > now.getTime() &&
+      !alreadyRedeemedSameCode ?
+        existingExpiry.getTime() :
+        now.getTime();
+    const expiresAt = new Date(baseTimeMs + durationDays * DAY_MS);
     const clinicName = String(clinicDoc.name || "Partner Clinic");
     const programIds =
       Array.isArray(codeDoc.program_ids) && codeDoc.program_ids.length > 0 ?
@@ -616,6 +632,12 @@ async function updateCareEventStatus(
   if (parsedDate) {
     updatePayload.confirmed_date =
       admin.firestore.Timestamp.fromDate(parsedDate);
+  } else if (
+    status === "unknown" ||
+    status === "upcoming" ||
+    status === "postponed"
+  ) {
+    updatePayload.confirmed_date = null;
   }
   if (notes) {
     updatePayload.notes = String(notes);
@@ -785,33 +807,53 @@ async function completeExpertBooking(
   );
 
   if (agreedNonMedicalPlan && agreedNonMedicalPlan.trim()) {
-    const planRef = db.collection(POST_SESSION_PLANS_COL).doc();
-    await planRef.set({
-      id: planRef.id,
-      userId: uid,
-      childId: data.child_id || "",
-      mentorName: data.specialist_name || "LovingBrain Specialist",
-      sessionDate: admin.firestore.Timestamp.fromDate(now),
-      summary: agreedNonMedicalPlan.trim(),
-      tasks: [
+    const cleanPlan = agreedNonMedicalPlan.trim();
+    const targetDocId =
+      data.child_id && String(data.child_id).trim() ?
+        String(data.child_id).trim() :
+        null;
+    const planRef = targetDocId ?
+      db.collection(POST_SESSION_PLANS_COL).doc(targetDocId) :
+      db.collection(POST_SESSION_PLANS_COL).doc();
+    const existingPlanSnap = await planRef.get();
+    const existingPlan =
+      existingPlanSnap.exists ? existingPlanSnap.data() || {} : null;
+    const existingTasks = Array.isArray(existingPlan && existingPlan.tasks) ?
+      existingPlan.tasks :
+      [];
+    const nextTaskId = `expert_task_${existingTasks.length + 1}`;
+    const updatedTasks = [
+      ...existingTasks,
+      {
+        id: nextTaskId,
+        title: cleanPlan,
+        subtitle: `${data.category || "Specialist"} follow-through plan`,
+        isCompleted: false,
+      },
+    ];
+    await planRef.set(
         {
-          id: "task_1",
-          title: agreedNonMedicalPlan.trim(),
-          subtitle: `${data.category || "Specialist"} follow-through plan`,
-          isCompleted: false,
+          id: planRef.id,
+          userId: uid,
+          childId: data.child_id || "",
+          mentorName: data.specialist_name || "LovingBrain Specialist",
+          sessionDate: admin.firestore.Timestamp.fromDate(now),
+          summary: cleanPlan,
+          tasks: updatedTasks,
+          activeGoals: [cleanPlan],
+          sourceBookingId: bookingId,
         },
-      ],
-      activeGoals: [agreedNonMedicalPlan.trim()],
-      sourceBookingId: bookingId,
-    });
+        {merge: true},
+    );
   }
 
   return {ok: true};
 }
 
 /**
- * Sends deduplicated Care Partner notifications (pass expiring & care windows)
- * while respecting quiet hours and daily cap via notificationDelivery.js.
+ * Sends deduplicated Care Partner notifications (pass expiring, upcoming
+ * visit, prepare for visit, vaccination/care windows) honoring quiet hours,
+ * notification preferences, and daily cap via notificationDelivery.js.
  * @param {object} db
  * @param {object=} params
  * @return {Promise<object>}
@@ -820,7 +862,7 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
   let sent = 0;
   let skipped = 0;
 
-  // 1. Expiring Care Passes (1 early at <=15d, 1 final at <=3d)
+  // 1. Expiring Care Passes (1 early at <=15d, 1 final at <=3d per cycle)
   const passesSnap = await db
       .collection(CARE_PASSES_COL)
       .where("pass_type", "==", "clinic_sponsored")
@@ -836,7 +878,8 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     if (daysLeft > 15 || daysLeft < 0) continue;
 
     const stage = daysLeft <= 3 ? "final" : "early";
-    const dedupeKey = `pass_expiring_${uid}_${stage}`;
+    const expiresDay = Math.floor(expiresAt.getTime() / DAY_MS);
+    const dedupeKey = `pass_expiring_${uid}_${expiresDay}_${stage}`;
     const existing = await db
         .collection(NOTIFICATION_EVENTS_COL)
         .where("dedupe_key", "==", dedupeKey)
@@ -849,6 +892,7 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
 
     const delivered = await _deliverDeduplicatedUserPush(db, {
       uid,
+      deliveryKind: "pass_expiring",
       type: "pass_expiring",
       title: "Your Care Pass is expiring soon",
       body:
@@ -866,20 +910,58 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     else skipped += 1;
   }
 
-  // 2. Due-soon or booked child care events
+  // 2. Due-soon, booked, or postponed-due child care events
   const eventsSnap = await db
       .collection(CHILD_CARE_EVENTS_COL)
-      .where("status", "in", ["due_soon", "booked"])
+      .where("status", "in", ["due_soon", "booked", "postponed"])
       .get();
+
+  const childNameCache = {};
+  const clinicNameCache = {};
 
   for (const doc of eventsSnap.docs) {
     const ev = doc.data() || {};
     const uid = String(ev.family_id || "");
     if (!uid) continue;
-    const lastSent = toDateOrNull(ev.last_reminder_sent_at);
-    if (lastSent && now.getTime() - lastSent.getTime() < 7 * DAY_MS) {
-      skipped += 1;
-      continue;
+
+    if (ev.status === "postponed") {
+      const nextRem = toDateOrNull(ev.next_reminder_at);
+      if (!nextRem || nextRem.getTime() > now.getTime()) {
+        skipped += 1;
+        continue;
+      }
+      await doc.ref.set(
+          {
+            status: "due_soon",
+            next_reminder_at: admin.firestore.Timestamp.fromDate(now),
+          },
+          {merge: true},
+      );
+      ev.status = "due_soon";
+    }
+
+    const childId = String(ev.child_id || "");
+    let childName = childNameCache[childId];
+    if (childName === undefined && childId) {
+      const cSnap = await db.collection(CHILDREN_COL).doc(childId).get();
+      const cData = cSnap.exists ? cSnap.data() || {} : {};
+      childName = String(cData.child_name || "").trim() || "your child";
+      childNameCache[childId] = childName;
+    }
+    childName = childName || "your child";
+
+    const partnerClinicId = ev.partner_clinic_id ?
+      String(ev.partner_clinic_id) :
+      "";
+    let clinicName = partnerClinicId ? clinicNameCache[partnerClinicId] : "";
+    if (partnerClinicId && clinicName === undefined) {
+      const clSnap = await db
+          .collection(CLINIC_PARTNERS_COL)
+          .doc(partnerClinicId)
+          .get();
+      const clData = clSnap.exists ? clSnap.data() || {} : {};
+      clinicName = String(clData.name || "").trim();
+      clinicNameCache[partnerClinicId] = clinicName;
     }
 
     const isBooked = ev.status === "booked";
@@ -889,9 +971,86 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       const hoursUntil =
         (confirmed.getTime() - now.getTime()) / (60 * 60 * 1000);
       if (hoursUntil < 0 || hoursUntil > 48) continue;
+
+      const stage = hoursUntil <= 6 ? "dayof" : "advance";
+      const visitDedupeKey =
+        `care_${childId}_${ev.care_event_id}_booked_${stage}`;
+      const existingVisit = await db
+          .collection(NOTIFICATION_EVENTS_COL)
+          .where("dedupe_key", "==", visitDedupeKey)
+          .limit(1)
+          .get();
+      if (existingVisit.empty) {
+        const bodyText = clinicName ?
+          `Return to ${clinicName} for ${childName}: ` +
+            `${ev.display_label || "your upcoming clinic visit"}.` :
+          `Reminder for ${childName}: ` +
+            `${ev.display_label || "your upcoming care visit"}.`;
+        const ok = await _deliverDeduplicatedUserPush(db, {
+          uid,
+          deliveryKind: "upcoming_clinic_visit",
+          type: "upcoming_clinic_visit",
+          title: stage === "dayof" ?
+            "Clinic visit today" :
+            "Upcoming clinic visit",
+          body: bodyText,
+          payload: "care_partner",
+          relatedEntity: `${childId}_${ev.care_event_id}`,
+          dedupeKey: visitDedupeKey,
+          now,
+        });
+        if (ok) {
+          await doc.ref.set(
+              {last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now)},
+              {merge: true},
+          );
+          sent += 1;
+        } else {
+          skipped += 1;
+        }
+      }
+
+      // Section 15: Prepare for visit prompt when appointment is approaching
+      // and no Pre-OPD brief exists yet (max 1 prompt per appointment).
+      const prepDedupeKey = `prepare_${childId}_${ev.care_event_id}`;
+      const existingPrep = await db
+          .collection(NOTIFICATION_EVENTS_COL)
+          .where("dedupe_key", "==", prepDedupeKey)
+          .limit(1)
+          .get();
+      if (existingPrep.empty) {
+        const briefsSnap = await db
+            .collection("pre_opd_briefs")
+            .where("family_id", "==", uid)
+            .limit(1)
+            .get();
+        if (briefsSnap.empty) {
+          const okPrep = await _deliverDeduplicatedUserPush(db, {
+            uid,
+            deliveryKind: "prepare_for_visit",
+            type: "prepare_for_visit",
+            title: "Prepare for your clinic visit",
+            body:
+              `Jot down 3 quick notes for ${childName} in under a minute ` +
+              "before you go.",
+            payload: "prepare_for_visit",
+            relatedEntity: `${childId}_${ev.care_event_id}`,
+            dedupeKey: prepDedupeKey,
+            now,
+          });
+          if (okPrep) sent += 1;
+        }
+      }
+      continue;
     }
 
-    const dedupeKey = `care_${ev.child_id}_${ev.care_event_id}_${ev.status}`;
+    // Due soon vaccination / routine care window
+    const lastSent = toDateOrNull(ev.last_reminder_sent_at);
+    if (lastSent && now.getTime() - lastSent.getTime() < 7 * DAY_MS) {
+      skipped += 1;
+      continue;
+    }
+    const dedupeKey = `care_${childId}_${ev.care_event_id}_due_soon`;
     const existing = await db
         .collection(NOTIFICATION_EVENTS_COL)
         .where("dedupe_key", "==", dedupeKey)
@@ -902,18 +1061,20 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       continue;
     }
 
+    const dueBody = clinicName ?
+      `${ev.display_label || "Routine care"} may be coming up around this ` +
+        `stage. Book a visit with ${clinicName}.` :
+      `${ev.display_label || "A routine care window"} may be coming up ` +
+        "around this stage.";
+
     const delivered = await _deliverDeduplicatedUserPush(db, {
       uid,
-      type: isBooked ? "upcoming_clinic_visit" : "vaccination_due",
-      title: isBooked ?
-        "Upcoming clinic visit" :
-        "A routine care visit may be coming up",
-      body: isBooked ?
-        `Reminder for ${ev.display_label || "your upcoming clinic visit"}.` :
-        `${ev.display_label || "A routine care window"} may be coming up ` +
-        "around this stage.",
+      deliveryKind: "vaccination_due",
+      type: "vaccination_due",
+      title: `A routine care visit may be coming up for ${childName}`,
+      body: dueBody,
       payload: "care_partner",
-      relatedEntity: `${ev.child_id}_${ev.care_event_id}`,
+      relatedEntity: `${childId}_${ev.care_event_id}`,
       dedupeKey,
       now,
     });
@@ -939,23 +1100,42 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
  */
 async function _deliverDeduplicatedUserPush(
     db,
-    {uid, type, title, body, payload, relatedEntity, dedupeKey, now},
+    {
+      uid,
+      deliveryKind = "care_partner",
+      type,
+      title,
+      body,
+      payload,
+      relatedEntity,
+      dedupeKey,
+      now,
+    },
 ) {
-  const userSnap = await db.collection(USERS_COL).doc(uid).get();
+  const userRef = db.collection(USERS_COL).doc(uid);
+  const userSnap = await userRef.get();
   if (!userSnap.exists) return false;
   const userData = userSnap.data() || {};
-  const decision = evaluateDelivery(userData, "routine", now);
+  const decision = evaluateDelivery(userData, deliveryKind, now);
   if (!decision.allow) return false;
 
   const token =
     userData.fcm_token || userData.fcmToken || userData.device_token || "";
   if (!token) return false;
 
-  const claimed = await claimDailySlot(db, uid, decision.dayKey, decision.cap);
+  const claimed = await claimDailySlot(userRef, userData, decision);
   if (!claimed) return false;
 
   try {
-    await sendNotification(token, title, body, payload, uid);
+    const sendRes = await sendNotification(token, title, body, {
+      type,
+      route: payload,
+      related_entity: relatedEntity,
+    });
+    if (!sendRes || sendRes.success !== true) {
+      await releaseDailySlot(userRef, decision);
+      return false;
+    }
     await db.collection(NOTIFICATION_EVENTS_COL).add({
       family_id: uid,
       user_id: uid,
@@ -968,7 +1148,7 @@ async function _deliverDeduplicatedUserPush(
     });
     return true;
   } catch (error) {
-    await releaseDailySlot(db, uid, decision.dayKey);
+    await releaseDailySlot(userRef, decision);
     logger.warn("Care partner push delivery failed", {
       uid,
       type,

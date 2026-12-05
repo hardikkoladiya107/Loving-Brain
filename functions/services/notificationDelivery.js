@@ -101,6 +101,7 @@ function readPrefs(userData) {
     checkInReminders: source.checkInReminders !== false,
     mentorshipUpdates: source.mentorshipUpdates === true,
     weeklyReview: source.weeklyReview !== false,
+    carePartnerReminders: source.carePartnerReminders !== false,
     quietHoursStart: source.quietHoursStart ||
       DEFAULT_PREFS.quietHoursStart,
     quietHoursEnd: source.quietHoursEnd || DEFAULT_PREFS.quietHoursEnd,
@@ -198,6 +199,13 @@ function categoryAllowed(prefs, kind) {
       return prefs.mentorshipUpdates;
     case "weekly_review":
       return prefs.weeklyReview;
+    case "care_partner":
+    case "vaccination_due":
+    case "upcoming_clinic_visit":
+    case "prepare_for_visit":
+    case "pass_expiring":
+      return prefs.carePartnerReminders && prefs.checkInReminders;
+    case "mentor_booking":
     case "shared_event":
     case "co_parent_invitation":
     case "announcement":

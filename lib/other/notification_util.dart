@@ -79,6 +79,9 @@ class NotificationUtil {
     }
 
     // V2 Mentorship session booking & reminders (Doc 03 §2)
+    if (clean == 'mentor_booking') {
+      return RoutePaths.myExperts;
+    }
     if (clean == 'mentorship_booking' ||
         clean == 'mentorship_reminder' ||
         clean == 'session_confirmation') {

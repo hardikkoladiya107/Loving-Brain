@@ -10,8 +10,13 @@ import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/notification_util.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
+import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
+import 'package:loving_brain/ui/safety_concern/safety_concern_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/widgets/care_partner_card.dart';
 
@@ -193,27 +198,116 @@ void main() {
       },
     );
 
-    test('OnboardingCubit validates Expected Due Date mode accurately', () {
-      final OnboardingCubit cubit = OnboardingCubit();
-      cubit.onPageChanged(3);
-      cubit.updateChildName('Nunu');
-      cubit.selectChildGender('Boy');
-      cubit.setExpectedDueDateMode(true);
-      cubit.updateChildDob(
-        formattedDate: '15 February 2027',
-        dob: DateTime.now().add(const Duration(days: 60)),
-      );
-      expect(cubit.validateCurrentPage(), true);
-      cubit.close();
-    });
+    test(
+      'OnboardingCubit validates newborns born today and EDD boundaries',
+      () {
+        final OnboardingCubit cubit = OnboardingCubit();
+        cubit.onPageChanged(3);
+        cubit.updateChildName('Nunu');
+        cubit.selectChildGender('Boy');
 
-    test('NotificationPreferencesModel allows Care Partner reminder types', () {
-      final NotificationPreferencesModel prefs =
-          NotificationPreferencesModel.defaultPreferences();
-      expect(prefs.isNotificationAllowed(type: 'care_partner'), true);
-      expect(prefs.isNotificationAllowed(type: 'vaccination_due'), true);
-      expect(prefs.isNotificationAllowed(type: 'pass_expiring'), true);
-      expect(prefs.isNotificationAllowed(type: 'mentor_booking'), false);
+        // Newborn born today should be accepted in DOB mode
+        final DateTime today = DateTime.now();
+        cubit.setExpectedDueDateMode(false);
+        cubit.updateChildDob(
+          formattedDate: DateFormat('d MMMM yyyy').format(today),
+          dob: DateTime(today.year, today.month, today.day),
+        );
+        expect(cubit.validateCurrentPage(), true);
+
+        // Future DOB rejected in DOB mode
+        cubit.updateChildDob(
+          formattedDate: 'future',
+          dob: today.add(const Duration(days: 5)),
+        );
+        expect(cubit.validateCurrentPage(), false);
+
+        // Future EDD accepted in EDD mode
+        cubit.setExpectedDueDateMode(true);
+        cubit.updateChildDob(
+          formattedDate: '15 February 2027',
+          dob: today.add(const Duration(days: 60)),
+        );
+        expect(cubit.validateCurrentPage(), true);
+        cubit.close();
+      },
+    );
+
+    test(
+      'NotificationPreferencesModel & NotificationUtil route ARR notifications',
+      () {
+        final NotificationPreferencesModel prefs =
+            NotificationPreferencesModel.defaultPreferences();
+        expect(prefs.isNotificationAllowed(type: 'care_partner'), true);
+        expect(prefs.isNotificationAllowed(type: 'vaccination_due'), true);
+        expect(prefs.isNotificationAllowed(type: 'pass_expiring'), true);
+        expect(prefs.isNotificationAllowed(type: 'prepare_for_visit'), true);
+        expect(prefs.isNotificationAllowed(type: 'mentor_booking'), true);
+
+        final NotificationPreferencesModel mutedCare = prefs.copyWith(
+          carePartnerReminders: false,
+        );
+        expect(mutedCare.isNotificationAllowed(type: 'vaccination_due'), false);
+
+        expect(
+          NotificationUtil.resolveRouteForPayload('vaccination_due'),
+          RoutePaths.careTimeline,
+        );
+        expect(
+          NotificationUtil.resolveRouteForPayload('prepare_for_visit'),
+          RoutePaths.preOpdBrief,
+        );
+        expect(
+          NotificationUtil.resolveRouteForPayload('mentor_booking'),
+          RoutePaths.myExperts,
+        );
+      },
+    );
+
+    test(
+      'ClinicPartnerModel normalizes URLs & ProgramsCubit enforces unlink lock',
+      () {
+        const ClinicPartnerModel waClinic = ClinicPartnerModel(
+          clinicPartnerId: 'c1',
+          name: 'Clinic',
+          bookingUrl: 'wa.me/919847000150',
+        );
+        expect(waClinic.effectiveBookingUrl, 'https://wa.me/919847000150');
+        expect(waClinic.isWhatsAppRoute, true);
+
+        final ProgramsCubit pCubit = ProgramsCubit();
+        pCubit.changeProps(
+          snapshot: CarePartnerSnapshot(
+            carePass: const CarePassModel(
+              familyId: 'u1',
+              status: CarePassStatus.unlinked,
+            ),
+            entitlements: <String, ProgramEntitlementModel>{
+              ProgramsCatalog.foundationsProgramId: ProgramEntitlementModel(
+                familyId: 'u1',
+                programId: ProgramsCatalog.foundationsProgramId,
+                source: 'clinic_pass',
+                fullAccess: true,
+                unlockedUntil: DateTime.now().add(const Duration(days: 30)),
+              ),
+            },
+          ),
+        );
+        expect(
+          pCubit.isProgramUnlocked(ProgramsCatalog.foundationsProgramId),
+          false,
+        );
+        pCubit.close();
+      },
+    );
+
+    test('ChildProfileV2Cubit switches cleanly between EDD and DOB modes', () {
+      final ChildProfileV2Cubit cubit = ChildProfileV2Cubit();
+      cubit.setExpectedDueDateMode(true);
+      expect(cubit.state.isExpectedDueDate, true);
+      cubit.setExpectedDueDateMode(false);
+      expect(cubit.state.isExpectedDueDate, false);
+      cubit.close();
     });
   });
 
@@ -291,6 +385,53 @@ void main() {
       await todayCubit.close();
     });
 
+    testWidgets(
+      'hides due-soon banner when no next visit exists even if clinic linked',
+      (WidgetTester tester) async {
+        final TodayCubit todayCubit = TodayCubit();
+        todayCubit.changeProps(
+          childName: 'Nunu',
+          carePartnerSnapshot: CarePartnerSnapshot(
+            carePass: CarePassModel(
+              familyId: 'u1',
+              clinicPartnerId: 'clinic_kochi_arun',
+              passType: CarePassType.clinicSponsored,
+              expiresAt: DateTime.now().subtract(const Duration(days: 5)),
+              status: CarePassStatus.active,
+            ),
+            clinicPartner: const ClinicPartnerModel(
+              clinicPartnerId: 'clinic_kochi_arun',
+              name: "Dr. Arun's Child Care Clinic",
+              location: 'Kochi',
+              bookingUrl: 'https://wa.me/919847000150',
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(389, 780),
+            builder: (_, _) => MaterialApp(
+              home: BlocProvider<TodayCubit>.value(
+                value: todayCubit,
+                child: const Scaffold(
+                  body: SingleChildScrollView(child: CarePartnerCard()),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text("Dr. Arun's Child Care Clinic"), findsOneWidget);
+        expect(find.text('Sponsored Pass Expired'), findsOneWidget);
+        expect(find.textContaining('expired on'), findsOneWidget);
+        expect(find.textContaining('due soon'), findsNothing);
+        expect(find.text('Book Next OPD / Vaccination'), findsOneWidget);
+        await todayCubit.close();
+      },
+    );
+
     testWidgets('shows Direct Parent reminder without clinic branding', (
       WidgetTester tester,
     ) async {
@@ -340,6 +481,72 @@ void main() {
       expect(find.text('Personal Pass'), findsOneWidget);
       expect(find.text('Book Next OPD / Vaccination'), findsNothing);
       await todayCubit.close();
+    });
+
+    testWidgets(
+      'State 5 after expected visit renders Yes / Not yet / Reschedule cleanly',
+      (WidgetTester tester) async {
+        final TodayCubit todayCubit = TodayCubit();
+        todayCubit.changeProps(
+          childName: 'Nunu',
+          carePartnerSnapshot: const CarePartnerSnapshot(
+            carePass: CarePassModel(
+              familyId: 'u1',
+              passType: CarePassType.directFree,
+              status: CarePassStatus.directFree,
+            ),
+            careEvents: <ChildCareEventModel>[
+              ChildCareEventModel(
+                childId: 'c1',
+                familyId: 'u1',
+                careEventId: 'vac_6w',
+                careEventType: 'vaccination',
+                displayLabel: '6-week routine care & vaccines',
+                status: CareEventStatus.unknown,
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(389, 780),
+            builder: (_, _) => MaterialApp(
+              home: BlocProvider<TodayCubit>.value(
+                value: todayCubit,
+                child: const Scaffold(
+                  body: SingleChildScrollView(child: CarePartnerCard()),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Did you complete this visit?'), findsOneWidget);
+        expect(find.text('Yes, completed'), findsOneWidget);
+        expect(find.text('Not yet'), findsOneWidget);
+        expect(find.text('Reschedule'), findsOneWidget);
+        await todayCubit.close();
+      },
+    );
+
+    testWidgets('SafetyConcernScreen acute emergency never shows partner CTA', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(389, 780),
+          builder: (_, _) => const MaterialApp(
+            home: SafetyConcernScreen(mode: SafetyConcernMode.acute),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.textContaining('Call emergency services'), findsOneWidget);
+      expect(find.text('Read safety information'), findsOneWidget);
+      expect(find.textContaining('Book Next OPD'), findsNothing);
     });
   });
 }

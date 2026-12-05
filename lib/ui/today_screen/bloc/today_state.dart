@@ -138,5 +138,6 @@ abstract class TodayState with _$TodayState {
 
     // Clinic Care Partner ARR Layer
     CarePartnerSnapshot? carePartnerSnapshot,
+    @Default(ApiResultStatus.initial()) ApiResultStatus carePartnerStatus,
   }) = _TodayState;
 }

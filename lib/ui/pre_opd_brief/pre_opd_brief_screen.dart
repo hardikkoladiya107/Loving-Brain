@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -94,7 +95,13 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                   child: Row(
                     children: <Widget>[
                       InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(RoutePaths.base);
+                          }
+                        },
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(
@@ -203,8 +210,42 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                const InfoChip(
-                                  chipTitle: 'READY FOR YOUR VISIT',
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: <Widget>[
+                                    const Flexible(
+                                      child: InfoChip(
+                                        chipTitle: 'READY FOR YOUR VISIT',
+                                      ),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () async {
+                                        await Clipboard.setData(
+                                          ClipboardData(
+                                            text: saved.summaryText,
+                                          ),
+                                        );
+                                        if (context.mounted) {
+                                          showSnackBar(
+                                            message:
+                                                'Pre-OPD summary copied to clipboard.',
+                                            type: SnackBarType.SUCCESS,
+                                          );
+                                        }
+                                      },
+                                      icon: Icon(
+                                        Icons.copy_rounded,
+                                        size: 15.sp,
+                                        color: secondaryColor,
+                                      ),
+                                      label: 'Copy'.appText(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: secondaryColor,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 10.spaceH,
                                 ...saved.bullets.map(

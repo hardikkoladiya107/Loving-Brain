@@ -61,6 +61,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     String? conditions,
     String? dob,
     DateTime? childDob,
+    bool? isExpectedDueDate,
     String? concerns,
     String? location,
     bool? isEdited,
@@ -74,6 +75,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
         conditions: conditions ?? state.conditions,
         dob: dob ?? state.dob,
         childDob: childDob ?? state.childDob,
+        isExpectedDueDate: isExpectedDueDate ?? state.isExpectedDueDate,
         concerns: concerns ?? state.concerns,
         location: location ?? state.location,
         isEdited: isEdited ?? state.isEdited,
@@ -135,6 +137,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
       changeProps(
         childDob: today,
         dob: formatDobWithAge(today, ''),
+        isExpectedDueDate: false,
         location: _locationData?.formatted ?? (user?.location ?? ''),
         isEdited: false,
       );
@@ -147,6 +150,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     if (localChild != null) {
       final String initialAge = localChild.childAge ?? user?.childAge ?? '';
       final DateTime initialDob = localChild.effectiveDobOrEdd ?? today;
+      final bool isEdd = localChild.isExpectedDueDateOnly;
       _locationData =
           localChild.locationData ??
           user?.locationData ??
@@ -156,7 +160,10 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
         name: localChild.childName ?? user?.childName ?? '',
         age: initialAge,
         childDob: initialDob,
-        dob: formatDobWithAge(initialDob, initialAge),
+        dob: isEdd
+            ? DateFormat('d MMMM yyyy').format(initialDob)
+            : formatDobWithAge(initialDob, initialAge),
+        isExpectedDueDate: isEdd,
         conditions: (localChild.conditions ?? const <String>[]).join(', '),
         concerns: _extractConcernsText(localChild, null),
         location:
@@ -174,6 +181,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
         age: user.childAge ?? '',
         childDob: today,
         dob: formatDobWithAge(today, user.childAge ?? ''),
+        isExpectedDueDate: false,
         location: _locationData?.formatted ?? user.location ?? '',
         isEdited: false,
       );
@@ -202,6 +210,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
           final String resolvedAge =
               childModel.childAge ?? user?.childAge ?? '';
           final DateTime resolvedDob = childModel.effectiveDobOrEdd ?? today;
+          final bool resolvedIsEdd = childModel.isExpectedDueDateOnly;
           final String conditionsStr = data['conditions'] is List
               ? (data['conditions'] as List)
                     .map((e) => e?.toString() ?? '')
@@ -219,7 +228,10 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             age: resolvedAge,
             conditions: conditionsStr,
             childDob: resolvedDob,
-            dob: formatDobWithAge(resolvedDob, resolvedAge),
+            dob: resolvedIsEdd
+                ? DateFormat('d MMMM yyyy').format(resolvedDob)
+                : formatDobWithAge(resolvedDob, resolvedAge),
+            isExpectedDueDate: resolvedIsEdd,
             concerns: _extractConcernsText(childModel, data),
             location:
                 (childModel.location != null &&
@@ -237,12 +249,41 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     updateField(location: data.formatted);
   }
 
+  void setExpectedDueDateMode(bool isEdd) {
+    if (state.isExpectedDueDate == isEdd) {
+      return;
+    }
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime adjustedDate = isEdd
+        ? (state.childDob != null && !state.childDob!.isBefore(today)
+              ? state.childDob!
+              : today.add(const Duration(days: 60)))
+        : (state.childDob != null && !state.childDob!.isAfter(today)
+              ? state.childDob!
+              : today);
+    final int months = isEdd
+        ? 0
+        : AgeUtils.resolvedAgeInMonths(dob: adjustedDate, legacyAgeText: '');
+    final String ageLabel = isEdd ? '' : AgeUtils.ageLabelFromMonths(months);
+    changeProps(
+      isExpectedDueDate: isEdd,
+      childDob: adjustedDate,
+      age: ageLabel,
+      dob: isEdd
+          ? DateFormat('d MMMM yyyy').format(adjustedDate)
+          : formatDobWithAge(adjustedDate, ageLabel),
+      isEdited: true,
+    );
+  }
+
   void updateField({
     String? name,
     String? age,
     String? conditions,
     String? dob,
     DateTime? childDob,
+    bool? isExpectedDueDate,
     String? concerns,
     String? location,
   }) {
@@ -255,6 +296,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
       conditions: conditions ?? state.conditions,
       dob: dob ?? state.dob,
       childDob: childDob ?? state.childDob,
+      isExpectedDueDate: isExpectedDueDate ?? state.isExpectedDueDate,
       concerns: concerns ?? state.concerns,
       location: location ?? state.location,
       isEdited: true,
@@ -263,12 +305,14 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
   }
 
   void updateDob(DateTime picked) {
-    final int months = AgeUtils.resolvedAgeInMonths(
-      dob: picked,
-      legacyAgeText: state.age,
-    );
-    final String ageLabel = AgeUtils.ageLabelFromMonths(months);
-    final String formatted = formatDobWithAge(picked, ageLabel);
+    final bool isEdd = state.isExpectedDueDate;
+    final int months = isEdd
+        ? 0
+        : AgeUtils.resolvedAgeInMonths(dob: picked, legacyAgeText: state.age);
+    final String ageLabel = isEdd ? '' : AgeUtils.ageLabelFromMonths(months);
+    final String formatted = isEdd
+        ? DateFormat('d MMMM yyyy').format(picked)
+        : formatDobWithAge(picked, ageLabel);
     updateField(childDob: picked, age: ageLabel, dob: formatted);
   }
 
@@ -320,14 +364,19 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     try {
       final UserModel? user = preferences.getUserModel();
       final ChildModel? child = state.childModel;
-      final DateTime? selectedDob = state.childDob ?? child?.childDob;
-      final int ageInMonths = AgeUtils.resolvedAgeInMonths(
-        dob: selectedDob,
-        legacyAgeText: state.age,
-      );
-      final String computedAge = ageInMonths > 0
-          ? AgeUtils.ageLabelFromMonths(ageInMonths)
-          : state.age;
+      final DateTime? selectedDate = state.childDob ?? child?.effectiveDobOrEdd;
+      final bool isEdd = state.isExpectedDueDate;
+      final int ageInMonths = isEdd
+          ? 0
+          : AgeUtils.resolvedAgeInMonths(
+              dob: selectedDate,
+              legacyAgeText: state.age,
+            );
+      final String computedAge = isEdd
+          ? ''
+          : (ageInMonths > 0
+                ? AgeUtils.ageLabelFromMonths(ageInMonths)
+                : state.age);
       final LocationDataModel? resolvedLoc =
           _locationData ?? LocationDataModel.tryParse(state.location);
 
@@ -351,8 +400,16 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
           'location': resolvedLoc?.toJson() ?? state.location.trim(),
           if (resolvedLoc != null) 'location_data': resolvedLoc.toJson(),
         };
-        if (selectedDob != null) {
-          updatePayload['child_dob'] = Timestamp.fromDate(selectedDob);
+        if (selectedDate != null) {
+          if (isEdd) {
+            updatePayload['expected_due_date'] = Timestamp.fromDate(
+              selectedDate,
+            );
+            updatePayload['child_dob'] = null;
+          } else {
+            updatePayload['child_dob'] = Timestamp.fromDate(selectedDate);
+            updatePayload['expected_due_date'] = null;
+          }
         }
         if (state.conditions.trim().isNotEmpty) {
           updatePayload['conditions'] = state.conditions
@@ -377,7 +434,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             doc.reference,
           );
           await preferences.saveDefaultChildModel(newChild);
-          CarePartnerRepo.instance.loadSnapshot(
+          await CarePartnerRepo.instance.loadSnapshot(
             childId: childRef.id,
             syncCareSchedule: true,
           );
@@ -385,8 +442,10 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             childModel: newChild,
             name: trimmedName,
             age: computedAge,
-            childDob: selectedDob,
-            dob: formatDobWithAge(selectedDob, computedAge),
+            childDob: selectedDate,
+            dob: isEdd && selectedDate != null
+                ? DateFormat('d MMMM yyyy').format(selectedDate)
+                : formatDobWithAge(selectedDate, computedAge),
             isEdited: false,
             saveStatus: const ApiResultStatus.data(
               data: 'Profile saved successfully',
@@ -406,19 +465,33 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
           'location': resolvedLoc?.toJson() ?? state.location.trim(),
           if (resolvedLoc != null) 'location_data': resolvedLoc.toJson(),
         };
-        if (selectedDob != null) {
-          createRequest['child_dob'] = Timestamp.fromDate(selectedDob);
+        if (selectedDate != null) {
+          if (isEdd) {
+            createRequest['expected_due_date'] = Timestamp.fromDate(
+              selectedDate,
+            );
+          } else {
+            createRequest['child_dob'] = Timestamp.fromDate(selectedDate);
+          }
         }
         final ApiResultStatus<UserModel> result = await AuthRepo.instance
             .addChild(request: createRequest);
         if (result is Data<UserModel>) {
           final ChildModel? newChild = preferences.getChildModel();
+          if (newChild?.reference?.id != null) {
+            await CarePartnerRepo.instance.loadSnapshot(
+              childId: newChild!.reference!.id,
+              syncCareSchedule: true,
+            );
+          }
           changeProps(
             childModel: newChild,
             name: trimmedName,
             age: computedAge,
-            childDob: selectedDob,
-            dob: formatDobWithAge(selectedDob, computedAge),
+            childDob: selectedDate,
+            dob: isEdd && selectedDate != null
+                ? DateFormat('d MMMM yyyy').format(selectedDate)
+                : formatDobWithAge(selectedDate, computedAge),
             isEdited: false,
             saveStatus: const ApiResultStatus.data(
               data: 'Profile saved successfully',

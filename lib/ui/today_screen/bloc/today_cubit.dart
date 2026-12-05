@@ -71,10 +71,12 @@ class TodayCubit extends Cubit<TodayState> {
 
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
   _childDocSubscription;
+  String _lastLoggedCardClinicId = '';
 
   void reset() {
     _childDocSubscription?.cancel();
     _childDocSubscription = null;
+    _lastLoggedCardClinicId = '';
     emit(const TodayState());
   }
 
@@ -154,6 +156,7 @@ class TodayCubit extends Cubit<TodayState> {
     String? quickNoteText,
     bool? showNotesUpdateErrors,
     CarePartnerSnapshot? carePartnerSnapshot,
+    ApiResultStatus? carePartnerStatus,
     ApiResultStatus? saveStatus,
   }) {
     if (isClosed) return;
@@ -247,6 +250,7 @@ class TodayCubit extends Cubit<TodayState> {
         showNotesUpdateErrors:
             showNotesUpdateErrors ?? state.showNotesUpdateErrors,
         carePartnerSnapshot: carePartnerSnapshot ?? state.carePartnerSnapshot,
+        carePartnerStatus: carePartnerStatus ?? const ApiResultStatus.initial(),
         saveStatus: saveStatus ?? const ApiResultStatus.initial(),
       ),
     );
@@ -267,18 +271,21 @@ class TodayCubit extends Cubit<TodayState> {
         .loadSnapshot(childId: resolvedId, syncCareSchedule: syncCareSchedule);
     if (res is Data<CarePartnerSnapshot>) {
       changeProps(carePartnerSnapshot: res.data);
-      if (res.data.isLinkedToClinic) {
+      final String clinicId = res.data.clinicPartner?.clinicPartnerId ?? '';
+      if (res.data.isLinkedToClinic &&
+          clinicId.isNotEmpty &&
+          clinicId != _lastLoggedCardClinicId) {
+        _lastLoggedCardClinicId = clinicId;
         await CarePartnerAnalytics.instance.logEvent(
           CarePartnerAnalytics.carePartnerCardViewed,
-          parameters: <String, Object>{
-            'clinic_partner_id': res.data.clinicPartner!.clinicPartnerId,
-          },
+          parameters: <String, Object>{'clinic_partner_id': clinicId},
         );
-      }
-      if (res.data.carePass.effectiveStatus() == CarePassStatus.expiringSoon) {
-        await CarePartnerAnalytics.instance.logEvent(
-          CarePartnerAnalytics.passExpiryBannerViewed,
-        );
+        if (res.data.carePass.effectiveStatus() ==
+            CarePassStatus.expiringSoon) {
+          await CarePartnerAnalytics.instance.logEvent(
+            CarePartnerAnalytics.passExpiryBannerViewed,
+          );
+        }
       }
     }
   }
@@ -292,7 +299,7 @@ class TodayCubit extends Cubit<TodayState> {
     if (childId.isEmpty) {
       return;
     }
-    changeProps(saveStatus: const ApiResultStatus.loading());
+    changeProps(carePartnerStatus: const ApiResultStatus.loading());
     final ApiResultStatus<bool> res = await CarePartnerRepo.instance
         .updateCareEventStatus(
           childId: childId,
@@ -303,26 +310,28 @@ class TodayCubit extends Cubit<TodayState> {
     if (res is Data<bool>) {
       changeProps(
         carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
-        saveStatus: const ApiResultStatus.data(data: 'Care visit updated.'),
+        carePartnerStatus: const ApiResultStatus.data(
+          data: 'Care visit updated.',
+        ),
       );
     } else if (res is Error<bool>) {
-      changeProps(saveStatus: res);
+      changeProps(carePartnerStatus: res);
     }
   }
 
   Future<void> activatePersonalCarePassFromToday() async {
-    changeProps(saveStatus: const ApiResultStatus.loading());
+    changeProps(carePartnerStatus: const ApiResultStatus.loading());
     final ApiResultStatus<CarePassModel> res = await CarePartnerRepo.instance
         .activatePersonalCarePass();
     if (res is Data<CarePassModel>) {
       changeProps(
         carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
-        saveStatus: const ApiResultStatus.data(
+        carePartnerStatus: const ApiResultStatus.data(
           data: 'Personal Care Pass is active.',
         ),
       );
     } else if (res is Error<CarePassModel>) {
-      changeProps(saveStatus: res);
+      changeProps(carePartnerStatus: res);
     }
   }
 
@@ -331,7 +340,16 @@ class TodayCubit extends Cubit<TodayState> {
     if (clinic == null) {
       return;
     }
-    await CarePartnerRepo.instance.launchClinicBooking(clinic);
+    final bool launched = await CarePartnerRepo.instance.launchClinicBooking(
+      clinic,
+    );
+    if (!launched) {
+      changeProps(
+        carePartnerStatus: ApiResultStatus.error(
+          error: Exception('Could not open clinic booking link right now.'),
+        ),
+      );
+    }
   }
 
   void applyHomeSnapshot(TodayHomeSnapshot snapshot) {

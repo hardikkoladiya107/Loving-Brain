@@ -13,6 +13,7 @@ abstract class ChildProfileV2State with _$ChildProfileV2State {
     @Default('') String conditions,
     @Default('') String dob,
     DateTime? childDob,
+    @Default(false) bool isExpectedDueDate,
     @Default('') String concerns,
     @Default('') String location,
     @Default(false) bool isEdited,

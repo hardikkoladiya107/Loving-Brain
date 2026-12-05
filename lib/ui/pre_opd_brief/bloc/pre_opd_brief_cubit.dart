@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/pre_opd_formatter.dart';
@@ -18,6 +19,12 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
     final String childId = child?.reference?.id ?? '';
     final String childName = child?.childName?.trim() ?? 'your child';
 
+    changeProps(
+      childId: childId,
+      childName: childName,
+      loadStatus: const ApiResultStatus.loading(),
+    );
+
     await CarePartnerAnalytics.instance.logEvent(
       CarePartnerAnalytics.preOpdStarted,
       parameters: <String, Object>{'child_id': childId},
@@ -35,16 +42,17 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
         ? snap.preOpdBriefs.first
         : null;
 
-    emit(
-      PreOpdBriefState(
-        childId: childId,
-        childName: childName,
-        sleepObservation: latest?.sleepObservation ?? '',
-        feedingObservation: latest?.feedingRoutineObservation ?? '',
-        topQuestion: latest?.topQuestion ?? '',
-        savedBrief: latest,
-        snapshot: snap,
-      ),
+    changeProps(
+      childId: childId,
+      childName: childName,
+      sleepObservation: latest?.sleepObservation ?? '',
+      feedingObservation: latest?.feedingRoutineObservation ?? '',
+      topQuestion: latest?.topQuestion ?? '',
+      savedBrief: latest,
+      snapshot: snap,
+      loadStatus: res is Error<CarePartnerSnapshot> && snap == null
+          ? res
+          : const ApiResultStatus.data(data: true),
     );
   }
 
@@ -53,12 +61,15 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
   }
 
   void changeProps({
+    String? childId,
+    String? childName,
     String? sleepObservation,
     String? feedingObservation,
     String? topQuestion,
     String? formError,
     PreOpdBriefModel? savedBrief,
     CarePartnerSnapshot? snapshot,
+    ApiResultStatus? loadStatus,
     ApiResultStatus? saveStatus,
   }) {
     if (isClosed) {
@@ -66,12 +77,15 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
     }
     emit(
       state.copyWith(
+        childId: childId ?? state.childId,
+        childName: childName ?? state.childName,
         sleepObservation: sleepObservation ?? state.sleepObservation,
         feedingObservation: feedingObservation ?? state.feedingObservation,
         topQuestion: topQuestion ?? state.topQuestion,
         formError: formError ?? state.formError,
         savedBrief: savedBrief ?? state.savedBrief,
         snapshot: snapshot ?? state.snapshot,
+        loadStatus: loadStatus ?? const ApiResultStatus.initial(),
         saveStatus: saveStatus ?? const ApiResultStatus.initial(),
       ),
     );
@@ -105,12 +119,12 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       topQuestion: state.topQuestion,
     );
 
-    final String uid =
-        FirebaseAuth.instance.currentUser?.uid ??
-        preferences.getUserModel()?.uid ??
-        '';
+    String uid = preferences.getUserModel()?.uid ?? '';
+    if (uid.isEmpty && Firebase.apps.isNotEmpty) {
+      uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    }
     final PreOpdBriefModel draft = PreOpdBriefModel(
-      briefId: '',
+      briefId: state.savedBrief?.briefId ?? '',
       familyId: uid,
       childId: state.childId,
       clinicPartnerId: state.snapshot?.clinicPartner?.clinicPartnerId,
@@ -142,6 +156,15 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
     if (clinic == null) {
       return;
     }
-    await CarePartnerRepo.instance.launchClinicBooking(clinic);
+    final bool launched = await CarePartnerRepo.instance.launchClinicBooking(
+      clinic,
+    );
+    if (!launched) {
+      changeProps(
+        saveStatus: ApiResultStatus.error(
+          error: Exception('Could not open clinic booking link right now.'),
+        ),
+      );
+    }
   }
 }

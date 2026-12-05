@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/base_screen/bloc/base_cubit.dart';
@@ -30,6 +32,20 @@ class SafetyConcernScreen extends StatefulWidget {
 
 class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
   bool get _isAcute => widget.mode == SafetyConcernMode.acute;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_isAcute &&
+        Firebase.apps.isNotEmpty &&
+        CarePartnerRepo.instance.cachedSnapshot == null) {
+      CarePartnerRepo.instance.loadSnapshot(syncCareSchedule: false).then((_) {
+        if (mounted) {
+          setState(() {});
+        }
+      });
+    }
+  }
 
   Future<void> _callEmergency() async {
     final Uri uri = Uri.parse(EmergencyDetector.getEmergencyPhone());
@@ -197,9 +213,19 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                     backgroundColor: primaryColor,
                     textColor: Colors.white,
                     height: 52,
-                    onTap: () => CarePartnerRepo.instance.launchClinicBooking(
-                      CarePartnerRepo.instance.cachedSnapshot!.clinicPartner!,
-                    ),
+                    onTap: () async {
+                      final bool
+                      ok = await CarePartnerRepo.instance.launchClinicBooking(
+                        CarePartnerRepo.instance.cachedSnapshot!.clinicPartner!,
+                      );
+                      if (!ok && mounted) {
+                        showSnackBar(
+                          message:
+                              'Could not open clinic contact link right now.',
+                          type: SnackBarType.ERROR,
+                        );
+                      }
+                    },
                   ),
                   12.spaceH,
                 ],

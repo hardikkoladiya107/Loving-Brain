@@ -9,6 +9,7 @@ import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
@@ -42,21 +43,28 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
     });
   }
 
+  DateTime _slotDateTimeForLabel(String label) {
+    final DateTime now = DateTime.now();
+    if (label.contains('10:30 AM')) {
+      final DateTime tomorrow = now.add(const Duration(days: 1));
+      return DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 10, 30);
+    }
+    if (label.contains('4:30 PM')) {
+      final DateTime tomorrow = now.add(const Duration(days: 1));
+      return DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 16, 30);
+    }
+    final int daysUntilSaturday = (DateTime.saturday - now.weekday + 7) % 7;
+    final int offset = daysUntilSaturday == 0 ? 7 : daysUntilSaturday;
+    final DateTime weekend = now.add(Duration(days: offset));
+    return DateTime(weekend.year, weekend.month, weekend.day, 11, 0);
+  }
+
   void _openBookingSheet(
     BuildContext context,
     MyExpertsCubit cubit,
     GuideProfileModel guide,
   ) {
     cubit.logProfileViewed(guide);
-    String selectedSlot = _slots.first;
-    String selectedLanguage = guide.languages.isNotEmpty
-        ? guide.languages.first
-        : 'English';
-    final String category = guide.supportAreas.isNotEmpty
-        ? guide.supportAreas.first
-        : 'Parent Coach';
-    final TextEditingController notesCtrl = TextEditingController();
-
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -65,119 +73,29 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
       builder: (BuildContext sheetContext) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setModalState) {
-            return SafeArea(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20.w,
-                  16.h,
-                  20.w,
-                  MediaQuery.of(ctx).viewInsets.bottom + 20.h,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      InfoChip(chipTitle: category),
-                      10.spaceH,
-                      guide.name.appText(
-                        fontSize: 22,
-                        fraunces: true,
-                        color: darkBlue,
-                        textAlign: TextAlign.start,
-                      ),
-                      4.spaceH,
-                      '${guide.title} · ${guide.sessionDurationMinutes} min · ${guide.currency} ${guide.priceAmount.toStringAsFixed(0)}'
-                          .appText(
-                            fontSize: 13,
-                            color: greyColor6,
-                            textAlign: TextAlign.start,
-                          ),
-                      10.spaceH,
-                      guide.bio.appText(
-                        fontSize: 13,
-                        color: greyColor9,
-                        textAlign: TextAlign.start,
-                        height: 1.4,
-                      ),
-                      14.spaceH,
-                      'SELECT SLOT'.appText(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: secondaryColor,
-                        textAlign: TextAlign.start,
-                      ),
-                      8.spaceH,
-                      Wrap(
-                        spacing: 8.w,
-                        runSpacing: 8.h,
-                        children: _slots.map((String slot) {
-                          final bool active = slot == selectedSlot;
-                          return ChoiceChip(
-                            label: Text(slot),
-                            selected: active,
-                            onSelected: (_) =>
-                                setModalState(() => selectedSlot = slot),
-                          );
-                        }).toList(),
-                      ),
-                      12.spaceH,
-                      'LANGUAGE'.appText(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: secondaryColor,
-                        textAlign: TextAlign.start,
-                      ),
-                      8.spaceH,
-                      Wrap(
-                        spacing: 8.w,
-                        children: guide.languages.map((String lang) {
-                          final bool active = lang == selectedLanguage;
-                          return ChoiceChip(
-                            label: Text(lang),
-                            selected: active,
-                            onSelected: (_) =>
-                                setModalState(() => selectedLanguage = lang),
-                          );
-                        }).toList(),
-                      ),
-                      12.spaceH,
-                      AppTextField(
-                        controller: notesCtrl,
-                        title: 'WHAT WOULD YOU LIKE TO FOCUS ON?',
-                        hint: 'Non-medical sleep, feeding, or routine notes',
-                        maxLines: 2,
-                        border: Border.all(color: const Color(0xFFE5DDD5)),
-                        borderRadius: BorderRadius.circular(16.r),
-                      ),
-                      16.spaceH,
-                      AppButton(
-                        padding: EdgeInsets.zero,
-                        title:
-                            'Book & Pay · ${guide.currency} ${guide.priceAmount.toStringAsFixed(0)}',
-                        onTap: () async {
-                          final String noteText = notesCtrl.text.trim();
-                          Navigator.pop(sheetContext);
-                          await cubit.bookSpecialist(
-                            guide: guide,
-                            category: category,
-                            language: selectedLanguage,
-                            slotLabel: selectedSlot,
-                            notes: noteText,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
+        return _BookExpertSheet(
+          guide: guide,
+          slots: _slots,
+          onSubmit:
+              ({
+                required String category,
+                required String language,
+                required String slotLabel,
+                required String notes,
+              }) async {
+                Navigator.pop(sheetContext);
+                await cubit.bookSpecialist(
+                  guide: guide,
+                  category: category,
+                  language: language,
+                  slotLabel: slotLabel,
+                  slotAt: _slotDateTimeForLabel(slotLabel),
+                  notes: notes,
+                );
+              },
         );
       },
-    ).whenComplete(notesCtrl.dispose);
+    );
   }
 
   void _openCompletePlanDialog(
@@ -185,61 +103,20 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
     MyExpertsCubit cubit,
     ExpertBookingModel booking,
   ) {
-    final TextEditingController planCtrl = TextEditingController();
     showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24.r),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(20.w),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                'Complete session'.appText(
-                  fontSize: 20,
-                  fraunces: true,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
-                8.spaceH,
-                'Add the agreed non-medical routine step so it appears in Journey.'
-                    .appText(
-                      fontSize: 13,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
-                    ),
-                12.spaceH,
-                AppTextField(
-                  controller: planCtrl,
-                  hint: 'e.g. Shift bedtime 15 mins earlier for 5 nights',
-                  maxLines: 2,
-                  border: Border.all(color: const Color(0xFFE5DDD5)),
-                  borderRadius: BorderRadius.circular(16.r),
-                ),
-                16.spaceH,
-                AppButton(
-                  padding: EdgeInsets.zero,
-                  title: 'Save & Complete',
-                  onTap: () async {
-                    final String plan = planCtrl.text.trim();
-                    Navigator.pop(dialogContext);
-                    await cubit.completeSession(
-                      bookingId: booking.bookingId,
-                      agreedPlan: plan,
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
+        return _CompleteSessionDialog(
+          onSubmit: (String plan) async {
+            Navigator.pop(dialogContext);
+            await cubit.completeSession(
+              bookingId: booking.bookingId,
+              agreedPlan: plan,
+            );
+          },
         );
       },
-    ).whenComplete(planCtrl.dispose);
+    );
   }
 
   @override
@@ -281,7 +158,13 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                   child: Row(
                     children: <Widget>[
                       InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () {
+                          if (context.canPop()) {
+                            context.pop();
+                          } else {
+                            context.go(RoutePaths.base);
+                          }
+                        },
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(
@@ -503,6 +386,224 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _BookExpertSheet extends StatefulWidget {
+  const _BookExpertSheet({
+    required this.guide,
+    required this.slots,
+    required this.onSubmit,
+  });
+
+  final GuideProfileModel guide;
+  final List<String> slots;
+  final Future<void> Function({
+    required String category,
+    required String language,
+    required String slotLabel,
+    required String notes,
+  })
+  onSubmit;
+
+  @override
+  State<_BookExpertSheet> createState() => _BookExpertSheetState();
+}
+
+class _BookExpertSheetState extends State<_BookExpertSheet> {
+  late String _selectedSlot;
+  late String _selectedLanguage;
+  late final TextEditingController _notesCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedSlot = widget.slots.first;
+    _selectedLanguage = widget.guide.languages.isNotEmpty
+        ? widget.guide.languages.first
+        : 'English';
+    _notesCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String category = widget.guide.supportAreas.isNotEmpty
+        ? widget.guide.supportAreas.first
+        : 'Parent Coach';
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20.w,
+          16.h,
+          20.w,
+          MediaQuery.of(context).viewInsets.bottom + 20.h,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              InfoChip(chipTitle: category),
+              10.spaceH,
+              widget.guide.name.appText(
+                fontSize: 22,
+                fraunces: true,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
+              4.spaceH,
+              '${widget.guide.title} · ${widget.guide.sessionDurationMinutes} min · ${widget.guide.currency} ${widget.guide.priceAmount.toStringAsFixed(0)}'
+                  .appText(
+                    fontSize: 13,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
+              10.spaceH,
+              widget.guide.bio.appText(
+                fontSize: 13,
+                color: greyColor9,
+                textAlign: TextAlign.start,
+                height: 1.4,
+              ),
+              14.spaceH,
+              'SELECT SLOT'.appText(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: secondaryColor,
+                textAlign: TextAlign.start,
+              ),
+              8.spaceH,
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
+                children: widget.slots.map((String slot) {
+                  return ChoiceChip(
+                    label: Text(slot),
+                    selected: slot == _selectedSlot,
+                    onSelected: (_) => setState(() => _selectedSlot = slot),
+                  );
+                }).toList(),
+              ),
+              12.spaceH,
+              'LANGUAGE'.appText(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: secondaryColor,
+                textAlign: TextAlign.start,
+              ),
+              8.spaceH,
+              Wrap(
+                spacing: 8.w,
+                children: widget.guide.languages.map((String lang) {
+                  return ChoiceChip(
+                    label: Text(lang),
+                    selected: lang == _selectedLanguage,
+                    onSelected: (_) => setState(() => _selectedLanguage = lang),
+                  );
+                }).toList(),
+              ),
+              12.spaceH,
+              AppTextField(
+                controller: _notesCtrl,
+                title: 'WHAT WOULD YOU LIKE TO FOCUS ON?',
+                hint: 'Non-medical sleep, feeding, or routine notes',
+                maxLines: 2,
+                border: Border.all(color: const Color(0xFFE5DDD5)),
+                borderRadius: BorderRadius.circular(16.r),
+              ),
+              16.spaceH,
+              AppButton(
+                padding: EdgeInsets.zero,
+                title:
+                    'Book & Pay · ${widget.guide.currency} ${widget.guide.priceAmount.toStringAsFixed(0)}',
+                onTap: () => widget.onSubmit(
+                  category: category,
+                  language: _selectedLanguage,
+                  slotLabel: _selectedSlot,
+                  notes: _notesCtrl.text.trim(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompleteSessionDialog extends StatefulWidget {
+  const _CompleteSessionDialog({required this.onSubmit});
+
+  final Future<void> Function(String plan) onSubmit;
+
+  @override
+  State<_CompleteSessionDialog> createState() => _CompleteSessionDialogState();
+}
+
+class _CompleteSessionDialogState extends State<_CompleteSessionDialog> {
+  late final TextEditingController _planCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _planCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _planCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+      child: Padding(
+        padding: EdgeInsets.all(20.w),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            'Complete session'.appText(
+              fontSize: 20,
+              fraunces: true,
+              color: darkBlue,
+              textAlign: TextAlign.start,
+            ),
+            8.spaceH,
+            'Add the agreed non-medical routine step so it appears in Journey.'
+                .appText(
+                  fontSize: 13,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                ),
+            12.spaceH,
+            AppTextField(
+              controller: _planCtrl,
+              hint: 'e.g. Shift bedtime 15 mins earlier for 5 nights',
+              maxLines: 2,
+              border: Border.all(color: const Color(0xFFE5DDD5)),
+              borderRadius: BorderRadius.circular(16.r),
+            ),
+            16.spaceH,
+            AppButton(
+              padding: EdgeInsets.zero,
+              title: 'Save & Complete',
+              onTap: () => widget.onSubmit(_planCtrl.text.trim()),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -244,7 +244,12 @@ class CarePartnerCard extends StatelessWidget {
               10.spaceH,
               InkWell(
                 borderRadius: BorderRadius.circular(14.r),
-                onTap: () => context.push(RoutePaths.preOpdBrief),
+                onTap: () async {
+                  await context.push(RoutePaths.preOpdBrief);
+                  if (context.mounted) {
+                    cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                  }
+                },
                 child: Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: 12.w,
@@ -278,12 +283,13 @@ class CarePartnerCard extends StatelessWidget {
             ],
             if (pass.expiresAt != null) ...<Widget>[
               4.spaceH,
-              'Sponsored access valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}'
-                  .appText(
-                    fontSize: 12,
-                    color: greyColor4,
-                    textAlign: TextAlign.start,
-                  ),
+              _passValidityLabel(pass: pass, passStatus: passStatus).appText(
+                fontSize: 12,
+                color: passStatus == CarePassStatus.expired
+                    ? const Color(0xFFD84315)
+                    : greyColor4,
+                textAlign: TextAlign.start,
+              ),
             ],
             if (primaryEvent != null &&
                 primaryEvent.status != CareEventStatus.completed) ...<Widget>[
@@ -421,12 +427,17 @@ class CarePartnerCard extends StatelessWidget {
                   label: 'Not yet',
                   onTap: () => cubit.updateCareEventFromToday(
                     careEventId: event.careEventId,
-                    status: CareEventStatus.postponed,
+                    status: CareEventStatus.unknown,
                   ),
                 ),
                 _miniActionChip(
                   label: 'Reschedule',
-                  onTap: () => context.push(RoutePaths.careTimeline),
+                  onTap: () async {
+                    await context.push(RoutePaths.careTimeline);
+                    if (context.mounted) {
+                      cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                    }
+                  },
                 ),
               ],
             ),
@@ -482,12 +493,17 @@ class CarePartnerCard extends StatelessWidget {
                 label: 'Not yet',
                 onTap: () => cubit.updateCareEventFromToday(
                   careEventId: event.careEventId,
-                  status: CareEventStatus.postponed,
+                  status: CareEventStatus.unknown,
                 ),
               ),
               _miniActionChip(
                 label: 'Reschedule',
-                onTap: () => context.push(RoutePaths.careTimeline),
+                onTap: () async {
+                  await context.push(RoutePaths.careTimeline);
+                  if (context.mounted) {
+                    cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                  }
+                },
               ),
             ],
           ),
@@ -537,19 +553,62 @@ class CarePartnerCard extends StatelessWidget {
             height: 1.35,
           ),
           12.spaceH,
+          if (event.status == CareEventStatus.unknown) ...<Widget>[
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              children: <Widget>[
+                _miniActionChip(
+                  label: 'Yes, completed',
+                  onTap: () => cubit.updateCareEventFromToday(
+                    careEventId: event.careEventId,
+                    status: CareEventStatus.completed,
+                    confirmedDate: DateTime.now(),
+                  ),
+                ),
+                _miniActionChip(
+                  label: 'Not yet',
+                  onTap: () => cubit.updateCareEventFromToday(
+                    careEventId: event.careEventId,
+                    status: CareEventStatus.unknown,
+                  ),
+                ),
+                _miniActionChip(
+                  label: 'Reschedule',
+                  onTap: () async {
+                    await context.push(RoutePaths.careTimeline);
+                    if (context.mounted) {
+                      cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                    }
+                  },
+                ),
+              ],
+            ),
+            10.spaceH,
+          ],
           Row(
             children: <Widget>[
               Expanded(
                 child: _miniActionChip(
                   label: 'Open Care Timeline',
-                  onTap: () => context.push(RoutePaths.careTimeline),
+                  onTap: () async {
+                    await context.push(RoutePaths.careTimeline);
+                    if (context.mounted) {
+                      cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                    }
+                  },
                 ),
               ),
               8.spaceW,
               Expanded(
                 child: _miniActionChip(
                   label: 'Link a Clinic Care Pass',
-                  onTap: () => context.push(RoutePaths.carePassEntry),
+                  onTap: () async {
+                    await context.push(RoutePaths.carePassEntry);
+                    if (context.mounted) {
+                      cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                    }
+                  },
                 ),
               ),
             ],
@@ -643,5 +702,19 @@ class CarePartnerCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _passValidityLabel({
+    required CarePassModel pass,
+    required CarePassStatus passStatus,
+  }) {
+    final String formatted = DateFormat('d MMM yyyy').format(pass.expiresAt!);
+    if (passStatus == CarePassStatus.expired) {
+      return 'Sponsored access expired on $formatted';
+    }
+    if (pass.passType == CarePassType.personalPass) {
+      return 'Personal Care Pass valid until $formatted';
+    }
+    return 'Sponsored access valid until $formatted';
   }
 }

@@ -15,6 +15,7 @@ abstract class PreOpdBriefState with _$PreOpdBriefState {
     @Default('') String formError,
     PreOpdBriefModel? savedBrief,
     CarePartnerSnapshot? snapshot,
+    @Default(ApiResultStatus.initial()) ApiResultStatus loadStatus,
     @Default(ApiResultStatus.initial()) ApiResultStatus saveStatus,
   }) = _PreOpdBriefState;
 }

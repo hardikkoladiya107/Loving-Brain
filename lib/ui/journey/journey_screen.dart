@@ -119,6 +119,10 @@ class _JourneyScreenState extends State<JourneyScreen> {
                       _buildProgramsCard(context),
                       12.spaceH,
                       _buildMyExpertsCard(context),
+                      if (state.postSessionPlan != null) ...[
+                        12.spaceH,
+                        _buildSpecialistPlanCard(context, state),
+                      ],
                       12.spaceH,
                       _buildCareTimelineCard(context),
                       40.spaceH,
@@ -587,7 +591,12 @@ class _JourneyScreenState extends State<JourneyScreen> {
       iconBg: const Color(0xFFF1EEFF),
       title: '0-3 Programs & Resources',
       subtitle: 'Foundations: Newborn & Lactation · Growth: Sleep & Routine',
-      onTap: () => context.push(RoutePaths.programs),
+      onTap: () async {
+        await context.push(RoutePaths.programs);
+        if (context.mounted) {
+          context.read<JourneyCubit>().init();
+        }
+      },
     );
   }
 
@@ -598,7 +607,29 @@ class _JourneyScreenState extends State<JourneyScreen> {
       iconBg: const Color(0xFFFFF0E5),
       title: 'My Experts (1-on-1)',
       subtitle: 'Lactation · Sleep & Routine · Parent Coach',
-      onTap: () => context.push(RoutePaths.myExperts),
+      onTap: () async {
+        await context.push(RoutePaths.myExperts);
+        if (context.mounted) {
+          context.read<JourneyCubit>().init();
+        }
+      },
+    );
+  }
+
+  Widget _buildSpecialistPlanCard(BuildContext context, JourneyState state) {
+    return _buildArrCard(
+      icon: Icons.assignment_turned_in_rounded,
+      iconColor: secondaryColor,
+      iconBg: const Color(0xFFF1EEFF),
+      title: 'Specialist Follow-Through Plan',
+      subtitle:
+          state.postSessionPlan?.summary ?? 'View agreed non-medical plan',
+      onTap: () async {
+        await context.push(RoutePaths.postSessionPlan);
+        if (context.mounted) {
+          context.read<JourneyCubit>().init();
+        }
+      },
     );
   }
 
@@ -609,7 +640,12 @@ class _JourneyScreenState extends State<JourneyScreen> {
       iconBg: const Color(0xFFEAF7EF),
       title: 'Care Timeline & Pre-OPD Brief',
       subtitle: 'Clinic visits, vaccinations & 3-bullet visit prep',
-      onTap: () => context.push(RoutePaths.careTimeline),
+      onTap: () async {
+        await context.push(RoutePaths.careTimeline);
+        if (context.mounted) {
+          context.read<JourneyCubit>().init();
+        }
+      },
     );
   }
 

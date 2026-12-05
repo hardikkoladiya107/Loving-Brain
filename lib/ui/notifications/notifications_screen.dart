@@ -370,6 +370,27 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                               cubit.toggleWeeklyReview(enabled: val);
                             },
                           ),
+                          12.spaceH,
+                          _buildToggleCard(
+                            title: "Clinic visits & vaccination care",
+                            subtitle:
+                                "Upcoming OPD reminders, routine care windows, and Care Pass updates",
+                            value: state.carePartnerEnabled,
+                            onChanged: (bool val) async {
+                              if (val) {
+                                final bool granted =
+                                    await PermissionHelper.ensureNotificationPermission(
+                                      context,
+                                    );
+                                if (!granted) {
+                                  cubit.changeProps(isPermissionDenied: true);
+                                  return;
+                                }
+                                cubit.changeProps(isPermissionDenied: false);
+                              }
+                              cubit.toggleCarePartner(enabled: val);
+                            },
+                          ),
                           20.spaceH,
                           Container(
                             padding: EdgeInsets.all(16.r),

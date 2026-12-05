@@ -43,6 +43,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         checkInEnabled: model.checkInReminders,
         mentorshipEnabled: model.mentorshipUpdates,
         weeklyReviewEnabled: model.weeklyReview,
+        carePartnerEnabled: model.carePartnerReminders,
         sleepReminderTime: model.sleepReminderTime,
         checkInReminderTime: model.checkInReminderTime,
         sleepReminderTimeCustomized: model.sleepReminderTimeCustomized,
@@ -58,6 +59,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         checkInEnabled: defaultModel.checkInReminders,
         mentorshipEnabled: defaultModel.mentorshipUpdates,
         weeklyReviewEnabled: defaultModel.weeklyReview,
+        carePartnerEnabled: defaultModel.carePartnerReminders,
         sleepReminderTime: defaultModel.sleepReminderTime,
         checkInReminderTime: defaultModel.checkInReminderTime,
         sleepReminderTimeCustomized: defaultModel.sleepReminderTimeCustomized,
@@ -98,6 +100,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     bool? checkInEnabled,
     bool? mentorshipEnabled,
     bool? weeklyReviewEnabled,
+    bool? carePartnerEnabled,
     String? sleepReminderTime,
     String? checkInReminderTime,
     bool? sleepReminderTimeCustomized,
@@ -113,6 +116,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         checkInEnabled: checkInEnabled ?? state.checkInEnabled,
         mentorshipEnabled: mentorshipEnabled ?? state.mentorshipEnabled,
         weeklyReviewEnabled: weeklyReviewEnabled ?? state.weeklyReviewEnabled,
+        carePartnerEnabled: carePartnerEnabled ?? state.carePartnerEnabled,
         sleepReminderTime: sleepReminderTime ?? state.sleepReminderTime,
         checkInReminderTime: checkInReminderTime ?? state.checkInReminderTime,
         sleepReminderTimeCustomized:
@@ -151,6 +155,13 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     final bool updated = enabled ?? !state.weeklyReviewEnabled;
     _stateBeforePersist ??= state;
     changeProps(weeklyReviewEnabled: updated);
+    await _persist();
+  }
+
+  Future<void> toggleCarePartner({bool? enabled}) async {
+    final bool updated = enabled ?? !state.carePartnerEnabled;
+    _stateBeforePersist ??= state;
+    changeProps(carePartnerEnabled: updated);
     await _persist();
   }
 
@@ -199,6 +210,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       checkInReminders: snapshotBefore.checkInEnabled,
       mentorshipUpdates: snapshotBefore.mentorshipEnabled,
       weeklyReview: snapshotBefore.weeklyReviewEnabled,
+      carePartnerReminders: snapshotBefore.carePartnerEnabled,
       sleepReminderTime: snapshotBefore.sleepReminderTime,
       checkInReminderTime: snapshotBefore.checkInReminderTime,
       sleepReminderTimeCustomized: snapshotBefore.sleepReminderTimeCustomized,
@@ -212,6 +224,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       checkInReminders: state.checkInEnabled,
       mentorshipUpdates: state.mentorshipEnabled,
       weeklyReview: state.weeklyReviewEnabled,
+      carePartnerReminders: state.carePartnerEnabled,
       sleepReminderTime: state.sleepReminderTime,
       checkInReminderTime: state.checkInReminderTime,
       sleepReminderTimeCustomized: state.sleepReminderTimeCustomized,
@@ -229,6 +242,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         checkInEnabled: previous.checkInReminders,
         mentorshipEnabled: previous.mentorshipUpdates,
         weeklyReviewEnabled: previous.weeklyReview,
+        carePartnerEnabled: previous.carePartnerReminders,
         sleepReminderTime: previous.sleepReminderTime,
         checkInReminderTime: previous.checkInReminderTime,
         sleepReminderTimeCustomized: previous.sleepReminderTimeCustomized,

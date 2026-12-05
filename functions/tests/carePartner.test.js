@@ -166,3 +166,65 @@ test("calculateExpertCommission rounds cleanly to 2 decimals", () => {
   assert.equal(res.commissionRate, 0.2);
   assert.equal(res.commissionAmount, 199.8);
 });
+
+test("computeChildCareEvents reactivates postponed event when due", () => {
+  const now = new Date("2026-06-15T00:00:00Z");
+  const dob = new Date(now.getTime() - 42 * 24 * 60 * 60 * 1000);
+  const pastReminder = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const futureReminder = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000);
+
+  const dueEvents = computeChildCareEvents({
+    childId: "c_postponed",
+    familyId: "u1",
+    dobOrEdd: dob,
+    milestones: DEFAULT_VACCINATION_MILESTONES,
+    existingEventsById: {
+      vac_6w: {
+        status: "postponed",
+        next_reminder_at: pastReminder,
+        confirmed_date: "2026-06-01T00:00:00Z",
+      },
+    },
+    now,
+  });
+  const reactivated = dueEvents.find((e) => e.care_event_id === "vac_6w");
+  assert.equal(reactivated.status, "due_soon");
+  assert.equal(reactivated.confirmed_date, null);
+
+  const stillPostponed = computeChildCareEvents({
+    childId: "c_postponed_future",
+    familyId: "u1",
+    dobOrEdd: dob,
+    milestones: DEFAULT_VACCINATION_MILESTONES,
+    existingEventsById: {
+      vac_6w: {
+        status: "postponed",
+        next_reminder_at: futureReminder,
+      },
+    },
+    now,
+  });
+  const kept = stillPostponed.find((e) => e.care_event_id === "vac_6w");
+  assert.equal(kept.status, "postponed");
+});
+
+test("computeChildCareEvents preserves parent Not Yet (unknown) status", () => {
+  const now = new Date("2026-06-15T00:00:00Z");
+  const dob = new Date(now.getTime() - 42 * 24 * 60 * 60 * 1000);
+  const events = computeChildCareEvents({
+    childId: "c_unknown",
+    familyId: "u1",
+    dobOrEdd: dob,
+    milestones: DEFAULT_VACCINATION_MILESTONES,
+    existingEventsById: {
+      vac_6w: {
+        status: "unknown",
+        confirmed_date: "2026-06-10T00:00:00Z",
+      },
+    },
+    now,
+  });
+  const ev = events.find((e) => e.care_event_id === "vac_6w");
+  assert.equal(ev.status, "unknown");
+  assert.equal(ev.confirmed_date, null);
+});

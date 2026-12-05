@@ -20,6 +20,7 @@ abstract class NotificationPreferencesModel
     @Default(true) bool checkInReminders,
     @Default(false) bool mentorshipUpdates,
     @Default(true) bool weeklyReview,
+    @Default(true) bool carePartnerReminders,
     @Default('21:00') String quietHoursStart,
     @Default('07:00') String quietHoursEnd,
     @Default('7:15 PM') String sleepReminderTime,
@@ -113,14 +114,15 @@ abstract class NotificationPreferencesModel
         return checkInReminders;
       case 'mentorship':
       case 'session':
-      case 'mentor_booking':
         return mentorshipUpdates;
+      case 'mentor_booking':
+        return true;
       case 'care_partner':
       case 'vaccination_due':
       case 'upcoming_clinic_visit':
       case 'pass_expiring':
       case 'prepare_for_visit':
-        return checkInReminders;
+        return carePartnerReminders && checkInReminders;
       case 'weekly_review':
         return weeklyReview;
       default:

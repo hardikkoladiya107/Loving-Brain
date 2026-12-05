@@ -46,16 +46,21 @@ class ClinicPartnerModel {
   final bool active;
 
   String get effectiveBookingUrl {
+    String raw = '';
     if (bookingUrl.trim().isNotEmpty) {
-      return bookingUrl.trim();
-    }
-    if (whatsappUrl.trim().isNotEmpty) {
-      return whatsappUrl.trim();
-    }
-    if (phone.trim().isNotEmpty) {
+      raw = bookingUrl.trim();
+    } else if (whatsappUrl.trim().isNotEmpty) {
+      raw = whatsappUrl.trim();
+    } else if (phone.trim().isNotEmpty) {
       return 'tel:${phone.trim()}';
     }
-    return '';
+    if (raw.isEmpty) {
+      return '';
+    }
+    if (!raw.contains('://') && !raw.startsWith('tel:')) {
+      return 'https://$raw';
+    }
+    return raw;
   }
 
   bool get isWhatsAppRoute =>
@@ -135,8 +140,11 @@ class CarePassModel {
     if (expiresAt == null) {
       return null;
     }
-    final int diff = expiresAt!.difference(DateTime.now()).inDays;
-    return diff < 0 ? 0 : diff + 1;
+    final Duration diff = expiresAt!.difference(DateTime.now());
+    if (diff.inMilliseconds <= 0) {
+      return 0;
+    }
+    return (diff.inMilliseconds / Duration.millisecondsPerDay).ceil();
   }
 
   CarePassStatus effectiveStatus({DateTime? now}) {
@@ -154,7 +162,7 @@ class CarePassModel {
     if (diff.inMilliseconds <= 0) {
       return CarePassStatus.expired;
     }
-    final int days = (diff.inHours / 24).ceil();
+    final int days = (diff.inMilliseconds / Duration.millisecondsPerDay).ceil();
     if (days <= 15) {
       return CarePassStatus.expiringSoon;
     }
@@ -313,6 +321,7 @@ class ChildCareEventModel {
   ChildCareEventModel copyWith({
     CareEventStatus? status,
     DateTime? confirmedDate,
+    bool clearConfirmedDate = false,
     String? notes,
     String? partnerClinicId,
     String? bookingUrl,
@@ -329,7 +338,9 @@ class ChildCareEventModel {
       recommendedWindowStart: recommendedWindowStart,
       recommendedWindowEnd: recommendedWindowEnd,
       status: status ?? this.status,
-      confirmedDate: confirmedDate ?? this.confirmedDate,
+      confirmedDate: clearConfirmedDate
+          ? null
+          : (confirmedDate ?? this.confirmedDate),
       confirmationSource: confirmationSource,
       partnerClinicId: partnerClinicId ?? this.partnerClinicId,
       bookingUrl: bookingUrl ?? this.bookingUrl,
