@@ -1,0 +1,565 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/other/app_color.dart';
+import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_text_field.dart';
+
+import 'bloc/care_pass_entry_cubit.dart';
+import 'bloc/care_pass_entry_state.dart';
+import 'widgets/qr_partner_scanner_sheet.dart';
+
+class CarePassEntryScreen extends StatefulWidget {
+  const CarePassEntryScreen({
+    super.key,
+    this.fromOnboarding = false,
+    this.initialCode = '',
+  });
+
+  final bool fromOnboarding;
+  final String initialCode;
+
+  @override
+  State<CarePassEntryScreen> createState() => _CarePassEntryScreenState();
+}
+
+class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
+  late final TextEditingController _codeController;
+
+  @override
+  void initState() {
+    super.initState();
+    _codeController = TextEditingController(text: widget.initialCode);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CarePassEntryCubit>().init(
+        fromOnboarding: widget.fromOnboarding,
+        initialCode: widget.initialCode,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openQrScanner(BuildContext context) async {
+    final String? scanned = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext ctx) => const QrPartnerScannerSheet(),
+    );
+    if (scanned != null && scanned.isNotEmpty && context.mounted) {
+      context.read<CarePassEntryCubit>().updateCodeInput(scanned);
+      _codeController.text = context.read<CarePassEntryCubit>().state.codeInput;
+      await context.read<CarePassEntryCubit>().redeemCode();
+    }
+  }
+
+  void _finishFlow(BuildContext context) {
+    if (widget.fromOnboarding) {
+      context.push(RoutePaths.familySnapshot);
+    } else if (context.canPop()) {
+      context.pop(true);
+    } else {
+      context.go(RoutePaths.base);
+    }
+  }
+
+  Future<void> _confirmUnlinkClinic(
+    BuildContext context,
+    String clinicName,
+  ) async {
+    final CarePassEntryCubit cubit = context.read<CarePassEntryCubit>();
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.4),
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24.r),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(24.w),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                'Unlink $clinicName?'.appText(
+                  fontSize: 20,
+                  fraunces: true,
+                  color: darkBlue,
+                ),
+                10.spaceH,
+                'Removing this clinic relationship may end clinic-sponsored program access. Your child logs, Journey history, and Brainy notes stay saved.'
+                    .appText(
+                      fontSize: 13,
+                      color: greyColor6,
+                      height: 1.4,
+                    ),
+                20.spaceH,
+                AppButton(
+                  title: 'Yes, unlink clinic',
+                  backgroundColor: const Color(0xFFD84315),
+                  borderColor: const Color(0xFFD84315),
+                  onTap: () => Navigator.of(dialogContext).pop(true),
+                ),
+                10.spaceH,
+                AppButton(
+                  title: 'Keep clinic linked',
+                  backgroundColor: const Color(0xFFF8F5F2),
+                  borderColor: const Color(0xFFE9E2DC),
+                  textColor: greyColor9,
+                  onTap: () => Navigator.of(dialogContext).pop(false),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (confirmed == true && context.mounted) {
+      await cubit.unlinkClinic();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<CarePassEntryCubit, CarePassEntryState>(
+      listener: (BuildContext context, CarePassEntryState state) {
+        state.submitStatus.whenOrNull(
+          loading: () => EasyLoading.show(status: 'Checking Care Pass...'),
+          data: (dynamic msg) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: msg?.toString() ?? 'Your Care Pass is active',
+              type: SnackBarType.SUCCESS,
+            );
+          },
+          error: (Exception error) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+
+        state.personalPassStatus.whenOrNull(
+          loading: () => EasyLoading.show(status: 'Activating pass...'),
+          data: (dynamic msg) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: msg?.toString() ?? 'Personal Care Pass is active',
+              type: SnackBarType.SUCCESS,
+            );
+          },
+          error: (Exception error) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+
+        state.unlinkStatus.whenOrNull(
+          loading: () => EasyLoading.show(),
+          data: (dynamic msg) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: msg?.toString() ?? 'Clinic unlinked',
+              type: SnackBarType.SUCCESS,
+            );
+          },
+          error: (Exception error) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+      },
+      builder: (BuildContext context, CarePassEntryState state) {
+        final CarePassEntryCubit cubit = context.read<CarePassEntryCubit>();
+        final CarePartnerSnapshot? snap = state.snapshot;
+        final ClinicPartnerModel? currentClinic =
+            state.activatedClinic ?? snap?.clinicPartner;
+        final CarePassModel? pass = snap?.carePass;
+        final bool hasActiveSponsored =
+            pass != null && pass.hasFullProgramAccess();
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFFEF8F4),
+          body: SafeArea(
+            child: Column(
+              children: <Widget>[
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20.w,
+                    vertical: 10.h,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      if (!widget.fromOnboarding)
+                        InkWell(
+                          onTap: () => context.pop(),
+                          child: Container(
+                            padding: EdgeInsets.all(8.r),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.arrow_back,
+                              color: darkBlue,
+                              size: 22.sp,
+                            ),
+                          ),
+                        ),
+                      const Spacer(),
+                      if (widget.fromOnboarding &&
+                          !state.isActivatedBannerVisible)
+                        TextButton(
+                          onPressed: () => _finishFlow(context),
+                          child: 'Skip for now'.appText(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: greyColor6,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        8.spaceH,
+                        const InfoChip(chipTitle: 'CARE PASS'),
+                        12.spaceH,
+                        'Do you have a Clinic or Hospital Care Pass?'.appText(
+                          fontSize: 28,
+                          fraunces: true,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                          height: 1.15,
+                        ),
+                        10.spaceH,
+                        'Enter or scan the partner code from your pediatrician to unlock sponsored 0-3 programs and link your Care Partner—without losing any existing history.'
+                            .appText(
+                              fontSize: 14,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                              height: 1.45,
+                            ),
+                        20.spaceH,
+                        if (state.isActivatedBannerVisible &&
+                            currentClinic != null) ...<Widget>[
+                          _buildConfirmedBanner(currentClinic, pass),
+                          20.spaceH,
+                        ] else if (snap != null &&
+                            snap.isLinkedToClinic &&
+                            currentClinic != null) ...<Widget>[
+                          _buildExistingClinicCard(
+                            context,
+                            currentClinic,
+                            pass!,
+                          ),
+                          20.spaceH,
+                        ],
+                        Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(18.w),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(24.r),
+                            border: Border.all(
+                              color: const Color(0xFFF0E9E2),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              'Clinic or Hospital Partner Code'.appText(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                                textAlign: TextAlign.start,
+                              ),
+                              12.spaceH,
+                              AppTextField(
+                                controller: _codeController,
+                                title: 'Partner Code',
+                                hint: 'e.g. KOCHI-ARUN150',
+                                error: state.codeError,
+                                border: Border.all(
+                                  color: state.codeError.isNotEmpty
+                                      ? Colors.red
+                                      : secondaryColor.withValues(alpha: 0.4),
+                                ),
+                                borderRadius: BorderRadius.circular(18.r),
+                                onChanged: cubit.updateCodeInput,
+                              ),
+                              12.spaceH,
+                              Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: AppButton(
+                                      padding: EdgeInsets.zero,
+                                      height: 48.h,
+                                      title: 'Scan QR',
+                                      backgroundColor: const Color(0xFFF3F2FF),
+                                      borderColor: secondaryColor.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                      textColor: secondaryColor,
+                                      onTap: () => _openQrScanner(context),
+                                    ),
+                                  ),
+                                  10.spaceW,
+                                  Expanded(
+                                    flex: 2,
+                                    child: AppButton(
+                                      padding: EdgeInsets.zero,
+                                      height: 48.h,
+                                      title: 'Activate Care Pass',
+                                      onTap: cubit.redeemCode,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        16.spaceH,
+                        if (!widget.fromOnboarding && !hasActiveSponsored)
+                          _buildPersonalPassCard(context, cubit),
+                        24.spaceH,
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
+                  child: AppButton(
+                    padding: EdgeInsets.zero,
+                    title: state.isActivatedBannerVisible
+                        ? 'Continue'
+                        : (widget.fromOnboarding
+                              ? 'Continue without code'
+                              : 'Done'),
+                    backgroundColor: state.isActivatedBannerVisible
+                        ? primaryColor
+                        : Colors.white,
+                    borderColor: state.isActivatedBannerVisible
+                        ? primaryColor
+                        : const Color(0xFFE6DFD8),
+                    textColor: state.isActivatedBannerVisible
+                        ? Colors.white
+                        : darkBlue,
+                    onTap: () => _finishFlow(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildConfirmedBanner(
+    ClinicPartnerModel clinic,
+    CarePassModel? pass,
+  ) {
+    final String validUntil = pass?.expiresAt != null
+        ? 'Valid until ${DateFormat('d MMM yyyy').format(pass!.expiresAt!)}'
+        : 'Sponsored 0-3 program access unlocked';
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(18.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF7EF),
+        borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: const Color(0xFF9ED5B5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                Icons.verified_rounded,
+                color: greenColor,
+                size: 24.sp,
+              ),
+              10.spaceW,
+              'Your Care Pass is active'.appText(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
+            ],
+          ),
+          8.spaceH,
+          'Linked Care Partner: ${clinic.name}'.appText(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: greyColor9,
+            textAlign: TextAlign.start,
+          ),
+          if (clinic.location.isNotEmpty) ...<Widget>[
+            4.spaceH,
+            clinic.location.appText(
+              fontSize: 13,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
+          ],
+          6.spaceH,
+          validUntil.appText(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: greenColor,
+            textAlign: TextAlign.start,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExistingClinicCard(
+    BuildContext context,
+    ClinicPartnerModel clinic,
+    CarePassModel pass,
+  ) {
+    final CarePassStatus eff = pass.effectiveStatus();
+    final String statusLabel = eff == CarePassStatus.expiringSoon
+        ? 'Pass Expiring Soon'
+        : (eff == CarePassStatus.expired ? 'Sponsored Pass Expired' : 'Active');
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(18.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: const Color(0xFFE6DFD8)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          InfoChip(chipTitle: statusLabel),
+          10.spaceH,
+          clinic.name.appText(
+            fontSize: 18,
+            fraunces: true,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          if (clinic.location.isNotEmpty) ...<Widget>[
+            4.spaceH,
+            clinic.location.appText(
+              fontSize: 13,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
+          ],
+          if (pass.expiresAt != null) ...<Widget>[
+            6.spaceH,
+            'Valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}'
+                .appText(
+                  fontSize: 13,
+                  color: secondaryColor,
+                  fontWeight: FontWeight.w600,
+                  textAlign: TextAlign.start,
+                ),
+          ],
+          12.spaceH,
+          Row(
+            children: <Widget>[
+              TextButton(
+                onPressed: () => context.push(RoutePaths.careTimeline),
+                child: 'Open Care Timeline'.appText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: primaryColor,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => _confirmUnlinkClinic(context, clinic.name),
+                child: 'Unlink clinic'.appText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFFD84315),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPersonalPassCard(
+    BuildContext context,
+    CarePassEntryCubit cubit,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(18.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F2FF),
+        borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: secondaryColor.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const InfoChip(chipTitle: 'PERSONAL CARE PASS'),
+          10.spaceH,
+          'Unlock all 0-3 programs yourself'.appText(
+            fontSize: 18,
+            fraunces: true,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          6.spaceH,
+          'No clinic code? Activate a Personal Care Pass for 6 months of full Foundations & Growth programs while keeping any linked pediatrician visible.'
+              .appText(
+                fontSize: 13,
+                color: greyColor6,
+                textAlign: TextAlign.start,
+                height: 1.4,
+              ),
+          14.spaceH,
+          AppButton(
+            padding: EdgeInsets.zero,
+            height: 48.h,
+            title: 'Get Personal Care Pass',
+            backgroundColor: secondaryColor,
+            borderColor: secondaryColor,
+            onTap: cubit.activatePersonalPass,
+          ),
+        ],
+      ),
+    );
+  }
+}

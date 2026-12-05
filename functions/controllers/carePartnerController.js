@@ -1,0 +1,123 @@
+/**
+ * Callable and scheduled Cloud Functions for Clinic Care Partner ARR Layer.
+ */
+const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
+const admin = require("firebase-admin");
+const carePartnerService = require("../services/carePartnerService");
+
+if (!admin.apps.length) admin.initializeApp();
+const db = admin.firestore();
+
+/**
+ * Ensures request has an authenticated user.
+ * @param {import('firebase-functions/v2/https').CallableRequest} request
+ * @return {string}
+ */
+function requireAuth(request) {
+  if (!request.auth || !request.auth.uid) {
+    throw new HttpsError("unauthenticated", "Sign in required.");
+  }
+  return request.auth.uid;
+}
+
+exports.validateAndRedeemPartnerCode = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  const code = typeof data.code === "string" ? data.code : "";
+  const childId = typeof data.childId === "string" ? data.childId.trim() : "";
+  return carePartnerService.validateAndRedeemPartnerCode(db, {
+    uid,
+    code,
+    childId,
+  });
+});
+
+exports.activatePersonalCarePass = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  const paymentRef =
+    typeof data.paymentRef === "string" ? data.paymentRef.trim() : "";
+  const durationDays =
+    typeof data.durationDays === "number" ? data.durationDays : 180;
+  return carePartnerService.activatePersonalCarePass(db, {
+    uid,
+    paymentRef,
+    durationDays,
+  });
+});
+
+exports.unlinkClinicPartner = onCall(async (request) => {
+  const uid = requireAuth(request);
+  return carePartnerService.unlinkClinicPartner(db, {uid});
+});
+
+exports.syncChildCareEvents = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  const childId = typeof data.childId === "string" ? data.childId.trim() : "";
+  return carePartnerService.syncChildCareEvents(db, {uid, childId});
+});
+
+exports.updateCareEventStatus = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  return carePartnerService.updateCareEventStatus(db, {
+    uid,
+    childId: typeof data.childId === "string" ? data.childId.trim() : "",
+    careEventId:
+      typeof data.careEventId === "string" ? data.careEventId.trim() : "",
+    status: typeof data.status === "string" ? data.status.trim() : "",
+    confirmedDate: data.confirmedDate || null,
+    notes: typeof data.notes === "string" ? data.notes : "",
+  });
+});
+
+exports.createExpertBooking = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  return carePartnerService.createExpertBooking(db, {
+    uid,
+    childId: typeof data.childId === "string" ? data.childId.trim() : "",
+    specialistId:
+      typeof data.specialistId === "string" ? data.specialistId.trim() : "",
+    specialistName:
+      typeof data.specialistName === "string" ? data.specialistName.trim() : "",
+    category: typeof data.category === "string" ? data.category.trim() : "",
+    language:
+      typeof data.language === "string" ? data.language.trim() : "English",
+    durationMinutes:
+      typeof data.durationMinutes === "number" ? data.durationMinutes : 45,
+    slotLabel: typeof data.slotLabel === "string" ? data.slotLabel.trim() : "",
+    slotAt: data.slotAt || null,
+    bookingUrl:
+      typeof data.bookingUrl === "string" ? data.bookingUrl.trim() : "",
+    amount: typeof data.amount === "number" ? data.amount : 0,
+    currency: typeof data.currency === "string" ? data.currency.trim() : "INR",
+    paymentStatus:
+      typeof data.paymentStatus === "string" ?
+        data.paymentStatus.trim() :
+        "external_checkout",
+    notes: typeof data.notes === "string" ? data.notes : "",
+  });
+});
+
+exports.completeExpertBooking = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  return carePartnerService.completeExpertBooking(db, {
+    uid,
+    bookingId: typeof data.bookingId === "string" ? data.bookingId.trim() : "",
+    agreedNonMedicalPlan:
+      typeof data.agreedNonMedicalPlan === "string" ?
+        data.agreedNonMedicalPlan :
+        "",
+  });
+});
+
+exports.processCarePartnerNotifications = onSchedule(
+    "every day 09:00",
+    async () => {
+      await carePartnerService.processCarePartnerNotifications(db);
+    },
+);

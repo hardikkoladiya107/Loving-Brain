@@ -1,0 +1,569 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/core/vaccination_reminder_copy.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/other/app_color.dart';
+import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_state.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
+
+/// Care Partner + Vaccination & Routine Care Reminder layer on TodayScreen.
+/// Follows all rules in Client Handoff §§5, 11, 12, 16 and Vaccination States 1-6.
+class CarePartnerCard extends StatelessWidget {
+  const CarePartnerCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final TodayState state = context.watch<TodayCubit>().state;
+    final TodayCubit cubit = context.read<TodayCubit>();
+    final CarePartnerSnapshot? snap = state.carePartnerSnapshot;
+    if (snap == null) {
+      return const SizedBox.shrink();
+    }
+
+    final ClinicPartnerModel? clinic = snap.clinicPartner;
+    final CarePassModel pass = snap.carePass;
+    final CarePassStatus passStatus = pass.effectiveStatus();
+    final ChildCareEventModel? primaryEvent = snap.primaryCareEvent;
+    final ChildCareEventModel? postVisitEvent = snap.postVisitPromptEvent;
+
+    if (snap.isLinkedToClinic && clinic != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _buildLinkedCarePartnerCard(
+            context: context,
+            cubit: cubit,
+            clinic: clinic,
+            pass: pass,
+            passStatus: passStatus,
+            primaryEvent: primaryEvent,
+            childName: state.childName,
+          ),
+          if (postVisitEvent != null &&
+              postVisitEvent.careEventId !=
+                  primaryEvent?.careEventId) ...<Widget>[
+            12.spaceH,
+            _buildPostVisitPromptCard(
+              context: context,
+              cubit: cubit,
+              event: postVisitEvent,
+              clinic: clinic,
+            ),
+          ],
+        ],
+      );
+    }
+
+    // Path B — Direct Parent (no clinic linkage)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (primaryEvent != null &&
+            (primaryEvent.status == CareEventStatus.dueSoon ||
+                primaryEvent.status == CareEventStatus.upcoming ||
+                primaryEvent.status == CareEventStatus.booked ||
+                primaryEvent.status == CareEventStatus.unknown)) ...<Widget>[
+          _buildDirectCareReminderCard(
+            context: context,
+            cubit: cubit,
+            event: primaryEvent,
+            childName: state.childName,
+          ),
+          12.spaceH,
+        ],
+        if (passStatus != CarePassStatus.active)
+          _buildDirectCarePassUpgradeCard(context, cubit),
+      ],
+    );
+  }
+
+  Widget _buildLinkedCarePartnerCard({
+    required BuildContext context,
+    required TodayCubit cubit,
+    required ClinicPartnerModel clinic,
+    required CarePassModel pass,
+    required CarePassStatus passStatus,
+    required ChildCareEventModel? primaryEvent,
+    required String childName,
+  }) {
+    final bool hasUrgentVisit =
+        primaryEvent != null &&
+        (primaryEvent.status == CareEventStatus.dueSoon ||
+            primaryEvent.status == CareEventStatus.booked ||
+            primaryEvent.status == CareEventStatus.unknown);
+
+    final String passBadgeText;
+    final Color passBg;
+    final Color passText;
+    if (passStatus == CarePassStatus.expiringSoon) {
+      passBadgeText = 'Pass Expiring Soon';
+      passBg = const Color(0xFFFFF3E0);
+      passText = const Color(0xFFB45309);
+    } else if (passStatus == CarePassStatus.expired) {
+      passBadgeText = 'Sponsored Pass Expired';
+      passBg = const Color(0xFFFFEBEE);
+      passText = const Color(0xFFD84315);
+    } else if (pass.passType == CarePassType.personalPass) {
+      passBadgeText = 'Personal Care Pass';
+      passBg = const Color(0xFFF3F2FF);
+      passText = secondaryColor;
+    } else {
+      passBadgeText = 'Active Care Pass';
+      passBg = const Color(0xFFEAF7EF);
+      passText = greenColor;
+    }
+
+    return GestureDetector(
+      onTap: () async {
+        await context.push(RoutePaths.careTimeline);
+        if (context.mounted) {
+          cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+        }
+      },
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(18.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24.r),
+          border: Border.all(
+            color: hasUrgentVisit
+                ? primaryColor.withValues(alpha: 0.35)
+                : const Color(0xFFF0E9E2),
+            width: hasUrgentVisit ? 1.4 : 1,
+          ),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                InfoChip(
+                  chipTitle: passBadgeText,
+                  bgColor: passBg,
+                  color: passText,
+                ),
+                const Spacer(),
+                Row(
+                  children: <Widget>[
+                    'Care Timeline'.appText(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: secondaryColor,
+                    ),
+                    2.spaceW,
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16.sp,
+                      color: secondaryColor,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            10.spaceH,
+            clinic.name.appText(
+              fontSize: 19,
+              fraunces: true,
+              color: darkBlue,
+              textAlign: TextAlign.start,
+            ),
+            if (clinic.doctorName.isNotEmpty ||
+                clinic.location.isNotEmpty) ...<Widget>[
+              4.spaceH,
+              <String>[
+                if (clinic.doctorName.isNotEmpty) clinic.doctorName,
+                if (clinic.location.isNotEmpty) clinic.location,
+              ].join(' · ').appText(
+                fontSize: 12,
+                color: greyColor6,
+                textAlign: TextAlign.start,
+              ),
+            ],
+            if (pass.expiresAt != null) ...<Widget>[
+              4.spaceH,
+              'Sponsored access valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}'
+                  .appText(
+                    fontSize: 12,
+                    color: greyColor4,
+                    textAlign: TextAlign.start,
+                  ),
+            ],
+            if (primaryEvent != null &&
+                primaryEvent.status != CareEventStatus.completed) ...<Widget>[
+              12.spaceH,
+              _buildCareWindowBanner(
+                context: context,
+                cubit: cubit,
+                event: primaryEvent,
+                clinic: clinic,
+                childName: childName,
+              ),
+            ],
+            14.spaceH,
+            AppButton(
+              padding: EdgeInsets.zero,
+              height: 48.h,
+              title: primaryEvent?.status == CareEventStatus.booked
+                  ? 'View / Change booking'
+                  : 'Book Next OPD / Vaccination',
+              onTap: cubit.openClinicBookingFromToday,
+            ),
+            if (passStatus == CarePassStatus.expiringSoon ||
+                passStatus == CarePassStatus.expired) ...<Widget>[
+              10.spaceH,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        await CarePartnerAnalytics.instance.logEvent(
+                          CarePartnerAnalytics.clinicRenewalClicked,
+                        );
+                        if (context.mounted) {
+                          await context.push(RoutePaths.carePassEntry);
+                          if (context.mounted) {
+                            cubit.refreshCarePartnerSnapshot(
+                              syncCareSchedule: false,
+                            );
+                          }
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFE5DDD5)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24.r),
+                        ),
+                      ),
+                      child: 'Renew via clinic'.appText(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: darkBlue,
+                      ),
+                    ),
+                  ),
+                  8.spaceW,
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: cubit.activatePersonalCarePassFromToday,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: secondaryColor),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24.r),
+                        ),
+                      ),
+                      child: 'Personal Pass'.appText(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: secondaryColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCareWindowBanner({
+    required BuildContext context,
+    required TodayCubit cubit,
+    required ChildCareEventModel event,
+    required ClinicPartnerModel? clinic,
+    required String childName,
+  }) {
+    final String title = VaccinationReminderCopy.titleForEvent(
+      event: event,
+      childName: childName,
+    );
+    final String subtitle = VaccinationReminderCopy.subtitleForEvent(
+      event: event,
+      clinic: clinic,
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF6F0),
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          title.appText(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          4.spaceH,
+          subtitle.appText(
+            fontSize: 12,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+            height: 1.35,
+          ),
+          if (event.status == CareEventStatus.unknown) ...<Widget>[
+            10.spaceH,
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              children: <Widget>[
+                _miniActionChip(
+                  label: 'Yes, completed',
+                  onTap: () => cubit.updateCareEventFromToday(
+                    careEventId: event.careEventId,
+                    status: CareEventStatus.completed,
+                    confirmedDate: DateTime.now(),
+                  ),
+                ),
+                _miniActionChip(
+                  label: 'Not yet',
+                  onTap: () => cubit.updateCareEventFromToday(
+                    careEventId: event.careEventId,
+                    status: CareEventStatus.postponed,
+                  ),
+                ),
+                _miniActionChip(
+                  label: 'Reschedule',
+                  onTap: () => context.push(RoutePaths.careTimeline),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPostVisitPromptCard({
+    required BuildContext context,
+    required TodayCubit cubit,
+    required ChildCareEventModel event,
+    required ClinicPartnerModel clinic,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          'Did you complete ${event.displayLabel}?'.appText(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          4.spaceH,
+          'Confirming keeps ${clinic.name}\'s care timeline up to date.'
+              .appText(
+                fontSize: 12,
+                color: greyColor6,
+                textAlign: TextAlign.start,
+              ),
+          10.spaceH,
+          Wrap(
+            spacing: 8.w,
+            children: <Widget>[
+              _miniActionChip(
+                label: 'Yes',
+                onTap: () => cubit.updateCareEventFromToday(
+                  careEventId: event.careEventId,
+                  status: CareEventStatus.completed,
+                  confirmedDate: DateTime.now(),
+                ),
+              ),
+              _miniActionChip(
+                label: 'Not yet',
+                onTap: () => cubit.updateCareEventFromToday(
+                  careEventId: event.careEventId,
+                  status: CareEventStatus.postponed,
+                ),
+              ),
+              _miniActionChip(
+                label: 'Reschedule',
+                onTap: () => context.push(RoutePaths.careTimeline),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDirectCareReminderCard({
+    required BuildContext context,
+    required TodayCubit cubit,
+    required ChildCareEventModel event,
+    required String childName,
+  }) {
+    final String title = VaccinationReminderCopy.titleForEvent(
+      event: event,
+      childName: childName,
+    );
+    final String subtitle = VaccinationReminderCopy.subtitleForEvent(
+      event: event,
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const InfoChip(chipTitle: 'CARE REMINDER'),
+          8.spaceH,
+          title.appText(
+            fontSize: 17,
+            fraunces: true,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          4.spaceH,
+          subtitle.appText(
+            fontSize: 12,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+            height: 1.35,
+          ),
+          12.spaceH,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: _miniActionChip(
+                  label: 'Open Care Timeline',
+                  onTap: () => context.push(RoutePaths.careTimeline),
+                ),
+              ),
+              8.spaceW,
+              Expanded(
+                child: _miniActionChip(
+                  label: 'Link a Clinic Care Pass',
+                  onTap: () => context.push(RoutePaths.carePassEntry),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDirectCarePassUpgradeCard(
+    BuildContext context,
+    TodayCubit cubit,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F2FF),
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(color: secondaryColor.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const InfoChip(chipTitle: 'CARE PASS'),
+          8.spaceH,
+          'Connect your clinic or unlock 0-3 programs'.appText(
+            fontSize: 16,
+            fraunces: true,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          4.spaceH,
+          'Enter a Clinic/Hospital Care Pass code or start a Personal Care Pass.'
+              .appText(
+                fontSize: 12,
+                color: greyColor6,
+                textAlign: TextAlign.start,
+              ),
+          12.spaceH,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: AppButton(
+                  padding: EdgeInsets.zero,
+                  height: 42.h,
+                  fontSize: 12,
+                  title: 'Enter Clinic Code',
+                  onTap: () async {
+                    await context.push(RoutePaths.carePassEntry);
+                    if (context.mounted) {
+                      cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                    }
+                  },
+                ),
+              ),
+              8.spaceW,
+              Expanded(
+                child: AppButton(
+                  padding: EdgeInsets.zero,
+                  height: 42.h,
+                  fontSize: 12,
+                  title: 'Personal Pass',
+                  backgroundColor: secondaryColor,
+                  borderColor: secondaryColor,
+                  onTap: cubit.activatePersonalCarePassFromToday,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _miniActionChip({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20.r),
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20.r),
+          border: Border.all(color: const Color(0xFFE3DBD3)),
+        ),
+        child: label.appText(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: darkBlue,
+        ),
+      ),
+    );
+  }
+}

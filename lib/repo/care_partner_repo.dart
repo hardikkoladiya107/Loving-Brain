@@ -1,0 +1,730 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/core/payment_provider.dart';
+import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class RedeemPartnerCodeResult {
+  const RedeemPartnerCodeResult({
+    required this.ok,
+    this.reason = '',
+    this.message = '',
+    this.clinicPartner,
+    this.carePass,
+  });
+
+  final bool ok;
+  final String reason;
+  final String message;
+  final ClinicPartnerModel? clinicPartner;
+  final CarePassModel? carePass;
+}
+
+/// Singleton repository managing the Clinic Care Partner ARR Layer:
+/// Care Pass linking/renewal, Care Timeline visits, Vaccination & Routine Care
+/// events, Pre-OPD Briefs, Program entitlements/progress, and My Experts bookings.
+class CarePartnerRepo {
+  CarePartnerRepo._();
+
+  static final CarePartnerRepo _instance = CarePartnerRepo._();
+  factory CarePartnerRepo() => _instance;
+  static CarePartnerRepo get instance => _instance;
+
+  final PaymentProvider _paymentProvider = const StubExternalPaymentProvider();
+
+  FirebaseFunctions get _functions => FirebaseFunctions.instance;
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+
+  CarePartnerSnapshot? _cachedSnapshot;
+  CarePartnerSnapshot? get cachedSnapshot => _cachedSnapshot;
+
+  void clearCache() {
+    _cachedSnapshot = null;
+  }
+
+  String _currentUid() {
+    return FirebaseAuth.instance.currentUser?.uid ??
+        preferences.getUserModel()?.uid ??
+        '';
+  }
+
+  String normalizeCode(String rawInput) {
+    final String trimmed = rawInput.trim();
+    if (trimmed.isEmpty) {
+      return '';
+    }
+    if (trimmed.contains('://') || trimmed.includesCodeParam) {
+      final Uri? parsed = Uri.tryParse(trimmed);
+      if (parsed != null) {
+        final String? queryCode = parsed.queryParameters['code'];
+        if (queryCode != null && queryCode.trim().isNotEmpty) {
+          return queryCode.trim().toUpperCase();
+        }
+        if (parsed.pathSegments.isNotEmpty) {
+          return parsed.pathSegments.last.trim().toUpperCase();
+        }
+      }
+    }
+    return trimmed.replaceAll(RegExp(r'\s+'), '').toUpperCase();
+  }
+
+  Future<ApiResultStatus<CarePartnerSnapshot>> loadSnapshot({
+    String? childId,
+    bool syncCareSchedule = true,
+  }) async {
+    final String uid = _currentUid();
+    if (uid.isEmpty) {
+      final CarePartnerSnapshot empty = CarePartnerSnapshot(
+        carePass: CarePassModel(familyId: ''),
+      );
+      _cachedSnapshot = empty;
+      return ApiResultStatus<CarePartnerSnapshot>.data(data: empty);
+    }
+
+    try {
+      final ChildModel? activeChild = preferences.getChildModel();
+      final String resolvedChildId =
+          (childId != null && childId.trim().isNotEmpty)
+          ? childId.trim()
+          : (activeChild?.reference?.id ?? '');
+
+      if (syncCareSchedule && resolvedChildId.isNotEmpty) {
+        try {
+          await _functions.httpsCallable('syncChildCareEvents').call(
+            <String, dynamic>{'childId': resolvedChildId},
+          );
+        } catch (_) {
+          // Offline or un-synced child gracefully falls back to existing docs.
+        }
+      }
+
+      CarePassModel carePass = CarePassModel(familyId: uid);
+      final DocumentSnapshot<Map<String, dynamic>> passSnap = await _db
+          .collection('care_passes')
+          .doc(uid)
+          .get();
+      if (passSnap.exists && passSnap.data() != null) {
+        carePass = CarePassModel.fromMap(passSnap.data()!, id: passSnap.id);
+      } else {
+        final UserModel? user = preferences.getUserModel();
+        if (user?.clinicPartnerId != null &&
+            user!.clinicPartnerId!.trim().isNotEmpty) {
+          carePass = CarePassModel(
+            familyId: uid,
+            clinicPartnerId: user.clinicPartnerId,
+            passType: user.carePassType == 'personal_pass'
+                ? CarePassType.personalPass
+                : CarePassType.clinicSponsored,
+            expiresAt: user.carePassExpiresAt,
+            status: CarePassStatus.active,
+          );
+        }
+      }
+
+      ClinicPartnerModel? clinicPartner;
+      if (carePass.isLinkedToClinic &&
+          carePass.clinicPartnerId != null &&
+          carePass.clinicPartnerId!.isNotEmpty) {
+        final DocumentSnapshot<Map<String, dynamic>> clinicSnap = await _db
+            .collection('clinic_partners')
+            .doc(carePass.clinicPartnerId)
+            .get();
+        if (clinicSnap.exists && clinicSnap.data() != null) {
+          clinicPartner = ClinicPartnerModel.fromMap(
+            clinicSnap.data()!,
+            id: clinicSnap.id,
+          );
+        }
+      }
+
+      final List<ChildCareEventModel> careEvents = <ChildCareEventModel>[];
+      if (resolvedChildId.isNotEmpty) {
+        final QuerySnapshot<Map<String, dynamic>> evSnap = await _db
+            .collection('child_care_events')
+            .where('child_id', isEqualTo: resolvedChildId)
+            .get();
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in evSnap.docs) {
+          careEvents.add(ChildCareEventModel.fromMap(doc.data()));
+        }
+        careEvents.sort((ChildCareEventModel a, ChildCareEventModel b) {
+          final DateTime da =
+              a.recommendedWindowStart ?? DateTime(2100);
+          final DateTime db =
+              b.recommendedWindowStart ?? DateTime(2100);
+          return da.compareTo(db);
+        });
+      }
+
+      final List<ClinicVisitModel> visits = <ClinicVisitModel>[];
+      final QuerySnapshot<Map<String, dynamic>> visitSnap = await _db
+          .collection('clinic_visits')
+          .where('family_id', isEqualTo: uid)
+          .get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in visitSnap.docs) {
+        final ClinicVisitModel visit = ClinicVisitModel.fromMap(
+          doc.data(),
+          id: doc.id,
+        );
+        if (resolvedChildId.isEmpty || visit.childId == resolvedChildId) {
+          visits.add(visit);
+        }
+      }
+      visits.sort((ClinicVisitModel a, ClinicVisitModel b) {
+        final DateTime da =
+            a.completedAt ?? a.bookedAt ?? a.dueAt ?? DateTime(1970);
+        final DateTime db =
+            b.completedAt ?? b.bookedAt ?? b.dueAt ?? DateTime(1970);
+        return db.compareTo(da);
+      });
+
+      final Map<String, ProgramEntitlementModel> entitlements =
+          <String, ProgramEntitlementModel>{};
+      final QuerySnapshot<Map<String, dynamic>> entSnap = await _db
+          .collection('program_entitlements')
+          .where('family_id', isEqualTo: uid)
+          .get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in entSnap.docs) {
+        final ProgramEntitlementModel model = ProgramEntitlementModel.fromMap(
+          doc.data(),
+        );
+        if (model.programId.isNotEmpty) {
+          entitlements[model.programId] = model;
+        }
+      }
+
+      final Map<String, ProgramProgressModel> progressMap =
+          <String, ProgramProgressModel>{};
+      final QuerySnapshot<Map<String, dynamic>> progSnap = await _db
+          .collection('program_progress')
+          .where('family_id', isEqualTo: uid)
+          .get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in progSnap.docs) {
+        final ProgramProgressModel model = ProgramProgressModel.fromMap(
+          doc.data(),
+        );
+        if (model.programId.isNotEmpty) {
+          progressMap[model.programId] = model;
+        }
+      }
+
+      final List<PreOpdBriefModel> briefs = <PreOpdBriefModel>[];
+      final QuerySnapshot<Map<String, dynamic>> briefSnap = await _db
+          .collection('pre_opd_briefs')
+          .where('family_id', isEqualTo: uid)
+          .get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in briefSnap.docs) {
+        final PreOpdBriefModel brief = PreOpdBriefModel.fromMap(
+          doc.data(),
+          id: doc.id,
+        );
+        if (resolvedChildId.isEmpty || brief.childId == resolvedChildId) {
+          briefs.add(brief);
+        }
+      }
+      briefs.sort(
+        (PreOpdBriefModel a, PreOpdBriefModel b) =>
+            b.createdAt.compareTo(a.createdAt),
+      );
+
+      final List<ExpertBookingModel> expertBookings = <ExpertBookingModel>[];
+      final QuerySnapshot<Map<String, dynamic>> bookingSnap = await _db
+          .collection('expert_bookings')
+          .where('family_id', isEqualTo: uid)
+          .get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in bookingSnap.docs) {
+        expertBookings.add(
+          ExpertBookingModel.fromMap(doc.data(), id: doc.id),
+        );
+      }
+      expertBookings.sort(
+        (ExpertBookingModel a, ExpertBookingModel b) =>
+            b.createdAt.compareTo(a.createdAt),
+      );
+
+      final CarePartnerSnapshot snapshot = CarePartnerSnapshot(
+        carePass: carePass,
+        clinicPartner: clinicPartner,
+        careEvents: careEvents,
+        visits: visits,
+        entitlements: entitlements,
+        programProgress: progressMap,
+        preOpdBriefs: briefs,
+        expertBookings: expertBookings,
+      );
+      _cachedSnapshot = snapshot;
+      return ApiResultStatus<CarePartnerSnapshot>.data(data: snapshot);
+    } catch (e) {
+      if (_cachedSnapshot != null) {
+        return ApiResultStatus<CarePartnerSnapshot>.data(data: _cachedSnapshot!);
+      }
+      return ApiResultStatus<CarePartnerSnapshot>.error(
+        error: Exception(e.toString()),
+      );
+    }
+  }
+
+  Future<ApiResultStatus<RedeemPartnerCodeResult>> redeemPartnerCode({
+    required String code,
+    String? childId,
+    bool linkedAfterDirectSignup = false,
+  }) async {
+    final String normalized = normalizeCode(code);
+    final String uid = _currentUid();
+    if (uid.isEmpty) {
+      return ApiResultStatus<RedeemPartnerCodeResult>.error(
+        error: Exception('Please sign in to activate a Care Pass.'),
+      );
+    }
+
+    await CarePartnerAnalytics.instance.logEvent(
+      CarePartnerAnalytics.partnerCodeSubmitted,
+      parameters: <String, Object>{'code_prefix': normalized.takePrefix(5)},
+    );
+
+    try {
+      final HttpsCallableResult<dynamic> res = await _functions
+          .httpsCallable('validateAndRedeemPartnerCode')
+          .call(<String, dynamic>{
+            'code': normalized,
+            if (childId != null && childId.isNotEmpty) 'childId': childId,
+          });
+      final Map<String, dynamic> data = Map<String, dynamic>.from(
+        res.data as Map,
+      );
+      final bool ok = data['ok'] == true;
+      if (!ok) {
+        final String reason = data['reason']?.toString() ?? 'invalid-code';
+        final String message =
+            data['message']?.toString() ??
+            'Could not activate that partner code.';
+        await CarePartnerAnalytics.instance.logEvent(
+          CarePartnerAnalytics.partnerCodeFailed,
+          parameters: <String, Object>{'reason': reason},
+        );
+        return ApiResultStatus<RedeemPartnerCodeResult>.data(
+          data: RedeemPartnerCodeResult(
+            ok: false,
+            reason: reason,
+            message: message,
+          ),
+        );
+      }
+
+      final ClinicPartnerModel? clinic = data['clinicPartner'] is Map
+          ? ClinicPartnerModel.fromMap(
+              Map<String, dynamic>.from(data['clinicPartner'] as Map),
+            )
+          : null;
+      final CarePassModel? pass = data['carePass'] is Map
+          ? CarePassModel.fromMap(
+              Map<String, dynamic>.from(data['carePass'] as Map),
+              id: uid,
+            )
+          : null;
+
+      await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
+      await loadSnapshot(childId: childId, syncCareSchedule: true);
+
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.partnerCodeActivated,
+        parameters: <String, Object>{
+          'clinic_partner_id': clinic?.clinicPartnerId ?? '',
+        },
+      );
+      if (linkedAfterDirectSignup) {
+        await CarePartnerAnalytics.instance.logEvent(
+          CarePartnerAnalytics.clinicLinkedAfterDirectSignup,
+          parameters: <String, Object>{
+            'clinic_partner_id': clinic?.clinicPartnerId ?? '',
+          },
+        );
+      }
+
+      return ApiResultStatus<RedeemPartnerCodeResult>.data(
+        data: RedeemPartnerCodeResult(
+          ok: true,
+          clinicPartner: clinic,
+          carePass: pass,
+          message: 'Your Care Pass is active',
+        ),
+      );
+    } catch (e) {
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.partnerCodeFailed,
+        parameters: <String, Object>{'reason': 'network_or_server_error'},
+      );
+      return ApiResultStatus<RedeemPartnerCodeResult>.error(
+        error: Exception(e.toString().replaceAll('Exception: ', '')),
+      );
+    }
+  }
+
+  Future<ApiResultStatus<CarePassModel>> activatePersonalCarePass({
+    double amount = 499,
+    int durationDays = 180,
+  }) async {
+    final String uid = _currentUid();
+    if (uid.isEmpty) {
+      return ApiResultStatus<CarePassModel>.error(
+        error: Exception('Please sign in first.'),
+      );
+    }
+    await CarePartnerAnalytics.instance.logEvent(
+      CarePartnerAnalytics.personalPassClicked,
+    );
+    try {
+      final PaymentCheckoutResult checkout = await _paymentProvider
+          .startCheckout(
+            PaymentCheckoutRequest(
+              itemId: 'personal_care_pass_$durationDays',
+              title: 'Personal Care Pass',
+              amount: amount,
+            ),
+          );
+      if (!checkout.succeeded) {
+        return ApiResultStatus<CarePassModel>.error(
+          error: Exception(checkout.message),
+        );
+      }
+      final HttpsCallableResult<dynamic> res = await _functions
+          .httpsCallable('activatePersonalCarePass')
+          .call(<String, dynamic>{
+            'paymentRef': checkout.referenceId,
+            'durationDays': durationDays,
+          });
+      final Map<String, dynamic> data = Map<String, dynamic>.from(
+        res.data as Map,
+      );
+      final CarePassModel pass = CarePassModel.fromMap(
+        Map<String, dynamic>.from(data['carePass'] as Map),
+        id: uid,
+      );
+      await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
+      await loadSnapshot(syncCareSchedule: false);
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.passRenewed,
+        parameters: <String, Object>{'payer': 'personal_pass'},
+      );
+      return ApiResultStatus<CarePassModel>.data(data: pass);
+    } catch (e) {
+      return ApiResultStatus<CarePassModel>.error(
+        error: Exception(e.toString()),
+      );
+    }
+  }
+
+  Future<ApiResultStatus<bool>> unlinkClinicPartner() async {
+    final String uid = _currentUid();
+    if (uid.isEmpty) {
+      return ApiResultStatus<bool>.error(error: Exception('Sign in required.'));
+    }
+    try {
+      await _functions.httpsCallable('unlinkClinicPartner').call();
+      await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
+      await loadSnapshot(syncCareSchedule: true);
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus<bool>.error(error: Exception(e.toString()));
+    }
+  }
+
+  Future<ApiResultStatus<bool>> updateCareEventStatus({
+    required String childId,
+    required String careEventId,
+    required CareEventStatus status,
+    DateTime? confirmedDate,
+    String notes = '',
+  }) async {
+    try {
+      final String statusStr;
+      switch (status) {
+        case CareEventStatus.upcoming:
+          statusStr = 'upcoming';
+        case CareEventStatus.dueSoon:
+          statusStr = 'due_soon';
+        case CareEventStatus.booked:
+          statusStr = 'booked';
+        case CareEventStatus.completed:
+          statusStr = 'completed';
+        case CareEventStatus.postponed:
+          statusStr = 'postponed';
+        case CareEventStatus.unknown:
+          statusStr = 'unknown';
+      }
+      await _functions.httpsCallable('updateCareEventStatus').call(
+        <String, dynamic>{
+          'childId': childId,
+          'careEventId': careEventId,
+          'status': statusStr,
+          if (confirmedDate != null)
+            'confirmedDate': confirmedDate.toIso8601String(),
+          'notes': notes,
+        },
+      );
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus<bool>.error(error: Exception(e.toString()));
+    }
+  }
+
+  Future<ApiResultStatus<PreOpdBriefModel>> savePreOpdBrief(
+    PreOpdBriefModel brief,
+  ) async {
+    try {
+      final DocumentReference<Map<String, dynamic>> docRef = brief.briefId.isEmpty
+          ? _db.collection('pre_opd_briefs').doc()
+          : _db.collection('pre_opd_briefs').doc(brief.briefId);
+      final PreOpdBriefModel saved = PreOpdBriefModel(
+        briefId: docRef.id,
+        familyId: brief.familyId,
+        childId: brief.childId,
+        clinicPartnerId: brief.clinicPartnerId,
+        sleepObservation: brief.sleepObservation,
+        feedingRoutineObservation: brief.feedingRoutineObservation,
+        topQuestion: brief.topQuestion,
+        bullets: brief.bullets,
+        summaryText: brief.summaryText,
+        visitId: brief.visitId,
+        createdAt: brief.createdAt,
+      );
+      await docRef.set(saved.toMap());
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.preOpdCompleted,
+        parameters: <String, Object>{'child_id': brief.childId},
+      );
+      await loadSnapshot(childId: brief.childId, syncCareSchedule: false);
+      return ApiResultStatus<PreOpdBriefModel>.data(data: saved);
+    } catch (e) {
+      return ApiResultStatus<PreOpdBriefModel>.error(
+        error: Exception(e.toString()),
+      );
+    }
+  }
+
+  Future<ApiResultStatus<ProgramProgressModel>> saveModuleCompletion({
+    required String programId,
+    required String moduleId,
+    required int totalModules,
+  }) async {
+    final String uid = _currentUid();
+    if (uid.isEmpty) {
+      return ApiResultStatus<ProgramProgressModel>.error(
+        error: Exception('Sign in required.'),
+      );
+    }
+    try {
+      final DocumentReference<Map<String, dynamic>> ref = _db
+          .collection('program_progress')
+          .doc('${uid}_$programId');
+      final DocumentSnapshot<Map<String, dynamic>> snap = await ref.get();
+      final ProgramProgressModel? existing = snap.exists && snap.data() != null
+          ? ProgramProgressModel.fromMap(snap.data()!)
+          : null;
+      final List<String> completed = List<String>.from(
+        existing?.completedModuleIds ?? <String>[],
+      );
+      if (!completed.contains(moduleId)) {
+        completed.add(moduleId);
+      }
+      final double pct = totalModules <= 0
+          ? 0.0
+          : (completed.length / totalModules).clamp(0.0, 1.0);
+      final DateTime now = DateTime.now();
+      await ref.set(<String, dynamic>{
+        'family_id': uid,
+        'program_id': programId,
+        'module_id': moduleId,
+        'completed_module_ids': completed,
+        'completion': pct,
+        'updated_at': Timestamp.fromDate(now),
+      }, SetOptions(merge: true));
+
+      final ProgramProgressModel updated = ProgramProgressModel(
+        familyId: uid,
+        programId: programId,
+        lastModuleId: moduleId,
+        completedModuleIds: completed,
+        completion: pct,
+        updatedAt: now,
+      );
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.moduleCompleted,
+        parameters: <String, Object>{
+          'program_id': programId,
+          'module_id': moduleId,
+        },
+      );
+      await loadSnapshot(syncCareSchedule: false);
+      return ApiResultStatus<ProgramProgressModel>.data(data: updated);
+    } catch (e) {
+      return ApiResultStatus<ProgramProgressModel>.error(
+        error: Exception(e.toString()),
+      );
+    }
+  }
+
+  Future<ApiResultStatus<ExpertBookingModel>> createExpertBooking({
+    required String childId,
+    required String specialistId,
+    required String specialistName,
+    required String category,
+    required String language,
+    required int durationMinutes,
+    required String slotLabel,
+    DateTime? slotAt,
+    required String bookingUrl,
+    required double amount,
+    String currency = 'INR',
+    String notes = '',
+  }) async {
+    await CarePartnerAnalytics.instance.logEvent(
+      CarePartnerAnalytics.expertBookingStarted,
+      parameters: <String, Object>{
+        'specialist_id': specialistId,
+        'category': category,
+      },
+    );
+    try {
+      final PaymentCheckoutResult payment = await _paymentProvider
+          .startCheckout(
+            PaymentCheckoutRequest(
+              itemId: specialistId,
+              title: '$category with $specialistName',
+              amount: amount,
+              currency: currency,
+              externalCheckoutUrl: bookingUrl,
+            ),
+          );
+      final HttpsCallableResult<dynamic> res = await _functions
+          .httpsCallable('createExpertBooking')
+          .call(<String, dynamic>{
+            'childId': childId,
+            'specialistId': specialistId,
+            'specialistName': specialistName,
+            'category': category,
+            'language': language,
+            'durationMinutes': durationMinutes,
+            'slotLabel': slotLabel,
+            if (slotAt != null) 'slotAt': slotAt.toIso8601String(),
+            'bookingUrl': bookingUrl,
+            'amount': amount,
+            'currency': currency,
+            'paymentStatus': payment.paymentStatus,
+            'notes': notes,
+          });
+      final Map<String, dynamic> data = Map<String, dynamic>.from(
+        res.data as Map,
+      );
+      final ExpertBookingModel booking = ExpertBookingModel.fromMap(
+        Map<String, dynamic>.from(data['booking'] as Map),
+      );
+      if (booking.paymentStatus == 'paid') {
+        await CarePartnerAnalytics.instance.logEvent(
+          CarePartnerAnalytics.expertBookingPaid,
+          parameters: <String, Object>{
+            'booking_id': booking.bookingId,
+            'amount': amount,
+          },
+        );
+      }
+      if (bookingUrl.trim().isNotEmpty) {
+        final Uri? uri = Uri.tryParse(bookingUrl.trim());
+        if (uri != null) {
+          try {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } catch (_) {}
+        }
+      }
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return ApiResultStatus<ExpertBookingModel>.data(data: booking);
+    } catch (e) {
+      return ApiResultStatus<ExpertBookingModel>.error(
+        error: Exception(e.toString()),
+      );
+    }
+  }
+
+  Future<ApiResultStatus<bool>> completeExpertBooking({
+    required String bookingId,
+    required String agreedNonMedicalPlan,
+  }) async {
+    try {
+      await _functions.httpsCallable('completeExpertBooking').call(
+        <String, dynamic>{
+          'bookingId': bookingId,
+          'agreedNonMedicalPlan': agreedNonMedicalPlan,
+        },
+      );
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.expertBookingCompleted,
+        parameters: <String, Object>{'booking_id': bookingId},
+      );
+      await loadSnapshot(syncCareSchedule: false);
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus<bool>.error(error: Exception(e.toString()));
+    }
+  }
+
+  Future<bool> launchClinicBooking(ClinicPartnerModel clinic) async {
+    final String target = clinic.effectiveBookingUrl;
+    await CarePartnerAnalytics.instance.logEvent(
+      CarePartnerAnalytics.bookNextOpdClicked,
+      parameters: <String, Object>{
+        'clinic_partner_id': clinic.clinicPartnerId,
+      },
+    );
+    if (target.isEmpty) {
+      return false;
+    }
+    if (clinic.isWhatsAppRoute) {
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.clinicWhatsappOpened,
+        parameters: <String, Object>{
+          'clinic_partner_id': clinic.clinicPartnerId,
+        },
+      );
+    } else {
+      await CarePartnerAnalytics.instance.logEvent(
+        CarePartnerAnalytics.clinicBookingOpened,
+        parameters: <String, Object>{
+          'clinic_partner_id': clinic.clinicPartnerId,
+        },
+      );
+    }
+    final Uri? uri = Uri.tryParse(target);
+    if (uri == null) {
+      return false;
+    }
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+extension on String {
+  bool get includesCodeParam => toLowerCase().contains('code=');
+
+  String takePrefix(int count) {
+    if (length <= count) {
+      return this;
+    }
+    return substring(0, count);
+  }
+}
