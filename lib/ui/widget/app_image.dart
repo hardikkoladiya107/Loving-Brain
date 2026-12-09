@@ -1,6 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 
 class AppImage extends StatefulWidget {
   const AppImage({
@@ -43,7 +43,7 @@ class _AppImageState extends State<AppImage> {
                 color: Colors.grey.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(widget.borderRadius ?? 0),
               ),
-              child: CupertinoActivityIndicator(),
+              child: const AppLoadingIndicator(size: 18),
             );
           },
           errorWidget: (context, url, error) {
@@ -73,7 +73,7 @@ class _AppImageState extends State<AppImage> {
 
               height: widget.height,
               width: widget.width,
-              child: CupertinoActivityIndicator(),
+              child: const AppLoadingIndicator(size: 18),
             ),
           );
         },

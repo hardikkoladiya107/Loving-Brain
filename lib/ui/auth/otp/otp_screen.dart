@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -61,13 +63,18 @@ class _OtpScreenState extends State<OtpScreen> {
   }
 
   @override
+  void dispose() {
+    if (EasyLoading.isShow) {
+      unawaited(EasyLoading.dismiss(animation: false));
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return BlocConsumer<OtpCubit, OtpState>(
       listener: (BuildContext context, OtpState state) {
         state.verifyStatus.whenOrNull(
-          loading: () {
-            EasyLoading.show();
-          },
           data: (dynamic data) async {
             EasyLoading.dismiss();
             if (data == null) return;

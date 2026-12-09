@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/base_button.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 /// Live camera QR scanner sheet for Clinic Care Pass QR codes.
@@ -61,19 +62,54 @@ class _QrPartnerScannerSheetState extends State<QrPartnerScannerSheet> {
             ),
           ),
           16.spaceH,
-          'Scan clinic Care Pass QR'.appText(
-            fontSize: 22,
-            fraunces: true,
-            color: darkBlue,
-            textAlign: TextAlign.start,
-          ),
-          6.spaceH,
-          'Point your camera at the QR code shared by your pediatrician or clinic.'
-              .appText(
-                fontSize: 13,
-                color: greyColor6,
-                textAlign: TextAlign.start,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    'Scan clinic Care Pass QR'.appText(
+                      fontSize: 22,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
+                    6.spaceH,
+                    'Point your camera at the QR code shared by your pediatrician or clinic.'
+                        .appText(
+                          fontSize: 13,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
+                  ],
+                ),
               ),
+              12.spaceW,
+              Semantics(
+                button: true,
+                label: 'Close scanner',
+                child: BaseButton(
+                  key: const ValueKey<String>('qr_scanner_close_button'),
+                  onTap: () => Navigator.of(context).pop<String>(),
+                  child: Container(
+                    width: 36.w,
+                    height: 36.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFE6DFD8)),
+                    ),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: darkBlue,
+                      size: 20.sp,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
           16.spaceH,
           Expanded(
             child: ClipRRect(

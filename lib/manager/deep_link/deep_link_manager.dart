@@ -17,6 +17,7 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:go_router/go_router.dart';
 
 /// Handles universal links for co-parent invitations.
@@ -315,10 +316,10 @@ class _FetchingInvitationMask extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  SizedBox(
-                    width: 36.w,
-                    height: 36.w,
-                    child: const CircularProgressIndicator(color: primaryColor),
+                  const AppLoadingIndicator(
+                    centered: false,
+                    size: 36,
+                    color: primaryColor,
                   ),
                   12.spaceH,
                   LocaleKeys.fetchingInvitation.tr().appText(

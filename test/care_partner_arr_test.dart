@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,6 +14,9 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/notification_util.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/care_pass_entry/bloc/care_pass_entry_cubit.dart';
+import 'package:loving_brain/ui/care_pass_entry/care_pass_entry_screen.dart';
+import 'package:loving_brain/ui/care_pass_entry/widgets/qr_partner_scanner_sheet.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
@@ -548,5 +552,93 @@ void main() {
       expect(find.text('Read safety information'), findsOneWidget);
       expect(find.textContaining('Book Next OPD'), findsNothing);
     });
+
+    testWidgets(
+      'QrPartnerScannerSheet renders close button and dismisses when tapped',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(389, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(389, 844),
+            builder: (_, _) => MaterialApp(
+              home: Builder(
+                builder: (BuildContext context) {
+                  return Scaffold(
+                    body: TextButton(
+                      onPressed: () {
+                        showModalBottomSheet<String>(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (_) => const QrPartnerScannerSheet(),
+                        );
+                      },
+                      child: const Text('Open scanner'),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open scanner'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.text('Scan clinic Care Pass QR'), findsOneWidget);
+        final Finder closeFinder = find.byKey(
+          const ValueKey<String>('qr_scanner_close_button'),
+        );
+        expect(closeFinder, findsOneWidget);
+
+        await tester.tap(closeFinder);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.text('Scan clinic Care Pass QR'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'CarePassEntryScreen displays Scan QR and Activate Care Pass without ellipsis on narrow screens',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final CarePassEntryCubit cubit = CarePassEntryCubit();
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(360, 780),
+            builder: (_, _) => MaterialApp(
+              home: BlocProvider<CarePassEntryCubit>.value(
+                value: cubit,
+                child: const CarePassEntryScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(find.text('Scan QR'), findsOneWidget);
+        expect(find.text('Activate Care Pass'), findsOneWidget);
+        expect(find.byIcon(Icons.qr_code_scanner_rounded), findsOneWidget);
+
+        final RenderParagraph scanParagraph = tester
+            .renderObject<RenderParagraph>(find.text('Scan QR'));
+        final RenderParagraph activateParagraph = tester
+            .renderObject<RenderParagraph>(find.text('Activate Care Pass'));
+        expect(scanParagraph.didExceedMaxLines, isFalse);
+        expect(activateParagraph.didExceedMaxLines, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

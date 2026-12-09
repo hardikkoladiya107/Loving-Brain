@@ -48,6 +48,12 @@ class _MentorshipUnavailableScreenState
               type: SnackBarType.SUCCESS,
             );
           },
+          error: (Exception error) {
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
         );
       },
       builder: (BuildContext context, MentorshipUnavailableState state) {
@@ -160,6 +166,7 @@ class _MentorshipUnavailableScreenState
                   title: state.isWaitlistJoined
                       ? "Waitlist joined"
                       : "Join the waitlist",
+                  isLoading: state.isLoading,
                   backgroundColor: state.isWaitlistJoined
                       ? const Color(0xFFD1FAE5)
                       : primaryColor,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -15,6 +17,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 
 import 'bloc/care_timeline_cubit.dart';
 import 'bloc/care_timeline_state.dart';
@@ -33,6 +36,14 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<CareTimelineCubit>().init();
     });
+  }
+
+  @override
+  void dispose() {
+    if (EasyLoading.isShow) {
+      unawaited(EasyLoading.dismiss(animation: false));
+    }
+    super.dispose();
   }
 
   Future<void> _pickBookedDateAndSave(
@@ -150,7 +161,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                 ),
                 Expanded(
                   child: state.loadStatus is Loging && snap == null
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const Center(child: AppLoadingIndicator())
                       : RefreshIndicator(
                           onRefresh: () => cubit.init(syncSchedule: true),
                           child: ListView(
@@ -488,7 +499,12 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
           AppButton(
             padding: EdgeInsets.zero,
             title: 'Link a Clinic Care Pass',
-            onTap: () => context.push(RoutePaths.carePassEntry),
+            onTap: () async {
+              await context.push(RoutePaths.carePassEntry);
+              if (context.mounted) {
+                context.read<CareTimelineCubit>().init(syncSchedule: false);
+              }
+            },
           ),
         ],
       ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -7,6 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/ui/auth/otp/bloc/otp_cubit.dart';
 import 'package:loving_brain/ui/auth/otp/otp_screen.dart';
+import 'package:loving_brain/ui/care_timeline/bloc/care_timeline_cubit.dart';
+import 'package:loving_brain/ui/care_timeline/care_timeline_screen.dart';
+import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
+import 'package:loving_brain/ui/journey/bloc/journey_state.dart';
+import 'package:loving_brain/ui/journey/journey_screen.dart';
 import 'package:loving_brain/ui/mentorship_unavailable/bloc/mentorship_unavailable_cubit.dart';
 import 'package:loving_brain/ui/mentorship_unavailable/mentorship_unavailable_screen.dart';
 import 'package:loving_brain/ui/parent_success_guide/bloc/parent_success_guide_cubit.dart';
@@ -46,16 +53,37 @@ class _TestPrivacyDataCubit extends PrivacyDataCubit {
   Future<void> init() async {}
 }
 
+class _TestJourneyCubit extends JourneyCubit {
+  int initCalls = 0;
+  int refreshCalls = 0;
+
+  @override
+  void init() {
+    initCalls += 1;
+    changeProps(fetchStatus: const ApiResultStatus.loading());
+  }
+
+  @override
+  Future<void> refresh() async {
+    refreshCalls += 1;
+    changeProps(savedGuidanceCount: 3);
+  }
+}
+
+class _TestCareTimelineCubit extends CareTimelineCubit {
+  @override
+  Future<void> init({bool syncSchedule = true}) async {
+    changeProps(loadStatus: const ApiResultStatus.loading());
+  }
+}
+
 Widget _wrapWithEasyLoading(Widget child) {
   return ScreenUtilInit(
     designSize: const Size(389, 844),
     minTextAdapt: true,
     splitScreenMode: true,
     builder: (BuildContext context, Widget? _) {
-      return MaterialApp(
-        builder: EasyLoading.init(),
-        home: child,
-      );
+      return MaterialApp(builder: EasyLoading.init(), home: child);
     },
   );
 }
@@ -63,14 +91,11 @@ Widget _wrapWithEasyLoading(Widget child) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() async {
+  setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    await EasyLoading.dismiss(animation: false);
   });
 
-  tearDown(() async {
-    await EasyLoading.dismiss(animation: false);
-  });
+  tearDown(() {});
 
   group('Single Loader Per Screen Verification', () {
     testWidgets(
@@ -81,7 +106,6 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
 
         final _TestOtpCubit cubit = _TestOtpCubit();
-        addTearDown(cubit.close);
 
         await tester.pumpWidget(
           BlocProvider<OtpCubit>.value(
@@ -128,6 +152,13 @@ void main() {
           find.byType(AppButton),
         );
         expect(afterVerifyBtn.isLoading, isFalse);
+
+        unawaited(EasyLoading.dismiss(animation: false));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        await cubit.close();
       },
     );
 
@@ -197,16 +228,29 @@ void main() {
     );
 
     test(
-      'OtpCubit verifyOtp returns early while isSubmitting is already true',
+      'OtpCubit verifyOtp, resendOtp, and switchToAlternativeOtp return early while isSubmitting is true',
       () async {
         final OtpCubit cubit = OtpCubit();
-        cubit.init(destination: 'parent@example.com');
+        cubit.init(
+          destination: 'parent@example.com',
+          isPhoneAuth: false,
+          linkedPhone: '+919999999999',
+        );
         cubit.onOtpChanged('123456');
-        cubit.changeProps(isSubmitting: true);
+        cubit.changeProps(isSubmitting: true, canResend: true);
 
         await cubit.verifyOtp();
+        await cubit.resendOtp();
+        await cubit.switchToAlternativeOtp();
 
-        expect(cubit.state.verifyStatus, const ApiResultStatus<dynamic>.initial());
+        expect(
+          cubit.state.verifyStatus,
+          const ApiResultStatus<dynamic>.initial(),
+        );
+        expect(
+          cubit.state.resendStatus,
+          const ApiResultStatus<dynamic>.initial(),
+        );
         expect(cubit.state.isSubmitting, isTrue);
         await cubit.close();
       },
@@ -244,10 +288,100 @@ void main() {
           isExporting: false,
           exportStatus: const ApiResultStatus.initial(),
         );
+        for (int i = 0; i < 8; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+
+        expect(EasyLoading.isShow, isFalse);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
+      'JourneyScreen does not show EasyLoading modal on init or refresh return',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(389, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final _TestJourneyCubit cubit = _TestJourneyCubit();
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<JourneyCubit>.value(
+            value: cubit,
+            child: _wrapWithEasyLoading(const JourneyScreen()),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(cubit.initCalls, 1);
+        expect(EasyLoading.isShow, isFalse);
+
+        await cubit.refresh();
+        await tester.pump();
+        expect(cubit.refreshCalls, 1);
+        expect(cubit.state.savedGuidanceCount, 3);
+        expect(EasyLoading.isShow, isFalse);
+      },
+    );
+
+    test(
+      'JourneyCubit.refresh preserves existing state and never emits loading status',
+      () async {
+        final JourneyCubit cubit = JourneyCubit();
+        cubit.changeProps(
+          mode: JourneyMode.trying,
+          savedGuidanceCount: 4,
+          isSleepJourneyEnrolled: true,
+        );
+
+        final List<ApiResultStatus<dynamic>> statuses =
+            <ApiResultStatus<dynamic>>[];
+        final StreamSubscription<JourneyState> sub = cubit.stream.listen((
+          JourneyState s,
+        ) {
+          statuses.add(s.fetchStatus);
+        });
+
+        await cubit.refresh();
+
+        expect(
+          statuses.any((ApiResultStatus<dynamic> s) => s is Loging),
+          isFalse,
+        );
+        expect(cubit.state.fetchStatus, isA<Initial<dynamic>>());
+
+        await sub.cancel();
+        await cubit.close();
+      },
+    );
+
+    testWidgets(
+      'CareTimelineScreen uses AppLoadingIndicator instead of CircularProgressIndicator when snapshot is null',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(389, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final _TestCareTimelineCubit cubit = _TestCareTimelineCubit();
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<CareTimelineCubit>.value(
+            value: cubit,
+            child: _wrapWithEasyLoading(const CareTimelineScreen()),
+          ),
+        );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
         expect(EasyLoading.isShow, isFalse);
+        expect(find.byType(AppLoadingIndicator), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
       },
     );
   });

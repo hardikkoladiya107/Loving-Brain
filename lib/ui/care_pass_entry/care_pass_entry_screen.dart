@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -12,6 +14,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
 
 import 'bloc/care_pass_entry_cubit.dart';
@@ -55,6 +58,9 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
 
   @override
   void dispose() {
+    if (EasyLoading.isShow) {
+      unawaited(EasyLoading.dismiss(animation: false));
+    }
     _codeController.dispose();
     super.dispose();
   }
@@ -280,7 +286,7 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                         if (state.loadStatus is Loging && snap == null)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 20),
-                            child: Center(child: CircularProgressIndicator()),
+                            child: Center(child: AppLoadingIndicator()),
                           ),
                         if (state.isActivatedBannerVisible &&
                             currentClinic != null) ...<Widget>[
@@ -331,25 +337,63 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                               Row(
                                 children: <Widget>[
                                   Expanded(
+                                    flex: 4,
                                     child: AppButton(
                                       padding: EdgeInsets.zero,
                                       height: 48.h,
-                                      title: 'Scan QR',
                                       backgroundColor: const Color(0xFFF3F2FF),
                                       borderColor: secondaryColor.withValues(
                                         alpha: 0.35,
                                       ),
                                       textColor: secondaryColor,
+                                      widget: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 10.w,
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              Icon(
+                                                Icons.qr_code_scanner_rounded,
+                                                size: 17.sp,
+                                                color: secondaryColor,
+                                              ),
+                                              6.spaceW,
+                                              'Scan QR'.appText(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: secondaryColor,
+                                                maxLines: 1,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
                                       onTap: () => _openQrScanner(context),
                                     ),
                                   ),
                                   10.spaceW,
                                   Expanded(
-                                    flex: 2,
+                                    flex: 6,
                                     child: AppButton(
                                       padding: EdgeInsets.zero,
                                       height: 48.h,
-                                      title: 'Activate Care Pass',
+                                      widget: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 10.w,
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: 'Activate Care Pass'.appText(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                            maxLines: 1,
+                                          ),
+                                        ),
+                                      ),
                                       onTap: cubit.redeemCode,
                                     ),
                                   ),
@@ -414,11 +458,13 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
             children: <Widget>[
               Icon(Icons.verified_rounded, color: greenColor, size: 24.sp),
               10.spaceW,
-              'Your Care Pass is active'.appText(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: darkBlue,
-                textAlign: TextAlign.start,
+              Expanded(
+                child: 'Your Care Pass is active'.appText(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                ),
               ),
             ],
           ),
@@ -499,7 +545,12 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
           Row(
             children: <Widget>[
               TextButton(
-                onPressed: () => context.push(RoutePaths.careTimeline),
+                onPressed: () async {
+                  await context.push(RoutePaths.careTimeline);
+                  if (context.mounted) {
+                    context.read<CarePassEntryCubit>().refreshSnapshot();
+                  }
+                },
                 child: 'Open Care Timeline'.appText(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
@@ -38,12 +37,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
     return BlocConsumer<JourneyCubit, JourneyState>(
       listener: (BuildContext context, JourneyState state) {
         final ApiResultStatus status = state.fetchStatus;
-        if (status is Loging) {
-          EasyLoading.show();
-        } else if (status is Data) {
-          EasyLoading.dismiss();
-        } else if (status is Error) {
-          EasyLoading.dismiss();
+        if (status is Error && state.weeklyInsights == null) {
           showSnackBar(
             message: status.error.toString().replaceAll('Exception: ', ''),
             type: SnackBarType.ERROR,
@@ -239,7 +233,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
             onTap: () async {
               await context.push(targetRoute);
               if (context.mounted) {
-                context.read<JourneyCubit>().init();
+                context.read<JourneyCubit>().refresh();
               }
             },
           ),
@@ -264,7 +258,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
           await context.push(RoutePaths.programmeDetail);
         }
         if (context.mounted) {
-          context.read<JourneyCubit>().init();
+          context.read<JourneyCubit>().refresh();
         }
       },
       child: Container(
@@ -355,7 +349,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
       onTap: () async {
         await context.push(RoutePaths.brainySaved);
         if (context.mounted) {
-          context.read<JourneyCubit>().init();
+          context.read<JourneyCubit>().refresh();
         }
       },
       child: Container(
@@ -594,7 +588,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
       onTap: () async {
         await context.push(RoutePaths.programs);
         if (context.mounted) {
-          context.read<JourneyCubit>().init();
+          context.read<JourneyCubit>().refresh();
         }
       },
     );
@@ -610,7 +604,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
       onTap: () async {
         await context.push(RoutePaths.myExperts);
         if (context.mounted) {
-          context.read<JourneyCubit>().init();
+          context.read<JourneyCubit>().refresh();
         }
       },
     );
@@ -627,7 +621,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
       onTap: () async {
         await context.push(RoutePaths.postSessionPlan);
         if (context.mounted) {
-          context.read<JourneyCubit>().init();
+          context.read<JourneyCubit>().refresh();
         }
       },
     );
@@ -643,7 +637,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
       onTap: () async {
         await context.push(RoutePaths.careTimeline);
         if (context.mounted) {
-          context.read<JourneyCubit>().init();
+          context.read<JourneyCubit>().refresh();
         }
       },
     );

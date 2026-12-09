@@ -12,7 +12,6 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
-import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/setting_tile.dart';
 import 'package:loving_brain/ui/widget/status_pill.dart';
 import 'package:loving_brain/ui/widget/warning_box.dart';
@@ -764,8 +763,17 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
           },
         );
 
+        final bool hasActiveScreenLoading =
+            state.exportStatus is Loging ||
+            state.importStatus is Loging ||
+            state.deleteStatus is Loging;
+
         state.exportStatus.whenOrNull(
-          initial: () => EasyLoading.dismiss(),
+          initial: () {
+            if (!hasActiveScreenLoading && EasyLoading.isShow) {
+              EasyLoading.dismiss();
+            }
+          },
           loading: () => EasyLoading.show(status: 'Generating export...'),
           data: (_) {
             EasyLoading.dismiss();
@@ -791,7 +799,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
         );
 
         state.importStatus.whenOrNull(
-          initial: () => EasyLoading.dismiss(),
+          initial: () {
+            if (!hasActiveScreenLoading && EasyLoading.isShow) {
+              EasyLoading.dismiss();
+            }
+          },
           loading: () => EasyLoading.show(status: 'Restoring backup data...'),
           data: (dynamic data) {
             EasyLoading.dismiss();
@@ -979,13 +991,6 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                 : state.pendingOfflineUpdatesCount > 0
                                 ? "${state.pendingOfflineUpdatesCount} ${state.pendingOfflineUpdatesCount == 1 ? 'update' : 'updates'} waiting to sync"
                                 : "All data is up to date",
-                            trailing: state.isSyncing
-                                ? const AppLoadingIndicator(
-                                    centered: false,
-                                    size: 14,
-                                    color: Color(0xFF665FCE),
-                                  )
-                                : null,
                             onTap: () => _showOfflineSyncSheet(context),
                           ),
                           12.spaceH,

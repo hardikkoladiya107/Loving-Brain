@@ -125,6 +125,7 @@ class OtpCubit extends Cubit<OtpState> {
   }
 
   Future<void> switchToAlternativeOtp() async {
+    if (state.isSubmitting) return;
     if (state.isPhoneAuth && state.linkedEmail.isNotEmpty) {
       changeProps(
         resendStatus: const ApiResultStatus.loading(),
@@ -175,7 +176,7 @@ class OtpCubit extends Cubit<OtpState> {
   }
 
   Future<void> resendOtp() async {
-    if (!state.canResend) return;
+    if (state.isSubmitting || !state.canResend) return;
     _lockoutTimer?.cancel();
     changeProps(
       resendStatus: const ApiResultStatus.loading(),
@@ -223,6 +224,7 @@ class OtpCubit extends Cubit<OtpState> {
   }
 
   Future<void> verifyOtp({VoidCallback? onSuccess}) async {
+    if (state.isSubmitting) return;
     if (state.isLocked) {
       changeProps(
         otpError:

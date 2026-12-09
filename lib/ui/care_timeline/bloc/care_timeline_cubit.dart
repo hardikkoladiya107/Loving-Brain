@@ -15,10 +15,14 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     final ChildModel? child = preferences.getChildModel();
     final String childId = child?.reference?.id ?? '';
     final String childName = child?.childName?.trim() ?? 'your child';
+    final CarePartnerSnapshot? cached =
+        state.snapshot ??
+        CarePartnerRepo.instance.cachedSnapshotFor(childId: childId);
 
     changeProps(
       childId: childId,
       childName: childName,
+      snapshot: cached,
       loadStatus: const ApiResultStatus.loading(),
     );
 

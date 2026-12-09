@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -12,6 +14,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 
 import 'bloc/programs_cubit.dart';
 import 'bloc/programs_state.dart';
@@ -34,6 +37,14 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         initialProgramId: widget.initialProgramId,
       );
     });
+  }
+
+  @override
+  void dispose() {
+    if (EasyLoading.isShow) {
+      unawaited(EasyLoading.dismiss(animation: false));
+    }
+    super.dispose();
   }
 
   void _openModuleSheet(
@@ -212,7 +223,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 ),
                 Expanded(
                   child: state.loadStatus is Loging && state.snapshot == null
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const Center(child: AppLoadingIndicator())
                       : ListView(
                           padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 32.h),
                           children: <Widget>[

@@ -29,6 +29,12 @@ class JourneyCubit extends Cubit<JourneyState> {
     _loadJourneyData();
   }
 
+  /// Refreshes Journey data in the background without wiping visible cards
+  /// or emitting a loading status when returning from pushed screens.
+  Future<void> refresh() async {
+    await _loadJourneyData(silent: true);
+  }
+
   void reset() {
     emit(const JourneyState());
   }
@@ -65,8 +71,10 @@ class JourneyCubit extends Cubit<JourneyState> {
     );
   }
 
-  Future<void> _loadJourneyData() async {
-    changeProps(fetchStatus: const ApiResultStatus.loading());
+  Future<void> _loadJourneyData({bool silent = false}) async {
+    if (!silent) {
+      changeProps(fetchStatus: const ApiResultStatus.loading());
+    }
 
     final ChildModel? child = preferences.getChildModel();
     final String childId = child?.reference?.id ?? '';
@@ -210,9 +218,11 @@ class JourneyCubit extends Cubit<JourneyState> {
       sleepJourneyWeek: currentWeek,
       sleepJourneyTotalWeeks: totalWeeks,
       timelineEventCount: timelineEvents.length,
-      fetchStatus: loadError == null
-          ? const ApiResultStatus.data(data: null)
-          : ApiResultStatus.error(error: loadError),
+      fetchStatus: silent
+          ? const ApiResultStatus.initial()
+          : (loadError == null
+                ? const ApiResultStatus.data(data: null)
+                : ApiResultStatus.error(error: loadError)),
     );
   }
 

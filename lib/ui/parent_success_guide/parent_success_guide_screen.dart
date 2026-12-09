@@ -11,6 +11,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
 import 'package:loving_brain/ui/widget/common_info_card.dart';
 
@@ -59,11 +60,13 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                   ),
                   Expanded(
                     child: Center(
-                      child: "This guide is no longer available.".appText(
-                        fontSize: 16.sp,
-                        color: greyColor,
-                        textAlign: TextAlign.center,
-                      ),
+                      child: state.isLoading
+                          ? const AppLoadingIndicator()
+                          : "This guide is no longer available.".appText(
+                              fontSize: 16.sp,
+                              color: greyColor,
+                              textAlign: TextAlign.center,
+                            ),
                     ),
                   ),
                 ],

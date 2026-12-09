@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -1381,16 +1382,7 @@ class _OlderMessagesLoader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 8.h),
-      child: Center(
-        child: SizedBox(
-          width: 22.w,
-          height: 22.w,
-          child: const CircularProgressIndicator(
-            strokeWidth: 2,
-            color: secondaryColor,
-          ),
-        ),
-      ),
+      child: const AppLoadingIndicator(size: 20, color: secondaryColor),
     );
   }
 }

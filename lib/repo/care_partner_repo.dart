@@ -48,6 +48,23 @@ class CarePartnerRepo {
   String _cachedChildId = '';
   CarePartnerSnapshot? get cachedSnapshot => _cachedSnapshot;
 
+  /// Returns the cached snapshot when it belongs to the active user and
+  /// optionally matching [childId], avoiding spinner flashes across screens.
+  CarePartnerSnapshot? cachedSnapshotFor({String? childId}) {
+    if (_cachedSnapshot == null) {
+      return null;
+    }
+    final String uid = _currentUid();
+    if (uid.isEmpty || _cachedUid != uid) {
+      return null;
+    }
+    final String normalizedChild = childId?.trim() ?? '';
+    if (normalizedChild.isNotEmpty && _cachedChildId != normalizedChild) {
+      return null;
+    }
+    return _cachedSnapshot;
+  }
+
   void clearCache() {
     _cachedSnapshot = null;
     _cachedUid = '';

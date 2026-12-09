@@ -15,12 +15,16 @@ class ProgramsCubit extends Cubit<ProgramsState> {
     final String selected = initialProgramId.isNotEmpty
         ? initialProgramId
         : ProgramsCatalog.foundationsProgramId;
+    final String? childId = preferences.getChildModel()?.reference?.id;
+    final CarePartnerSnapshot? cached =
+        state.snapshot ??
+        CarePartnerRepo.instance.cachedSnapshotFor(childId: childId);
     changeProps(
       selectedProgramId: selected,
+      snapshot: cached,
       loadStatus: const ApiResultStatus.loading(),
     );
 
-    final String? childId = preferences.getChildModel()?.reference?.id;
     final ApiResultStatus<CarePartnerSnapshot> res = await CarePartnerRepo
         .instance
         .loadSnapshot(childId: childId, syncCareSchedule: false);

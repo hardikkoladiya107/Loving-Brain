@@ -23,10 +23,14 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
         await preferences.putString(SharedPreference.pendingPartnerCode, '');
       }
     }
+    final String? childId = preferences.getChildModel()?.reference?.id;
+    final CarePartnerSnapshot? cached = CarePartnerRepo.instance
+        .cachedSnapshotFor(childId: childId);
     emit(
       CarePassEntryState(
         fromOnboarding: fromOnboarding,
         codeInput: resolvedInitial,
+        snapshot: cached,
       ),
     );
     await CarePartnerAnalytics.instance.logEvent(
@@ -34,7 +38,6 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
       parameters: <String, Object>{'from_onboarding': fromOnboarding},
     );
     changeProps(loadStatus: const ApiResultStatus.loading());
-    final String? childId = preferences.getChildModel()?.reference?.id;
     final ApiResultStatus<CarePartnerSnapshot> res = await CarePartnerRepo
         .instance
         .loadSnapshot(childId: childId, syncCareSchedule: false);
@@ -42,6 +45,17 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
       changeProps(snapshot: res.data, loadStatus: res);
     } else if (res is Error<CarePartnerSnapshot>) {
       changeProps(loadStatus: res);
+    }
+  }
+
+  /// Refreshes the care pass snapshot silently without resetting banner or input state.
+  Future<void> refreshSnapshot() async {
+    final String? childId = preferences.getChildModel()?.reference?.id;
+    final ApiResultStatus<CarePartnerSnapshot> res = await CarePartnerRepo
+        .instance
+        .loadSnapshot(childId: childId, syncCareSchedule: false);
+    if (res is Data<CarePartnerSnapshot>) {
+      changeProps(snapshot: res.data, loadStatus: res);
     }
   }
 
