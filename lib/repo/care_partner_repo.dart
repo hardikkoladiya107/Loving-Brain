@@ -74,18 +74,28 @@ class CarePartnerRepo {
   String _formatError(Object error) {
     if (error is FirebaseFunctionsException) {
       final String msg = error.message?.trim() ?? '';
-      if (msg.isNotEmpty) {
+      final String code = error.code.trim().toLowerCase();
+      if (msg.isNotEmpty &&
+          msg.toUpperCase() != 'INTERNAL' &&
+          code != 'internal') {
         return msg;
       }
-      return 'Request failed (${error.code}). Please try again.';
+      return 'Something went wrong while syncing. Please try again.';
     }
     if (error is FirebaseException) {
       final String msg = error.message?.trim() ?? '';
-      if (msg.isNotEmpty) {
+      if (msg.isNotEmpty && msg.toUpperCase() != 'INTERNAL') {
         return msg;
       }
     }
-    return error.toString().replaceAll('Exception: ', '').trim();
+    final String fallback = error
+        .toString()
+        .replaceAll('Exception: ', '')
+        .trim();
+    if (fallback.isEmpty || fallback.toUpperCase() == 'INTERNAL') {
+      return 'Something went wrong while updating. Please try again.';
+    }
+    return fallback;
   }
 
   String _currentUid() {

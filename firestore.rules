@@ -284,16 +284,17 @@ service cloud.firestore {
     match /partner_codes/{codeId} {
       // Redeemed exclusively via Admin SDK Cloud Function so pass inventory
       // and clinic contract rules cannot be tampered with from the client.
-      allow read, write: if false;
+      // Admins can manage codes from the Loving Brain Admin portal.
+      allow read, write: if isAdmin();
     }
 
     match /care_passes/{familyId} {
-      allow read: if isSelf(familyId);
+      allow read: if isSelf(familyId) || isAdmin();
       allow write: if isAdmin();
     }
 
     match /program_entitlements/{docId} {
-      allow read: if isSignedIn() && resource.data.family_id == request.auth.uid;
+      allow read: if (isSignedIn() && resource.data.family_id == request.auth.uid) || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -339,10 +340,10 @@ service cloud.firestore {
     }
 
     match /expert_bookings/{bookingId} {
-      allow read, write: if isSignedIn() &&
+      allow read, write: if isAdmin() || (isSignedIn() &&
         (resource == null
           ? request.resource.data.family_id == request.auth.uid
-          : resource.data.family_id == request.auth.uid);
+          : resource.data.family_id == request.auth.uid));
     }
 
     match /notification_events/{eventId} {

@@ -380,7 +380,7 @@ function computeChildCareEvents({
         partner_clinic_id: partnerClinicId,
         booking_url: bookingUrl,
         last_reminder_sent_at: existing.last_reminder_sent_at || null,
-        next_reminder_at: existing.next_reminder_at || null,
+        next_reminder_at: toDateOrNull(existing.next_reminder_at),
       },
     ];
   }
@@ -462,7 +462,7 @@ function computeChildCareEvents({
       last_reminder_sent_at: existing.last_reminder_sent_at || null,
       next_reminder_at: postponedReminderDue ?
         now :
-        (existing.next_reminder_at ||
+        (existingNextReminder ||
           (status === "due_soon" ? now : dueSoonStart)),
     });
   }

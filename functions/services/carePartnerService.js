@@ -561,19 +561,25 @@ async function syncChildCareEvents(db, {uid, childId}) {
       const ref = db
           .collection(CHILD_CARE_EVENTS_COL)
           .doc(`${childId}_${ev.care_event_id}`);
+      const dobOrEddDate = toDateOrNull(ev.dob_or_edd);
+      const windowStartDate = toDateOrNull(ev.recommended_window_start);
+      const windowEndDate = toDateOrNull(ev.recommended_window_end);
+      const nextReminderDate = toDateOrNull(ev.next_reminder_at);
       batch.set(
           ref,
           {
             ...ev,
-            dob_or_edd: admin.firestore.Timestamp.fromDate(ev.dob_or_edd),
-            recommended_window_start: admin.firestore.Timestamp.fromDate(
-                ev.recommended_window_start,
-            ),
-            recommended_window_end: admin.firestore.Timestamp.fromDate(
-                ev.recommended_window_end,
-            ),
-            next_reminder_at: ev.next_reminder_at ?
-              admin.firestore.Timestamp.fromDate(ev.next_reminder_at) :
+            dob_or_edd: dobOrEddDate ?
+              admin.firestore.Timestamp.fromDate(dobOrEddDate) :
+              null,
+            recommended_window_start: windowStartDate ?
+              admin.firestore.Timestamp.fromDate(windowStartDate) :
+              null,
+            recommended_window_end: windowEndDate ?
+              admin.firestore.Timestamp.fromDate(windowEndDate) :
+              null,
+            next_reminder_at: nextReminderDate ?
+              admin.firestore.Timestamp.fromDate(nextReminderDate) :
               null,
             updated_at: admin.firestore.Timestamp.fromDate(now),
           },

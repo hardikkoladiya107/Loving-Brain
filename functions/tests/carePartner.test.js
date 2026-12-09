@@ -228,3 +228,29 @@ test("computeChildCareEvents preserves parent Not Yet (unknown) status", () => {
   assert.equal(ev.status, "unknown");
   assert.equal(ev.confirmed_date, null);
 });
+
+test("computeChildCareEvents normalizes Timestamp next_reminder_at to Date", () => {
+  const now = new Date("2026-06-15T00:00:00Z");
+  const dob = new Date(now.getTime() - 42 * 24 * 60 * 60 * 1000);
+  const reminderDate = new Date("2026-06-22T00:00:00Z");
+  const fakeTimestamp = {toDate: () => reminderDate};
+
+  const events = computeChildCareEvents({
+    childId: "c_ts",
+    familyId: "u1",
+    dobOrEdd: dob,
+    milestones: DEFAULT_VACCINATION_MILESTONES,
+    existingEventsById: {
+      vac_6w: {
+        status: "postponed",
+        next_reminder_at: fakeTimestamp,
+      },
+    },
+    now,
+  });
+
+  const ev = events.find((e) => e.care_event_id === "vac_6w");
+  assert.equal(ev.status, "postponed");
+  assert.ok(ev.next_reminder_at instanceof Date);
+  assert.equal(ev.next_reminder_at.getTime(), reminderDate.getTime());
+});
