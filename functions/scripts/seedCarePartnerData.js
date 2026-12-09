@@ -5,6 +5,8 @@
  */
 const admin = require("firebase-admin");
 const {
+  DEFAULT_SCHEDULE_VERSION,
+  DEFAULT_SCHEDULE_SOURCE_REFERENCE,
   DEFAULT_SPONSORED_PROGRAMS,
   DEFAULT_VACCINATION_MILESTONES,
 } = require("../services/carePartnerHelpers");
@@ -58,7 +60,10 @@ async function main() {
   await db.collection("vaccination_schedules").doc("DEFAULT").set(
       {
         schedule_region: "DEFAULT",
-        title: "Standard 0-36 Month Pediatric & Vaccination Schedule",
+        schedule_version: DEFAULT_SCHEDULE_VERSION,
+        source_reference: DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+        je_enabled: false,
+        title: "Official India UIP 0–36 Month Vaccination & Care Schedule",
         active: true,
         milestones: DEFAULT_VACCINATION_MILESTONES,
         updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -69,7 +74,10 @@ async function main() {
   await db.collection("vaccination_schedules").doc("IN_IAP").set(
       {
         schedule_region: "IN_IAP",
-        title: "India IAP 0-36 Month Vaccination & Routine Care Schedule",
+        schedule_version: DEFAULT_SCHEDULE_VERSION,
+        source_reference: DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+        je_enabled: false,
+        title: "India MoHFW / IAP 0–36 Month Vaccination & Routine Care Schedule",
         active: true,
         milestones: DEFAULT_VACCINATION_MILESTONES,
         updated_at: admin.firestore.FieldValue.serverTimestamp(),

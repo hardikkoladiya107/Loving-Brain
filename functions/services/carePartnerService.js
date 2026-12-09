@@ -1256,10 +1256,10 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     else skipped += 1;
   }
 
-  // 2. Due-soon, booked, or postponed-due child care events
+  // 2. Open / active stage notifications (due_soon, booked, followup, post-visit)
   const eventsSnap = await db
       .collection(CHILD_CARE_EVENTS_COL)
-      .where("status", "in", ["due_soon", "booked", "postponed"])
+      .where("status", "in", ["due_soon", "booked", "postponed", "unknown"])
       .get();
 
   const childNameCache = {};
@@ -1270,21 +1270,14 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     const uid = String(ev.family_id || "");
     if (!uid) continue;
 
-    if (ev.status === "postponed") {
-      const nextRem = toDateOrNull(ev.next_reminder_at);
-      if (!nextRem || nextRem.getTime() > now.getTime()) {
-        skipped += 1;
-        continue;
-      }
-      await doc.ref.set(
-          {
-            status: "due_soon",
-            next_reminder_at: admin.firestore.Timestamp.fromDate(now),
-          },
-          {merge: true},
-      );
-      ev.status = "due_soon";
+    if (String(ev.stage_status || "").toLowerCase() === "complete" ||
+        String(ev.status || "").toLowerCase() === "completed") {
+      skipped += 1;
+      continue;
     }
+
+    const stageId = String(ev.stage_id || ev.care_event_id || "");
+    if (!stageId) continue;
 
     const childId = String(ev.child_id || "");
     let childName = childNameCache[childId];
@@ -1310,38 +1303,85 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       clinicNameCache[partnerClinicId] = clinicName;
     }
 
-    const isBooked = ev.status === "booked";
-    if (isBooked) {
-      const confirmed = toDateOrNull(ev.confirmed_date);
-      if (!confirmed) continue;
-      const hoursUntil =
-        (confirmed.getTime() - now.getTime()) / (60 * 60 * 1000);
-      if (hoursUntil < 0 || hoursUntil > 48) continue;
+    const stageLabel = String(ev.display_label || "routine care");
+    const visitStatus = String(ev.visit_status || "").toLowerCase();
+    const confirmedAppt =
+      toDateOrNull(ev.confirmed_appointment_at) ||
+      toDateOrNull(ev.confirmed_date);
+    const windowStart = toDateOrNull(ev.recommended_window_start);
+    const windowEnd = toDateOrNull(ev.recommended_window_end);
+    const clinicFollowupAt = toDateOrNull(ev.clinic_confirmed_followup_at);
+    const stageStatus = String(ev.stage_status || "open").toLowerCase();
 
-      const stage = hoursUntil <= 6 ? "dayof" : "advance";
-      const visitDedupeKey =
-        `care_${childId}_${ev.care_event_id}_booked_${stage}`;
+    // A) Booked clinic appointment reminders (24-48h before) or post-visit (+3d)
+    if (ev.status === "booked" && confirmedAppt) {
+      const hoursUntil =
+        (confirmedAppt.getTime() - now.getTime()) / (60 * 60 * 1000);
+
+      // Post-visit ask once 3 days after booked date
+      if (hoursUntil <= -72 && visitStatus !== "attended") {
+        const postDedupeKey = `care_${childId}_${stageId}_post_visit`;
+        const existingPost = await db
+            .collection(NOTIFICATION_EVENTS_COL)
+            .where("dedupe_key", "==", postDedupeKey)
+            .limit(1)
+            .get();
+        if (existingPost.empty) {
+          const okPost = await _deliverDeduplicatedUserPush(db, {
+            uid,
+            deliveryKind: "vaccination_due",
+            type: "post_visit_check",
+            title: "Clinic visit check-in",
+            body: `Did ${childName} attend the ${stageLabel} visit? Update the ` +
+              "visit and doses received.",
+            payload: "care_partner",
+            relatedEntity: `${childId}_${stageId}`,
+            dedupeKey: postDedupeKey,
+            now,
+          });
+          if (okPost) {
+            await doc.ref.set(
+                {last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now)},
+                {merge: true},
+            );
+            sent += 1;
+          } else {
+            skipped += 1;
+          }
+        }
+        continue;
+      }
+
+      if (hoursUntil < 0 || hoursUntil > 48) {
+        continue;
+      }
+
+      const apptDayKey = Math.floor(confirmedAppt.getTime() / DAY_MS);
+      const visitDedupeKey = `care_${childId}_${stageId}_booked_${apptDayKey}`;
       const existingVisit = await db
           .collection(NOTIFICATION_EVENTS_COL)
           .where("dedupe_key", "==", visitDedupeKey)
           .limit(1)
           .get();
       if (existingVisit.empty) {
+        const formattedDate = confirmedAppt.toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
         const bodyText = clinicName ?
-          `Return to ${clinicName} for ${childName}: ` +
-            `${ev.display_label || "your upcoming clinic visit"}.` :
-          `Reminder for ${childName}: ` +
-            `${ev.display_label || "your upcoming care visit"}.`;
+          `Reminder: ${childName}'s visit at ${clinicName} is scheduled ` +
+            `for ${formattedDate}.` :
+          `Reminder: ${childName}'s care visit is scheduled for ` +
+            `${formattedDate}.`;
         const ok = await _deliverDeduplicatedUserPush(db, {
           uid,
           deliveryKind: "upcoming_clinic_visit",
           type: "upcoming_clinic_visit",
-          title: stage === "dayof" ?
-            "Clinic visit today" :
-            "Upcoming clinic visit",
+          title: "Upcoming clinic visit",
           body: bodyText,
           payload: "care_partner",
-          relatedEntity: `${childId}_${ev.care_event_id}`,
+          relatedEntity: `${childId}_${stageId}`,
           dedupeKey: visitDedupeKey,
           now,
         });
@@ -1356,9 +1396,7 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
         }
       }
 
-      // Section 15: Prepare for visit prompt when appointment is approaching
-      // and no Pre-OPD brief exists yet (max 1 prompt per appointment).
-      const prepDedupeKey = `prepare_${childId}_${ev.care_event_id}`;
+      const prepDedupeKey = `prepare_${childId}_${stageId}`;
       const existingPrep = await db
           .collection(NOTIFICATION_EVENTS_COL)
           .where("dedupe_key", "==", prepDedupeKey)
@@ -1375,12 +1413,12 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
             uid,
             deliveryKind: "prepare_for_visit",
             type: "prepare_for_visit",
-            title: "Prepare for your clinic visit",
+            title: "Prepare Pre-OPD Summary",
             body:
               `Jot down 3 quick notes for ${childName} in under a minute ` +
               "before you go.",
             payload: "prepare_for_visit",
-            relatedEntity: `${childId}_${ev.care_event_id}`,
+            relatedEntity: `${childId}_${stageId}`,
             dedupeKey: prepDedupeKey,
             now,
           });
@@ -1390,13 +1428,102 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       continue;
     }
 
-    // Due soon vaccination / routine care window
+    // B) Partially complete / deferred doses or rescheduled visit:
+    // ONLY send reminder if parent entered clinic_confirmed_followup_at.
+    if (stageStatus === "partially_complete" || ev.status === "postponed") {
+      if (!clinicFollowupAt || clinicFollowupAt.getTime() > now.getTime()) {
+        skipped += 1;
+        continue;
+      }
+      const followupDayKey = Math.floor(clinicFollowupAt.getTime() / DAY_MS);
+      const followupDedupeKey =
+        `care_${childId}_${stageId}_followup_${followupDayKey}`;
+      const existingFollowup = await db
+          .collection(NOTIFICATION_EVENTS_COL)
+          .where("dedupe_key", "==", followupDedupeKey)
+          .limit(1)
+          .get();
+      if (!existingFollowup.empty) {
+        skipped += 1;
+        continue;
+      }
+      const bodyText = clinicName ?
+        `${childName}'s follow-up visit at ${clinicName} for open doses ` +
+          `(${stageLabel}) is scheduled around today.` :
+        `${childName}'s clinic-confirmed follow-up for ${stageLabel} is ` +
+          "scheduled around today.";
+      const okFollowup = await _deliverDeduplicatedUserPush(db, {
+        uid,
+        deliveryKind: "vaccination_due",
+        type: "vaccination_due",
+        title: "Follow-up care reminder",
+        body: bodyText,
+        payload: "care_partner",
+        relatedEntity: `${childId}_${stageId}`,
+        dedupeKey: followupDedupeKey,
+        now,
+      });
+      if (okFollowup) {
+        await doc.ref.set(
+            {last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now)},
+            {merge: true},
+        );
+        sent += 1;
+      } else {
+        skipped += 1;
+      }
+      continue;
+    }
+
+    // C) Post-visit check-in 3 days after recommended window ended (unattended)
+    if ((ev.status === "unknown" ||
+        (windowEnd && now.getTime() >= windowEnd.getTime() + 3 * DAY_MS)) &&
+        visitStatus !== "attended") {
+      const postDedupeKey = `care_${childId}_${stageId}_post_visit`;
+      const existingPost = await db
+          .collection(NOTIFICATION_EVENTS_COL)
+          .where("dedupe_key", "==", postDedupeKey)
+          .limit(1)
+          .get();
+      if (!existingPost.empty) {
+        skipped += 1;
+        continue;
+      }
+      const okPost = await _deliverDeduplicatedUserPush(db, {
+        uid,
+        deliveryKind: "vaccination_due",
+        type: "post_visit_check",
+        title: "Update your care visit",
+        body: `Did ${childName} attend the ${stageLabel} visit? Update the ` +
+          "visit and doses received.",
+        payload: "care_partner",
+        relatedEntity: `${childId}_${stageId}`,
+        dedupeKey: postDedupeKey,
+        now,
+      });
+      if (okPost) {
+        await doc.ref.set(
+            {last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now)},
+            {merge: true},
+        );
+        sent += 1;
+      } else {
+        skipped += 1;
+      }
+      continue;
+    }
+
+    // D) Due-soon vaccination / routine care window entered (push once/stage)
+    if (windowStart && now.getTime() < windowStart.getTime()) {
+      skipped += 1;
+      continue;
+    }
     const lastSent = toDateOrNull(ev.last_reminder_sent_at);
     if (lastSent && now.getTime() - lastSent.getTime() < 7 * DAY_MS) {
       skipped += 1;
       continue;
     }
-    const dedupeKey = `care_${childId}_${ev.care_event_id}_due_soon`;
+    const dedupeKey = `care_${childId}_${stageId}_due_soon`;
     const existing = await db
         .collection(NOTIFICATION_EVENTS_COL)
         .where("dedupe_key", "==", dedupeKey)
@@ -1408,19 +1535,19 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     }
 
     const dueBody = clinicName ?
-      `${ev.display_label || "Routine care"} may be coming up around this ` +
-        `stage. Book a visit with ${clinicName}.` :
-      `${ev.display_label || "A routine care window"} may be coming up ` +
-        "around this stage.";
+      `${childName}'s ${stageLabel} visit is coming up. Book with ` +
+        `${clinicName}.` :
+      `${childName}'s ${stageLabel} care window is coming up. View what ` +
+        "may be due next.";
 
     const delivered = await _deliverDeduplicatedUserPush(db, {
       uid,
       deliveryKind: "vaccination_due",
       type: "vaccination_due",
-      title: `A routine care visit may be coming up for ${childName}`,
+      title: `${stageLabel} care window`,
       body: dueBody,
       payload: "care_partner",
-      relatedEntity: `${childId}_${ev.care_event_id}`,
+      relatedEntity: `${childId}_${stageId}`,
       dedupeKey,
       now,
     });
@@ -1511,6 +1638,7 @@ module.exports = {
   resolveVaccinationSchedule,
   syncChildCareEvents,
   updateCareEventStatus,
+  updateCareVisitAndDoses,
   createExpertBooking,
   completeExpertBooking,
   processCarePartnerNotifications,

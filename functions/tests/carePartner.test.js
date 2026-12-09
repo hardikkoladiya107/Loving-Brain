@@ -1,9 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  DEFAULT_SCHEDULE_VERSION,
+  DEFAULT_SCHEDULE_SOURCE_REFERENCE,
   normalizePartnerCode,
   validatePartnerCodeRecord,
   computeCarePassStatus,
+  filterApplicableItems,
+  computeStageAndDoseState,
   computeChildCareEvents,
   calculateExpertCommission,
   DEFAULT_VACCINATION_MILESTONES,
@@ -109,10 +113,10 @@ test("computeCarePassStatus flags expiring_soon within 15 days and expired",
       assert.equal(expired.isSponsoredActive, false);
     });
 
-test("computeChildCareEvents computes due_soon & keeps confirmation",
+test("computeChildCareEvents computes due_soon, IN-UIP-2025-26 metadata, and maps legacy confirmation",
     () => {
       const now = new Date("2026-06-15T00:00:00Z");
-      // 42 days old -> 6-week window (38..56 days) should be due_soon
+      // 42 days old -> 6-week window (42..63 days) should be due_soon
       const dob = new Date(now.getTime() - 42 * 24 * 60 * 60 * 1000);
       const events = computeChildCareEvents({
         childId: "child_1",
@@ -135,12 +139,18 @@ test("computeChildCareEvents computes due_soon & keeps confirmation",
         now,
       });
 
-      const birthEv = events.find((e) => e.care_event_id === "vac_birth");
+      const birthEv = events.find((e) => e.stage_id === "birth");
       assert.equal(birthEv.status, "completed");
+      assert.equal(birthEv.stage_status, "complete");
       assert.equal(birthEv.confirmation_source, "parent");
+      assert.equal(birthEv.schedule_version, DEFAULT_SCHEDULE_VERSION);
+      assert.equal(birthEv.source_reference, DEFAULT_SCHEDULE_SOURCE_REFERENCE);
 
-      const sixWeekEv = events.find((e) => e.care_event_id === "vac_6w");
+      const sixWeekEv = events.find((e) => e.stage_id === "6w");
       assert.equal(sixWeekEv.status, "due_soon");
+      assert.equal(sixWeekEv.stage_status, "open");
+      assert.equal(sixWeekEv.visit_status, "not_booked");
+      assert.equal(sixWeekEv.items.length, 5);
       assert.equal(sixWeekEv.confirmed_date, null);
       assert.equal(sixWeekEv.partner_clinic_id, "clinic_kochi_arun");
       assert.equal(sixWeekEv.booking_url, "https://wa.me/919847000150");
@@ -167,7 +177,7 @@ test("calculateExpertCommission rounds cleanly to 2 decimals", () => {
   assert.equal(res.commissionAmount, 199.8);
 });
 
-test("computeChildCareEvents reactivates postponed event when due", () => {
+test("computeChildCareEvents reactivates rescheduled event when follow-up date arrives", () => {
   const now = new Date("2026-06-15T00:00:00Z");
   const dob = new Date(now.getTime() - 42 * 24 * 60 * 60 * 1000);
   const pastReminder = new Date(now.getTime() - 24 * 60 * 60 * 1000);
@@ -179,17 +189,17 @@ test("computeChildCareEvents reactivates postponed event when due", () => {
     dobOrEdd: dob,
     milestones: DEFAULT_VACCINATION_MILESTONES,
     existingEventsById: {
-      vac_6w: {
+      "6w": {
+        visit_status: "rescheduled",
         status: "postponed",
-        next_reminder_at: pastReminder,
+        clinic_confirmed_followup_at: pastReminder,
         confirmed_date: "2026-06-01T00:00:00Z",
       },
     },
     now,
   });
-  const reactivated = dueEvents.find((e) => e.care_event_id === "vac_6w");
+  const reactivated = dueEvents.find((e) => e.stage_id === "6w");
   assert.equal(reactivated.status, "due_soon");
-  assert.equal(reactivated.confirmed_date, null);
 
   const stillPostponed = computeChildCareEvents({
     childId: "c_postponed_future",
@@ -197,15 +207,17 @@ test("computeChildCareEvents reactivates postponed event when due", () => {
     dobOrEdd: dob,
     milestones: DEFAULT_VACCINATION_MILESTONES,
     existingEventsById: {
-      vac_6w: {
+      "6w": {
+        visit_status: "rescheduled",
         status: "postponed",
-        next_reminder_at: futureReminder,
+        clinic_confirmed_followup_at: futureReminder,
       },
     },
     now,
   });
-  const kept = stillPostponed.find((e) => e.care_event_id === "vac_6w");
+  const kept = stillPostponed.find((e) => e.stage_id === "6w");
   assert.equal(kept.status, "postponed");
+  assert.equal(kept.clinic_confirmed_followup_at.getTime(), futureReminder.getTime());
 });
 
 test("computeChildCareEvents preserves parent Not Yet (unknown) status", () => {
@@ -217,15 +229,17 @@ test("computeChildCareEvents preserves parent Not Yet (unknown) status", () => {
     dobOrEdd: dob,
     milestones: DEFAULT_VACCINATION_MILESTONES,
     existingEventsById: {
-      vac_6w: {
+      "6w": {
+        visit_status: "not_yet",
         status: "unknown",
         confirmed_date: "2026-06-10T00:00:00Z",
       },
     },
     now,
   });
-  const ev = events.find((e) => e.care_event_id === "vac_6w");
+  const ev = events.find((e) => e.stage_id === "6w");
   assert.equal(ev.status, "unknown");
+  assert.equal(ev.visit_status, "not_yet");
   assert.equal(ev.confirmed_date, null);
 });
 
@@ -241,7 +255,8 @@ test("computeChildCareEvents normalizes Timestamp next_reminder_at to Date", () 
     dobOrEdd: dob,
     milestones: DEFAULT_VACCINATION_MILESTONES,
     existingEventsById: {
-      vac_6w: {
+      "6w": {
+        visit_status: "rescheduled",
         status: "postponed",
         next_reminder_at: fakeTimestamp,
       },
@@ -249,8 +264,132 @@ test("computeChildCareEvents normalizes Timestamp next_reminder_at to Date", () 
     now,
   });
 
-  const ev = events.find((e) => e.care_event_id === "vac_6w");
+  const ev = events.find((e) => e.stage_id === "6w");
   assert.equal(ev.status, "postponed");
   assert.ok(ev.next_reminder_at instanceof Date);
   assert.equal(ev.next_reminder_at.getTime(), reminderDate.getTime());
+});
+
+test("CRITICAL QA TEST: visit attendance never marks doses given and keeps deferred dose open", () => {
+  const now = new Date("2026-06-15T00:00:00Z");
+  const dob = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000);
+  const attendedAt = new Date("2026-06-15T10:00:00Z");
+  const confirmedFollowup = new Date("2026-06-29T10:00:00Z");
+
+  // 1. Tapping Visit Attended with no dose updates keeps ALL doses open & partially_complete
+  const attendedOnly = computeStageAndDoseState({
+    items: [
+      {dose_id: "opv_1", display_name: "OPV-1"},
+      {dose_id: "pcv_1", display_name: "PCV-1"},
+    ],
+    existing: {},
+    visitStatus: "attended",
+  });
+  assert.equal(attendedOnly.stageStatus, "partially_complete");
+  assert.equal(attendedOnly.doseStatusMap.opv_1, "unknown");
+  assert.equal(attendedOnly.doseStatusMap.pcv_1, "unknown");
+  assert.deepEqual(attendedOnly.deferredDoseIds, ["opv_1", "pcv_1"]);
+
+  // 2. Vaccine A = Given, Vaccine B = Deferred, NO followup date -> NEVER invent catch-up date
+  const deferredNoDate = computeChildCareEvents({
+    childId: "c_qa",
+    familyId: "u1",
+    dobOrEdd: dob,
+    milestones: DEFAULT_VACCINATION_MILESTONES,
+    existingEventsById: {
+      "6w": {
+        visit_status: "attended",
+        visit_attended_at: attendedAt,
+        dose_status_map: {
+          opv_1: "given",
+          penta_1: "given",
+          rvv_1: "given",
+          fipv_1: "given",
+          pcv_1: "deferred",
+        },
+        dose_given_at: {
+          opv_1: attendedAt,
+          penta_1: attendedAt,
+          rvv_1: attendedAt,
+          fipv_1: attendedAt,
+        },
+      },
+    },
+    now,
+  });
+  const evNoDate = deferredNoDate.find((e) => e.stage_id === "6w");
+  assert.equal(evNoDate.visit_status, "attended");
+  assert.equal(evNoDate.stage_status, "partially_complete");
+  assert.deepEqual(evNoDate.deferred_dose_ids, ["pcv_1"]);
+  assert.equal(evNoDate.clinic_confirmed_followup_at, null);
+  assert.equal(evNoDate.next_reminder_at, null);
+
+  // 3. With clinic-confirmed follow-up date -> exact date used for reminder
+  const deferredWithDate = computeChildCareEvents({
+    childId: "c_qa",
+    familyId: "u1",
+    dobOrEdd: dob,
+    milestones: DEFAULT_VACCINATION_MILESTONES,
+    existingEventsById: {
+      "6w": {
+        visit_status: "attended",
+        visit_attended_at: attendedAt,
+        clinic_confirmed_followup_at: confirmedFollowup,
+        dose_status_map: {
+          opv_1: "given",
+          penta_1: "given",
+          rvv_1: "given",
+          fipv_1: "given",
+          pcv_1: "deferred",
+        },
+      },
+    },
+    now,
+  });
+  const evWithDate = deferredWithDate.find((e) => e.stage_id === "6w");
+  assert.equal(evWithDate.stage_status, "partially_complete");
+  assert.equal(
+      evWithDate.next_reminder_at.getTime(),
+      confirmedFollowup.getTime(),
+  );
+
+  // 4. All routine doses given -> only then stage_status = complete
+  const completedStage = computeChildCareEvents({
+    childId: "c_qa",
+    familyId: "u1",
+    dobOrEdd: dob,
+    milestones: DEFAULT_VACCINATION_MILESTONES,
+    existingEventsById: {
+      "6w": {
+        visit_status: "attended",
+        visit_attended_at: attendedAt,
+        dose_status_map: {
+          opv_1: "given",
+          penta_1: "given",
+          rvv_1: "given",
+          fipv_1: "given",
+          pcv_1: "given",
+        },
+      },
+    },
+    now,
+  });
+  const evDone = completedStage.find((e) => e.stage_id === "6w");
+  assert.equal(evDone.stage_status, "complete");
+  assert.equal(evDone.status, "completed");
+  assert.deepEqual(evDone.deferred_dose_ids, []);
+});
+
+test("JE endemic items stay OFF by default and enable when jeEnabled is true; UIP recurring Vitamin A included", () => {
+  const stage9m = DEFAULT_VACCINATION_MILESTONES.find((m) => m.stage_id === "9_12m");
+  const defaultItems = filterApplicableItems(stage9m.items, {jeEnabled: false});
+  assert.ok(!defaultItems.some((i) => i.dose_id === "je_1"));
+  assert.ok(defaultItems.some((i) => i.dose_id === "fipv_3"));
+
+  const endemicItems = filterApplicableItems(stage9m.items, {jeEnabled: true});
+  assert.ok(endemicItems.some((i) => i.dose_id === "je_1"));
+
+  assert.ok(DEFAULT_VACCINATION_MILESTONES.some((m) => m.stage_id === "vit_a_24m"));
+  assert.ok(DEFAULT_VACCINATION_MILESTONES.some((m) => m.stage_id === "vit_a_30m"));
+  assert.ok(DEFAULT_VACCINATION_MILESTONES.some((m) => m.stage_id === "vit_a_36m"));
 });
