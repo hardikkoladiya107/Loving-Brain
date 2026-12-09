@@ -49,6 +49,7 @@ const {
   unlinkClinicPartner,
   syncChildCareEvents,
   updateCareEventStatus,
+  updateCareVisitAndDoses,
   createExpertBooking,
   completeExpertBooking,
   processCarePartnerNotifications,
@@ -84,6 +85,7 @@ exports.activatePersonalCarePass = activatePersonalCarePass;
 exports.unlinkClinicPartner = unlinkClinicPartner;
 exports.syncChildCareEvents = syncChildCareEvents;
 exports.updateCareEventStatus = updateCareEventStatus;
+exports.updateCareVisitAndDoses = updateCareVisitAndDoses;
 exports.createExpertBooking = createExpertBooking;
 exports.completeExpertBooking = completeExpertBooking;
 exports.processCarePartnerNotifications = processCarePartnerNotifications;

@@ -16,11 +16,18 @@ const {
 const {
   DAY_MS,
   DEFAULT_COMMISSION_RATE,
+  DEFAULT_SCHEDULE_VERSION,
+  DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+  VALID_VISIT_STATUSES,
+  VALID_DOSE_STATUSES,
+  LEGACY_STAGE_ID_MAP,
   DEFAULT_SPONSORED_PROGRAMS,
   DEFAULT_VACCINATION_MILESTONES,
   normalizePartnerCode,
   toDateOrNull,
   validatePartnerCodeRecord,
+  filterApplicableItems,
+  computeStageAndDoseState,
   computeChildCareEvents,
   calculateExpertCommission,
 } = require("./carePartnerHelpers");
@@ -440,6 +447,13 @@ async function resolveVaccinationSchedule(
       if (data.active !== false && Array.isArray(data.milestones)) {
         return {
           scheduleRegion: String(data.schedule_region || scheduleRegion),
+          scheduleVersion: String(
+              data.schedule_version || DEFAULT_SCHEDULE_VERSION,
+          ),
+          sourceReference: String(
+              data.source_reference || DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+          ),
+          jeEnabled: Boolean(data.je_enabled),
           milestones: data.milestones,
         };
       }
@@ -456,6 +470,13 @@ async function resolveVaccinationSchedule(
     if (data.active !== false && Array.isArray(data.milestones)) {
       return {
         scheduleRegion: regionKey,
+        scheduleVersion: String(
+            data.schedule_version || DEFAULT_SCHEDULE_VERSION,
+        ),
+        sourceReference: String(
+            data.source_reference || DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+        ),
+        jeEnabled: Boolean(data.je_enabled),
         milestones: data.milestones,
       };
     }
@@ -468,13 +489,23 @@ async function resolveVaccinationSchedule(
     if (Array.isArray(data.milestones) && data.milestones.length > 0) {
       return {
         scheduleRegion: String(data.schedule_region || "DEFAULT"),
+        scheduleVersion: String(
+            data.schedule_version || DEFAULT_SCHEDULE_VERSION,
+        ),
+        sourceReference: String(
+            data.source_reference || DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+        ),
+        jeEnabled: Boolean(data.je_enabled),
         milestones: data.milestones,
       };
     }
   } else {
     await defaultRef.set({
       schedule_region: "DEFAULT",
-      title: "Standard 0-36 Month Pediatric & Vaccination Schedule",
+      schedule_version: DEFAULT_SCHEDULE_VERSION,
+      source_reference: DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+      je_enabled: false,
+      title: "Official India UIP 0–36 Month Vaccination & Care Schedule",
       active: true,
       milestones: DEFAULT_VACCINATION_MILESTONES,
       updated_at: admin.firestore.FieldValue.serverTimestamp(),
@@ -483,8 +514,28 @@ async function resolveVaccinationSchedule(
 
   return {
     scheduleRegion: "DEFAULT",
+    scheduleVersion: DEFAULT_SCHEDULE_VERSION,
+    sourceReference: DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+    jeEnabled: false,
     milestones: DEFAULT_VACCINATION_MILESTONES,
   };
+}
+
+/**
+ * Converts a `{key: Date|Timestamp}` map into `{key: Firestore.Timestamp}`.
+ * @param {object} mapObj
+ * @return {object}
+ */
+function _dateMapToTimestamps(mapObj) {
+  const out = {};
+  if (!mapObj || typeof mapObj !== "object") return out;
+  for (const [key, val] of Object.entries(mapObj)) {
+    const dt = toDateOrNull(val);
+    if (dt) {
+      out[key] = admin.firestore.Timestamp.fromDate(dt);
+    }
+  }
+  return out;
 }
 
 /**
@@ -535,10 +586,13 @@ async function syncChildCareEvents(db, {uid, childId}) {
       .where("child_id", "==", childId)
       .get();
   const existingById = {};
+  const existingRefsById = {};
   for (const doc of existingSnap.docs) {
     const d = doc.data() || {};
-    if (d.care_event_id) {
-      existingById[String(d.care_event_id)] = d;
+    const key = String(d.stage_id || d.care_event_id || "");
+    if (key) {
+      existingById[key] = d;
+      existingRefsById[key] = {ref: doc.ref, data: d};
     }
   }
 
@@ -549,43 +603,97 @@ async function syncChildCareEvents(db, {uid, childId}) {
     dobOrEdd,
     isExpectedDueDate,
     scheduleRegion: schedule.scheduleRegion,
+    scheduleVersion: schedule.scheduleVersion,
+    sourceReference: schedule.sourceReference,
+    jeEnabled: schedule.jeEnabled,
     milestones: schedule.milestones,
     existingEventsById: existingById,
     clinicPartner,
     now,
   });
 
-  if (computed.length > 0) {
-    const batch = db.batch();
-    for (const ev of computed) {
-      const ref = db
-          .collection(CHILD_CARE_EVENTS_COL)
-          .doc(`${childId}_${ev.care_event_id}`);
-      const dobOrEddDate = toDateOrNull(ev.dob_or_edd);
-      const windowStartDate = toDateOrNull(ev.recommended_window_start);
-      const windowEndDate = toDateOrNull(ev.recommended_window_end);
-      const nextReminderDate = toDateOrNull(ev.next_reminder_at);
-      batch.set(
-          ref,
-          {
-            ...ev,
-            dob_or_edd: dobOrEddDate ?
-              admin.firestore.Timestamp.fromDate(dobOrEddDate) :
-              null,
-            recommended_window_start: windowStartDate ?
-              admin.firestore.Timestamp.fromDate(windowStartDate) :
-              null,
-            recommended_window_end: windowEndDate ?
-              admin.firestore.Timestamp.fromDate(windowEndDate) :
-              null,
-            next_reminder_at: nextReminderDate ?
-              admin.firestore.Timestamp.fromDate(nextReminderDate) :
-              null,
-            updated_at: admin.firestore.Timestamp.fromDate(now),
-          },
-          {merge: true},
-      );
+  const activeStageIds = new Set(
+      computed.map((ev) => String(ev.stage_id || ev.care_event_id)),
+  );
+  const batch = db.batch();
+  let hasWrites = false;
+
+  for (const ev of computed) {
+    hasWrites = true;
+    const ref = db
+        .collection(CHILD_CARE_EVENTS_COL)
+        .doc(`${childId}_${ev.stage_id}`);
+    const dobOrEddDate = toDateOrNull(ev.dob_or_edd);
+    const windowStartDate = toDateOrNull(ev.recommended_window_start);
+    const windowEndDate = toDateOrNull(ev.recommended_window_end);
+    const visitAttendedDate = toDateOrNull(ev.visit_attended_at);
+    const confirmedApptDate = toDateOrNull(ev.confirmed_appointment_at);
+    const followupDate = toDateOrNull(ev.clinic_confirmed_followup_at);
+    const confirmedDate = toDateOrNull(ev.confirmed_date);
+    const lastReminderDate = toDateOrNull(ev.last_reminder_sent_at);
+    const nextReminderDate = toDateOrNull(ev.next_reminder_at);
+
+    batch.set(
+        ref,
+        {
+          ...ev,
+          dob_or_edd: dobOrEddDate ?
+            admin.firestore.Timestamp.fromDate(dobOrEddDate) :
+            null,
+          recommended_window_start: windowStartDate ?
+            admin.firestore.Timestamp.fromDate(windowStartDate) :
+            null,
+          recommended_window_end: windowEndDate ?
+            admin.firestore.Timestamp.fromDate(windowEndDate) :
+            null,
+          visit_attended_at: visitAttendedDate ?
+            admin.firestore.Timestamp.fromDate(visitAttendedDate) :
+            null,
+          confirmed_appointment_at: confirmedApptDate ?
+            admin.firestore.Timestamp.fromDate(confirmedApptDate) :
+            null,
+          clinic_confirmed_followup_at: followupDate ?
+            admin.firestore.Timestamp.fromDate(followupDate) :
+            null,
+          confirmed_date: confirmedDate ?
+            admin.firestore.Timestamp.fromDate(confirmedDate) :
+            null,
+          last_reminder_sent_at: lastReminderDate ?
+            admin.firestore.Timestamp.fromDate(lastReminderDate) :
+            null,
+          next_reminder_at: nextReminderDate ?
+            admin.firestore.Timestamp.fromDate(nextReminderDate) :
+            null,
+          dose_given_at: _dateMapToTimestamps(ev.dose_given_at),
+          dose_followup_dates: _dateMapToTimestamps(ev.dose_followup_dates),
+          updated_at: admin.firestore.Timestamp.fromDate(now),
+        },
+        {merge: true},
+    );
+  }
+
+  // Safely clean up obsolete unconfirmed pre-v3 docs (never delete docs with
+  // confirmed dates, visit attendance, or per-dose history).
+  for (const [oldId, entry] of Object.entries(existingRefsById)) {
+    if (activeStageIds.has(oldId)) continue;
+    const d = entry.data || {};
+    const mappedNewId = LEGACY_STAGE_ID_MAP[oldId];
+    const hasDoseMap =
+      d.dose_status_map && Object.keys(d.dose_status_map).length > 0;
+    const hasExplicitHistory =
+      Boolean(d.confirmed_date) ||
+      Boolean(d.visit_attended_at) ||
+      Boolean(d.confirmed_appointment_at) ||
+      d.status === "completed" ||
+      d.status === "booked" ||
+      hasDoseMap;
+    if (!hasExplicitHistory || (mappedNewId && activeStageIds.has(mappedNewId))) {
+      batch.delete(entry.ref);
+      hasWrites = true;
     }
+  }
+
+  if (hasWrites) {
     await batch.commit();
   }
 
@@ -596,8 +704,236 @@ async function syncChildCareEvents(db, {uid, childId}) {
 }
 
 /**
- * Updates a child care event status (booked, completed, postponed, unknown)
- * and logs/updates the Care Timeline `clinic_visits` entry.
+ * Updates clinic visit attendance/scheduling separately from individual dose
+ * statuses. Never marks vaccine doses given when only clinic attendance is
+ * confirmed. Never invents catch-up dates for deferred doses.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {object} params
+ * @return {Promise<object>}
+ */
+async function updateCareVisitAndDoses(
+    db,
+    {
+      uid,
+      childId,
+      stageId,
+      visitStatus = "",
+      visitAttendedAt = null,
+      confirmedAppointmentAt = null,
+      doseUpdates = [],
+      clinicConfirmedFollowupAt = null,
+      clearFollowupDate = false,
+      notes = "",
+    },
+) {
+  await assertLinkedChild(db, uid, childId);
+  if (!stageId) {
+    throw new HttpsError("invalid-argument", "Stage ID is required.");
+  }
+
+  const now = new Date();
+  const eventRef = db
+      .collection(CHILD_CARE_EVENTS_COL)
+      .doc(`${childId}_${stageId}`);
+  const eventSnap = await eventRef.get();
+  const eventData = eventSnap.exists ? eventSnap.data() || {} : {};
+
+  let stageItems = Array.isArray(eventData.items) ? eventData.items : [];
+  if (stageItems.length === 0) {
+    const childData = await assertLinkedChild(db, uid, childId);
+    const schedule = await resolveVaccinationSchedule(db, {
+      scheduleRegion: childData.schedule_region || "DEFAULT",
+      clinicPartnerId: eventData.partner_clinic_id || null,
+    });
+    const matched = (schedule.milestones || []).find(
+        (m) => String(m.stage_id || m.care_event_id) === stageId,
+    );
+    if (matched) {
+      stageItems = filterApplicableItems(matched.items || [], {
+        jeEnabled: schedule.jeEnabled,
+      });
+    }
+  }
+
+  let nextVisitStatus = String(eventData.visit_status || "not_booked");
+  if (visitStatus) {
+    const normalizedVisit = String(visitStatus).trim().toLowerCase();
+    if (!VALID_VISIT_STATUSES.includes(normalizedVisit)) {
+      throw new HttpsError("invalid-argument", "Invalid visit status.");
+    }
+    nextVisitStatus = normalizedVisit;
+  }
+
+  const parsedAttended = visitAttendedAt ? toDateOrNull(visitAttendedAt) : null;
+  const parsedAppt = confirmedAppointmentAt ?
+    toDateOrNull(confirmedAppointmentAt) :
+    null;
+
+  let nextAttendedAt = toDateOrNull(eventData.visit_attended_at);
+  let nextConfirmedAppt = toDateOrNull(eventData.confirmed_appointment_at);
+
+  if (nextVisitStatus === "attended") {
+    nextAttendedAt = parsedAttended || nextAttendedAt || now;
+  } else if (nextVisitStatus === "booked") {
+    if (parsedAppt) {
+      nextConfirmedAppt = parsedAppt;
+    }
+  } else if (nextVisitStatus === "not_yet" || nextVisitStatus === "rescheduled") {
+    nextConfirmedAppt = null;
+  }
+
+  const doseMap = {
+    ...(typeof eventData.dose_status_map === "object" &&
+        eventData.dose_status_map !== null ?
+      eventData.dose_status_map :
+      {}),
+  };
+  const doseGivenAtMap = _dateMapToTimestamps(eventData.dose_given_at);
+  const doseFollowupMap = _dateMapToTimestamps(eventData.dose_followup_dates);
+
+  if (Array.isArray(doseUpdates)) {
+    for (const upd of doseUpdates) {
+      if (!upd || !upd.dose_id) continue;
+      const doseId = String(upd.dose_id).trim();
+      const dStatus = String(upd.status || "unknown").trim().toLowerCase();
+      if (!VALID_DOSE_STATUSES.includes(dStatus)) {
+        throw new HttpsError("invalid-argument", `Invalid dose status: ${dStatus}`);
+      }
+      doseMap[doseId] = dStatus;
+      if (dStatus === "given") {
+        const gDate = toDateOrNull(upd.given_at) || nextAttendedAt || now;
+        doseGivenAtMap[doseId] = admin.firestore.Timestamp.fromDate(gDate);
+        delete doseFollowupMap[doseId];
+      } else {
+        delete doseGivenAtMap[doseId];
+        if (upd.clear_followup_at) {
+          delete doseFollowupMap[doseId];
+        } else if (upd.followup_at) {
+          const fDt = toDateOrNull(upd.followup_at);
+          if (fDt) {
+            doseFollowupMap[doseId] = admin.firestore.Timestamp.fromDate(fDt);
+          }
+        }
+      }
+    }
+  }
+
+  let nextFollowupAt = toDateOrNull(eventData.clinic_confirmed_followup_at);
+  if (clearFollowupDate) {
+    nextFollowupAt = null;
+  } else if (clinicConfirmedFollowupAt) {
+    const parsedFollowup = toDateOrNull(clinicConfirmedFollowupAt);
+    if (parsedFollowup) {
+      nextFollowupAt = parsedFollowup;
+    }
+  }
+
+  const computedStage = computeStageAndDoseState({
+    items: stageItems,
+    existing: {
+      dose_status_map: doseMap,
+      dose_given_at: doseGivenAtMap,
+      dose_followup_dates: doseFollowupMap,
+    },
+    visitStatus: nextVisitStatus,
+  });
+
+  if (computedStage.stageStatus === "complete") {
+    nextFollowupAt = null;
+  }
+
+  const writePayload = {
+    child_id: childId,
+    family_id: uid,
+    stage_id: stageId,
+    care_event_id: stageId,
+    items: stageItems,
+    visit_status: nextVisitStatus,
+    visit_attended_at: nextAttendedAt ?
+      admin.firestore.Timestamp.fromDate(nextAttendedAt) :
+      null,
+    confirmed_appointment_at: nextConfirmedAppt ?
+      admin.firestore.Timestamp.fromDate(nextConfirmedAppt) :
+      null,
+    dose_status_map: computedStage.doseStatusMap,
+    dose_given_at: _dateMapToTimestamps(computedStage.doseGivenAt),
+    dose_followup_dates: _dateMapToTimestamps(computedStage.doseFollowupDates),
+    deferred_dose_ids: computedStage.deferredDoseIds,
+    clinic_confirmed_followup_at: nextFollowupAt ?
+      admin.firestore.Timestamp.fromDate(nextFollowupAt) :
+      null,
+    stage_status: computedStage.stageStatus,
+    confirmed_date:
+      nextVisitStatus === "booked" && nextConfirmedAppt ?
+        admin.firestore.Timestamp.fromDate(nextConfirmedAppt) :
+        (computedStage.stageStatus === "complete" && nextAttendedAt ?
+          admin.firestore.Timestamp.fromDate(nextAttendedAt) :
+          (nextFollowupAt ?
+            admin.firestore.Timestamp.fromDate(nextFollowupAt) :
+            null)),
+    confirmation_source: "parent",
+    updated_at: admin.firestore.Timestamp.fromDate(now),
+  };
+
+  if (notes) {
+    writePayload.notes = String(notes);
+  }
+
+  await eventRef.set(writePayload, {merge: true});
+
+  // Keep Care Timeline `clinic_visits` synchronized cleanly without closing
+  // deferred stages early.
+  const visitId = `visit_${childId}_${stageId}`;
+  const visitRef = db.collection(CLINIC_VISITS_COL).doc(visitId);
+  await visitRef.set(
+      {
+        visit_id: visitId,
+        family_id: uid,
+        child_id: childId,
+        clinic_partner_id: eventData.partner_clinic_id || null,
+        visit_type: eventData.care_event_type || "routine_check",
+        title: eventData.display_label || stageId,
+        schedule_version:
+          eventData.schedule_version || DEFAULT_SCHEDULE_VERSION,
+        visit_status: nextVisitStatus,
+        stage_status: computedStage.stageStatus,
+        deferred_dose_ids: computedStage.deferredDoseIds,
+        due_at: nextConfirmedAppt ?
+          admin.firestore.Timestamp.fromDate(nextConfirmedAppt) :
+          (eventData.recommended_window_start || null),
+        booked_at: nextVisitStatus === "booked" ?
+          admin.firestore.Timestamp.fromDate(nextConfirmedAppt || now) :
+          (eventData.booked_at || null),
+        visit_attended_at: nextAttendedAt ?
+          admin.firestore.Timestamp.fromDate(nextAttendedAt) :
+          null,
+        completed_at: computedStage.stageStatus === "complete" ?
+          admin.firestore.Timestamp.fromDate(nextAttendedAt || now) :
+          null,
+        status:
+          computedStage.stageStatus === "complete" ?
+            "completed" :
+            nextVisitStatus,
+        source: "parent",
+        notes: String(notes || ""),
+        updated_at: admin.firestore.Timestamp.fromDate(now),
+      },
+      {merge: true},
+  );
+
+  await syncChildCareEvents(db, {uid, childId});
+  return {
+    ok: true,
+    visitStatus: nextVisitStatus,
+    stageStatus: computedStage.stageStatus,
+    deferredDoseIds: computedStage.deferredDoseIds,
+  };
+}
+
+/**
+ * Updates a child care event status (backward-compatible wrapper mapping
+ * legacy status transitions to v3 visit_status / stage semantics).
+ * IMPORTANT: Confirming `attended` never marks doses `given`.
  * @param {FirebaseFirestore.Firestore} db
  * @param {object} params
  * @return {Promise<object>}
@@ -614,78 +950,82 @@ async function updateCareEventStatus(
     "completed",
     "postponed",
     "unknown",
+    "attended",
   ]);
   if (!allowed.has(status)) {
     throw new HttpsError("invalid-argument", "Invalid care event status.");
   }
 
-  const now = new Date();
-  const parsedDate = confirmedDate ? toDateOrNull(confirmedDate) : null;
-  const eventRef = db
-      .collection(CHILD_CARE_EVENTS_COL)
-      .doc(`${childId}_${careEventId}`);
-  const eventSnap = await eventRef.get();
-  const eventData = eventSnap.exists ? eventSnap.data() || {} : {};
-
-  const updatePayload = {
-    child_id: childId,
-    family_id: uid,
-    care_event_id: careEventId,
-    status,
-    confirmation_source: "parent",
-    updated_at: admin.firestore.Timestamp.fromDate(now),
-  };
-  if (parsedDate) {
-    updatePayload.confirmed_date =
-      admin.firestore.Timestamp.fromDate(parsedDate);
-  } else if (
-    status === "unknown" ||
-    status === "upcoming" ||
-    status === "postponed"
-  ) {
-    updatePayload.confirmed_date = null;
+  if (status === "attended") {
+    return updateCareVisitAndDoses(db, {
+      uid,
+      childId,
+      stageId: careEventId,
+      visitStatus: "attended",
+      visitAttendedAt: confirmedDate || new Date(),
+      notes,
+    });
   }
-  if (notes) {
-    updatePayload.notes = String(notes);
+  if (status === "booked") {
+    return updateCareVisitAndDoses(db, {
+      uid,
+      childId,
+      stageId: careEventId,
+      visitStatus: "booked",
+      confirmedAppointmentAt: confirmedDate || null,
+      notes,
+    });
+  }
+  if (status === "unknown") {
+    return updateCareVisitAndDoses(db, {
+      uid,
+      childId,
+      stageId: careEventId,
+      visitStatus: "not_yet",
+      notes,
+    });
   }
   if (status === "postponed") {
-    updatePayload.next_reminder_at = admin.firestore.Timestamp.fromDate(
-        new Date(now.getTime() + 7 * DAY_MS),
-    );
+    return updateCareVisitAndDoses(db, {
+      uid,
+      childId,
+      stageId: careEventId,
+      visitStatus: "rescheduled",
+      clinicConfirmedFollowupAt: confirmedDate || null,
+      clearFollowupDate: !confirmedDate,
+      notes,
+    });
   }
-  await eventRef.set(updatePayload, {merge: true});
+  if (status === "completed") {
+    const eventSnap = await db
+        .collection(CHILD_CARE_EVENTS_COL)
+        .doc(`${childId}_${careEventId}`)
+        .get();
+    const eventData = eventSnap.exists ? eventSnap.data() || {} : {};
+    const items = Array.isArray(eventData.items) ? eventData.items : [];
+    const when = toDateOrNull(confirmedDate) || new Date();
+    return updateCareVisitAndDoses(db, {
+      uid,
+      childId,
+      stageId: careEventId,
+      visitStatus: "attended",
+      visitAttendedAt: when,
+      doseUpdates: items.map((it) => ({
+        dose_id: it.dose_id,
+        status: "given",
+        given_at: when,
+      })),
+      notes,
+    });
+  }
 
-  // Keep Care Timeline (`clinic_visits`) synchronized.
-  const visitId = `visit_${childId}_${careEventId}`;
-  const visitRef = db.collection(CLINIC_VISITS_COL).doc(visitId);
-  await visitRef.set(
-      {
-        visit_id: visitId,
-        family_id: uid,
-        child_id: childId,
-        clinic_partner_id: eventData.partner_clinic_id || null,
-        visit_type: eventData.care_event_type || "routine_check",
-        title: eventData.display_label || careEventId,
-        due_at: parsedDate ?
-          admin.firestore.Timestamp.fromDate(parsedDate) :
-          (eventData.recommended_window_start || null),
-        booked_at: status === "booked" ?
-          admin.firestore.Timestamp.fromDate(parsedDate || now) :
-          (eventData.booked_at || null),
-        completed_at: status === "completed" ?
-          admin.firestore.Timestamp.fromDate(parsedDate || now) :
-          null,
-        status,
-        source: "parent",
-        notes: String(notes || ""),
-        updated_at: admin.firestore.Timestamp.fromDate(now),
-      },
-      {merge: true},
-  );
-
-  // Recalculate next care window cleanly after completion/update.
-  await syncChildCareEvents(db, {uid, childId});
-  return {ok: true, status};
+  return updateCareVisitAndDoses(db, {
+    uid,
+    childId,
+    stageId: careEventId,
+    visitStatus: "not_booked",
+    notes,
+  });
 }
 
 /**

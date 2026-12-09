@@ -73,6 +73,26 @@ exports.updateCareEventStatus = onCall(async (request) => {
   });
 });
 
+exports.updateCareVisitAndDoses = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  return carePartnerService.updateCareVisitAndDoses(db, {
+    uid,
+    childId: typeof data.childId === "string" ? data.childId.trim() : "",
+    stageId: typeof data.stageId === "string" ?
+      data.stageId.trim() :
+      (typeof data.careEventId === "string" ? data.careEventId.trim() : ""),
+    visitStatus:
+      typeof data.visitStatus === "string" ? data.visitStatus.trim() : "",
+    visitAttendedAt: data.visitAttendedAt || null,
+    confirmedAppointmentAt: data.confirmedAppointmentAt || null,
+    doseUpdates: Array.isArray(data.doseUpdates) ? data.doseUpdates : [],
+    clinicConfirmedFollowupAt: data.clinicConfirmedFollowupAt || null,
+    clearFollowupDate: Boolean(data.clearFollowupDate),
+    notes: typeof data.notes === "string" ? data.notes : "",
+  });
+});
+
 exports.createExpertBooking = onCall(async (request) => {
   const uid = requireAuth(request);
   const data = request.data || {};

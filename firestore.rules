@@ -346,6 +346,17 @@ service cloud.firestore {
           : resource.data.family_id == request.auth.uid));
     }
 
+    match /optional_child_vaccines/{docId} {
+      allow read, write: if isAdmin() || (isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.family_id == request.auth.uid ||
+             (request.resource.data.child_id != null &&
+              isLinkedParent(request.resource.data.child_id)))
+          : (resource.data.family_id == request.auth.uid ||
+             (resource.data.child_id != null &&
+              isLinkedParent(resource.data.child_id)))));
+    }
+
     match /notification_events/{eventId} {
       allow read: if isSignedIn() &&
         (resource.data.user_id == request.auth.uid ||
