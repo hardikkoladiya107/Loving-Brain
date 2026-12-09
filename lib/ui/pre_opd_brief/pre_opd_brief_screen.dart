@@ -18,7 +18,9 @@ import 'bloc/pre_opd_brief_cubit.dart';
 import 'bloc/pre_opd_brief_state.dart';
 
 class PreOpdBriefScreen extends StatefulWidget {
-  const PreOpdBriefScreen({super.key});
+  const PreOpdBriefScreen({super.key, this.initialQuestion = ''});
+
+  final String initialQuestion;
 
   @override
   State<PreOpdBriefScreen> createState() => _PreOpdBriefScreenState();
@@ -43,7 +45,24 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
       }
       _sleepCtrl.text = cubit.state.sleepObservation;
       _feedingCtrl.text = cubit.state.feedingObservation;
-      _questionCtrl.text = cubit.state.topQuestion;
+      final String existingQuestion = cubit.state.topQuestion.trim();
+      final String injected = widget.initialQuestion.trim();
+      if (injected.isNotEmpty) {
+        if (existingQuestion.isEmpty) {
+          _questionCtrl.text = injected;
+          cubit.updateTopQuestion(injected);
+        } else if (!existingQuestion.toLowerCase().contains(
+          injected.toLowerCase(),
+        )) {
+          final String merged = '$existingQuestion · $injected';
+          _questionCtrl.text = merged;
+          cubit.updateTopQuestion(merged);
+        } else {
+          _questionCtrl.text = existingQuestion;
+        }
+      } else {
+        _questionCtrl.text = existingQuestion;
+      }
     });
   }
 

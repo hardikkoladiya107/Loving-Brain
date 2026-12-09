@@ -9,15 +9,49 @@ import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/care_timeline/sheets/dose_confirmation_sheet.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_state.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
-/// Care Partner + Vaccination & Routine Care Reminder layer on TodayScreen.
-/// Follows all rules in Client Handoff §§5, 11, 12, 16 and Vaccination States 1-6.
+/// Care Partner + Vaccination & Routine Care v3 Reminder Card on TodayScreen.
+/// Rules:
+/// - Shows ONLY the next open useful care stage (never a huge vaccine grid).
+/// - Hides the vaccination reminder completely when no stage is near due.
+/// - Tracks clinic attendance separately from individual vaccine doses.
 class CarePartnerCard extends StatelessWidget {
   const CarePartnerCard({super.key});
+
+  Future<void> _handleVisitAttendedFlow(
+    BuildContext context,
+    TodayCubit cubit,
+    ChildCareEventModel event,
+    ClinicPartnerModel? clinic,
+  ) async {
+    await cubit.recordCareVisitAttendedFromToday(
+      careEventId: event.resolvedStageId,
+      attendedAt: DateTime.now(),
+    );
+    if (!context.mounted) {
+      return;
+    }
+    final ChildCareEventModel updatedEvent = event.copyWith(
+      visitStatus: StageVisitStatus.attended,
+      visitAttendedAt: event.visitAttendedAt ?? DateTime.now(),
+    );
+    final DoseConfirmationResult? result = await showDoseConfirmationSheet(
+      context,
+      event: updatedEvent,
+      clinic: clinic,
+    );
+    if (result != null && context.mounted) {
+      await cubit.saveDoseOutcomesFromToday(
+        stageId: event.resolvedStageId,
+        result: result,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +65,11 @@ class CarePartnerCard extends StatelessWidget {
     final ClinicPartnerModel? clinic = snap.clinicPartner;
     final CarePassModel pass = snap.carePass;
     final CarePassStatus passStatus = pass.effectiveStatus();
-    final ChildCareEventModel? primaryEvent = snap.primaryCareEvent;
+    final ChildCareEventModel? candidateEvent = snap.primaryCareEvent;
+    final ChildCareEventModel? primaryEvent =
+        (candidateEvent != null && candidateEvent.shouldShowTodayReminder())
+        ? candidateEvent
+        : null;
     final ChildCareEventModel? postVisitEvent = snap.postVisitPromptEvent;
     final bool hasPreOpdBrief = snap.preOpdBriefs.isNotEmpty;
 
@@ -50,8 +88,8 @@ class CarePartnerCard extends StatelessWidget {
             hasPreOpdBrief: hasPreOpdBrief,
           ),
           if (postVisitEvent != null &&
-              postVisitEvent.careEventId !=
-                  primaryEvent?.careEventId) ...<Widget>[
+              postVisitEvent.resolvedStageId !=
+                  primaryEvent?.resolvedStageId) ...<Widget>[
             12.spaceH,
             _buildPostVisitPromptCard(
               context: context,
@@ -68,11 +106,7 @@ class CarePartnerCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if (primaryEvent != null &&
-            (primaryEvent.status == CareEventStatus.dueSoon ||
-                primaryEvent.status == CareEventStatus.upcoming ||
-                primaryEvent.status == CareEventStatus.booked ||
-                primaryEvent.status == CareEventStatus.unknown)) ...<Widget>[
+        if (primaryEvent != null) ...<Widget>[
           _buildDirectCareReminderCard(
             context: context,
             cubit: cubit,
@@ -99,7 +133,8 @@ class CarePartnerCard extends StatelessWidget {
   }) {
     final bool hasUrgentVisit =
         primaryEvent != null &&
-        (primaryEvent.status == CareEventStatus.dueSoon ||
+        (primaryEvent.isPartiallyComplete ||
+            primaryEvent.status == CareEventStatus.dueSoon ||
             primaryEvent.status == CareEventStatus.booked ||
             primaryEvent.status == CareEventStatus.unknown);
 
@@ -291,8 +326,7 @@ class CarePartnerCard extends StatelessWidget {
                 textAlign: TextAlign.start,
               ),
             ],
-            if (primaryEvent != null &&
-                primaryEvent.status != CareEventStatus.completed) ...<Widget>[
+            if (primaryEvent != null && !primaryEvent.isFullyDone) ...<Widget>[
               12.spaceH,
               _buildCareWindowBanner(
                 context: context,
@@ -306,11 +340,37 @@ class CarePartnerCard extends StatelessWidget {
             AppButton(
               padding: EdgeInsets.zero,
               height: 48.h,
-              title: primaryEvent?.status == CareEventStatus.booked
+              title: primaryEvent?.visitStatus == StageVisitStatus.booked
                   ? 'View / Change booking'
                   : 'Book Next OPD / Vaccination',
               onTap: cubit.openClinicBookingFromToday,
             ),
+            if (primaryEvent?.visitStatus == StageVisitStatus.booked &&
+                !hasPreOpdBrief) ...<Widget>[
+              8.spaceH,
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () async {
+                    await context.push(RoutePaths.preOpdBrief);
+                    if (context.mounted) {
+                      cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: secondaryColor),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24.r),
+                    ),
+                  ),
+                  child: 'Prepare Pre-OPD Summary'.appText(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: secondaryColor,
+                  ),
+                ),
+              ),
+            ],
             if (passStatus == CarePassStatus.expiringSoon ||
                 passStatus == CarePassStatus.expired) ...<Widget>[
               10.spaceH,
@@ -409,24 +469,49 @@ class CarePartnerCard extends StatelessWidget {
             textAlign: TextAlign.start,
             height: 1.35,
           ),
-          if (event.status == CareEventStatus.unknown) ...<Widget>[
+          if (event.items.isNotEmpty) ...<Widget>[
+            8.spaceH,
+            _buildCompactDoseChips(event),
+          ],
+          if (event.isPartiallyComplete) ...<Widget>[
             10.spaceH,
             Wrap(
               spacing: 8.w,
               runSpacing: 6.h,
               children: <Widget>[
                 _miniActionChip(
-                  label: 'Yes, completed',
-                  onTap: () => cubit.updateCareEventFromToday(
-                    careEventId: event.careEventId,
-                    status: CareEventStatus.completed,
-                    confirmedDate: DateTime.now(),
-                  ),
+                  label: 'Update doses',
+                  highlighted: true,
+                  onTap: () =>
+                      _handleVisitAttendedFlow(context, cubit, event, clinic),
+                ),
+                _miniActionChip(
+                  label: 'Open Care Timeline',
+                  onTap: () async {
+                    await context.push(RoutePaths.careTimeline);
+                    if (context.mounted) {
+                      cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ] else if (event.needsPostVisitPrompt()) ...<Widget>[
+            10.spaceH,
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              children: <Widget>[
+                _miniActionChip(
+                  label: 'Visit attended',
+                  highlighted: true,
+                  onTap: () =>
+                      _handleVisitAttendedFlow(context, cubit, event, clinic),
                 ),
                 _miniActionChip(
                   label: 'Not yet',
                   onTap: () => cubit.updateCareEventFromToday(
-                    careEventId: event.careEventId,
+                    careEventId: event.resolvedStageId,
                     status: CareEventStatus.unknown,
                   ),
                 ),
@@ -464,14 +549,14 @@ class CarePartnerCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          'Did you complete ${event.displayLabel}?'.appText(
+          'Did you attend ${event.displayLabel}?'.appText(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
           4.spaceH,
-          'Confirming keeps ${clinic.name}\'s care timeline up to date.'
+          'Confirm the visit and mark each vaccine given or deferred with ${clinic.name}.'
               .appText(
                 fontSize: 12,
                 color: greyColor6,
@@ -480,19 +565,18 @@ class CarePartnerCard extends StatelessWidget {
           10.spaceH,
           Wrap(
             spacing: 8.w,
+            runSpacing: 6.h,
             children: <Widget>[
               _miniActionChip(
-                label: 'Yes',
-                onTap: () => cubit.updateCareEventFromToday(
-                  careEventId: event.careEventId,
-                  status: CareEventStatus.completed,
-                  confirmedDate: DateTime.now(),
-                ),
+                label: 'Visit attended',
+                highlighted: true,
+                onTap: () =>
+                    _handleVisitAttendedFlow(context, cubit, event, clinic),
               ),
               _miniActionChip(
                 label: 'Not yet',
                 onTap: () => cubit.updateCareEventFromToday(
-                  careEventId: event.careEventId,
+                  careEventId: event.resolvedStageId,
                   status: CareEventStatus.unknown,
                 ),
               ),
@@ -552,24 +636,40 @@ class CarePartnerCard extends StatelessWidget {
             textAlign: TextAlign.start,
             height: 1.35,
           ),
+          if (event.items.isNotEmpty) ...<Widget>[
+            8.spaceH,
+            _buildCompactDoseChips(event),
+          ],
           12.spaceH,
-          if (event.status == CareEventStatus.unknown) ...<Widget>[
+          if (event.isPartiallyComplete) ...<Widget>[
             Wrap(
               spacing: 8.w,
               runSpacing: 6.h,
               children: <Widget>[
                 _miniActionChip(
-                  label: 'Yes, completed',
-                  onTap: () => cubit.updateCareEventFromToday(
-                    careEventId: event.careEventId,
-                    status: CareEventStatus.completed,
-                    confirmedDate: DateTime.now(),
-                  ),
+                  label: 'Update doses',
+                  highlighted: true,
+                  onTap: () =>
+                      _handleVisitAttendedFlow(context, cubit, event, null),
+                ),
+              ],
+            ),
+            10.spaceH,
+          ] else if (event.needsPostVisitPrompt()) ...<Widget>[
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 6.h,
+              children: <Widget>[
+                _miniActionChip(
+                  label: 'Visit attended',
+                  highlighted: true,
+                  onTap: () =>
+                      _handleVisitAttendedFlow(context, cubit, event, null),
                 ),
                 _miniActionChip(
                   label: 'Not yet',
                   onTap: () => cubit.updateCareEventFromToday(
-                    careEventId: event.careEventId,
+                    careEventId: event.resolvedStageId,
                     status: CareEventStatus.unknown,
                   ),
                 ),
@@ -684,21 +784,73 @@ class CarePartnerCard extends StatelessWidget {
     );
   }
 
-  Widget _miniActionChip({required String label, required VoidCallback onTap}) {
+  Widget _buildCompactDoseChips(ChildCareEventModel event) {
+    return Wrap(
+      spacing: 6.w,
+      runSpacing: 6.h,
+      children: event.items.map((RoutineVaccineItemModel item) {
+        final VaccineDoseStatus dStatus = event.doseStatusFor(item.doseId);
+        final bool isGiven = dStatus == VaccineDoseStatus.given;
+        final bool isDeferred = dStatus == VaccineDoseStatus.deferred;
+        final Color bgColor = isGiven
+            ? const Color(0xFFEAF7EF)
+            : isDeferred
+            ? const Color(0xFFFFF3E0)
+            : Colors.white;
+        final Color textColor = isGiven
+            ? greenColor
+            : isDeferred
+            ? const Color(0xFFB45309)
+            : darkBlue;
+        final String label = isGiven
+            ? '${item.displayName} ✓'
+            : isDeferred
+            ? '${item.displayName} (Deferred)'
+            : item.displayName;
+        return Container(
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: isGiven
+                  ? const Color(0xFFBFE4CE)
+                  : isDeferred
+                  ? const Color(0xFFF3D8B6)
+                  : const Color(0xFFE5DDD5),
+            ),
+          ),
+          child: label.appText(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: textColor,
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _miniActionChip({
+    required String label,
+    required VoidCallback onTap,
+    bool highlighted = false,
+  }) {
     return InkWell(
       borderRadius: BorderRadius.circular(20.r),
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: highlighted ? primaryColor : Colors.white,
           borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: const Color(0xFFE3DBD3)),
+          border: Border.all(
+            color: highlighted ? primaryColor : const Color(0xFFE3DBD3),
+          ),
         ),
         child: label.appText(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: darkBlue,
+          color: highlighted ? Colors.white : darkBlue,
         ),
       ),
     );

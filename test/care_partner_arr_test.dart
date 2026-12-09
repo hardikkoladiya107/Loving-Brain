@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -17,6 +18,10 @@ import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/care_pass_entry/bloc/care_pass_entry_cubit.dart';
 import 'package:loving_brain/ui/care_pass_entry/care_pass_entry_screen.dart';
 import 'package:loving_brain/ui/care_pass_entry/widgets/qr_partner_scanner_sheet.dart';
+import 'package:loving_brain/ui/care_timeline/bloc/care_timeline_cubit.dart';
+import 'package:loving_brain/ui/care_timeline/care_timeline_screen.dart';
+import 'package:loving_brain/ui/care_timeline/sheets/dose_confirmation_sheet.dart';
+import 'package:loving_brain/ui/care_timeline/sheets/optional_vaccine_sheet.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
@@ -143,13 +148,96 @@ void main() {
 
       final ChildCareEventModel unknown = dueSoon.copyWith(
         status: CareEventStatus.unknown,
+        visitStatus: StageVisitStatus.notYet,
       );
       final String unknownTitle = VaccinationReminderCopy.titleForEvent(
         event: unknown,
         childName: 'Nunu',
       );
-      expect(unknownTitle, 'Did you complete this visit?');
+      expect(unknownTitle, 'Did you attend this clinic visit?');
       expect(unknownTitle.toLowerCase(), isNot(contains('missed')));
+    });
+
+    test(
+      'Critical QA test: Visit attended + deferred dose stays partially_complete and visible in Next Up',
+      () {
+        const RoutineVaccineItemModel vacA = RoutineVaccineItemModel(
+          doseId: 'opv_1',
+          displayName: 'OPV-1',
+        );
+        const RoutineVaccineItemModel vacB = RoutineVaccineItemModel(
+          doseId: 'pcv_1',
+          displayName: 'PCV-1',
+        );
+        final ChildCareEventModel partialStage = ChildCareEventModel(
+          childId: 'c1',
+          familyId: 'u1',
+          careEventId: '6w',
+          stageId: '6w',
+          careEventType: 'vaccination',
+          displayLabel: '6-Week Vaccination & Check-up',
+          items: const <RoutineVaccineItemModel>[vacA, vacB],
+          visitStatus: StageVisitStatus.attended,
+          visitAttendedAt: DateTime(2026, 6, 15),
+          stageStatus: StageCompletionStatus.partiallyComplete,
+          status: CareEventStatus.dueSoon,
+          doseStatusMap: const <String, VaccineDoseStatus>{
+            'opv_1': VaccineDoseStatus.given,
+            'pcv_1': VaccineDoseStatus.deferred,
+          },
+          doseGivenAt: <String, DateTime>{'opv_1': DateTime(2026, 6, 15)},
+          deferredDoseIds: const <String>['pcv_1'],
+        );
+
+        expect(partialStage.isPartiallyComplete, isTrue);
+        expect(partialStage.isFullyDone, isFalse);
+        expect(partialStage.givenDoses.length, 1);
+        expect(
+          partialStage.openDoses.map((RoutineVaccineItemModel e) => e.doseId),
+          <String>['pcv_1'],
+        );
+        expect(partialStage.clinicConfirmedFollowupAt, isNull);
+
+        final CarePartnerSnapshot snap = CarePartnerSnapshot(
+          carePass: const CarePassModel(familyId: 'u1'),
+          careEvents: <ChildCareEventModel>[partialStage],
+        );
+        expect(snap.nextUpEvents.length, 1);
+        expect(snap.doneEvents, isEmpty);
+
+        final String title = VaccinationReminderCopy.titleForEvent(
+          event: partialStage,
+          childName: 'Nunu',
+        );
+        expect(title, 'Visit attended · PCV-1 open');
+      },
+    );
+
+    test('shouldShowTodayReminder hides distant future stages >14d away', () {
+      final DateTime now = DateTime(2026, 6, 15);
+      final ChildCareEventModel farFuture = ChildCareEventModel(
+        childId: 'c1',
+        familyId: 'u1',
+        careEventId: '9_12m',
+        careEventType: 'vaccination',
+        displayLabel: '9-12m',
+        recommendedWindowStart: now.add(const Duration(days: 45)),
+        dueSoonDaysBefore: 14,
+        status: CareEventStatus.upcoming,
+      );
+      expect(farFuture.shouldShowTodayReminder(now: now), isFalse);
+
+      final ChildCareEventModel nearFuture = ChildCareEventModel(
+        childId: 'c1',
+        familyId: 'u1',
+        careEventId: '6w',
+        careEventType: 'vaccination',
+        displayLabel: '6w',
+        recommendedWindowStart: now.add(const Duration(days: 10)),
+        dueSoonDaysBefore: 14,
+        status: CareEventStatus.upcoming,
+      );
+      expect(nearFuture.shouldShowTodayReminder(now: now), isTrue);
     });
 
     test(
@@ -527,13 +615,266 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Did you complete this visit?'), findsOneWidget);
-        expect(find.text('Yes, completed'), findsOneWidget);
+        expect(find.text('Did you attend this clinic visit?'), findsOneWidget);
+        expect(find.text('Visit attended'), findsOneWidget);
         expect(find.text('Not yet'), findsOneWidget);
         expect(find.text('Reschedule'), findsOneWidget);
         await todayCubit.close();
       },
     );
+
+    testWidgets(
+      'DoseConfirmationSheet lists stage vaccines without auto-marking them given and lets parent mark Given vs Deferred',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(389, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final ChildCareEventModel stage6w = ChildCareEventModel(
+          childId: 'c1',
+          familyId: 'u1',
+          careEventId: '6w',
+          stageId: '6w',
+          careEventType: 'vaccination',
+          displayLabel: '6-Week Vaccination & Check-up',
+          visitStatus: StageVisitStatus.attended,
+          visitAttendedAt: DateTime(2026, 6, 15),
+          items: const <RoutineVaccineItemModel>[
+            RoutineVaccineItemModel(
+              doseId: 'opv_1',
+              displayName: 'OPV-1',
+              timingRule: '6 weeks',
+            ),
+            RoutineVaccineItemModel(
+              doseId: 'pcv_1',
+              displayName: 'PCV-1',
+              timingRule: '6 weeks',
+            ),
+          ],
+        );
+
+        DoseConfirmationResult? capturedResult;
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(389, 844),
+            builder: (_, _) => MaterialApp(
+              home: Builder(
+                builder: (BuildContext context) {
+                  return Scaffold(
+                    body: TextButton(
+                      onPressed: () async {
+                        capturedResult = await showDoseConfirmationSheet(
+                          context,
+                          event: stage6w,
+                        );
+                      },
+                      child: const Text('Open doses'),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open doses'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.text('What was given today?'), findsOneWidget);
+        expect(find.text('OPV-1'), findsOneWidget);
+        expect(find.text('PCV-1'), findsOneWidget);
+
+        // Tap Given for first dose (OPV-1) and Deferred for second dose (PCV-1)
+        await tester.tap(find.text('Given').first);
+        await tester.pump();
+        await tester.tap(find.text('Deferred').at(1));
+        await tester.pump();
+
+        expect(
+          find.text('Open / deferred doses stay visible in Next Up'),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('save_visit_doses_button')),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(capturedResult, isNotNull);
+        expect(capturedResult!.doseStatusMap['opv_1'], VaccineDoseStatus.given);
+        expect(
+          capturedResult!.doseStatusMap['pcv_1'],
+          VaccineDoseStatus.deferred,
+        );
+        expect(capturedResult!.clinicConfirmedFollowupAt, isNull);
+      },
+    );
+
+    testWidgets(
+      'CareTimelineScreen renders NEXT UP, DONE, and OPTIONAL sections cleanly',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(389, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final _StubCareTimelineCubit stubCubit = _StubCareTimelineCubit();
+        addTearDown(stubCubit.close);
+
+        stubCubit.changeProps(
+          childId: 'c1',
+          childName: 'Nunu',
+          snapshot: CarePartnerSnapshot(
+            carePass: const CarePassModel(familyId: 'u1'),
+            careEvents: <ChildCareEventModel>[
+              ChildCareEventModel(
+                childId: 'c1',
+                familyId: 'u1',
+                careEventId: '6w',
+                stageId: '6w',
+                careEventType: 'vaccination',
+                displayLabel: '6-Week Vaccination & Check-up',
+                visitStatus: StageVisitStatus.attended,
+                visitAttendedAt: DateTime(2026, 6, 15),
+                stageStatus: StageCompletionStatus.partiallyComplete,
+                status: CareEventStatus.dueSoon,
+                items: const <RoutineVaccineItemModel>[
+                  RoutineVaccineItemModel(
+                    doseId: 'opv_1',
+                    displayName: 'OPV-1',
+                  ),
+                  RoutineVaccineItemModel(
+                    doseId: 'pcv_1',
+                    displayName: 'PCV-1',
+                  ),
+                ],
+                doseStatusMap: const <String, VaccineDoseStatus>{
+                  'opv_1': VaccineDoseStatus.given,
+                  'pcv_1': VaccineDoseStatus.deferred,
+                },
+                deferredDoseIds: const <String>['pcv_1'],
+              ),
+              ChildCareEventModel(
+                childId: 'c1',
+                familyId: 'u1',
+                careEventId: 'birth',
+                stageId: 'birth',
+                careEventType: 'vaccination',
+                displayLabel: 'Birth Vaccination & Newborn Check',
+                visitStatus: StageVisitStatus.attended,
+                stageStatus: StageCompletionStatus.complete,
+                status: CareEventStatus.completed,
+                items: const <RoutineVaccineItemModel>[
+                  RoutineVaccineItemModel(doseId: 'bcg', displayName: 'BCG'),
+                ],
+                doseStatusMap: const <String, VaccineDoseStatus>{
+                  'bcg': VaccineDoseStatus.given,
+                },
+              ),
+            ],
+            optionalVaccines: const <OptionalChildVaccineModel>[
+              OptionalChildVaccineModel(
+                optionalVaccineId: 'opt_1',
+                childId: 'c1',
+                familyId: 'u1',
+                vaccineName: 'Influenza (Flu)',
+                doctorNote: 'Ask pediatrician at 6-month check-in',
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(389, 844),
+            builder: (_, _) => MaterialApp(
+              builder: EasyLoading.init(),
+              home: BlocProvider<CareTimelineCubit>.value(
+                value: stubCubit,
+                child: const CareTimelineScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.scrollUntilVisible(find.text('NEXT UP'), 250);
+        expect(find.text('NEXT UP'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Visit attended · PCV-1 open'),
+          250,
+        );
+        expect(find.text('Visit attended · PCV-1 open'), findsOneWidget);
+        expect(find.text('PCV-1 · Deferred'), findsOneWidget);
+
+        await tester.scrollUntilVisible(find.text('DONE'), 250);
+        expect(find.text('DONE'), findsOneWidget);
+        expect(find.text('Birth Vaccination & Newborn Check'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('OPTIONAL / ASK YOUR PEDIATRICIAN'),
+          250,
+        );
+        expect(find.text('OPTIONAL / ASK YOUR PEDIATRICIAN'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Add to Pre-OPD question'),
+          250,
+        );
+        expect(find.text('Influenza (Flu)'), findsOneWidget);
+        expect(find.text('Add to Pre-OPD question'), findsOneWidget);
+      },
+    );
+
+    testWidgets('OptionalVaccineSheet keeps Remind me OFF by default', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(389, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      OptionalVaccineDraft? draft;
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(389, 844),
+          builder: (_, _) => MaterialApp(
+            home: Builder(
+              builder: (BuildContext context) {
+                return Scaffold(
+                  body: TextButton(
+                    onPressed: () async {
+                      draft = await showOptionalVaccineSheet(context);
+                    },
+                    child: const Text('Add optional'),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Add optional'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Remind me (OFF by default)'), findsOneWidget);
+      await tester.tap(find.text('Influenza (Flu)'));
+      await tester.pump();
+      final Finder saveBtn = find.byKey(
+        const ValueKey<String>('save_optional_vaccine_button'),
+      );
+      await tester.ensureVisible(saveBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(saveBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(draft, isNotNull);
+      expect(draft!.vaccineName, 'Influenza (Flu)');
+      expect(draft!.remindMe, isFalse);
+      expect(draft!.reminderDate, isNull);
+    });
 
     testWidgets('SafetyConcernScreen acute emergency never shows partner CTA', (
       WidgetTester tester,
@@ -641,4 +982,9 @@ void main() {
       },
     );
   });
+}
+
+class _StubCareTimelineCubit extends CareTimelineCubit {
+  @override
+  Future<void> init({bool syncSchedule = true}) async {}
 }

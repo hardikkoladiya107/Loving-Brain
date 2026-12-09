@@ -323,6 +323,33 @@ class CarePartnerRepo {
             b.createdAt.compareTo(a.createdAt),
       );
 
+      final List<OptionalChildVaccineModel> optionalVaccines =
+          <OptionalChildVaccineModel>[];
+      try {
+        final QuerySnapshot<Map<String, dynamic>> optSnap = await _db
+            .collection('optional_child_vaccines')
+            .where('family_id', isEqualTo: uid)
+            .get();
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in optSnap.docs) {
+          final OptionalChildVaccineModel item =
+              OptionalChildVaccineModel.fromMap(doc.data(), id: doc.id);
+          if (resolvedChildId.isEmpty || item.childId == resolvedChildId) {
+            optionalVaccines.add(item);
+          }
+        }
+        optionalVaccines.sort((
+          OptionalChildVaccineModel a,
+          OptionalChildVaccineModel b,
+        ) {
+          final DateTime da = a.createdAt ?? DateTime(1970);
+          final DateTime db = b.createdAt ?? DateTime(1970);
+          return db.compareTo(da);
+        });
+      } catch (_) {
+        // Optional vaccines list degrades gracefully if rules or network block read.
+      }
+
       final CarePartnerSnapshot snapshot = CarePartnerSnapshot(
         carePass: carePass,
         clinicPartner: clinicPartner,
@@ -332,6 +359,7 @@ class CarePartnerRepo {
         programProgress: progressMap,
         preOpdBriefs: briefs,
         expertBookings: expertBookings,
+        optionalVaccines: optionalVaccines,
       );
       _cachedSnapshot = snapshot;
       _cachedUid = uid;
@@ -560,6 +588,161 @@ class CarePartnerRepo {
               'confirmedDate': confirmedDate.toIso8601String(),
             'notes': notes,
           });
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));
+    }
+  }
+
+  /// Updates clinic visit attendance/booking separately from per-dose outcomes.
+  /// Never auto-marks doses as given when confirming visit attendance.
+  Future<ApiResultStatus<bool>> updateCareVisitAndDoses({
+    required String childId,
+    required String stageId,
+    StageVisitStatus? visitStatus,
+    DateTime? visitAttendedAt,
+    DateTime? confirmedAppointmentAt,
+    Map<String, VaccineDoseStatus>? doseUpdates,
+    Map<String, DateTime>? doseGivenDates,
+    DateTime? clinicConfirmedFollowupAt,
+    bool clearFollowupDate = false,
+    String notes = '',
+  }) async {
+    try {
+      final List<Map<String, dynamic>> serializedDoses =
+          <Map<String, dynamic>>[];
+      if (doseUpdates != null) {
+        doseUpdates.forEach((String doseId, VaccineDoseStatus status) {
+          final DateTime? givenAt = doseGivenDates?[doseId];
+          serializedDoses.add(<String, dynamic>{
+            'dose_id': doseId,
+            'status': ChildCareEventModel.doseStatusToWire(status),
+            if (status == VaccineDoseStatus.given && givenAt != null)
+              'given_at': givenAt.toIso8601String(),
+          });
+        });
+      }
+
+      await _functions.httpsCallable('updateCareVisitAndDoses').call(
+        <String, dynamic>{
+          'childId': childId,
+          'stageId': stageId,
+          if (visitStatus != null)
+            'visitStatus': ChildCareEventModel.visitStatusToWire(visitStatus),
+          if (visitAttendedAt != null)
+            'visitAttendedAt': visitAttendedAt.toIso8601String(),
+          if (confirmedAppointmentAt != null)
+            'confirmedAppointmentAt': confirmedAppointmentAt.toIso8601String(),
+          if (serializedDoses.isNotEmpty) 'doseUpdates': serializedDoses,
+          if (clinicConfirmedFollowupAt != null)
+            'clinicConfirmedFollowupAt': clinicConfirmedFollowupAt
+                .toIso8601String(),
+          'clearFollowupDate': clearFollowupDate,
+          'notes': notes,
+        },
+      );
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));
+    }
+  }
+
+  /// Adds a manual doctor-recommended optional vaccine (separate from routine schedule).
+  Future<ApiResultStatus<OptionalChildVaccineModel>> addOptionalVaccine({
+    required String childId,
+    required String vaccineName,
+    String doctorNote = '',
+    bool remindMe = false,
+    DateTime? reminderDate,
+  }) async {
+    final String uid = _currentUid();
+    if (uid.isEmpty) {
+      return ApiResultStatus<OptionalChildVaccineModel>.error(
+        error: Exception('Sign in required.'),
+      );
+    }
+    try {
+      final DocumentReference<Map<String, dynamic>> ref = _db
+          .collection('optional_child_vaccines')
+          .doc();
+      final DateTime now = DateTime.now();
+      final OptionalChildVaccineModel model = OptionalChildVaccineModel(
+        optionalVaccineId: ref.id,
+        childId: childId,
+        familyId: uid,
+        vaccineName: vaccineName.trim(),
+        doctorNote: doctorNote.trim(),
+        remindMe: remindMe,
+        reminderDate: remindMe ? reminderDate : null,
+        addedToPreOpd: false,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await ref.set(model.toMap());
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return ApiResultStatus<OptionalChildVaccineModel>.data(data: model);
+    } catch (e) {
+      return ApiResultStatus<OptionalChildVaccineModel>.error(
+        error: Exception(_formatError(e)),
+      );
+    }
+  }
+
+  /// Updates the optional reminder preference (OFF by default).
+  Future<ApiResultStatus<bool>> updateOptionalVaccineReminder({
+    required String childId,
+    required String optionalVaccineId,
+    required bool remindMe,
+    DateTime? reminderDate,
+  }) async {
+    try {
+      await _db
+          .collection('optional_child_vaccines')
+          .doc(optionalVaccineId)
+          .set(<String, dynamic>{
+            'remind_me': remindMe,
+            'reminder_date': remindMe && reminderDate != null
+                ? Timestamp.fromDate(reminderDate)
+                : null,
+            'updated_at': Timestamp.fromDate(DateTime.now()),
+          }, SetOptions(merge: true));
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));
+    }
+  }
+
+  Future<ApiResultStatus<bool>> markOptionalVaccineAddedToPreOpd({
+    required String childId,
+    required String optionalVaccineId,
+  }) async {
+    try {
+      await _db
+          .collection('optional_child_vaccines')
+          .doc(optionalVaccineId)
+          .set(<String, dynamic>{
+            'added_to_pre_opd': true,
+            'updated_at': Timestamp.fromDate(DateTime.now()),
+          }, SetOptions(merge: true));
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));
+    }
+  }
+
+  Future<ApiResultStatus<bool>> deleteOptionalVaccine({
+    required String childId,
+    required String optionalVaccineId,
+  }) async {
+    try {
+      await _db
+          .collection('optional_child_vaccines')
+          .doc(optionalVaccineId)
+          .delete();
       await loadSnapshot(childId: childId, syncCareSchedule: false);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {

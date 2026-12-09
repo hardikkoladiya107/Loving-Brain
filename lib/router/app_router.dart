@@ -706,8 +706,15 @@ class AppRouter {
         ),
         GoRoute(
           path: RoutePaths.preOpdBrief,
-          builder: (BuildContext context, GoRouterState state) =>
-              const PreOpdBriefScreen(),
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            String initialQuestion = '';
+            if (extra is Map<String, dynamic> &&
+                extra['initialQuestion'] is String) {
+              initialQuestion = (extra['initialQuestion'] as String).trim();
+            }
+            return PreOpdBriefScreen(initialQuestion: initialQuestion);
+          },
         ),
         GoRoute(
           path: RoutePaths.programs,

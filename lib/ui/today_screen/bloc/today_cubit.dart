@@ -21,6 +21,7 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/v2_notification_scheduler.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/ui/care_timeline/sheets/dose_confirmation_sheet.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
@@ -312,6 +313,62 @@ class TodayCubit extends Cubit<TodayState> {
         carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
         carePartnerStatus: const ApiResultStatus.data(
           data: 'Care visit updated.',
+        ),
+      );
+    } else if (res is Error<bool>) {
+      changeProps(carePartnerStatus: res);
+    }
+  }
+
+  /// Marks clinic visit attended without marking any vaccine doses given.
+  Future<void> recordCareVisitAttendedFromToday({
+    required String careEventId,
+    DateTime? attendedAt,
+  }) async {
+    final String childId = _resolveTargetChildId();
+    if (childId.isEmpty) {
+      return;
+    }
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateCareVisitAndDoses(
+          childId: childId,
+          stageId: careEventId,
+          visitStatus: StageVisitStatus.attended,
+          visitAttendedAt: attendedAt ?? DateTime.now(),
+        );
+    if (res is Data<bool>) {
+      changeProps(carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot);
+    } else if (res is Error<bool>) {
+      changeProps(carePartnerStatus: res);
+    }
+  }
+
+  /// Saves per-dose outcomes from Today's "What was given today?" sheet.
+  Future<void> saveDoseOutcomesFromToday({
+    required String stageId,
+    required DoseConfirmationResult result,
+  }) async {
+    final String childId = _resolveTargetChildId();
+    if (childId.isEmpty) {
+      return;
+    }
+    changeProps(carePartnerStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateCareVisitAndDoses(
+          childId: childId,
+          stageId: stageId,
+          visitStatus: StageVisitStatus.attended,
+          visitAttendedAt: result.visitAttendedAt,
+          doseUpdates: result.doseStatusMap,
+          doseGivenDates: result.doseGivenDates,
+          clinicConfirmedFollowupAt: result.clinicConfirmedFollowupAt,
+          clearFollowupDate: result.clearFollowupDate,
+        );
+    if (res is Data<bool>) {
+      changeProps(
+        carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
+        carePartnerStatus: const ApiResultStatus.data(
+          data: 'Visit & dose outcomes saved.',
         ),
       );
     } else if (res is Error<bool>) {

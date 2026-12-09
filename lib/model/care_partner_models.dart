@@ -220,6 +220,118 @@ enum CareEventStatus {
   unknown,
 }
 
+enum StageVisitStatus { notBooked, booked, attended, notYet, rescheduled }
+
+enum StageCompletionStatus { open, partiallyComplete, complete }
+
+enum VaccineDoseStatus { given, deferred, notGiven, unknown }
+
+class RoutineVaccineItemModel {
+  const RoutineVaccineItemModel({
+    required this.doseId,
+    required this.displayName,
+    this.timingRule = '',
+    this.applicability = 'all',
+    this.active = true,
+  });
+
+  final String doseId;
+  final String displayName;
+  final String timingRule;
+  final String applicability;
+  final bool active;
+
+  factory RoutineVaccineItemModel.fromMap(Map<String, dynamic> map) {
+    return RoutineVaccineItemModel(
+      doseId: map['dose_id']?.toString() ?? '',
+      displayName: map['display_name']?.toString() ?? '',
+      timingRule: map['timing_rule']?.toString() ?? '',
+      applicability: map['applicability']?.toString() ?? 'all',
+      active: map['active'] != false,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'dose_id': doseId,
+      'display_name': displayName,
+      'timing_rule': timingRule,
+      'applicability': applicability,
+      'active': active,
+    };
+  }
+}
+
+class OptionalChildVaccineModel {
+  const OptionalChildVaccineModel({
+    required this.optionalVaccineId,
+    required this.childId,
+    required this.familyId,
+    required this.vaccineName,
+    this.doctorNote = '',
+    this.remindMe = false,
+    this.reminderDate,
+    this.addedToPreOpd = false,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  static const List<String> commonSuggestions = <String>[
+    'Influenza (Flu)',
+    'Typhoid Conjugate (TCV)',
+    'Hepatitis A',
+    'Varicella (Chickenpox)',
+    'Meningococcal',
+    'Rotavirus catch-up',
+  ];
+
+  final String optionalVaccineId;
+  final String childId;
+  final String familyId;
+  final String vaccineName;
+  final String doctorNote;
+  final bool remindMe;
+  final DateTime? reminderDate;
+  final bool addedToPreOpd;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory OptionalChildVaccineModel.fromMap(
+    Map<String, dynamic> map, {
+    String? id,
+  }) {
+    return OptionalChildVaccineModel(
+      optionalVaccineId: id ?? map['optional_vaccine_id']?.toString() ?? '',
+      childId: map['child_id']?.toString() ?? '',
+      familyId: map['family_id']?.toString() ?? '',
+      vaccineName: map['vaccine_name']?.toString() ?? '',
+      doctorNote: map['doctor_note']?.toString() ?? '',
+      remindMe: map['remind_me'] == true,
+      reminderDate: _parseDate(map['reminder_date']),
+      addedToPreOpd: map['added_to_pre_opd'] == true,
+      createdAt: _parseDate(map['created_at']),
+      updatedAt: _parseDate(map['updated_at']),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'optional_vaccine_id': optionalVaccineId,
+      'child_id': childId,
+      'family_id': familyId,
+      'vaccine_name': vaccineName,
+      'doctor_note': doctorNote,
+      'remind_me': remindMe,
+      'reminder_date': reminderDate != null
+          ? Timestamp.fromDate(reminderDate!)
+          : null,
+      'added_to_pre_opd': addedToPreOpd,
+      'created_at': Timestamp.fromDate(createdAt ?? DateTime.now()),
+      'updated_at': Timestamp.fromDate(updatedAt ?? DateTime.now()),
+    };
+  }
+}
+
 class ChildCareEventModel {
   const ChildCareEventModel({
     required this.childId,
@@ -227,9 +339,14 @@ class ChildCareEventModel {
     required this.careEventId,
     required this.careEventType,
     required this.displayLabel,
+    this.stageId = '',
     this.description = '',
     this.dobOrEdd,
     this.scheduleRegion = 'DEFAULT',
+    this.scheduleVersion = 'IN-UIP-2025-26',
+    this.sourceReference = '',
+    this.jeEnabled = false,
+    this.dueSoonDaysBefore = 14,
     this.recommendedWindowStart,
     this.recommendedWindowEnd,
     this.status = CareEventStatus.upcoming,
@@ -240,16 +357,31 @@ class ChildCareEventModel {
     this.lastReminderSentAt,
     this.nextReminderAt,
     this.notes = '',
+    this.items = const <RoutineVaccineItemModel>[],
+    this.visitStatus = StageVisitStatus.notBooked,
+    this.visitAttendedAt,
+    this.confirmedAppointmentAt,
+    this.doseStatusMap = const <String, VaccineDoseStatus>{},
+    this.doseGivenAt = const <String, DateTime>{},
+    this.doseFollowupDates = const <String, DateTime>{},
+    this.deferredDoseIds = const <String>[],
+    this.clinicConfirmedFollowupAt,
+    this.stageStatus = StageCompletionStatus.open,
   });
 
   final String childId;
   final String familyId;
   final String careEventId;
+  final String stageId;
   final String careEventType;
   final String displayLabel;
   final String description;
   final DateTime? dobOrEdd;
   final String scheduleRegion;
+  final String scheduleVersion;
+  final String sourceReference;
+  final bool jeEnabled;
+  final int dueSoonDaysBefore;
   final DateTime? recommendedWindowStart;
   final DateTime? recommendedWindowEnd;
   final CareEventStatus status;
@@ -260,6 +392,101 @@ class ChildCareEventModel {
   final DateTime? lastReminderSentAt;
   final DateTime? nextReminderAt;
   final String notes;
+  final List<RoutineVaccineItemModel> items;
+  final StageVisitStatus visitStatus;
+  final DateTime? visitAttendedAt;
+  final DateTime? confirmedAppointmentAt;
+  final Map<String, VaccineDoseStatus> doseStatusMap;
+  final Map<String, DateTime> doseGivenAt;
+  final Map<String, DateTime> doseFollowupDates;
+  final List<String> deferredDoseIds;
+  final DateTime? clinicConfirmedFollowupAt;
+  final StageCompletionStatus stageStatus;
+
+  String get resolvedStageId => stageId.isNotEmpty ? stageId : careEventId;
+
+  DateTime? get effectiveConfirmedAppointment =>
+      confirmedAppointmentAt ??
+      (visitStatus == StageVisitStatus.booked ? confirmedDate : null);
+
+  bool get isFullyDone {
+    if (stageStatus == StageCompletionStatus.complete) {
+      return true;
+    }
+    if (items.isNotEmpty) {
+      return items.every(
+        (RoutineVaccineItemModel item) =>
+            doseStatusFor(item.doseId) == VaccineDoseStatus.given,
+      );
+    }
+    return status == CareEventStatus.completed;
+  }
+
+  bool get isPartiallyComplete =>
+      !isFullyDone &&
+      (stageStatus == StageCompletionStatus.partiallyComplete ||
+          visitStatus == StageVisitStatus.attended ||
+          deferredDoseIds.isNotEmpty);
+
+  VaccineDoseStatus doseStatusFor(String doseId) =>
+      doseStatusMap[doseId] ?? VaccineDoseStatus.unknown;
+
+  List<RoutineVaccineItemModel> get openDoses => items
+      .where(
+        (RoutineVaccineItemModel item) =>
+            doseStatusFor(item.doseId) != VaccineDoseStatus.given,
+      )
+      .toList();
+
+  List<RoutineVaccineItemModel> get givenDoses => items
+      .where(
+        (RoutineVaccineItemModel item) =>
+            doseStatusFor(item.doseId) == VaccineDoseStatus.given,
+      )
+      .toList();
+
+  bool needsPostVisitPrompt({DateTime? now}) {
+    if (isFullyDone ||
+        visitStatus == StageVisitStatus.attended ||
+        visitStatus == StageVisitStatus.rescheduled) {
+      return false;
+    }
+    final DateTime reference = now ?? DateTime.now();
+    final DateTime? appt = effectiveConfirmedAppointment;
+    if (visitStatus == StageVisitStatus.booked &&
+        appt != null &&
+        appt.isBefore(reference)) {
+      return true;
+    }
+    if (status == CareEventStatus.unknown ||
+        visitStatus == StageVisitStatus.notYet) {
+      return true;
+    }
+    if (recommendedWindowEnd != null &&
+        recommendedWindowEnd!.isBefore(reference)) {
+      return true;
+    }
+    return false;
+  }
+
+  bool shouldShowTodayReminder({DateTime? now}) {
+    if (isFullyDone) {
+      return false;
+    }
+    if (isPartiallyComplete ||
+        status == CareEventStatus.dueSoon ||
+        status == CareEventStatus.booked ||
+        status == CareEventStatus.unknown ||
+        status == CareEventStatus.postponed) {
+      return true;
+    }
+    if (recommendedWindowStart == null) {
+      return true;
+    }
+    final DateTime reference = now ?? DateTime.now();
+    final int daysUntil = recommendedWindowStart!.difference(reference).inDays;
+    return daysUntil <= dueSoonDaysBefore;
+  }
 
   String get statusWireName {
     switch (status) {
@@ -275,6 +502,99 @@ class ChildCareEventModel {
         return 'postponed';
       case CareEventStatus.unknown:
         return 'unknown';
+    }
+  }
+
+  static String visitStatusToWire(StageVisitStatus value) {
+    switch (value) {
+      case StageVisitStatus.notBooked:
+        return 'not_booked';
+      case StageVisitStatus.booked:
+        return 'booked';
+      case StageVisitStatus.attended:
+        return 'attended';
+      case StageVisitStatus.notYet:
+        return 'not_yet';
+      case StageVisitStatus.rescheduled:
+        return 'rescheduled';
+    }
+  }
+
+  static StageVisitStatus parseVisitStatus(
+    String? raw, {
+    CareEventStatus? fallbackStatus,
+  }) {
+    switch ((raw ?? '').trim().toLowerCase()) {
+      case 'booked':
+        return StageVisitStatus.booked;
+      case 'attended':
+        return StageVisitStatus.attended;
+      case 'not_yet':
+        return StageVisitStatus.notYet;
+      case 'rescheduled':
+        return StageVisitStatus.rescheduled;
+      case 'not_booked':
+        return StageVisitStatus.notBooked;
+      default:
+        if (fallbackStatus == CareEventStatus.booked) {
+          return StageVisitStatus.booked;
+        }
+        if (fallbackStatus == CareEventStatus.completed) {
+          return StageVisitStatus.attended;
+        }
+        if (fallbackStatus == CareEventStatus.postponed) {
+          return StageVisitStatus.rescheduled;
+        }
+        if (fallbackStatus == CareEventStatus.unknown) {
+          return StageVisitStatus.notYet;
+        }
+        return StageVisitStatus.notBooked;
+    }
+  }
+
+  static StageCompletionStatus parseStageStatus(
+    String? raw, {
+    CareEventStatus? fallbackStatus,
+  }) {
+    switch ((raw ?? '').trim().toLowerCase()) {
+      case 'complete':
+      case 'completed':
+        return StageCompletionStatus.complete;
+      case 'partially_complete':
+        return StageCompletionStatus.partiallyComplete;
+      case 'open':
+        return StageCompletionStatus.open;
+      default:
+        if (fallbackStatus == CareEventStatus.completed) {
+          return StageCompletionStatus.complete;
+        }
+        return StageCompletionStatus.open;
+    }
+  }
+
+  static String doseStatusToWire(VaccineDoseStatus value) {
+    switch (value) {
+      case VaccineDoseStatus.given:
+        return 'given';
+      case VaccineDoseStatus.deferred:
+        return 'deferred';
+      case VaccineDoseStatus.notGiven:
+        return 'not_given';
+      case VaccineDoseStatus.unknown:
+        return 'unknown';
+    }
+  }
+
+  static VaccineDoseStatus parseDoseStatus(String? raw) {
+    switch ((raw ?? '').trim().toLowerCase()) {
+      case 'given':
+        return VaccineDoseStatus.given;
+      case 'deferred':
+        return VaccineDoseStatus.deferred;
+      case 'not_given':
+        return VaccineDoseStatus.notGiven;
+      default:
+        return VaccineDoseStatus.unknown;
     }
   }
 
@@ -296,18 +616,86 @@ class ChildCareEventModel {
   }
 
   factory ChildCareEventModel.fromMap(Map<String, dynamic> map) {
+    final CareEventStatus parsedStatus = parseStatus(map['status']?.toString());
+    final StageVisitStatus parsedVisit = parseVisitStatus(
+      map['visit_status']?.toString(),
+      fallbackStatus: parsedStatus,
+    );
+    final StageCompletionStatus parsedStage = parseStageStatus(
+      map['stage_status']?.toString(),
+      fallbackStatus: parsedStatus,
+    );
+
+    final List<RoutineVaccineItemModel> parsedItems =
+        (map['items'] as List<dynamic>?)
+            ?.whereType<Map<dynamic, dynamic>>()
+            .map(
+              (Map<dynamic, dynamic> raw) => RoutineVaccineItemModel.fromMap(
+                Map<String, dynamic>.from(raw),
+              ),
+            )
+            .where((RoutineVaccineItemModel item) => item.doseId.isNotEmpty)
+            .toList() ??
+        const <RoutineVaccineItemModel>[];
+
+    final Map<String, VaccineDoseStatus> parsedDoseMap =
+        <String, VaccineDoseStatus>{};
+    final dynamic rawDoseMap = map['dose_status_map'];
+    if (rawDoseMap is Map) {
+      rawDoseMap.forEach((dynamic k, dynamic v) {
+        parsedDoseMap[k.toString()] = parseDoseStatus(v?.toString());
+      });
+    }
+
+    final Map<String, DateTime> parsedDoseGivenAt = <String, DateTime>{};
+    final dynamic rawDoseGiven = map['dose_given_at'];
+    if (rawDoseGiven is Map) {
+      rawDoseGiven.forEach((dynamic k, dynamic v) {
+        final DateTime? dt = _parseDate(v);
+        if (dt != null) {
+          parsedDoseGivenAt[k.toString()] = dt;
+        }
+      });
+    }
+
+    final Map<String, DateTime> parsedDoseFollowup = <String, DateTime>{};
+    final dynamic rawDoseFollowup = map['dose_followup_dates'];
+    if (rawDoseFollowup is Map) {
+      rawDoseFollowup.forEach((dynamic k, dynamic v) {
+        final DateTime? dt = _parseDate(v);
+        if (dt != null) {
+          parsedDoseFollowup[k.toString()] = dt;
+        }
+      });
+    }
+
+    final List<String> parsedDeferred =
+        (map['deferred_dose_ids'] as List<dynamic>?)
+            ?.map((dynamic e) => e.toString())
+            .where((String id) => id.isNotEmpty)
+            .toList() ??
+        const <String>[];
+
+    final String rawEventId = map['care_event_id']?.toString() ?? '';
+    final String rawStageId = map['stage_id']?.toString() ?? rawEventId;
+
     return ChildCareEventModel(
       childId: map['child_id']?.toString() ?? '',
       familyId: map['family_id']?.toString() ?? '',
-      careEventId: map['care_event_id']?.toString() ?? '',
+      careEventId: rawEventId.isNotEmpty ? rawEventId : rawStageId,
+      stageId: rawStageId,
       careEventType: map['care_event_type']?.toString() ?? 'vaccination',
       displayLabel: map['display_label']?.toString() ?? 'Routine Care',
       description: map['description']?.toString() ?? '',
       dobOrEdd: _parseDate(map['dob_or_edd']),
       scheduleRegion: map['schedule_region']?.toString() ?? 'DEFAULT',
+      scheduleVersion: map['schedule_version']?.toString() ?? 'IN-UIP-2025-26',
+      sourceReference: map['source_reference']?.toString() ?? '',
+      jeEnabled: map['je_enabled'] == true,
+      dueSoonDaysBefore: (map['due_soon_days_before'] as num?)?.toInt() ?? 14,
       recommendedWindowStart: _parseDate(map['recommended_window_start']),
       recommendedWindowEnd: _parseDate(map['recommended_window_end']),
-      status: parseStatus(map['status']?.toString()),
+      status: parsedStatus,
       confirmedDate: _parseDate(map['confirmed_date']),
       confirmationSource: map['confirmation_source']?.toString() ?? 'parent',
       partnerClinicId: map['partner_clinic_id']?.toString(),
@@ -315,6 +703,18 @@ class ChildCareEventModel {
       lastReminderSentAt: _parseDate(map['last_reminder_sent_at']),
       nextReminderAt: _parseDate(map['next_reminder_at']),
       notes: map['notes']?.toString() ?? '',
+      items: parsedItems,
+      visitStatus: parsedVisit,
+      visitAttendedAt: _parseDate(map['visit_attended_at']),
+      confirmedAppointmentAt: _parseDate(map['confirmed_appointment_at']),
+      doseStatusMap: parsedDoseMap,
+      doseGivenAt: parsedDoseGivenAt,
+      doseFollowupDates: parsedDoseFollowup,
+      deferredDoseIds: parsedDeferred,
+      clinicConfirmedFollowupAt: _parseDate(
+        map['clinic_confirmed_followup_at'],
+      ),
+      stageStatus: parsedStage,
     );
   }
 
@@ -325,16 +725,32 @@ class ChildCareEventModel {
     String? notes,
     String? partnerClinicId,
     String? bookingUrl,
+    List<RoutineVaccineItemModel>? items,
+    StageVisitStatus? visitStatus,
+    DateTime? visitAttendedAt,
+    DateTime? confirmedAppointmentAt,
+    Map<String, VaccineDoseStatus>? doseStatusMap,
+    Map<String, DateTime>? doseGivenAt,
+    Map<String, DateTime>? doseFollowupDates,
+    List<String>? deferredDoseIds,
+    DateTime? clinicConfirmedFollowupAt,
+    bool clearClinicFollowup = false,
+    StageCompletionStatus? stageStatus,
   }) {
     return ChildCareEventModel(
       childId: childId,
       familyId: familyId,
       careEventId: careEventId,
+      stageId: stageId,
       careEventType: careEventType,
       displayLabel: displayLabel,
       description: description,
       dobOrEdd: dobOrEdd,
       scheduleRegion: scheduleRegion,
+      scheduleVersion: scheduleVersion,
+      sourceReference: sourceReference,
+      jeEnabled: jeEnabled,
+      dueSoonDaysBefore: dueSoonDaysBefore,
       recommendedWindowStart: recommendedWindowStart,
       recommendedWindowEnd: recommendedWindowEnd,
       status: status ?? this.status,
@@ -347,6 +763,19 @@ class ChildCareEventModel {
       lastReminderSentAt: lastReminderSentAt,
       nextReminderAt: nextReminderAt,
       notes: notes ?? this.notes,
+      items: items ?? this.items,
+      visitStatus: visitStatus ?? this.visitStatus,
+      visitAttendedAt: visitAttendedAt ?? this.visitAttendedAt,
+      confirmedAppointmentAt:
+          confirmedAppointmentAt ?? this.confirmedAppointmentAt,
+      doseStatusMap: doseStatusMap ?? this.doseStatusMap,
+      doseGivenAt: doseGivenAt ?? this.doseGivenAt,
+      doseFollowupDates: doseFollowupDates ?? this.doseFollowupDates,
+      deferredDoseIds: deferredDoseIds ?? this.deferredDoseIds,
+      clinicConfirmedFollowupAt: clearClinicFollowup
+          ? null
+          : (clinicConfirmedFollowupAt ?? this.clinicConfirmedFollowupAt),
+      stageStatus: stageStatus ?? this.stageStatus,
     );
   }
 }
@@ -642,6 +1071,7 @@ class CarePartnerSnapshot {
     this.programProgress = const <String, ProgramProgressModel>{},
     this.preOpdBriefs = const <PreOpdBriefModel>[],
     this.expertBookings = const <ExpertBookingModel>[],
+    this.optionalVaccines = const <OptionalChildVaccineModel>[],
   });
 
   final CarePassModel carePass;
@@ -652,40 +1082,61 @@ class CarePartnerSnapshot {
   final Map<String, ProgramProgressModel> programProgress;
   final List<PreOpdBriefModel> preOpdBriefs;
   final List<ExpertBookingModel> expertBookings;
+  final List<OptionalChildVaccineModel> optionalVaccines;
 
   bool get isLinkedToClinic =>
       carePass.isLinkedToClinic && clinicPartner != null;
 
+  List<ChildCareEventModel> get nextUpEvents {
+    final List<ChildCareEventModel> list = careEvents
+        .where((ChildCareEventModel ev) => !ev.isFullyDone)
+        .toList();
+    list.sort((ChildCareEventModel a, ChildCareEventModel b) {
+      final int pa = _priorityRank(a);
+      final int pb = _priorityRank(b);
+      if (pa != pb) {
+        return pa.compareTo(pb);
+      }
+      final DateTime da = a.recommendedWindowStart ?? DateTime(2100);
+      final DateTime db = b.recommendedWindowStart ?? DateTime(2100);
+      return da.compareTo(db);
+    });
+    return list;
+  }
+
+  List<ChildCareEventModel> get doneEvents =>
+      careEvents.where((ChildCareEventModel ev) => ev.isFullyDone).toList();
+
+  static int _priorityRank(ChildCareEventModel ev) {
+    if (ev.isPartiallyComplete) {
+      return 0;
+    }
+    if (ev.status == CareEventStatus.dueSoon ||
+        ev.status == CareEventStatus.booked) {
+      return 1;
+    }
+    if (ev.status == CareEventStatus.unknown) {
+      return 2;
+    }
+    if (ev.status == CareEventStatus.postponed ||
+        ev.status == CareEventStatus.upcoming) {
+      return 3;
+    }
+    return 4;
+  }
+
   ChildCareEventModel? get primaryCareEvent {
-    for (final ChildCareEventModel ev in careEvents) {
-      if (ev.status == CareEventStatus.dueSoon ||
-          ev.status == CareEventStatus.booked) {
-        return ev;
-      }
+    final List<ChildCareEventModel> openList = nextUpEvents;
+    if (openList.isEmpty) {
+      return null;
     }
-    for (final ChildCareEventModel ev in careEvents) {
-      if (ev.status == CareEventStatus.upcoming ||
-          ev.status == CareEventStatus.postponed) {
-        return ev;
-      }
-    }
-    for (final ChildCareEventModel ev in careEvents) {
-      if (ev.status == CareEventStatus.unknown) {
-        return ev;
-      }
-    }
-    return null;
+    return openList.first;
   }
 
   ChildCareEventModel? get postVisitPromptEvent {
     final DateTime now = DateTime.now();
     for (final ChildCareEventModel ev in careEvents) {
-      if (ev.status == CareEventStatus.booked &&
-          ev.confirmedDate != null &&
-          ev.confirmedDate!.isBefore(now)) {
-        return ev;
-      }
-      if (ev.status == CareEventStatus.unknown) {
+      if (ev.needsPostVisitPrompt(now: now)) {
         return ev;
       }
     }

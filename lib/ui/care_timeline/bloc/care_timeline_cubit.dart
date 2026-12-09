@@ -5,6 +5,8 @@ import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/ui/care_timeline/sheets/dose_confirmation_sheet.dart';
+import 'package:loving_brain/ui/care_timeline/sheets/optional_vaccine_sheet.dart';
 
 import 'care_timeline_state.dart';
 
@@ -97,6 +99,177 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
         actionStatus: const ApiResultStatus.data(
           data: 'Care timeline updated.',
+        ),
+      );
+    } else if (res is Error<bool>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
+  /// Records clinic visit attendance only (Visit Attended).
+  /// Never auto-marks any vaccine dose as given.
+  Future<void> recordVisitAttendedOnly({
+    required String careEventId,
+    DateTime? attendedAt,
+  }) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateCareVisitAndDoses(
+          childId: state.childId,
+          stageId: careEventId,
+          visitStatus: StageVisitStatus.attended,
+          visitAttendedAt: attendedAt ?? DateTime.now(),
+        );
+    if (res is Data<bool>) {
+      changeProps(snapshot: CarePartnerRepo.instance.cachedSnapshot);
+    } else if (res is Error<bool>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
+  /// Saves confirmed clinic visit attendance alongside per-dose statuses.
+  Future<void> saveDoseOutcomes({
+    required String stageId,
+    required DoseConfirmationResult result,
+  }) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    changeProps(actionStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateCareVisitAndDoses(
+          childId: state.childId,
+          stageId: stageId,
+          visitStatus: StageVisitStatus.attended,
+          visitAttendedAt: result.visitAttendedAt,
+          doseUpdates: result.doseStatusMap,
+          doseGivenDates: result.doseGivenDates,
+          clinicConfirmedFollowupAt: result.clinicConfirmedFollowupAt,
+          clearFollowupDate: result.clearFollowupDate,
+        );
+    if (res is Data<bool>) {
+      changeProps(
+        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        actionStatus: const ApiResultStatus.data(
+          data: 'Visit & dose outcomes saved.',
+        ),
+      );
+    } else if (res is Error<bool>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
+  /// Reschedules a visit, keeping clinic-confirmed follow-up date null unless entered.
+  Future<void> rescheduleStage({
+    required String careEventId,
+    DateTime? confirmedFollowupDate,
+  }) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    changeProps(actionStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateCareVisitAndDoses(
+          childId: state.childId,
+          stageId: careEventId,
+          visitStatus: StageVisitStatus.rescheduled,
+          clinicConfirmedFollowupAt: confirmedFollowupDate,
+          clearFollowupDate: confirmedFollowupDate == null,
+        );
+    if (res is Data<bool>) {
+      changeProps(
+        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        actionStatus: const ApiResultStatus.data(
+          data: 'Visit rescheduled without guesswork.',
+        ),
+      );
+    } else if (res is Error<bool>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
+  Future<void> addOptionalVaccine(OptionalVaccineDraft draft) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    changeProps(actionStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<OptionalChildVaccineModel> res = await CarePartnerRepo
+        .instance
+        .addOptionalVaccine(
+          childId: state.childId,
+          vaccineName: draft.vaccineName,
+          doctorNote: draft.doctorNote,
+          remindMe: draft.remindMe,
+          reminderDate: draft.reminderDate,
+        );
+    if (res is Data<OptionalChildVaccineModel>) {
+      changeProps(
+        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        actionStatus: const ApiResultStatus.data(
+          data: 'Optional vaccine saved separately.',
+        ),
+      );
+    } else if (res is Error<OptionalChildVaccineModel>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
+  Future<void> toggleOptionalVaccineReminder({
+    required String optionalVaccineId,
+    required bool remindMe,
+    DateTime? reminderDate,
+  }) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    changeProps(actionStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateOptionalVaccineReminder(
+          childId: state.childId,
+          optionalVaccineId: optionalVaccineId,
+          remindMe: remindMe,
+          reminderDate: reminderDate,
+        );
+    if (res is Data<bool>) {
+      changeProps(
+        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        actionStatus: ApiResultStatus.data(
+          data: remindMe ? 'Reminder turned on.' : 'Reminder turned off.',
+        ),
+      );
+    } else if (res is Error<bool>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
+  Future<void> markOptionalAddedToPreOpd(String optionalVaccineId) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    await CarePartnerRepo.instance.markOptionalVaccineAddedToPreOpd(
+      childId: state.childId,
+      optionalVaccineId: optionalVaccineId,
+    );
+    changeProps(snapshot: CarePartnerRepo.instance.cachedSnapshot);
+  }
+
+  Future<void> deleteOptionalVaccine(String optionalVaccineId) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    changeProps(actionStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .deleteOptionalVaccine(
+          childId: state.childId,
+          optionalVaccineId: optionalVaccineId,
+        );
+    if (res is Data<bool>) {
+      changeProps(
+        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        actionStatus: const ApiResultStatus.data(
+          data: 'Optional vaccine removed.',
         ),
       );
     } else if (res is Error<bool>) {
