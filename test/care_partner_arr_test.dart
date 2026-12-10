@@ -865,6 +865,16 @@ void main() {
           find.text('VISIT ATTENDED · OPEN DOSES'),
         );
         expect(chipText.textAlign, equals(TextAlign.start));
+        expect(chipText.style?.fontSize, equals(11.sp));
+        expect(chipText.textWidthBasis, equals(TextWidthBasis.longestLine));
+
+        final Icon chipIcon = tester.widget<Icon>(
+          find.descendant(
+            of: find.byType(InfoChip),
+            matching: find.byIcon(Icons.info),
+          ),
+        );
+        expect(chipIcon.size, equals(14.sp));
       },
     );
 

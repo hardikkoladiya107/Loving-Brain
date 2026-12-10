@@ -92,6 +92,7 @@ class StatusPill extends StatelessWidget {
               color: textColor,
               fontWeight: FontWeight.w500,
               textAlign: textAlign,
+              textWidthBasis: TextWidthBasis.longestLine,
             ),
           ),
         ],

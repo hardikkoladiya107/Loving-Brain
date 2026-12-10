@@ -605,6 +605,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: greyColor6,
+                  letterSpacing: 0.3,
                   textAlign: TextAlign.start,
                 ),
               ],

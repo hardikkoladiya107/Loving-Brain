@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 
@@ -12,8 +13,10 @@ class InfoChip extends StatelessWidget {
     this.padding,
     this.borderColor,
     this.fontWeight = FontWeight.w500,
-    this.letterSpacing,
+    this.letterSpacing = 0.2,
     this.textAlign = TextAlign.start,
+    this.fontSize = 11,
+    this.iconSize,
   });
   final String chipTitle;
   final IconData iconData;
@@ -24,14 +27,16 @@ class InfoChip extends StatelessWidget {
   final FontWeight fontWeight;
   final double? letterSpacing;
   final TextAlign textAlign;
+  final double fontSize;
+  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding ?? const EdgeInsets.all(8),
+      padding: padding ?? EdgeInsets.fromLTRB(7.w, 5.h, 10.w, 5.h),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(70),
+        borderRadius: BorderRadius.circular(999),
         border: borderColor == null
             ? null
             : Border.all(color: borderColor!, width: 1),
@@ -39,15 +44,17 @@ class InfoChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(iconData, color: color, size: 24),
-          6.spaceW,
+          Icon(iconData, color: color, size: iconSize ?? 14.sp),
+          5.spaceW,
           Flexible(
             child: chipTitle.appText(
-              fontSize: 14,
+              fontSize: fontSize,
               color: color,
               fontWeight: fontWeight,
               letterSpacing: letterSpacing,
+              height: 1.25,
               textAlign: textAlign,
+              textWidthBasis: TextWidthBasis.longestLine,
             ),
           ),
         ],

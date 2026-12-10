@@ -16,12 +16,14 @@ extension extOnString on String {
     double? height,
     TextStyle? textStyle,
     bool? fraunces,
+    TextWidthBasis? textWidthBasis,
   }) {
     return Text(
       this,
       maxLines: maxLines,
       overflow: overflow,
       textAlign: textAlign ?? TextAlign.center,
+      textWidthBasis: textWidthBasis,
       style:
           textStyle ??
           getTextStyle(
