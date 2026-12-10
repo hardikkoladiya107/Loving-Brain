@@ -297,7 +297,16 @@ void main() {
     test(
       'V2NotificationScheduler allows delivery by default when isNotification is unset or true, and blocks when false',
       () async {
-        final DateTime daytime = DateTime(2026, 11, 2, 14, 0);
+        await preferences.saveNotificationPreferences(
+          const NotificationPreferencesModel(
+            sleepReminders: true,
+            checkInReminders: true,
+            mentorshipUpdates: true,
+            weeklyReview: true,
+            maxDailyCap: 3,
+          ).toJson(),
+        );
+        final DateTime daytime = DateTime(2026, 11, 10, 14, 0);
 
         await preferences.saveUserModel(UserModel(uid: 'user-default'));
         expect(
