@@ -177,3 +177,23 @@ test("care_partner categories honor toggle and mentor_booking stays enabled",
       }, "mentor_booking", noon);
       assert.equal(allowedBooking.allow, true);
     });
+
+test("announcement broadcast defaults push on unless explicitly false",
+    async () => {
+      const makeDoc = (data) => ({
+        data: () => ({
+          location_data: {timezone: "UTC"},
+          ...data,
+        }),
+        ref: {id: data.fcm_token || "none"},
+      });
+      const deliveries = await selectDeliverableTokens([
+        makeDoc({fcm_token: "tok-default"}),
+        makeDoc({fcm_token: "tok-explicit", is_notification: true}),
+        makeDoc({fcm_token: "tok-disabled", is_notification: false}),
+      ], "announcement", noon);
+      assert.deepEqual(
+          deliveries.map((d) => d.token),
+          ["tok-default", "tok-explicit"],
+      );
+    });

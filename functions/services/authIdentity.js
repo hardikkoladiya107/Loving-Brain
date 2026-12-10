@@ -435,6 +435,7 @@ async function ensureAppReviewProfile(db, uid) {
     is_onboarding_completed: true,
     is_google_sign_in: false,
     is_apple_in: false,
+    is_notification: data.is_notification !== false,
     streak: 0,
     children: admin.firestore.FieldValue.arrayUnion(childRef),
     default_child: childRef,

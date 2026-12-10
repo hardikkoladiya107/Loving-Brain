@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
+import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/v2_notification_scheduler.dart';
+import 'package:loving_brain/ui/notifications/bloc/notifications_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -291,5 +293,66 @@ void main() {
         isFalse,
       );
     });
+
+    test(
+      'V2NotificationScheduler allows delivery by default when isNotification is unset or true, and blocks when false',
+      () async {
+        final DateTime daytime = DateTime(2026, 11, 2, 14, 0);
+
+        await preferences.saveUserModel(UserModel(uid: 'user-default'));
+        expect(
+          V2NotificationScheduler.canSendNotification(
+            type: 'gentle_check_in',
+            targetTime: daytime,
+          ),
+          isTrue,
+        );
+
+        await preferences.saveUserModel(
+          UserModel(uid: 'user-on', isNotification: true),
+        );
+        expect(
+          V2NotificationScheduler.canSendNotification(
+            type: 'gentle_check_in',
+            targetTime: daytime,
+          ),
+          isTrue,
+        );
+
+        await preferences.saveUserModel(
+          UserModel(uid: 'user-off', isNotification: false),
+        );
+        expect(
+          V2NotificationScheduler.canSendNotification(
+            type: 'gentle_check_in',
+            targetTime: daytime,
+            bypassQuietHours: true,
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'NotificationsCubit defaults push ON when unset and allows turning push OFF and back ON',
+      () async {
+        await preferences.saveUserModel(
+          UserModel(uid: '', parentName: 'Tester'),
+        );
+
+        final NotificationsCubit cubit = NotificationsCubit();
+        expect(cubit.state.pushNotificationsEnabled, isTrue);
+
+        await cubit.togglePushNotifications(enabled: false);
+        expect(cubit.state.pushNotificationsEnabled, isFalse);
+        expect(preferences.getUserModel()?.isNotification, isFalse);
+
+        await cubit.togglePushNotifications(enabled: true);
+        expect(cubit.state.pushNotificationsEnabled, isTrue);
+        expect(preferences.getUserModel()?.isNotification, isTrue);
+
+        await cubit.close();
+      },
+    );
   });
 }

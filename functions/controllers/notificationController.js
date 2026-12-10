@@ -262,10 +262,10 @@ exports.sendNotificationToAll = onRequest(async (req, res) => {
     const title = (reqTitle && reqTitle.trim()) ? reqTitle.trim() : defaultTitle;
     const body = (reqBody && reqBody.trim()) ? reqBody.trim() : defaultBody;
 
-    // Only send to users who have notifications enabled and a valid FCM token
+    // Send to users with an FCM token unless they explicitly disabled push
+    // (selectDeliverableTokens -> evaluateDelivery checks is_notification === false).
     const usersSnapshot = await admin.firestore()
         .collection("users")
-        .where("is_notification", "==", true)
         .get();
 
     const deliveries = await selectDeliverableTokens(

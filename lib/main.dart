@@ -41,6 +41,9 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
           '';
       try {
         await SharedPreference.init();
+        if (preferences.getUserModel()?.isNotification == false) {
+          return;
+        }
         final bool blocked = V2NotificationScheduler.loadPreferences()
             .blocksIncomingNow(kind: payload, now: DateTime.now());
         if (blocked) {

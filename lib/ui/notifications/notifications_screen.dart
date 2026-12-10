@@ -275,6 +275,27 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           ],
                           24.spaceH,
                           _buildToggleCard(
+                            title: "Push notifications",
+                            subtitle:
+                                "Master switch for reminders, alerts, and Loving Brain updates",
+                            value: state.pushNotificationsEnabled,
+                            onChanged: (bool val) async {
+                              if (val) {
+                                final bool granted =
+                                    await PermissionHelper.ensureNotificationPermission(
+                                      context,
+                                    );
+                                if (!granted) {
+                                  cubit.changeProps(isPermissionDenied: true);
+                                  return;
+                                }
+                                cubit.changeProps(isPermissionDenied: false);
+                              }
+                              cubit.togglePushNotifications(enabled: val);
+                            },
+                          ),
+                          12.spaceH,
+                          _buildToggleCard(
                             title: "Sleep reminders",
                             subtitle:
                                 "A nudge when the wind-down window is approaching",

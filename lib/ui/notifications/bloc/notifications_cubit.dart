@@ -33,12 +33,15 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   void _loadLocalPreferences() {
+    final UserModel? user = preferences.getUserModel();
+    final bool pushEnabled = user?.isNotification ?? true;
     final Map<String, dynamic>? rawPrefs = preferences
         .getNotificationPreferences();
     if (rawPrefs != null) {
       final NotificationPreferencesModel model =
           NotificationPreferencesModel.fromJson(rawPrefs);
       changeProps(
+        pushNotificationsEnabled: pushEnabled,
         sleepEnabled: model.sleepReminders,
         checkInEnabled: model.checkInReminders,
         mentorshipEnabled: model.mentorshipUpdates,
@@ -55,6 +58,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       const NotificationPreferencesModel defaultModel =
           NotificationPreferencesModel();
       changeProps(
+        pushNotificationsEnabled: pushEnabled,
         sleepEnabled: defaultModel.sleepReminders,
         checkInEnabled: defaultModel.checkInReminders,
         mentorshipEnabled: defaultModel.mentorshipUpdates,
@@ -74,10 +78,21 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   /// is missing. Never overwrites a value already saved on this device.
   Future<void> _hydrateFromFirestoreIfNeeded() async {
     try {
+      final UserModel? user = preferences.getUserModel();
+      final String? uid = user?.uid;
+      if (user != null &&
+          user.isNotification == null &&
+          uid != null &&
+          uid.isNotEmpty) {
+        await preferences.saveUserModel(user.copyWith(isNotification: true));
+        await UserRepo.instance.updateUserToFireStore(
+          uId: uid,
+          request: <String, dynamic>{'is_notification': true},
+        );
+      }
       if (preferences.getNotificationPreferences() != null) {
         return;
       }
-      final String? uid = preferences.getUserModel()?.uid;
       if (uid == null || uid.isEmpty) {
         return;
       }
@@ -96,6 +111,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }
 
   void changeProps({
+    bool? pushNotificationsEnabled,
     bool? sleepEnabled,
     bool? checkInEnabled,
     bool? mentorshipEnabled,
@@ -112,6 +128,8 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   }) {
     emit(
       state.copyWith(
+        pushNotificationsEnabled:
+            pushNotificationsEnabled ?? state.pushNotificationsEnabled,
         sleepEnabled: sleepEnabled ?? state.sleepEnabled,
         checkInEnabled: checkInEnabled ?? state.checkInEnabled,
         mentorshipEnabled: mentorshipEnabled ?? state.mentorshipEnabled,
@@ -128,6 +146,64 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         saveStatus: saveStatus ?? ApiResultStatus.initial(),
       ),
     );
+  }
+
+  Future<void> togglePushNotifications({bool? enabled}) async {
+    final bool updated = enabled ?? !state.pushNotificationsEnabled;
+    changeProps(pushNotificationsEnabled: updated);
+
+    final UserModel? currentUser = preferences.getUserModel();
+    final String? uid = currentUser?.uid;
+    if (currentUser != null) {
+      await preferences.saveUserModel(
+        currentUser.copyWith(isNotification: updated),
+      );
+    }
+
+    ApiResultStatus<dynamic>? remoteResult;
+    try {
+      if (uid != null && uid.isNotEmpty) {
+        remoteResult = await UserRepo.instance.updateUserToFireStore(
+          uId: uid,
+          request: <String, dynamic>{'is_notification': updated},
+        );
+      }
+    } catch (e) {
+      remoteResult = ApiResultStatus.error(
+        error: e is Exception ? e : Exception(e.toString()),
+      );
+    }
+
+    final List<String> childIds = _resolveChildIds();
+    if (!updated) {
+      for (final String childId in childIds) {
+        await V2NotificationScheduler.cancelSleepWindow(childId);
+        await V2NotificationScheduler.cancelGentleCheckIn(childId);
+      }
+      await V2NotificationScheduler.cancelWeeklyReview();
+      await V2NotificationScheduler.cancelAllTrackedMentorshipNotifications();
+    } else {
+      final NotificationPreferencesModel prefs =
+          V2NotificationScheduler.loadPreferences();
+      await V2NotificationScheduler.applyPreferenceSideEffects(
+        previous: const NotificationPreferencesModel(
+          sleepReminders: false,
+          checkInReminders: false,
+          mentorshipUpdates: false,
+          weeklyReview: false,
+          carePartnerReminders: false,
+        ),
+        next: prefs,
+        childIds: childIds,
+        childName: preferences.getChildModel()?.childName ?? 'your child',
+      );
+    }
+
+    if (remoteResult is Error<dynamic>) {
+      changeProps(saveStatus: remoteResult);
+      return;
+    }
+    changeProps(saveStatus: const ApiResultStatus.data(data: null));
   }
 
   Future<void> toggleSleep({bool? enabled}) async {

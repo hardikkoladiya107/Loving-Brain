@@ -133,8 +133,17 @@ class AuthRepo {
   /// Syncs the user document and their default child document from Firestore
   /// into local SharedPreferences and marks [SharedPreference.isLogin] true.
   Future<UserModel?> syncUserAndDefaultChild({required String uId}) async {
-    final UserModel? userModel = await getUserFromUid(uId: uId);
+    UserModel? userModel = await getUserFromUid(uId: uId);
     if (userModel == null) return null;
+
+    if (userModel.isNotification == null) {
+      userModel = userModel.copyWith(isNotification: true);
+      try {
+        await userCollection.doc(uId).set(<String, dynamic>{
+          'is_notification': true,
+        }, SetOptions(merge: true));
+      } catch (_) {}
+    }
 
     await CrashReporting.setUser(uId);
     await preferences.saveUserModel(userModel);
@@ -255,6 +264,7 @@ class AuthRepo {
             "uid": credential.user!.uid,
             "display_name": credential.user!.displayName,
             "email": credential.user!.email,
+            "is_notification": true,
             "streak": 0,
             "last_opened": DateTime.now(),
             "is_onboarding_completed": false,
@@ -791,6 +801,7 @@ class AuthRepo {
               "email": signInUser.user!.email,
               "is_google_sign_in": true,
               "is_apple_in": false,
+              "is_notification": true,
               "streak": 0,
               "last_opened": DateTime.now(),
               "is_onboarding_completed": false,
@@ -920,6 +931,7 @@ class AuthRepo {
               "email": resolvedEmail,
               "is_google_sign_in": false,
               "is_apple_in": true,
+              "is_notification": true,
               "streak": 0,
               "last_opened": DateTime.now(),
               "is_onboarding_completed": false,
@@ -1423,6 +1435,7 @@ class AuthRepo {
               'phone_number': cleanPhone,
               'is_google_sign_in': false,
               'is_apple_in': false,
+              'is_notification': true,
               'streak': 0,
               'last_opened': DateTime.now(),
               'is_onboarding_completed': false,
@@ -1597,6 +1610,7 @@ class AuthRepo {
           'phone_number': cleanPhone,
           'is_google_sign_in': false,
           'is_apple_in': false,
+          'is_notification': true,
           'streak': 0,
           'last_opened': DateTime.now(),
           'is_onboarding_completed': false,

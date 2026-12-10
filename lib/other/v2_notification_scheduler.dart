@@ -235,6 +235,9 @@ class V2NotificationScheduler {
     bool bypassQuietHours = false,
     int? notificationId,
   }) {
+    if (preferences.getUserModel()?.isNotification == false) {
+      return false;
+    }
     final NotificationPreferencesModel prefs = loadPreferences();
 
     final bool alreadyCounted =

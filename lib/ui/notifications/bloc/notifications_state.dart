@@ -8,6 +8,7 @@ part 'notifications_state.freezed.dart';
 @freezed
 abstract class NotificationsState with _$NotificationsState {
   const factory NotificationsState({
+    @Default(true) bool pushNotificationsEnabled,
     @Default(true) bool sleepEnabled,
     @Default(true) bool checkInEnabled,
     @Default(false) bool mentorshipEnabled,

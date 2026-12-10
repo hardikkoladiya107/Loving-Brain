@@ -125,9 +125,9 @@ class UserRepo {
       return;
     }
 
-    // ✅ Toggle & save locally first
+    // ✅ Toggle & save locally first (default is ON unless explicitly disabled)
     final UserModel updatedUser = localUser.copyWith(
-      isNotification: !(localUser.isNotification ?? false),
+      isNotification: !(localUser.isNotification ?? true),
     );
     await preferences.saveUserModel(updatedUser);
 

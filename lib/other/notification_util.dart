@@ -257,6 +257,9 @@ class NotificationUtil {
           message.data['route']?.toString() ??
           '';
 
+      if (preferences.getUserModel()?.isNotification == false) {
+        return;
+      }
       final NotificationPreferencesModel prefs =
           V2NotificationScheduler.loadPreferences();
       if (prefs.blocksIncomingNow(kind: payload, now: DateTime.now())) {

@@ -251,6 +251,7 @@ exports.resolveAuthIdentity = onCall(async (request) => {
           phone_number: phone || "",
           display_name:
           (request.auth.token && request.auth.token.name) || "Parent",
+          is_notification: true,
           streak: 0,
           last_opened: admin.firestore.FieldValue.serverTimestamp(),
           is_onboarding_completed: false,
