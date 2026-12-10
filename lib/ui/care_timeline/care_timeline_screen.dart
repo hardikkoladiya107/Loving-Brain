@@ -605,6 +605,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: greyColor6,
+                  textAlign: TextAlign.start,
                 ),
               ],
             ],
@@ -883,6 +884,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
         fontSize: 11,
         fontWeight: FontWeight.w700,
         color: fg,
+        textAlign: TextAlign.start,
       ),
     );
   }

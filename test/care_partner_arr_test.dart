@@ -24,6 +24,7 @@ import 'package:loving_brain/ui/care_timeline/sheets/dose_confirmation_sheet.dar
 import 'package:loving_brain/ui/care_timeline/sheets/optional_vaccine_sheet.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
+import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
 import 'package:loving_brain/ui/safety_concern/safety_concern_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
@@ -823,6 +824,47 @@ void main() {
         );
         expect(find.text('Influenza (Flu)'), findsOneWidget);
         expect(find.text('Add to Pre-OPD question'), findsOneWidget);
+
+        final Text visitChipText = tester.widget<Text>(
+          find.text('VISIT ATTENDED · OPEN DOSES'),
+        );
+        expect(visitChipText.textAlign, equals(TextAlign.start));
+
+        final Finder optionalChipFinder = find.descendant(
+          of: find.byType(InfoChip),
+          matching: find.text('Optional · Discuss with your pediatrician'),
+        );
+        final Text optionalChipText = tester.widget<Text>(optionalChipFinder);
+        expect(optionalChipText.textAlign, equals(TextAlign.start));
+      },
+    );
+
+    testWidgets(
+      'InfoChip left-aligns multi-line badge text across Care Timeline and Care Partner cards',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(320, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(320, 844),
+            builder: (_, _) => const MaterialApp(
+              home: Scaffold(
+                body: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: InfoChip(chipTitle: 'VISIT ATTENDED · OPEN DOSES'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final Text chipText = tester.widget<Text>(
+          find.text('VISIT ATTENDED · OPEN DOSES'),
+        );
+        expect(chipText.textAlign, equals(TextAlign.start));
       },
     );
 

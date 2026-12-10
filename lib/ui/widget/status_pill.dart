@@ -8,6 +8,7 @@ class StatusPill extends StatelessWidget {
   final Color textColor;
   final Color backgroundColor;
   final Widget? leading;
+  final TextAlign textAlign;
 
   const StatusPill({
     super.key,
@@ -15,6 +16,7 @@ class StatusPill extends StatelessWidget {
     required this.textColor,
     required this.backgroundColor,
     this.leading,
+    this.textAlign = TextAlign.start,
   });
 
   factory StatusPill.linked() {
@@ -89,6 +91,7 @@ class StatusPill extends StatelessWidget {
               fontSize: 12,
               color: textColor,
               fontWeight: FontWeight.w500,
+              textAlign: textAlign,
             ),
           ),
         ],

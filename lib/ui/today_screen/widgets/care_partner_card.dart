@@ -824,6 +824,7 @@ class CarePartnerCard extends StatelessWidget {
             fontSize: 11,
             fontWeight: FontWeight.w700,
             color: textColor,
+            textAlign: TextAlign.start,
           ),
         );
       }).toList(),

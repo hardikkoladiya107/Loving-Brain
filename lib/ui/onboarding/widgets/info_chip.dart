@@ -13,6 +13,7 @@ class InfoChip extends StatelessWidget {
     this.borderColor,
     this.fontWeight = FontWeight.w500,
     this.letterSpacing,
+    this.textAlign = TextAlign.start,
   });
   final String chipTitle;
   final IconData iconData;
@@ -22,6 +23,7 @@ class InfoChip extends StatelessWidget {
   final Color? borderColor;
   final FontWeight fontWeight;
   final double? letterSpacing;
+  final TextAlign textAlign;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +47,7 @@ class InfoChip extends StatelessWidget {
               color: color,
               fontWeight: fontWeight,
               letterSpacing: letterSpacing,
+              textAlign: textAlign,
             ),
           ),
         ],
