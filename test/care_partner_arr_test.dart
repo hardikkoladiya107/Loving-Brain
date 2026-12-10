@@ -865,7 +865,7 @@ void main() {
           find.text('VISIT ATTENDED · OPEN DOSES'),
         );
         expect(chipText.textAlign, equals(TextAlign.start));
-        expect(chipText.style?.fontSize, equals(11.sp));
+        expect(chipText.style?.fontSize, equals(10.sp));
         expect(chipText.textWidthBasis, equals(TextWidthBasis.longestLine));
 
         final Icon chipIcon = tester.widget<Icon>(
@@ -874,7 +874,7 @@ void main() {
             matching: find.byIcon(Icons.info),
           ),
         );
-        expect(chipIcon.size, equals(14.sp));
+        expect(chipIcon.size, equals(12.sp));
       },
     );
 

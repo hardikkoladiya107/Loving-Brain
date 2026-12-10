@@ -12,10 +12,10 @@ class InfoChip extends StatelessWidget {
     this.bgColor = orangeLightColor,
     this.padding,
     this.borderColor,
-    this.fontWeight = FontWeight.w500,
+    this.fontWeight = FontWeight.w600,
     this.letterSpacing = 0.2,
     this.textAlign = TextAlign.start,
-    this.fontSize = 11,
+    this.fontSize = 10,
     this.iconSize,
   });
   final String chipTitle;
@@ -33,7 +33,7 @@ class InfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding ?? EdgeInsets.fromLTRB(7.w, 5.h, 10.w, 5.h),
+      padding: padding ?? EdgeInsets.fromLTRB(6.w, 4.h, 9.w, 4.h),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(999),
@@ -44,8 +44,8 @@ class InfoChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(iconData, color: color, size: iconSize ?? 14.sp),
-          5.spaceW,
+          Icon(iconData, color: color, size: iconSize ?? 12.sp),
+          4.spaceW,
           Flexible(
             child: chipTitle.appText(
               fontSize: fontSize,

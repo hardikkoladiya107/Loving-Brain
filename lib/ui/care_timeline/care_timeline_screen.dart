@@ -764,10 +764,6 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                   chipTitle: 'Optional · Discuss with your pediatrician',
                   bgColor: const Color(0xFFF3F2FF),
                   color: secondaryColor,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 5.h,
-                  ),
                 ),
               ),
               IconButton(
