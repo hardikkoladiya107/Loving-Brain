@@ -136,13 +136,23 @@
       margin-top: 10px;
       margin-bottom: 16px;
     }
-    .qr-img {
-      width: 140px;
-      height: 140px;
-      margin: 12px auto;
-      display: block;
-      border-radius: 10px;
-      border: 1px solid #ECECEC;
+    .invite-link-box {
+      margin: 14px 0;
+      padding: 12px;
+      background: #F6F1EC;
+      border: 1px solid #E6DDD7;
+      border-radius: 12px;
+      word-break: break-all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #212E5A;
+    }
+    .copy-feedback {
+      font-size: 12px;
+      color: #2E7D32;
+      font-weight: 600;
+      min-height: 18px;
+      margin-top: 8px;
     }
     .footer {
       padding: 18px 24px;
@@ -184,12 +194,16 @@
 
       <!-- Action Box for Desktop Users -->
       <div id="desktopActions" style="display: none;" class="desktop-box">
-        <p style="font-size: 13px; font-weight: 700; color: #212E5A;">Scan to Open on your Phone</p>
-        <p style="font-size: 12px; color: #767676; margin-top: 4px;">Loving Brain is designed for smartphones. Point your camera here:</p>
-        <img id="qrCodeImg" class="qr-img" src="" alt="Scan QR code with phone" />
+        <p style="font-size: 13px; font-weight: 700; color: #212E5A;">Open This Link on Your Phone</p>
+        <p style="font-size: 12px; color: #767676; margin-top: 4px;">
+          Loving Brain is designed for smartphones. Copy your private invite link and open it on your phone after installing the app:
+        </p>
+        <div id="universalLinkText" class="invite-link-box"></div>
+        <button id="copyLinkBtn" type="button" class="btn btn-secondary">Copy Invite Link</button>
+        <p id="copyFeedback" class="copy-feedback"></p>
         <div class="store-grid">
-          <a class="store-btn" href="https://apps.apple.com/app/loving-brain/id6470000000" target="_blank"> App Store</a>
-          <a class="store-btn" href="https://play.google.com/store/apps/details?id=com.app.loving_brain" target="_blank">▶ Google Play</a>
+          <a class="store-btn" href="https://apps.apple.com/app/loving-brain/id6470000000" target="_blank" rel="noopener noreferrer"> App Store</a>
+          <a class="store-btn" href="https://play.google.com/store/apps/details?id=com.app.loving_brain" target="_blank" rel="noopener noreferrer">▶ Google Play</a>
         </div>
       </div>
     </div>
@@ -201,20 +215,24 @@
 
   <script>
     (function() {
-      // 1. Extract invitation ID from URL path or query string (?id=...)
+      // 1. Extract and sanitize invitation ID from URL path or query string (?id=...)
       const pathSegments = window.location.pathname.split('/').filter(Boolean);
       const urlParams = new URLSearchParams(window.location.search);
-      let invitationId = urlParams.get('id') || urlParams.get('invitationId') || '';
-      
-      if (!invitationId && pathSegments.length > 0) {
+      let rawInvitationId = urlParams.get('id') || urlParams.get('invitationId') || '';
+
+      if (!rawInvitationId && pathSegments.length > 0) {
         const lastSegment = pathSegments[pathSegments.length - 1];
         if (lastSegment !== 'invite.html' && lastSegment !== 'invite') {
-          invitationId = lastSegment;
+          rawInvitationId = lastSegment;
         }
       }
 
-      const customSchemeUrl = invitationId ? 'lovingbrain://invite/' + invitationId : 'lovingbrain://';
-      const universalLink = 'https://www.lovingbrain.com/' + invitationId;
+      const invitationId = rawInvitationId.replace(/[^a-zA-Z0-9_-]/g, '');
+      const encodedId = encodeURIComponent(invitationId);
+      const customSchemeUrl = invitationId ? 'lovingbrain://invite/' + encodedId : 'lovingbrain://';
+      const universalLink = invitationId
+        ? 'https://www.lovingbrain.com/invite/' + encodedId
+        : 'https://www.lovingbrain.com/';
 
       // 2. Platform Detection
       const userAgent = navigator.userAgent || navigator.vendor || window.opera;
@@ -225,15 +243,18 @@
       const openAppBtn = document.getElementById('openAppBtn');
       const mobileActions = document.getElementById('mobileActions');
       const desktopActions = document.getElementById('desktopActions');
-      const qrCodeImg = document.getElementById('qrCodeImg');
+      const universalLinkText = document.getElementById('universalLinkText');
+      const copyLinkBtn = document.getElementById('copyLinkBtn');
+      const copyFeedback = document.getElementById('copyFeedback');
 
       if (isMobile) {
         mobileActions.style.display = 'block';
         desktopActions.style.display = 'none';
 
         if (isAndroid) {
-          // Android intent link: attempts to open app; if not installed, falls back to Play Store
-          const androidIntent = 'intent://invite/' + invitationId + '#Intent;scheme=lovingbrain;package=com.app.loving_brain;end';
+          const androidIntent = invitationId
+            ? 'intent://invite/' + encodedId + '#Intent;scheme=lovingbrain;package=com.app.loving_brain;end'
+            : 'intent://#Intent;scheme=lovingbrain;package=com.app.loving_brain;end';
           openAppBtn.href = androidIntent;
         } else {
           openAppBtn.href = customSchemeUrl;
@@ -243,15 +264,26 @@
         setTimeout(function() {
           if (invitationId) {
             window.location.href = isAndroid
-              ? 'intent://invite/' + invitationId + '#Intent;scheme=lovingbrain;package=com.app.loving_brain;end'
+              ? 'intent://invite/' + encodedId + '#Intent;scheme=lovingbrain;package=com.app.loving_brain;end'
               : customSchemeUrl;
           }
         }, 500);
       } else {
-        // Desktop Browser (Mac, PC, Linux)
+        // Desktop Browser (Mac, PC, Linux): keep private invite token off external third-party servers.
         mobileActions.style.display = 'none';
         desktopActions.style.display = 'block';
-        qrCodeImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=2&data=' + encodeURIComponent(universalLink);
+        universalLinkText.textContent = universalLink;
+        copyLinkBtn.addEventListener('click', function() {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(universalLink).then(function() {
+              copyFeedback.textContent = 'Invite link copied.';
+            }).catch(function() {
+              copyFeedback.textContent = 'Please copy the link above manually.';
+            });
+          } else {
+            copyFeedback.textContent = 'Please copy the link above manually.';
+          }
+        });
       }
     })();
   </script>

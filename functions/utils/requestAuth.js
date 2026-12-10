@@ -122,8 +122,8 @@ async function verifyGoogleOidcJwt(token, opts = {}) {
 
 /**
  * Verifies an internal Cloud Tasks HTTP request via shared secret or OIDC JWT.
- * @param {object} req
- * @return {Promise<{ok: boolean, status?: number, error?: string}>}
+ * @param {object} req Express request object.
+ * @return {Promise<object>} Verification outcome.
  */
 async function verifyCloudTasksRequest(req) {
   const secret = process.env.CLOUD_TASKS_SHARED_SECRET || "";
@@ -164,10 +164,10 @@ async function verifyCloudTasksRequest(req) {
 
 /**
  * Verifies a Firebase ID token belongs to an active user in `admins/{uid}`.
- * @param {object} req
- * @param {object} adminSdk - initialized firebase-admin module
- * @param {object} db - Firestore instance
- * @return {Promise<{ok: boolean, uid?: string, status?: number, error?: string}>}
+ * @param {object} req Express request object.
+ * @param {object} adminSdk Initialized firebase-admin module.
+ * @param {object} db Firestore instance.
+ * @return {Promise<object>} Verification outcome with admin uid when valid.
  */
 async function verifyAdminHttpRequest(req, adminSdk, db) {
   const authHeader = String(req.get("authorization") || "");

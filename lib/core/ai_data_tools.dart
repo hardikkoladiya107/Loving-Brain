@@ -35,6 +35,8 @@ class AiDataTools {
 
   /// Recursively converts DateTime, Firestore Timestamp, DocumentReference, and
   /// FieldValue objects so jsonEncode never throws JsonUnsupportedObjectError.
+  static dynamic sanitizeForJson(dynamic value) => _toJsonEncodable(value);
+
   static dynamic _toJsonEncodable(dynamic value) {
     if (value == null) return null;
     if (value is DateTime) return value.toIso8601String();

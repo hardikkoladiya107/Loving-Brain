@@ -14,7 +14,7 @@ exports.onUserDelete = onDocumentDeleted("users/{userId}", async (event) => {
     await admin.auth().deleteUser(userId);
     logger.info(`Successfully deleted Auth user for document ID: ${userId}`);
   } catch (error) {
-    if (error.code === 'auth/user-not-found') {
+    if (error.code === "auth/user-not-found") {
       logger.info(`Auth user ${userId} not found or already deleted.`);
     } else {
       logger.error(`Error deleting Auth user ${userId}`, error);

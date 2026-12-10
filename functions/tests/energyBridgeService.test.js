@@ -41,13 +41,13 @@ class FakeDb {
     if (name === "users") {
       return {
         where: (_field, _op, values) => ({
-        get: async () => ({
-          docs: values
-              .filter((uid) => this.usersByUid[uid] !== undefined)
-              .map((uid) => ({
-                data: () => ({fcm_token: this.usersByUid[uid]}),
-              })),
-        }),
+          get: async () => ({
+            docs: values
+                .filter((uid) => this.usersByUid[uid] !== undefined)
+                .map((uid) => ({
+                  data: () => ({fcm_token: this.usersByUid[uid]}),
+                })),
+          }),
         }),
       };
     }

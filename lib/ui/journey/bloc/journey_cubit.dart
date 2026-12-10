@@ -204,6 +204,9 @@ class JourneyCubit extends Cubit<JourneyState> {
     }
     if (isClosed) return;
 
+    final ActiveExperimentModel? resolvedExperiment = activeExperiment;
+    final Exception? resolvedLoadError = loadError;
+
     final WeeklyInsightsResult insights = JourneyInsightsEngine.calculate(
       child: child,
       sleepLogs: sleepLogs,
@@ -212,11 +215,11 @@ class JourneyCubit extends Cubit<JourneyState> {
       quickNotes: quickNotes,
       moodLogs: moodLogs,
       timelineEvents: timelineEvents,
-      activeExperiment: activeExperiment,
+      activeExperiment: resolvedExperiment,
     );
 
     JourneyMode calculatedMode = JourneyMode.normal;
-    if (activeExperiment != null && activeExperiment.status == 'active') {
+    if (resolvedExperiment != null && resolvedExperiment.status == 'active') {
       calculatedMode = JourneyMode.trying;
     } else if (insights.isHarderWeek) {
       calculatedMode = JourneyMode.harder;
@@ -227,7 +230,7 @@ class JourneyCubit extends Cubit<JourneyState> {
     changeProps(
       child: child,
       weeklyInsights: insights,
-      activeExperiment: activeExperiment,
+      activeExperiment: resolvedExperiment,
       postSessionPlan: postSessionPlan,
       mode: calculatedMode,
       savedGuidanceCount: savedCount,
@@ -237,9 +240,9 @@ class JourneyCubit extends Cubit<JourneyState> {
       timelineEventCount: timelineEvents.length,
       fetchStatus: silent
           ? const ApiResultStatus.initial()
-          : (loadError == null
+          : (resolvedLoadError == null
                 ? const ApiResultStatus.data(data: null)
-                : ApiResultStatus.error(error: loadError)),
+                : ApiResultStatus.error(error: resolvedLoadError)),
     );
   }
 

@@ -10,8 +10,9 @@ if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
 
 /**
- * @param {import('firebase-functions/v2/https').CallableRequest} request
- * @return {string}
+ * Ensures the callable request has an authenticated Firebase user.
+ * @param {object} request Callable request payload.
+ * @return {string} Authenticated user UID.
  */
 function requireAuth(request) {
   if (!request.auth || !request.auth.uid) {
@@ -21,8 +22,9 @@ function requireAuth(request) {
 }
 
 /**
- * @param {import('firebase-functions/v2/https').CallableRequest} request
- * @return {string}
+ * Extracts and normalizes the caller email from the auth token.
+ * @param {object} request Callable request payload.
+ * @return {string} Normalized email address or empty string.
  */
 function authEmail(request) {
   const tokenEmail =

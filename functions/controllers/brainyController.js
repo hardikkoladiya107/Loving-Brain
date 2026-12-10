@@ -30,7 +30,9 @@ function requireOpenAiKey() {
 }
 
 /**
- * @param {import('firebase-functions/v2/https').CallableRequest} request
+ * Ensures the callable request has an authenticated Firebase user.
+ * @param {object} request Callable request payload.
+ * @return {string} Authenticated user UID.
  */
 function requireAuth(request) {
   if (!request.auth || !request.auth.uid) {
@@ -60,9 +62,9 @@ exports.brainyChat = onCall(
       }
 
       const systemPrompt =
-      typeof data.systemPrompt === "string" && data.systemPrompt.trim()
-        ? data.systemPrompt.trim()
-        : "You are a helpful parenting assistant for LovingBrain.";
+      typeof data.systemPrompt === "string" && data.systemPrompt.trim() ?
+        data.systemPrompt.trim() :
+        "You are a helpful parenting assistant for LovingBrain.";
 
       const messages = [
         {role: "system", content: systemPrompt},
@@ -80,9 +82,9 @@ exports.brainyChat = onCall(
         }
       }
 
-      const imageUrls = Array.isArray(data.imageUrls)
-        ? data.imageUrls.filter((u) => typeof u === "string" && u.trim())
-        : [];
+      const imageUrls = Array.isArray(data.imageUrls) ?
+        data.imageUrls.filter((u) => typeof u === "string" && u.trim()) :
+        [];
 
       if (imageUrls.length > 0) {
         const content = [{type: "text", text: messageText}];
@@ -116,7 +118,7 @@ exports.brainyChat = onCall(
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
+            "Authorization": `Bearer ${apiKey}`,
           },
           body: JSON.stringify(body),
         });
@@ -257,13 +259,13 @@ exports.transcribeAudio = onCall(
       }
 
       const mimeType =
-      typeof data.mimeType === "string" && data.mimeType.trim()
-        ? data.mimeType.trim()
-        : "audio/m4a";
+      typeof data.mimeType === "string" && data.mimeType.trim() ?
+        data.mimeType.trim() :
+        "audio/m4a";
       const fileName =
-      typeof data.fileName === "string" && data.fileName.trim()
-        ? data.fileName.trim()
-        : "audio.m4a";
+      typeof data.fileName === "string" && data.fileName.trim() ?
+        data.fileName.trim() :
+        "audio.m4a";
 
       let buffer;
       try {

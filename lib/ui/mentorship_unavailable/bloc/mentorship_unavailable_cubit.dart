@@ -41,7 +41,7 @@ class MentorshipUnavailableCubit extends Cubit<MentorshipUnavailableState> {
       waitlistStatus: const ApiResultStatus.loading(),
     );
 
-    final String userId = preferences.getUserModel()?.uid.trim() ?? '';
+    final String userId = preferences.getUserModel()?.uid?.trim() ?? '';
     if (userId.isEmpty) {
       changeProps(
         waitlistStatus: ApiResultStatus.error(

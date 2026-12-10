@@ -153,10 +153,10 @@ class NotificationUtil {
           context.go(RoutePaths.onboarding);
           return;
         }
-        final String? cleanSource = unstampPayload(payload);
-        final int colonIdx = (cleanSource ?? '').indexOf(':');
+        final String cleanSource = unstampPayload(payload);
+        final int colonIdx = cleanSource.indexOf(':');
         final String inviteId = colonIdx != -1
-            ? cleanSource!.substring(colonIdx + 1).trim()
+            ? cleanSource.substring(colonIdx + 1).trim()
             : '';
         if (targetRoute == RoutePaths.inviteRespond && inviteId.isNotEmpty) {
           context.push(

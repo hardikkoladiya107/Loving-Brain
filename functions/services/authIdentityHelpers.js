@@ -66,10 +66,10 @@ function createSalt() {
 
 /**
  * Evaluate a verification attempt against stored OTP metadata.
- * @param {object|null} stored
- * @param {string} submittedOtp
- * @param {number} nowMs
- * @return {{ok: boolean, reason?: string, attempts?: number, locked?: boolean}}
+ * @param {?object} stored Stored OTP metadata document.
+ * @param {string} submittedOtp Submitted 6-digit code.
+ * @param {number} nowMs Current epoch timestamp in milliseconds.
+ * @return {object} Evaluation status object.
  */
 function evaluateOtpAttempt(stored, submittedOtp, nowMs) {
   if (!stored || !stored.hash || !stored.salt) {
@@ -99,8 +99,8 @@ function evaluateOtpAttempt(stored, submittedOtp, nowMs) {
 /**
  * Decide which uid a verified email/phone should resolve to.
  * Prefer an existing Firestore user document uid over a newly created Auth uid.
- * @param {object} opts
- * @return {{uid: string, mergeFromUid?: string}}
+ * @param {object} opts Resolution inputs.
+ * @return {object} Resolved uid decision.
  */
 function resolveTargetUid(opts) {
   const {existingUserUid, authUid} = opts;
@@ -116,8 +116,8 @@ function resolveTargetUid(opts) {
 /**
  * For Google/Apple: if email already belongs to another uid, merge that
  * profile onto the current auth uid.
- * @param {object} opts
- * @return {{action: string, keepUid: string, deleteUid?: string}}
+ * @param {object} opts Merge inputs.
+ * @return {object} Merge decision object.
  */
 function resolveSocialIdentityMerge(opts) {
   const {existingUserUid, authUid} = opts;

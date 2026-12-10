@@ -11,7 +11,7 @@ const DEFAULT_LOGO_URL =
  * @param {string} otpCode 6-digit verification code.
  * @param {string} [logoUrl] Optional hosted image URL for the logo.
  * @param {string} [reference] Footer reference, printed bottom-right.
- * @returns {string} Fully formatted HTML string.
+ * @return {string} Fully formatted HTML string.
  */
 function getOtpEmailHtml(otpCode, logoUrl = DEFAULT_LOGO_URL, reference = "") {
   const brandLogoHtml = `
@@ -136,6 +136,11 @@ function referenceFooterRow(reference) {
           </tr>`;
 }
 
+/**
+ * Escapes HTML special characters for safe interpolation inside email HTML.
+ * @param {string} value Raw input value.
+ * @return {string} Escaped string.
+ */
 function escapeHtml(value) {
   return String(value ?? "")
       .replace(/&/g, "&amp;")
@@ -267,6 +272,11 @@ function buildBrevoOtpBody(input) {
   };
 }
 
+/**
+ * Builds the Brevo REST API payload for sending a co-parent invitation email.
+ * @param {object} input Invitation email parameters.
+ * @return {object} Brevo API JSON body.
+ */
 function buildBrevoInvitationBody(input) {
   const mail = buildInvitationEmail(input);
   const sender = input.sender || {
