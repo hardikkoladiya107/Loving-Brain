@@ -1100,7 +1100,8 @@ void main() {
         expect(find.text('Notifications'), findsOneWidget);
         expect(find.textContaining('Turn off anything you'), findsOneWidget);
 
-        // 2. Verify all 5 notification card titles
+        // 2. Verify master push switch and all 5 notification card titles
+        expect(find.text('Push notifications'), findsOneWidget);
         expect(find.text('Sleep reminders'), findsOneWidget);
         expect(find.text('Check-in reminders'), findsOneWidget);
         expect(find.text('Mentorship updates'), findsOneWidget);
@@ -1124,8 +1125,8 @@ void main() {
         expect(find.text('Quiet Hours Active'), findsOneWidget);
         expect(missedDaysFinder, findsOneWidget);
 
-        // 5. Verify all 5 switches exist (Sleep, Check-in, Mentorship, Weekly, Care Partner)
-        expect(find.byType(Switch), findsNWidgets(5));
+        // 5. Verify all 6 switches exist (Push notifications + Sleep, Check-in, Mentorship, Weekly, Care Partner)
+        expect(find.byType(Switch), findsNWidgets(6));
 
         // 6. Test tapping row toggles the switch
         expect(cubit.state.weeklyReviewEnabled, isTrue);
