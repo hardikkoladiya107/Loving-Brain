@@ -1435,7 +1435,10 @@ class TodayCubit extends Cubit<TodayState> {
           referenceDate: now,
         );
         final int diffMinutes =
-            EnergyBridgeSleepCalculator.signedCircularDiffMinutes(prevDt, newDt);
+            EnergyBridgeSleepCalculator.signedCircularDiffMinutes(
+              prevDt,
+              newDt,
+            );
         if (diffMinutes.abs() >= 15) {
           changedSignificantly = true;
           final bool earlier = diffMinutes < 0;

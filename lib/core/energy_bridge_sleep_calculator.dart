@@ -133,8 +133,7 @@ class EnergyBridgeSleepCalculator {
 
   /// Shortest signed minute delta between two clock times across midnight.
   static int signedCircularDiffMinutes(DateTime from, DateTime to) {
-    int diff =
-        normalizedEveningMinutes(to) - normalizedEveningMinutes(from);
+    int diff = normalizedEveningMinutes(to) - normalizedEveningMinutes(from);
     while (diff > 720) {
       diff -= 1440;
     }
@@ -255,7 +254,8 @@ class EnergyBridgeSleepCalculator {
     for (final SleepLogModel log in sortedLogs) {
       if (log.wakeTime.isAfter(todayMidnight) && !log.wakeTime.isAfter(now)) {
         final int dur =
-            log.durationMinutes ?? log.wakeTime.difference(log.bedTime).inMinutes;
+            log.durationMinutes ??
+            log.wakeTime.difference(log.bedTime).inMinutes;
         if (log.isNap && dur > 0) {
           todayNap = log;
           break;
@@ -324,8 +324,7 @@ class EnergyBridgeSleepCalculator {
         for (final SleepLogModel l in nightLogs) {
           totalMinutes += normalizedEveningMinutes(l.bedTime);
         }
-        final int avgMinutes =
-            (totalMinutes / nightLogs.length).round() % 1440;
+        final int avgMinutes = (totalMinutes / nightLogs.length).round() % 1440;
         targetBedtime = DateTime(
           now.year,
           now.month,

@@ -889,8 +889,10 @@ void main() {
         expect(sheetWidget.maxChildSize, equals(0.96));
         expect(sheetWidget.expand, isFalse);
 
-        // 2. Verify POSSIBLE TRIGGER is left-aligned with bold weight
-        final Finder triggerTextFinder = find.text('POSSIBLE TRIGGER');
+        // 2. Verify POSSIBLE TRIGGER header is left-aligned with bold weight
+        final Finder triggerTextFinder = find.text(
+          'POSSIBLE TRIGGER (OPTIONAL)',
+        );
         expect(triggerTextFinder, findsOneWidget);
         final Text triggerTextWidget = tester.widget<Text>(triggerTextFinder);
         expect(triggerTextWidget.textAlign, equals(TextAlign.start));
@@ -1098,30 +1100,36 @@ void main() {
         expect(find.text('Notifications'), findsOneWidget);
         expect(find.textContaining('Turn off anything you'), findsOneWidget);
 
-        // 2. Verify all 4 card titles
+        // 2. Verify all 5 notification card titles
         expect(find.text('Sleep reminders'), findsOneWidget);
         expect(find.text('Check-in reminders'), findsOneWidget);
         expect(find.text('Mentorship updates'), findsOneWidget);
         expect(find.text('Weekly review'), findsOneWidget);
+        expect(find.text('Clinic visits & vaccination care'), findsOneWidget);
 
         // 3. Verify time pills
         expect(find.text('7:15 PM'), findsOneWidget);
         expect(find.text('8:30 PM'), findsOneWidget);
 
-        // 4. Verify Quiet Hours card
-        expect(find.text('Quiet Hours Active'), findsOneWidget);
-        expect(
-          find.text(
-            "We never send streak reminders or messages about missed days.",
-          ),
-          findsOneWidget,
+        // 4. Verify Quiet Hours card (scroll ListView if needed for below-fold copy)
+        final Finder missedDaysFinder = find.text(
+          'We never send streak reminders or messages about missed days.',
         );
+        await tester.scrollUntilVisible(
+          missedDaysFinder,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Quiet Hours Active'), findsOneWidget);
+        expect(missedDaysFinder, findsOneWidget);
 
-        // 5. Verify 4 switches exist
-        expect(find.byType(Switch), findsNWidgets(4));
+        // 5. Verify all 5 switches exist (Sleep, Check-in, Mentorship, Weekly, Care Partner)
+        expect(find.byType(Switch), findsNWidgets(5));
 
         // 6. Test tapping row toggles the switch
         expect(cubit.state.weeklyReviewEnabled, isTrue);
+        await tester.ensureVisible(find.text('Weekly review'));
         await tester.tap(find.text('Weekly review'));
         await tester.pumpAndSettle();
         expect(cubit.state.weeklyReviewEnabled, isFalse);

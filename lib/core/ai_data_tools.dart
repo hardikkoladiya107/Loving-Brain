@@ -39,8 +39,8 @@ class AiDataTools {
 
   static dynamic _toJsonEncodable(dynamic value) {
     if (value == null) return null;
-    if (value is DateTime) return value.toIso8601String();
-    if (value is Timestamp) return value.toDate().toIso8601String();
+    if (value is DateTime) return value.toUtc().toIso8601String();
+    if (value is Timestamp) return value.toDate().toUtc().toIso8601String();
     if (value is DocumentReference) return value.path;
     if (value is FieldValue) return null;
     if (value is Map) {

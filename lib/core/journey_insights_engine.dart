@@ -423,9 +423,7 @@ class JourneyInsightsEngine {
       median = bedMinutes[bedMinutes.length ~/ 2];
     }
     final int late = nights
-        .where(
-          (SleepLogModel s) => s.bedTime.hour >= 21 || s.bedTime.hour < 6,
-        )
+        .where((SleepLogModel s) => s.bedTime.hour >= 21 || s.bedTime.hour < 6)
         .length;
     return _WeekSleepMetrics(
       nightCount: nights.length,

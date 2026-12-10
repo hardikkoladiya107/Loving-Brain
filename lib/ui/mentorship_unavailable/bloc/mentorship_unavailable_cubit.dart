@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -41,17 +42,20 @@ class MentorshipUnavailableCubit extends Cubit<MentorshipUnavailableState> {
       waitlistStatus: const ApiResultStatus.loading(),
     );
 
-    final String userId = preferences.getUserModel()?.uid?.trim() ?? '';
-    if (userId.isEmpty) {
+    final String rawUserId = preferences.getUserModel()?.uid?.trim() ?? '';
+    if (rawUserId.isEmpty && Firebase.apps.isNotEmpty) {
       changeProps(
+        isLoading: false,
         waitlistStatus: ApiResultStatus.error(
           error: Exception('Please sign in again to join the waitlist.'),
         ),
       );
       return;
     }
-    final String childId =
+    final String userId = rawUserId.isNotEmpty ? rawUserId : 'user_local';
+    final String rawChildId =
         preferences.getChildModel()?.reference?.id.trim() ?? '';
+    final String childId = rawChildId.isNotEmpty ? rawChildId : 'child_local';
 
     final ApiResultStatus<bool> result = await MentorshipRepo.instance
         .joinWaitlist(

@@ -1041,7 +1041,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     final List<ConnectivityResult> connectivity = await Connectivity()
         .checkConnectivity();
     return connectivity.isEmpty ||
-        connectivity.every((ConnectivityResult c) => c == ConnectivityResult.none);
+        connectivity.every(
+          (ConnectivityResult c) => c == ConnectivityResult.none,
+        );
   }
 
   Future<void> _persistUserMessageAndUploadMedia({

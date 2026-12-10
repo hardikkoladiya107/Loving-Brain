@@ -374,24 +374,27 @@ void main() {
   });
 
   group('Sprint 3: JourneyCubit mode cycling', () {
-    test('cycles correctly between normal, learning, harder, and trying modes', () {
-      final JourneyCubit cubit = JourneyCubit();
-      expect(cubit.state.mode, JourneyMode.normal);
+    test(
+      'cycles correctly between normal, learning, harder, and trying modes',
+      () {
+        final JourneyCubit cubit = JourneyCubit();
+        expect(cubit.state.mode, JourneyMode.normal);
 
-      cubit.cycleMode();
-      expect(cubit.state.mode, JourneyMode.learning);
+        cubit.cycleMode();
+        expect(cubit.state.mode, JourneyMode.learning);
 
-      cubit.cycleMode();
-      expect(cubit.state.mode, JourneyMode.harder);
+        cubit.cycleMode();
+        expect(cubit.state.mode, JourneyMode.harder);
 
-      cubit.cycleMode();
-      expect(cubit.state.mode, JourneyMode.trying);
+        cubit.cycleMode();
+        expect(cubit.state.mode, JourneyMode.trying);
 
-      cubit.cycleMode();
-      expect(cubit.state.mode, JourneyMode.normal);
+        cubit.cycleMode();
+        expect(cubit.state.mode, JourneyMode.normal);
 
-      cubit.close();
-    });
+        cubit.close();
+      },
+    );
   });
 
   group('Sprint 3: ReadinessScore calculation tests', () {

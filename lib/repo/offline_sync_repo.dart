@@ -683,7 +683,12 @@ class OfflineSyncRepo {
           'payloadKey': 'mood_logs',
           'collection': 'mood_logs',
           'queueType': 'mood',
-          'dateFields': <String>['log_time', 'logTime', 'timestamp', 'createdAt'],
+          'dateFields': <String>[
+            'log_time',
+            'logTime',
+            'timestamp',
+            'createdAt',
+          ],
         },
         <String, dynamic>{
           'payloadKey': 'health_logs',

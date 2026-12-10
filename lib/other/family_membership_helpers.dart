@@ -32,9 +32,7 @@ class FamilyMembershipHelpers {
     if (primary.isNotEmpty) {
       return primary;
     }
-    return parentReferenceIds.isNotEmpty
-        ? parentReferenceIds.first.trim()
-        : '';
+    return parentReferenceIds.isNotEmpty ? parentReferenceIds.first.trim() : '';
   }
 
   /// Only the child creator (primary parent) may delete the profile.
