@@ -21,6 +21,22 @@ class FamilyMembershipHelpers {
     'relationship_to_child',
   };
 
+  /// Resolves the canonical primary parent UID for a child document, falling
+  /// back to the first entry in [parentReferenceIds] when legacy data lacks
+  /// `primary_parent_uid`.
+  static String resolvePrimaryParentUid({
+    required String? primaryParentUid,
+    required List<String> parentReferenceIds,
+  }) {
+    final String primary = (primaryParentUid ?? '').trim();
+    if (primary.isNotEmpty) {
+      return primary;
+    }
+    return parentReferenceIds.isNotEmpty
+        ? parentReferenceIds.first.trim()
+        : '';
+  }
+
   /// Only the child creator (primary parent) may delete the profile.
   /// Co-parents are linked later and must not pass this check.
   static bool canDeleteChildProfile({
@@ -30,11 +46,11 @@ class FamilyMembershipHelpers {
   }) {
     final String uid = callerUid.trim();
     if (uid.isEmpty) return false;
-    final String primary = (primaryParentUid ?? '').trim();
-    if (primary.isNotEmpty) {
-      return primary == uid;
-    }
-    return parentReferenceIds.isNotEmpty && parentReferenceIds.first == uid;
+    final String ownerUid = resolvePrimaryParentUid(
+      primaryParentUid: primaryParentUid,
+      parentReferenceIds: parentReferenceIds,
+    );
+    return ownerUid.isNotEmpty && ownerUid == uid;
   }
 
   /// A new account that already cares for a child (accepted invite before

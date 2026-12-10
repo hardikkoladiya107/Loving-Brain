@@ -173,25 +173,45 @@ class ChildRepo {
     required List<String> childrenIds,
   }) async {
     try {
-      if (childrenIds.isEmpty) {
+      final List<String> uniqueIds = childrenIds
+          .map((String e) => e.trim())
+          .where((String e) => e.isNotEmpty)
+          .toSet()
+          .toList();
+      if (uniqueIds.isEmpty) {
         return ApiResultStatus.data(data: <ChildModel>[]);
       }
-      final QuerySnapshot<Map<String, dynamic>> childrenResponse =
-          await childrenCollection
-              .where(FieldPath.documentId, whereIn: childrenIds)
-              .get();
-      if (childrenResponse.docs.isNotEmpty) {
-        return ApiResultStatus.data(
-          data: childrenResponse.docs
-              .map((e) => ChildModel.fromJson(e.data(), e.reference))
-              .toList(),
+      final List<ChildModel> results = <ChildModel>[];
+      const int chunkSize = 10;
+      for (int i = 0; i < uniqueIds.length; i += chunkSize) {
+        final List<String> chunk = uniqueIds.sublist(
+          i,
+          i + chunkSize > uniqueIds.length ? uniqueIds.length : i + chunkSize,
         );
+        try {
+          final QuerySnapshot<Map<String, dynamic>> batchSnap =
+              await childrenCollection
+                  .where(FieldPath.documentId, whereIn: chunk)
+                  .get();
+          for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+              in batchSnap.docs) {
+            results.add(ChildModel.fromJson(doc.data(), doc.reference));
+          }
+        } catch (_) {
+          // If one stale/unlinked childId causes permission-denied on whereIn,
+          // salvage every accessible child individually.
+          for (final String singleId in chunk) {
+            try {
+              final DocumentSnapshot<Map<String, dynamic>> doc =
+                  await childrenCollection.doc(singleId).get();
+              if (doc.exists && doc.data() != null) {
+                results.add(ChildModel.fromJson(doc.data()!, doc.reference));
+              }
+            } catch (_) {}
+          }
+        }
       }
-      return ApiResultStatus.data(data: <ChildModel>[]);
-    } on FirebaseException catch (e) {
-      return ApiResultStatus.error(
-        error: Exception(e.message ?? LocaleKeys.somethingWentWrong.tr()),
-      );
+      return ApiResultStatus.data(data: results);
     } catch (e) {
       return ApiResultStatus.error(
         error: Exception(LocaleKeys.somethingWentWrong.tr()),
@@ -338,20 +358,6 @@ class ChildRepo {
       final List<ChildModel> children = <ChildModel>[];
       final Set<String> seenIds = <String>{};
       childApiResultStatus.whenOrNull(
-        data: (List<ChildModel> data) {
-          for (final ChildModel c in data) {
-            final String id = c.reference?.id ?? '';
-            if (id.isNotEmpty && !seenIds.contains(id)) {
-              seenIds.add(id);
-              children.add(c);
-            }
-          }
-        },
-      );
-
-      final ApiResultStatus<List<ChildModel>> coChildApiResultStatus =
-          await getCoChildren(user);
-      coChildApiResultStatus.whenOrNull(
         data: (List<ChildModel> data) {
           for (final ChildModel c in data) {
             final String id = c.reference?.id ?? '';

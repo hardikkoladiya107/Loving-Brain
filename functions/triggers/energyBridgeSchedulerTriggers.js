@@ -30,7 +30,7 @@ exports.onEnergyBridgeSchedule = onDocumentWritten(
       }
 
       const scheduleTimeSeconds = Math.floor(fireDate.getTime() / 1000);
-      const taskId = `eb_${childId}`;
+      const taskId = `eb_${childId}_${scheduleTimeSeconds}`;
 
       try {
         const {projectId, location, queueName, functionUrl} =
@@ -43,6 +43,7 @@ exports.onEnergyBridgeSchedule = onDocumentWritten(
             {
               type: "energy_bridge",
               childId,
+              expectedFireAtSeconds: scheduleTimeSeconds,
             },
             scheduleTimeSeconds,
             taskId,

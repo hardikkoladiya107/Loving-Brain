@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/child_state_model.dart';
@@ -31,6 +32,27 @@ class BrainyContextSummary {
 /// to make Brainy AI completely aware of all user and child data across the app.
 class AiDataTools {
   AiDataTools._();
+
+  /// Recursively converts DateTime, Firestore Timestamp, DocumentReference, and
+  /// FieldValue objects so jsonEncode never throws JsonUnsupportedObjectError.
+  static dynamic _toJsonEncodable(dynamic value) {
+    if (value == null) return null;
+    if (value is DateTime) return value.toIso8601String();
+    if (value is Timestamp) return value.toDate().toIso8601String();
+    if (value is DocumentReference) return value.path;
+    if (value is FieldValue) return null;
+    if (value is Map) {
+      final Map<String, dynamic> safe = <String, dynamic>{};
+      value.forEach((dynamic k, dynamic v) {
+        safe[k.toString()] = _toJsonEncodable(v);
+      });
+      return safe;
+    }
+    if (value is List) {
+      return value.map<dynamic>(_toJsonEncodable).toList();
+    }
+    return value;
+  }
 
   static const int contextWindowDays = 14;
   static const String generalGuidanceLabel =
@@ -143,7 +165,7 @@ class AiDataTools {
         final Map<String, dynamic> profile = <String, dynamic>{
           'name': child?.childName ?? 'Child',
           'age': child?.childAge ?? 'unknown',
-          'dob': child?.childDob,
+          'dob': child?.childDob?.toIso8601String(),
           'current_state': child?.childState?.label ?? 'Not logged',
           'usual_bedtime': child?.usualBedtime ?? 'Not set',
           'usual_wake_time': child?.usualWakeTime ?? 'Not set',
@@ -164,13 +186,13 @@ class AiDataTools {
               )
               .toList(),
         };
-        return jsonEncode(profile);
+        return jsonEncode(_toJsonEncodable(profile));
 
       case 'get_today_summary':
         final Map<String, dynamic> summary = await getTodaySummaryData(
           childId: childId,
         );
-        return jsonEncode(summary);
+        return jsonEncode(_toJsonEncodable(summary));
 
       case 'get_recent_sleep_logs':
         final int limit = (arguments['limit'] as num?)?.toInt() ?? 5;
@@ -183,7 +205,12 @@ class AiDataTools {
         List<Map<String, dynamic>> logs = <Map<String, dynamic>>[];
         result.whenOrNull(
           data: (List<SleepLogModel> list) {
-            logs = list.map((SleepLogModel e) => e.toMap()).toList();
+            logs = list
+                .map(
+                  (SleepLogModel e) =>
+                      _toJsonEncodable(e.toMap()) as Map<String, dynamic>,
+                )
+                .toList();
           },
         );
         return jsonEncode(<String, dynamic>{'sleep_logs': logs});
@@ -199,7 +226,12 @@ class AiDataTools {
         List<Map<String, dynamic>> logs = <Map<String, dynamic>>[];
         result.whenOrNull(
           data: (List<TantrumLogModel> list) {
-            logs = list.map((TantrumLogModel e) => e.toMap()).toList();
+            logs = list
+                .map(
+                  (TantrumLogModel e) =>
+                      _toJsonEncodable(e.toMap()) as Map<String, dynamic>,
+                )
+                .toList();
           },
         );
         return jsonEncode(<String, dynamic>{'tantrum_logs': logs});
@@ -261,7 +293,12 @@ class AiDataTools {
         List<Map<String, dynamic>> healthLogs = <Map<String, dynamic>>[];
         result.whenOrNull(
           data: (List<HealthLogModel> list) {
-            healthLogs = list.map((HealthLogModel e) => e.toMap()).toList();
+            healthLogs = list
+                .map(
+                  (HealthLogModel e) =>
+                      _toJsonEncodable(e.toMap()) as Map<String, dynamic>,
+                )
+                .toList();
           },
         );
         return jsonEncode(<String, dynamic>{

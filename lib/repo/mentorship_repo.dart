@@ -2,8 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
+import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/v2_notification_scheduler.dart';
 
@@ -27,10 +29,26 @@ class MentorshipRepo {
   bool _canCurrentCaregiverViewMentorship() {
     final UserModel? user = preferences.getUserModel();
     if (user == null) return true;
-    final String email = user.email ?? '';
-    final Map<String, dynamic>? saved = preferences.getCaregiverPermissions(
-      email,
-    );
+    final String currentUid = user.uid?.trim() ?? '';
+    final ChildModel? child = preferences.getChildModel();
+    if (child != null && currentUid.isNotEmpty) {
+      final String ownerUid = FamilyMembershipHelpers.resolvePrimaryParentUid(
+        primaryParentUid: child.primaryParentUid,
+        parentReferenceIds: child.parentReferenceIds ?? const <String>[],
+      );
+      if (ownerUid == currentUid) {
+        return true;
+      }
+    }
+
+    final String email = user.email?.trim() ?? '';
+    Map<String, dynamic>? saved;
+    if (email.isNotEmpty) {
+      saved = preferences.getCaregiverPermissions(email);
+    }
+    if (saved == null && currentUid.isNotEmpty) {
+      saved = preferences.getCaregiverPermissions(currentUid);
+    }
     if (saved != null) {
       final CaregiverPermissionsModel p = CaregiverPermissionsModel.fromMap(
         saved,
@@ -589,7 +607,16 @@ class MentorshipRepo {
 
       _localPrograms[childId] = program;
       try {
-        await programsCollection.doc(childId).set(program.toMap());
+        final String ownerUid =
+            preferences.getChildModel()?.primaryParentUid?.trim() ?? '';
+        final String userId = ownerUid.isNotEmpty
+            ? ownerUid
+            : (preferences.getUserModel()?.uid ?? '');
+        await programsCollection.doc(childId).set(<String, dynamic>{
+          ...program.toMap(),
+          'childId': childId,
+          if (userId.isNotEmpty) 'userId': userId,
+        }, SetOptions(merge: true));
       } catch (_) {}
 
       return ApiResultStatus.data(data: program);
@@ -736,7 +763,16 @@ class MentorshipRepo {
 
       _localPlans[childId] = updatedPlan;
       try {
-        await plansCollection.doc(childId).set(updatedPlan.toMap());
+        final String ownerUid =
+            preferences.getChildModel()?.primaryParentUid?.trim() ?? '';
+        final String userId = ownerUid.isNotEmpty
+            ? ownerUid
+            : (preferences.getUserModel()?.uid ?? '');
+        await plansCollection.doc(childId).set(<String, dynamic>{
+          ...updatedPlan.toMap(),
+          'childId': childId,
+          if (userId.isNotEmpty) 'userId': userId,
+        }, SetOptions(merge: true));
       } catch (_) {}
       return ApiResultStatus.data(data: updatedPlan);
     } catch (e) {

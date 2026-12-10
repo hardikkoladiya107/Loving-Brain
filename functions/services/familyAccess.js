@@ -98,6 +98,92 @@ async function deleteChildSubcollections(db, childId) {
   } catch (e) {
     logger.warn("energy_bridge delete skipped", {childId, error: String(e)});
   }
+
+  // Delete top-level Care Partner & child-scoped collections linked to childId.
+  for (const [col, field] of [
+    ["child_care_events", "child_id"],
+    ["clinic_visits", "child_id"],
+    ["pre_opd_briefs", "child_id"],
+    ["optional_child_vaccines", "child_id"],
+    ["enrolled_programs", "childId"],
+    ["post_session_plans", "childId"],
+    ["milestones", "child_id"],
+    ["milestones", "childId"],
+  ]) {
+    try {
+      const snap = await db.collection(col).where(field, "==", childId).get();
+      let batch = db.batch();
+      let count = 0;
+      for (const doc of snap.docs) {
+        batch.delete(doc.ref);
+        count += 1;
+        if (count >= 400) {
+          await batch.commit();
+          batch = db.batch();
+          count = 0;
+        }
+      }
+      if (count > 0) await batch.commit();
+    } catch (e) {
+      logger.warn("child collection cleanup skipped", {
+        col,
+        childId,
+        error: String(e),
+      });
+    }
+  }
+}
+
+/**
+ * Deletes invitations referencing a removed child without full-collection scan.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {string} childId
+ * @param {Array<string>} parentUids
+ * @return {Promise<Set<string>>}
+ */
+async function deleteInvitesForChild(db, childId, parentUids = []) {
+  const deleted = new Set();
+  try {
+    const byArray = await db
+        .collection(INVITE_COLLECTION)
+        .where("child_ids", "array-contains", childId)
+        .get();
+    for (const doc of byArray.docs) {
+      await doc.ref.delete();
+      deleted.add(doc.id);
+    }
+  } catch (e) {
+    logger.warn("invite array cleanup failed", {childId, error: String(e)});
+  }
+
+  // Also check legacy invites sent by any linked parent using CSV child list.
+  const uniqueParents = [...new Set(parentUids.filter(Boolean))];
+  for (let i = 0; i < uniqueParents.length; i += 10) {
+    const chunk = uniqueParents.slice(i, i + 10);
+    try {
+      const bySender = await db
+          .collection(INVITE_COLLECTION)
+          .where("from_uid", "in", chunk)
+          .get();
+      for (const doc of bySender.docs) {
+        if (deleted.has(doc.id)) continue;
+        const data = doc.data() || {};
+        const ids = Array.isArray(data.child_ids) ?
+          data.child_ids.map(String) :
+          String(data.children || "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+        if (ids.includes(childId)) {
+          await doc.ref.delete();
+          deleted.add(doc.id);
+        }
+      }
+    } catch (e) {
+      logger.warn("invite sender cleanup failed", {childId, error: String(e)});
+    }
+  }
+  return deleted;
 }
 
 /**
@@ -775,20 +861,8 @@ async function removeChild(db, params) {
     await userRef.update(updates);
   }
 
-  // Delete invites that reference this child
-  const inviteSnap = await db.collection(INVITE_COLLECTION).get();
-  for (const doc of inviteSnap.docs) {
-    const data = doc.data() || {};
-    const ids = Array.isArray(data.child_ids) ?
-      data.child_ids.map(String) :
-      String(data.children || "")
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean);
-    if (ids.includes(childId)) {
-      await doc.ref.delete();
-    }
-  }
+  // Delete invites that reference this child (indexed queries only).
+  await deleteInvitesForChild(db, childId, parentIds);
 
   await childRef.delete();
   return {success: true, childId};
@@ -906,19 +980,62 @@ async function deleteMyAccount(db, uid) {
     }
   }
   for (const childId of deletedChildIds) {
-    const allInvites = await db.collection(INVITE_COLLECTION).get();
-    for (const doc of allInvites.docs) {
-      const data = doc.data() || {};
-      const ids = Array.isArray(data.child_ids) ?
-        data.child_ids.map(String) :
-        String(data.children || "")
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-      if (ids.includes(childId) && !deletedInviteIds.has(doc.id)) {
-        await doc.ref.delete();
-        deletedInviteIds.add(doc.id);
-      }
+    await deleteInvitesForChild(db, childId, [uid]);
+  }
+
+  // Clear UID from linked_user_ids on connected co-parent profiles.
+  try {
+    const linkedUsersSnap = await db
+        .collection(USERS_COLLECTION)
+        .where("linked_user_ids", "array-contains", uid)
+        .get();
+    for (const doc of linkedUsersSnap.docs) {
+      await doc.ref.update({
+        linked_user_ids: admin.firestore.FieldValue.arrayRemove(uid),
+      });
+    }
+  } catch (e) {
+    logger.warn("linked_user_ids cleanup", {uid, error: String(e)});
+  }
+
+  // Delete Care Partner, mentorship, and milestone documents owned by user.
+  try {
+    await db.collection("care_passes").doc(uid).delete();
+  } catch (e) {
+    logger.warn("care_passes cleanup", {uid, error: String(e)});
+  }
+  for (const [col, field] of [
+    ["program_entitlements", "family_id"],
+    ["program_progress", "family_id"],
+    ["clinic_visits", "family_id"],
+    ["pre_opd_briefs", "family_id"],
+    ["optional_child_vaccines", "family_id"],
+    ["expert_bookings", "family_id"],
+    ["notification_events", "user_id"],
+    ["notification_events", "family_id"],
+    ["mentorship_requests", "userId"],
+    ["mentorship_requests", "parent_id"],
+    ["mentorship_waitlist", "userId"],
+    ["mentorship_waitlist", "user_id"],
+    ["enrolled_programs", "userId"],
+    ["post_session_plans", "userId"],
+    ["milestones", "userId"],
+    ["milestones", "logged_by"],
+  ]) {
+    try {
+      const snap = await db.collection(col).where(field, "==", uid).get();
+      for (const doc of snap.docs) await doc.ref.delete();
+    } catch (e) {
+      logger.warn("user collection cleanup", {col, field, error: String(e)});
+    }
+  }
+
+  // Best-effort Firebase Storage cleanup for user uploads.
+  for (const prefix of [`users/${uid}/`, `brainy/${uid}/`, `uploads/${uid}/`]) {
+    try {
+      await admin.storage().bucket().deleteFiles({prefix});
+    } catch (_) {
+      // ignore if bucket unconfigured or no matching objects
     }
   }
 

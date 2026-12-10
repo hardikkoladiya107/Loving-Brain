@@ -804,11 +804,13 @@ void main() {
           '/tmp/non_existent_file_${DateTime.now().millisecondsSinceEpoch}.png',
         );
 
-        // File does not exist: MultipartFile.fromFile throws FileSystemException
-        // AiRepo catches this and returns ApiResultStatus.error
-        final ApiResultStatus uploadRes = await AiRepo.instance.uploadFile(
-          file: missingFile,
-        );
+        // File does not exist / Firebase unavailable in unit test environment:
+        // AiRepo catches exceptions and returns ApiResultStatus.error.
+        final ApiResultStatus uploadRes = await AiRepo.instance
+            .uploadFileToFirebaseStorage(
+              file: missingFile,
+              referenceId: 'test_user',
+            );
         expect(uploadRes is Error, isTrue);
 
         final ApiResultStatus audioRes = await AiRepo.instance.transcribeAudio(

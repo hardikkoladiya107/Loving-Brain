@@ -81,15 +81,19 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
       listener: (BuildContext context, TodayState state) {
         state.saveStatus.whenOrNull(
           data: (dynamic data) {
-            Navigator.pop(context);
+            final NavigatorState navigator = Navigator.of(context);
+            final BuildContext rootContext = navigator.context;
+            final GoRouter router = GoRouter.of(context);
+            navigator.pop();
             if (data == 'offline_queued') {
               showSnackBar(
                 message: "Saved offline. Will sync when reconnected.",
                 type: SnackBarType.SUCCESS,
               );
-            } else if (state.didForecastChangeSignificantly) {
+            } else if (state.didForecastChangeSignificantly &&
+                rootContext.mounted) {
               showInstantResultSheet(
-                context,
+                rootContext,
                 title: state.instantResultTitle.isNotEmpty
                     ? state.instantResultTitle
                     : 'A harder window may be more likely',
@@ -103,7 +107,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                     ? state.instantResultActionSubtitle
                     : 'Strategies for the upcoming challenging window.',
                 onActionTap: () {
-                  context.push(RoutePaths.calmPlan);
+                  router.push(RoutePaths.calmPlan);
                 },
               );
             } else {

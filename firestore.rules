@@ -106,7 +106,7 @@ service cloud.firestore {
 
     // User profiles & user subcollections
     match /users/{userId} {
-      allow read: if isSelf(userId) || isLinkedUserDoc(userId);
+      allow read: if isSelf(userId) || isLinkedUserDoc(userId) || isAdmin();
       allow create: if isSelf(userId);
       allow update: if isSelf(userId);
       allow delete: if isSelf(userId);
@@ -123,7 +123,7 @@ service cloud.firestore {
 
     // Children & child subcollections
     match /children/{childId} {
-      allow read: if isLinkedParent(childId);
+      allow read: if isLinkedParent(childId) || isAdmin();
 
       allow create: if isSignedIn() &&
         request.resource.data.primary_parent_uid == request.auth.uid &&
@@ -221,48 +221,68 @@ service cloud.firestore {
     }
 
     match /milestones/{id} {
-      allow read, write: if isSignedIn() &&
-        (resource == null ||
-         resource.data.userId == request.auth.uid ||
-         (resource.data.childId != null && isLinkedParent(resource.data.childId)));
+      allow read, write: if isAdmin() || (isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.userId == request.auth.uid ||
+             request.resource.data.logged_by == request.auth.uid ||
+             (request.resource.data.childId != null && isLinkedParent(request.resource.data.childId)) ||
+             (request.resource.data.child_id != null && isLinkedParent(request.resource.data.child_id)))
+          : (resource.data.userId == request.auth.uid ||
+             resource.data.logged_by == request.auth.uid ||
+             (resource.data.childId != null && isLinkedParent(resource.data.childId)) ||
+             (resource.data.child_id != null && isLinkedParent(resource.data.child_id)))));
       match /{allChildren=**} {
-        allow read, write: if isSignedIn() &&
-          (resource == null ||
-           resource.data.userId == request.auth.uid ||
-           (resource.data.childId != null && isLinkedParent(resource.data.childId)));
+        allow read, write: if isAdmin() || (isSignedIn() &&
+          (resource == null
+            ? (request.resource.data.userId == request.auth.uid ||
+               request.resource.data.logged_by == request.auth.uid ||
+               (request.resource.data.childId != null && isLinkedParent(request.resource.data.childId)) ||
+               (request.resource.data.child_id != null && isLinkedParent(request.resource.data.child_id)))
+            : (resource.data.userId == request.auth.uid ||
+               resource.data.logged_by == request.auth.uid ||
+               (resource.data.childId != null && isLinkedParent(resource.data.childId)) ||
+               (resource.data.child_id != null && isLinkedParent(resource.data.child_id)))));
       }
     }
 
     match /mentorship_requests/{id} {
-      allow read, write: if isSignedIn() &&
-        (resource == null ||
-         resource.data.userId == request.auth.uid ||
-         resource.data.parent_id == request.auth.uid ||
-         request.resource.data.userId == request.auth.uid ||
-         request.resource.data.parent_id == request.auth.uid);
+      allow read, write: if isAdmin() || (isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.userId == request.auth.uid ||
+             request.resource.data.parent_id == request.auth.uid)
+          : (resource.data.userId == request.auth.uid ||
+             resource.data.parent_id == request.auth.uid ||
+             request.resource.data.userId == request.auth.uid ||
+             request.resource.data.parent_id == request.auth.uid)));
     }
 
     match /mentorship_waitlist/{id} {
-      allow read, write: if isSignedIn() &&
-        (resource == null ||
-         resource.data.userId == request.auth.uid ||
-         resource.data.user_id == request.auth.uid ||
-         request.resource.data.userId == request.auth.uid ||
-         request.resource.data.user_id == request.auth.uid);
+      allow read, write: if isAdmin() || (isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.userId == request.auth.uid ||
+             request.resource.data.user_id == request.auth.uid)
+          : (resource.data.userId == request.auth.uid ||
+             resource.data.user_id == request.auth.uid ||
+             request.resource.data.userId == request.auth.uid ||
+             request.resource.data.user_id == request.auth.uid)));
     }
 
     match /enrolled_programs/{id} {
-      allow read, write: if isSignedIn() &&
-        (resource == null ||
-         resource.data.userId == request.auth.uid ||
-         (resource.data.childId != null && isLinkedParent(resource.data.childId)));
+      allow read, write: if isAdmin() || (isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.userId == request.auth.uid ||
+             (request.resource.data.childId != null && isLinkedParent(request.resource.data.childId)))
+          : (resource.data.userId == request.auth.uid ||
+             (resource.data.childId != null && isLinkedParent(resource.data.childId)))));
     }
 
     match /post_session_plans/{id} {
-      allow read, write: if isSignedIn() &&
-        (resource == null ||
-         resource.data.userId == request.auth.uid ||
-         (resource.data.childId != null && isLinkedParent(resource.data.childId)));
+      allow read, write: if isAdmin() || (isSignedIn() &&
+        (resource == null
+          ? (request.resource.data.userId == request.auth.uid ||
+             (request.resource.data.childId != null && isLinkedParent(request.resource.data.childId)))
+          : (resource.data.userId == request.auth.uid ||
+             (resource.data.childId != null && isLinkedParent(resource.data.childId)))));
     }
 
     match /admins/{adminId} {
@@ -299,21 +319,21 @@ service cloud.firestore {
     }
 
     match /program_progress/{docId} {
-      allow read, write: if isSignedIn() &&
+      allow read, write: if isAdmin() || (isSignedIn() &&
         (resource == null
           ? request.resource.data.family_id == request.auth.uid
-          : resource.data.family_id == request.auth.uid);
+          : resource.data.family_id == request.auth.uid));
     }
 
     match /clinic_visits/{visitId} {
-      allow read, write: if isSignedIn() &&
+      allow read, write: if isAdmin() || (isSignedIn() &&
         (resource == null
           ? (request.resource.data.family_id == request.auth.uid ||
              (request.resource.data.child_id != null &&
               isLinkedParent(request.resource.data.child_id)))
           : (resource.data.family_id == request.auth.uid ||
              (resource.data.child_id != null &&
-              isLinkedParent(resource.data.child_id))));
+              isLinkedParent(resource.data.child_id)))));
     }
 
     match /vaccination_schedules/{scheduleId} {
@@ -322,21 +342,25 @@ service cloud.firestore {
     }
 
     match /child_care_events/{eventId} {
-      allow read, write: if isSignedIn() &&
+      allow read, write: if isAdmin() || (isSignedIn() &&
         (resource == null
           ? (request.resource.data.family_id == request.auth.uid ||
              (request.resource.data.child_id != null &&
               isLinkedParent(request.resource.data.child_id)))
           : (resource.data.family_id == request.auth.uid ||
              (resource.data.child_id != null &&
-              isLinkedParent(resource.data.child_id))));
+              isLinkedParent(resource.data.child_id)))));
     }
 
     match /pre_opd_briefs/{briefId} {
-      allow read, write: if isSignedIn() &&
+      allow read, write: if isAdmin() || (isSignedIn() &&
         (resource == null
-          ? request.resource.data.family_id == request.auth.uid
-          : resource.data.family_id == request.auth.uid);
+          ? (request.resource.data.family_id == request.auth.uid ||
+             (request.resource.data.child_id != null &&
+              isLinkedParent(request.resource.data.child_id)))
+          : (resource.data.family_id == request.auth.uid ||
+             (resource.data.child_id != null &&
+              isLinkedParent(resource.data.child_id)))));
     }
 
     match /expert_bookings/{bookingId} {

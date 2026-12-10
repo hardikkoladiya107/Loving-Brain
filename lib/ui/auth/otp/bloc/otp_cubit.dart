@@ -279,6 +279,30 @@ class OtpCubit extends Cubit<OtpState> {
           onSuccess();
         }
       } else {
+        final String rawErr = apiResult is Error
+            ? apiResult.error.toString().replaceAll('Exception: ', '').trim()
+            : '';
+        final String lower = rawErr.toLowerCase();
+        final bool isSystemOrExpiredError =
+            lower.contains('expired') ||
+            lower.contains('no pending') ||
+            lower.contains('too many') ||
+            lower.contains('network') ||
+            lower.contains('timeout') ||
+            lower.contains('unavailable') ||
+            lower.contains('connection') ||
+            lower.contains('quota');
+
+        if (isSystemOrExpiredError && rawErr.isNotEmpty) {
+          changeProps(
+            otpCode: '',
+            otpError: rawErr,
+            verifyStatus: apiResult,
+            isSubmitting: false,
+          );
+          return;
+        }
+
         final int attempts = state.failedAttempts + 1;
         if (attempts >= 5) {
           _startLockoutTimer();
@@ -297,13 +321,31 @@ class OtpCubit extends Cubit<OtpState> {
           changeProps(
             failedAttempts: attempts,
             otpCode: '',
-            otpError: 'Invalid verification code ($attempts/5 attempts)',
+            otpError: rawErr.isNotEmpty && lower.contains('otp') == false
+                ? rawErr
+                : 'Invalid verification code ($attempts/5 attempts)',
             verifyStatus: apiResult,
             isSubmitting: false,
           );
         }
       }
     } catch (e) {
+      final String cleanErr = e.toString().replaceAll('Exception: ', '').trim();
+      final String lower = cleanErr.toLowerCase();
+      final bool isSystemError =
+          lower.contains('network') ||
+          lower.contains('timeout') ||
+          lower.contains('expired') ||
+          lower.contains('unavailable');
+      if (isSystemError && cleanErr.isNotEmpty) {
+        changeProps(
+          otpCode: '',
+          otpError: cleanErr,
+          verifyStatus: ApiResultStatus.error(error: Exception(cleanErr)),
+          isSubmitting: false,
+        );
+        return;
+      }
       final int attempts = state.failedAttempts + 1;
       if (attempts >= 5) {
         _startLockoutTimer();
@@ -315,15 +357,17 @@ class OtpCubit extends Cubit<OtpState> {
           otpCode: '',
           otpError:
               'Too many incorrect attempts (5/5). Locked for 2 minutes. Please request a new code.',
-          verifyStatus: ApiResultStatus.error(error: Exception(e.toString())),
+          verifyStatus: ApiResultStatus.error(error: Exception(cleanErr)),
           isSubmitting: false,
         );
       } else {
         changeProps(
           failedAttempts: attempts,
           otpCode: '',
-          otpError: 'Invalid verification code ($attempts/5 attempts)',
-          verifyStatus: ApiResultStatus.error(error: Exception(e.toString())),
+          otpError: cleanErr.isNotEmpty
+              ? cleanErr
+              : 'Invalid verification code ($attempts/5 attempts)',
+          verifyStatus: ApiResultStatus.error(error: Exception(cleanErr)),
           isSubmitting: false,
         );
       }

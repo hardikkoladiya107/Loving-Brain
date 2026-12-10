@@ -693,7 +693,10 @@ class TodayLogRepo {
       return false;
     }
 
-    final String ownerUid = child.parentReferenceIds!.first;
+    final String ownerUid = FamilyMembershipHelpers.resolvePrimaryParentUid(
+      primaryParentUid: child.primaryParentUid,
+      parentReferenceIds: child.parentReferenceIds ?? const <String>[],
+    );
     // Primary parent and creator always has full access to health notes
     if (currentUid.isNotEmpty && currentUid == ownerUid) {
       return true;

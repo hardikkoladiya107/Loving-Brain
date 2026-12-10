@@ -124,6 +124,26 @@ class SleepForecastResult {
 class EnergyBridgeSleepCalculator {
   EnergyBridgeSleepCalculator._();
 
+  /// Maps overnight bedtimes cleanly onto one continuous evening timeline
+  /// (e.g. 11:50 PM -> 1430, 12:10 AM -> 1450) so midnight never wraps to 0.
+  static int normalizedEveningMinutes(DateTime dt) {
+    final int mins = dt.hour * 60 + dt.minute;
+    return dt.hour < 6 ? mins + 1440 : mins;
+  }
+
+  /// Shortest signed minute delta between two clock times across midnight.
+  static int signedCircularDiffMinutes(DateTime from, DateTime to) {
+    int diff =
+        normalizedEveningMinutes(to) - normalizedEveningMinutes(from);
+    while (diff > 720) {
+      diff -= 1440;
+    }
+    while (diff < -720) {
+      diff += 1440;
+    }
+    return diff;
+  }
+
   /// Resolves the baseline wake window duration in minutes based on child age in months.
   static int baselineWakeWindowMinutes(int ageInMonths) {
     if (ageInMonths <= 3) {
@@ -230,13 +250,13 @@ class EnergyBridgeSleepCalculator {
 
     final SleepLogModel latestLog = sortedLogs.first;
 
-    // Identify if there is a nap logged today
+    // Identify if there is a daytime nap logged today
     SleepLogModel? todayNap;
     for (final SleepLogModel log in sortedLogs) {
-      if (log.wakeTime.isAfter(todayMidnight)) {
-        // Daytime sleep session (nap): ended before 6:30 PM and was not marked as overnight waking
-        final int wakeHour = log.wakeTime.hour;
-        if (wakeHour >= 9 && wakeHour <= 18) {
+      if (log.wakeTime.isAfter(todayMidnight) && !log.wakeTime.isAfter(now)) {
+        final int dur =
+            log.durationMinutes ?? log.wakeTime.difference(log.bedTime).inMinutes;
+        if (log.isNap && dur > 0) {
           todayNap = log;
           break;
         }
@@ -258,7 +278,7 @@ class EnergyBridgeSleepCalculator {
 
       // Expected nap for age is ~90 minutes
       const int expectedNapMinutes = 90;
-      if (napDuration < 45) {
+      if (napDuration > 0 && napDuration < 45) {
         // Short nap: tiredness builds earlier -> shift window 25 mins earlier
         shortNapDiff = expectedNapMinutes - napDuration;
         adjustedWakeWindow = (baseWakeWindow - 25).clamp(60, 600);
@@ -302,9 +322,10 @@ class EnergyBridgeSleepCalculator {
       if (nightLogs.isNotEmpty) {
         int totalMinutes = 0;
         for (final SleepLogModel l in nightLogs) {
-          totalMinutes += l.bedTime.hour * 60 + l.bedTime.minute;
+          totalMinutes += normalizedEveningMinutes(l.bedTime);
         }
-        final int avgMinutes = (totalMinutes / nightLogs.length).round();
+        final int avgMinutes =
+            (totalMinutes / nightLogs.length).round() % 1440;
         targetBedtime = DateTime(
           now.year,
           now.month,
@@ -396,11 +417,16 @@ class EnergyBridgeSleepCalculator {
     }
 
     // Inconsistent night routine detection (Doc 04 §2, Doc 06 §3)
+    // Filter to night logs only so afternoon naps do not distort bedtime spread.
     bool isInconsistentPattern = false;
-    if (sortedLogs.length >= 3) {
+    final List<SleepLogModel> nightLogsForSpread = sortedLogs
+        .where((SleepLogModel l) => !l.isNap)
+        .take(5)
+        .toList();
+    if (nightLogsForSpread.length >= 3) {
       final List<int> recentBedMinutes = <int>[];
-      for (final SleepLogModel log in sortedLogs.take(5)) {
-        recentBedMinutes.add(log.bedTime.hour * 60 + log.bedTime.minute);
+      for (final SleepLogModel log in nightLogsForSpread) {
+        recentBedMinutes.add(normalizedEveningMinutes(log.bedTime));
       }
       final int minBed = recentBedMinutes.reduce(
         (int a, int b) => a < b ? a : b,

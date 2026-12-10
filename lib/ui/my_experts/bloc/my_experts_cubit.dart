@@ -77,23 +77,10 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
     final String? childId = preferences.getChildModel()?.reference?.id;
     final ApiResultStatus<List<GuideProfileModel>> guidesRes =
         await MentorshipRepo.instance.getGuideProfiles();
-    final List<GuideProfileModel> fetchedGuides =
+    final List<GuideProfileModel> merged =
         guidesRes is Data<List<GuideProfileModel>> && guidesRes.data.isNotEmpty
-        ? guidesRes.data
-        : defaultExpertProfiles;
-
-    // Ensure all 3 ARR categories are always represented cleanly.
-    final List<GuideProfileModel> merged = List<GuideProfileModel>.from(
-      fetchedGuides,
-    );
-    for (final GuideProfileModel fallback in defaultExpertProfiles) {
-      final bool exists = merged.any(
-        (GuideProfileModel g) => g.id == fallback.id,
-      );
-      if (!exists) {
-        merged.add(fallback);
-      }
-    }
+        ? List<GuideProfileModel>.from(guidesRes.data)
+        : List<GuideProfileModel>.from(defaultExpertProfiles);
 
     final ApiResultStatus<CarePartnerSnapshot> snapRes = await CarePartnerRepo
         .instance

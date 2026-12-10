@@ -90,6 +90,7 @@ class _OtpScreenState extends State<OtpScreen> {
             context.read<RegisterCubit>().clearFields();
 
             await preferences.putBool(SharedPreference.isLogin, true);
+            if (!context.mounted) return;
             final bool handledInvite = await navigateForPendingInvitation(
               context: context,
               userModel: userModel,

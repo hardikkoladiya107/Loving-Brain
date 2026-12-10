@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 
@@ -176,11 +177,12 @@ class PermissionsCubit extends Cubit<PermissionsState> {
     changeProps(isSaving: true, saveStatus: const ApiResultStatus.loading());
 
     final ChildModel? child = preferences.getChildModel();
-    final String ownerUid =
-        (child?.parentReferenceIds != null &&
-            child!.parentReferenceIds!.isNotEmpty)
-        ? child.parentReferenceIds!.first
-        : '';
+    final String ownerUid = child == null
+        ? ''
+        : FamilyMembershipHelpers.resolvePrimaryParentUid(
+            primaryParentUid: child.primaryParentUid,
+            parentReferenceIds: child.parentReferenceIds ?? const <String>[],
+          );
     final String targetId = _caregiverId ?? '';
     if (ownerUid.isNotEmpty && targetId.isNotEmpty && targetId == ownerUid) {
       changeProps(
@@ -242,7 +244,17 @@ class PermissionsCubit extends Cubit<PermissionsState> {
         if (permDocId.isNotEmpty) {
           await col.doc(permDocId).set(pMap, SetOptions(merge: true));
         }
-      } catch (_) {}
+      } catch (_) {
+        changeProps(
+          isSaving: false,
+          saveStatus: ApiResultStatus.error(
+            error: Exception(
+              'Failed to sync permissions to cloud. Please try again.',
+            ),
+          ),
+        );
+        return false;
+      }
     }
 
     changeProps(
@@ -256,11 +268,12 @@ class PermissionsCubit extends Cubit<PermissionsState> {
     changeProps(isSaving: true, saveStatus: const ApiResultStatus.loading());
 
     final ChildModel? child = preferences.getChildModel();
-    final String ownerUid =
-        (child?.parentReferenceIds != null &&
-            child!.parentReferenceIds!.isNotEmpty)
-        ? child.parentReferenceIds!.first
-        : '';
+    final String ownerUid = child == null
+        ? ''
+        : FamilyMembershipHelpers.resolvePrimaryParentUid(
+            primaryParentUid: child.primaryParentUid,
+            parentReferenceIds: child.parentReferenceIds ?? const <String>[],
+          );
     final String targetId = _caregiverId ?? '';
     if (ownerUid.isNotEmpty && targetId.isNotEmpty && targetId == ownerUid) {
       changeProps(

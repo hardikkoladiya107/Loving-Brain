@@ -32,8 +32,18 @@ const {
   calculateExpertCommission,
 } = require("./carePartnerHelpers");
 
+const {resolvePrimaryParentUid} = require("./familyAccessHelpers");
 const CLINIC_PARTNERS_COL = "clinic_partners";
 const PARTNER_CODES_COL = "partner_codes";
+const OPTIONAL_VACCINES_COL = "optional_child_vaccines";
+const GUIDES_COL = "guides";
+const PAYMENT_RECEIPTS_COL = "payment_receipts";
+const ALLOWED_PERSONAL_PASS_DAYS = new Set([180, 365]);
+const VALID_PAYMENT_STATUSES = new Set([
+  "pending",
+  "external_checkout",
+  "paid",
+]);
 const CARE_PASSES_COL = "care_passes";
 const CLINIC_VISITS_COL = "clinic_visits";
 const PROGRAM_ENTITLEMENTS_COL = "program_entitlements";
@@ -133,15 +143,17 @@ async function validateAndRedeemPartnerCode(db, {uid, code, childId}) {
     );
 
     const durationDays = Number(codeDoc.sponsored_duration_days || 180);
-    const baseTimeMs =
-      existingPass &&
-      existingPass.clinic_partner_id === clinicPartnerId &&
-      existingExpiry &&
-      existingExpiry.getTime() > now.getTime() &&
-      !alreadyRedeemedSameCode ?
-        existingExpiry.getTime() :
-        now.getTime();
-    const expiresAt = new Date(baseTimeMs + durationDays * DAY_MS);
+    const expiresAt = alreadyRedeemedSameCode && existingExpiry ?
+      existingExpiry :
+      new Date(
+          (existingPass &&
+          existingPass.clinic_partner_id === clinicPartnerId &&
+          existingExpiry &&
+          existingExpiry.getTime() > now.getTime() ?
+            existingExpiry.getTime() :
+            now.getTime()) +
+            durationDays * DAY_MS,
+      );
     const clinicName = String(clinicDoc.name || "Partner Clinic");
     const programIds =
       Array.isArray(codeDoc.program_ids) && codeDoc.program_ids.length > 0 ?
@@ -271,10 +283,42 @@ async function activatePersonalCarePass(
     db,
     {uid, paymentRef = "", durationDays = 180},
 ) {
+  const cleanRef = String(paymentRef || "").trim();
+  const parsedDays = Number(durationDays);
+  const safeDurationDays = ALLOWED_PERSONAL_PASS_DAYS.has(parsedDays) ?
+    parsedDays :
+    180;
+  if (!cleanRef) {
+    throw new HttpsError(
+        "invalid-argument",
+        "A payment reference is required.",
+    );
+  }
+
+  let paymentVerified = false;
+  const receiptRef = db.collection(PAYMENT_RECEIPTS_COL).doc(cleanRef);
+  const receiptSnap = await receiptRef.get();
+  if (receiptSnap.exists) {
+    const rData = receiptSnap.data() || {};
+    if (rData.family_id && rData.family_id !== uid) {
+      throw new HttpsError(
+          "permission-denied",
+          "Payment reference belongs to another account.",
+      );
+    }
+    if (rData.status === "paid" || rData.verified === true) {
+      paymentVerified = true;
+    }
+  }
+  if (process.env.REQUIRE_VERIFIED_PAYMENT === "true" && !paymentVerified) {
+    throw new HttpsError(
+        "failed-precondition",
+        "Payment has not been verified by the server.",
+    );
+  }
+
   const now = new Date();
-  const expiresAt = new Date(
-      now.getTime() + Math.max(30, Number(durationDays) || 180) * DAY_MS,
-  );
+  const expiresAt = new Date(now.getTime() + safeDurationDays * DAY_MS);
   const passRef = db.collection(CARE_PASSES_COL).doc(uid);
   const userRef = db.collection(USERS_COL).doc(uid);
 
@@ -287,7 +331,9 @@ async function activatePersonalCarePass(
     clinic_partner_id: preservedClinicId,
     pass_type: "personal_pass",
     payer_type: "parent_personal",
-    payment_reference: paymentRef || `personal_${Date.now()}`,
+    payment_reference: cleanRef,
+    payment_verified: paymentVerified,
+    duration_days: safeDurationDays,
     start_at: admin.firestore.Timestamp.fromDate(now),
     expires_at: admin.firestore.Timestamp.fromDate(expiresAt),
     status: "active",
@@ -554,9 +600,39 @@ async function syncChildCareEvents(db, {uid, childId}) {
     return {ok: true, events: []};
   }
 
+  const canonicalFamilyId = resolvePrimaryParentUid(childData) || uid;
   const userSnap = await db.collection(USERS_COL).doc(uid).get();
   const userData = userSnap.exists ? userSnap.data() || {} : {};
-  const clinicPartnerId = userData.clinic_partner_id || null;
+  let clinicPartnerId = userData.clinic_partner_id || null;
+
+  const existingSnap = await db
+      .collection(CHILD_CARE_EVENTS_COL)
+      .where("child_id", "==", childId)
+      .get();
+  const existingById = {};
+  const existingRefsById = {};
+  for (const doc of existingSnap.docs) {
+    const d = doc.data() || {};
+    const key = String(d.stage_id || d.care_event_id || "");
+    if (key) {
+      existingById[key] = d;
+      existingRefsById[key] = {ref: doc.ref, data: d};
+    }
+    if (!clinicPartnerId && d.partner_clinic_id) {
+      clinicPartnerId = String(d.partner_clinic_id);
+    }
+  }
+
+  if (!clinicPartnerId && canonicalFamilyId && canonicalFamilyId !== uid) {
+    const primarySnap = await db
+        .collection(USERS_COL)
+        .doc(canonicalFamilyId)
+        .get();
+    const primaryData = primarySnap.exists ? primarySnap.data() || {} : {};
+    if (primaryData.clinic_partner_id) {
+      clinicPartnerId = String(primaryData.clinic_partner_id);
+    }
+  }
 
   let clinicPartner = null;
   if (clinicPartnerId) {
@@ -581,25 +657,10 @@ async function syncChildCareEvents(db, {uid, childId}) {
     clinicPartnerId,
   });
 
-  const existingSnap = await db
-      .collection(CHILD_CARE_EVENTS_COL)
-      .where("child_id", "==", childId)
-      .get();
-  const existingById = {};
-  const existingRefsById = {};
-  for (const doc of existingSnap.docs) {
-    const d = doc.data() || {};
-    const key = String(d.stage_id || d.care_event_id || "");
-    if (key) {
-      existingById[key] = d;
-      existingRefsById[key] = {ref: doc.ref, data: d};
-    }
-  }
-
   const now = new Date();
   const computed = computeChildCareEvents({
     childId,
-    familyId: uid,
+    familyId: canonicalFamilyId,
     dobOrEdd,
     isExpectedDueDate,
     scheduleRegion: schedule.scheduleRegion,
@@ -726,7 +787,7 @@ async function updateCareVisitAndDoses(
       notes = "",
     },
 ) {
-  await assertLinkedChild(db, uid, childId);
+  const childData = await assertLinkedChild(db, uid, childId);
   if (!stageId) {
     throw new HttpsError("invalid-argument", "Stage ID is required.");
   }
@@ -737,10 +798,11 @@ async function updateCareVisitAndDoses(
       .doc(`${childId}_${stageId}`);
   const eventSnap = await eventRef.get();
   const eventData = eventSnap.exists ? eventSnap.data() || {} : {};
+  const canonicalFamilyId =
+    eventData.family_id || resolvePrimaryParentUid(childData) || uid;
 
   let stageItems = Array.isArray(eventData.items) ? eventData.items : [];
   if (stageItems.length === 0) {
-    const childData = await assertLinkedChild(db, uid, childId);
     const schedule = await resolveVaccinationSchedule(db, {
       scheduleRegion: childData.schedule_region || "DEFAULT",
       clinicPartnerId: eventData.partner_clinic_id || null,
@@ -844,7 +906,8 @@ async function updateCareVisitAndDoses(
 
   const writePayload = {
     child_id: childId,
-    family_id: uid,
+    family_id: canonicalFamilyId,
+    updated_by: uid,
     stage_id: stageId,
     care_event_id: stageId,
     items: stageItems,
@@ -888,7 +951,8 @@ async function updateCareVisitAndDoses(
   await visitRef.set(
       {
         visit_id: visitId,
-        family_id: uid,
+        family_id: canonicalFamilyId,
+        updated_by: uid,
         child_id: childId,
         clinic_partner_id: eventData.partner_clinic_id || null,
         visit_type: eventData.care_event_type || "routine_check",
@@ -1057,11 +1121,49 @@ async function createExpertBooking(db, params) {
         "Specialist and category are required.",
     );
   }
+  if (childId) {
+    await assertLinkedChild(db, uid, childId);
+  }
+
+  let serverAmount = Math.max(0, Number(amount) || 0);
+  let resolvedName = String(specialistName || "LovingBrain Specialist");
+  const guideSnap = await db
+      .collection(GUIDES_COL)
+      .doc(String(specialistId))
+      .get();
+  if (guideSnap.exists) {
+    const gData = guideSnap.data() || {};
+    if (gData.is_active === false || gData.active === false) {
+      throw new HttpsError(
+          "failed-precondition",
+          "This specialist is currently unavailable.",
+      );
+    }
+    const fee = Number(gData.session_fee ?? gData.price ?? gData.amount ?? 0);
+    if (fee > 0) {
+      serverAmount = fee;
+    }
+    if (gData.name) {
+      resolvedName = String(gData.name);
+    }
+  }
+
+  const normalizedPaymentStatus = VALID_PAYMENT_STATUSES.has(
+      String(paymentStatus || "").toLowerCase(),
+  ) ?
+    String(paymentStatus).toLowerCase() :
+    "external_checkout";
+  const effectiveStatus =
+    normalizedPaymentStatus === "paid" &&
+    process.env.REQUIRE_VERIFIED_PAYMENT !== "true" ?
+      "confirmed" :
+      "requested";
 
   const now = new Date();
   const parsedSlot = slotAt ? toDateOrNull(slotAt) : null;
+  const clampedDuration = Math.min(180, Math.max(15, Number(durationMinutes) || 45));
   const {commissionRate, commissionAmount} = calculateExpertCommission({
-    amount,
+    amount: serverAmount,
     commissionRate: DEFAULT_COMMISSION_RATE,
   });
 
@@ -1071,19 +1173,19 @@ async function createExpertBooking(db, params) {
     family_id: uid,
     child_id: childId || "",
     specialist_id: String(specialistId),
-    specialist_name: String(specialistName || "LovingBrain Specialist"),
+    specialist_name: resolvedName,
     category: String(category),
     language: String(language),
-    session_duration_minutes: Number(durationMinutes) || 45,
+    session_duration_minutes: clampedDuration,
     slot_label: String(slotLabel),
     slot_at: parsedSlot ? admin.firestore.Timestamp.fromDate(parsedSlot) : null,
     booking_url: String(bookingUrl || ""),
-    amount: Number(amount) || 0,
+    amount: serverAmount,
     currency: String(currency || "INR"),
     commission_rate: commissionRate,
     commission_amount: commissionAmount,
-    payment_status: String(paymentStatus || "external_checkout"),
-    status: paymentStatus === "paid" ? "confirmed" : "requested",
+    payment_status: normalizedPaymentStatus,
+    status: effectiveStatus,
     notes: String(notes || ""),
     created_at: admin.firestore.Timestamp.fromDate(now),
     updated_at: admin.firestore.Timestamp.fromDate(now),
@@ -1256,10 +1358,16 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     else skipped += 1;
   }
 
-  // 2. Open / active stage notifications (due_soon, booked, followup, post-visit)
+  // 2. Open / active stage notifications
   const eventsSnap = await db
       .collection(CHILD_CARE_EVENTS_COL)
-      .where("status", "in", ["due_soon", "booked", "postponed", "unknown"])
+      .where("status", "in", [
+        "upcoming",
+        "due_soon",
+        "booked",
+        "postponed",
+        "unknown",
+      ])
       .get();
 
   const childNameCache = {};
@@ -1368,6 +1476,7 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
           day: "numeric",
           month: "short",
           year: "numeric",
+          timeZone: "Asia/Kolkata",
         });
         const bodyText = clinicName ?
           `Reminder: ${childName}'s visit at ${clinicName} is scheduled ` +
@@ -1403,12 +1512,19 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
           .limit(1)
           .get();
       if (existingPrep.empty) {
-        const briefsSnap = await db
-            .collection("pre_opd_briefs")
-            .where("family_id", "==", uid)
-            .limit(1)
-            .get();
-        if (briefsSnap.empty) {
+        const briefsQuery = childId ?
+          db.collection("pre_opd_briefs").where("child_id", "==", childId) :
+          db.collection("pre_opd_briefs").where("family_id", "==", uid);
+        const briefsSnap = await briefsQuery.get();
+        const prepFreshCutoff = new Date(
+            confirmedAppt.getTime() - 21 * DAY_MS,
+        );
+        const hasRecentBrief = briefsSnap.docs.some((bDoc) => {
+          const bData = bDoc.data() || {};
+          const updated = toDateOrNull(bData.updated_at || bData.created_at);
+          return updated && updated.getTime() >= prepFreshCutoff.getTime();
+        });
+        if (!hasRecentBrief) {
           const okPrep = await _deliverDeduplicatedUserPush(db, {
             uid,
             deliveryKind: "prepare_for_visit",
@@ -1554,6 +1670,57 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     if (delivered) {
       await doc.ref.set(
           {last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now)},
+          {merge: true},
+      );
+      sent += 1;
+    } else {
+      skipped += 1;
+    }
+  }
+
+  // 3. Optional / parent-selected vaccine reminders (remind_me == true)
+  const optionalSnap = await db
+      .collection(OPTIONAL_VACCINES_COL)
+      .where("remind_me", "==", true)
+      .get();
+  for (const doc of optionalSnap.docs) {
+    const opt = doc.data() || {};
+    const uid = String(opt.family_id || "");
+    const childId = String(opt.child_id || "");
+    const vKey = String(opt.vaccine_key || doc.id || "");
+    const vTitle = String(opt.display_name || "Optional vaccine");
+    const reminderAt = toDateOrNull(opt.reminder_date);
+    if (!uid || !reminderAt || reminderAt.getTime() > now.getTime()) {
+      continue;
+    }
+    const dayKey = Math.floor(reminderAt.getTime() / DAY_MS);
+    const dedupeKey = `care_opt_${childId}_${vKey}_${dayKey}`;
+    const existingOpt = await db
+        .collection(NOTIFICATION_EVENTS_COL)
+        .where("dedupe_key", "==", dedupeKey)
+        .limit(1)
+        .get();
+    if (!existingOpt.empty) {
+      skipped += 1;
+      continue;
+    }
+    const okOpt = await _deliverDeduplicatedUserPush(db, {
+      uid,
+      deliveryKind: "vaccination_due",
+      type: "optional_vaccine_reminder",
+      title: `Optional vaccine reminder: ${vTitle}`,
+      body: "You set a reminder to ask your pediatrician about this vaccine.",
+      payload: "care_partner",
+      relatedEntity: `${childId}_${vKey}`,
+      dedupeKey,
+      now,
+    });
+    if (okOpt) {
+      await doc.ref.set(
+          {
+            remind_me: false,
+            last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now),
+          },
           {merge: true},
       );
       sent += 1;

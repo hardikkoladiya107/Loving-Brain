@@ -237,17 +237,14 @@ class CarePartnerRepo {
       final List<ClinicVisitModel> visits = <ClinicVisitModel>[];
       final QuerySnapshot<Map<String, dynamic>> visitSnap = await _db
           .collection('clinic_visits')
-          .where('family_id', isEqualTo: uid)
+          .where(
+            resolvedChildId.isNotEmpty ? 'child_id' : 'family_id',
+            isEqualTo: resolvedChildId.isNotEmpty ? resolvedChildId : uid,
+          )
           .get();
       for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
           in visitSnap.docs) {
-        final ClinicVisitModel visit = ClinicVisitModel.fromMap(
-          doc.data(),
-          id: doc.id,
-        );
-        if (resolvedChildId.isEmpty || visit.childId == resolvedChildId) {
-          visits.add(visit);
-        }
+        visits.add(ClinicVisitModel.fromMap(doc.data(), id: doc.id));
       }
       visits.sort((ClinicVisitModel a, ClinicVisitModel b) {
         final DateTime da =
@@ -292,17 +289,14 @@ class CarePartnerRepo {
       final List<PreOpdBriefModel> briefs = <PreOpdBriefModel>[];
       final QuerySnapshot<Map<String, dynamic>> briefSnap = await _db
           .collection('pre_opd_briefs')
-          .where('family_id', isEqualTo: uid)
+          .where(
+            resolvedChildId.isNotEmpty ? 'child_id' : 'family_id',
+            isEqualTo: resolvedChildId.isNotEmpty ? resolvedChildId : uid,
+          )
           .get();
       for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
           in briefSnap.docs) {
-        final PreOpdBriefModel brief = PreOpdBriefModel.fromMap(
-          doc.data(),
-          id: doc.id,
-        );
-        if (resolvedChildId.isEmpty || brief.childId == resolvedChildId) {
-          briefs.add(brief);
-        }
+        briefs.add(PreOpdBriefModel.fromMap(doc.data(), id: doc.id));
       }
       briefs.sort(
         (PreOpdBriefModel a, PreOpdBriefModel b) =>
@@ -328,15 +322,16 @@ class CarePartnerRepo {
       try {
         final QuerySnapshot<Map<String, dynamic>> optSnap = await _db
             .collection('optional_child_vaccines')
-            .where('family_id', isEqualTo: uid)
+            .where(
+              resolvedChildId.isNotEmpty ? 'child_id' : 'family_id',
+              isEqualTo: resolvedChildId.isNotEmpty ? resolvedChildId : uid,
+            )
             .get();
         for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
             in optSnap.docs) {
-          final OptionalChildVaccineModel item =
-              OptionalChildVaccineModel.fromMap(doc.data(), id: doc.id);
-          if (resolvedChildId.isEmpty || item.childId == resolvedChildId) {
-            optionalVaccines.add(item);
-          }
+          optionalVaccines.add(
+            OptionalChildVaccineModel.fromMap(doc.data(), id: doc.id),
+          );
         }
         optionalVaccines.sort((
           OptionalChildVaccineModel a,

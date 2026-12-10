@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:io' as io;
-import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -143,56 +142,64 @@ class UserRepo {
   }
 
   Future<String> getTipOfTheDay() async {
-    final DateTime today = DateTime(
-      DateTime.now().year,
-      DateTime.now().month,
-      DateTime.now().day,
-    );
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final String todayKey =
+        '${today.year.toString().padLeft(4, '0')}-'
+        '${today.month.toString().padLeft(2, '0')}-'
+        '${today.day.toString().padLeft(2, '0')}';
 
-    // Step 1: check if today's tip already exists
-    final QuerySnapshot<Map<String, dynamic>> todayQuery =
-        await dailyParentingTipsCollection
-            .where('is_tip_of_the_day', isEqualTo: true)
-            .get();
-
-    if (todayQuery.docs.isNotEmpty) {
-      final QueryDocumentSnapshot<Map<String, dynamic>> doc =
-          todayQuery.docs.first;
-      final DateTime tipDate = (doc['tip_date'] as Timestamp).toDate();
-
-      final bool isSameDay =
-          tipDate.year == today.year &&
-          tipDate.month == today.month &&
-          tipDate.day == today.day;
-
-      if (isSameDay) {
-        return doc['tip'] as String? ?? '';
-      }
+    // Check local cache first to avoid unnecessary Firestore reads or writes.
+    final String? cachedDate = preferences.getString('tip_of_the_day_date');
+    final String? cachedTip = preferences.getString('tip_of_the_day_text');
+    if (cachedDate == todayKey && cachedTip != null && cachedTip.isNotEmpty) {
+      return cachedTip;
     }
 
-    // Step 2: expired → clear old flag
-    final QuerySnapshot<Map<String, dynamic>> allDocs =
-        await dailyParentingTipsCollection.get();
+    try {
+      final QuerySnapshot<Map<String, dynamic>> todayQuery =
+          await dailyParentingTipsCollection
+              .where('is_tip_of_the_day', isEqualTo: true)
+              .limit(1)
+              .get();
 
-    for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-        in allDocs.docs) {
-      if ((doc.data()['is_tip_of_the_day'] ?? false) == true) {
-        await doc.reference.update({'is_tip_of_the_day': false});
+      if (todayQuery.docs.isNotEmpty) {
+        final Map<String, dynamic> data = todayQuery.docs.first.data();
+        final dynamic rawDate = data['tip_date'];
+        final DateTime? tipDate = rawDate is Timestamp
+            ? rawDate.toDate()
+            : null;
+        if (tipDate != null &&
+            tipDate.year == today.year &&
+            tipDate.month == today.month &&
+            tipDate.day == today.day) {
+          final String serverTip = data['tip'] as String? ?? '';
+          if (serverTip.isNotEmpty) {
+            await preferences.putString('tip_of_the_day_date', todayKey);
+            await preferences.putString('tip_of_the_day_text', serverTip);
+            return serverTip;
+          }
+        }
       }
+
+      // dailyParentingTips is read-only from clients; choose a deterministic
+      // daily tip locally instead of attempting blocked client writes.
+      final QuerySnapshot<Map<String, dynamic>> allDocs =
+          await dailyParentingTipsCollection.get();
+      if (allDocs.docs.isEmpty) return '';
+
+      final int daySeed = today.difference(DateTime(2026, 1, 1)).inDays.abs();
+      final QueryDocumentSnapshot<Map<String, dynamic>> chosen =
+          allDocs.docs[daySeed % allDocs.docs.length];
+      final String tipText = chosen.data()['tip'] as String? ?? '';
+      if (tipText.isNotEmpty) {
+        await preferences.putString('tip_of_the_day_date', todayKey);
+        await preferences.putString('tip_of_the_day_text', tipText);
+      }
+      return tipText;
+    } catch (_) {
+      return cachedTip ?? '';
     }
-
-    if (allDocs.docs.isEmpty) return '';
-
-    // Step 3: choose a new random tip
-    final QueryDocumentSnapshot<Map<String, dynamic>> randomDoc =
-        allDocs.docs[Random().nextInt(allDocs.docs.length)];
-
-    await randomDoc.reference.update({
-      'is_tip_of_the_day': true,
-      'tip_date': Timestamp.fromDate(today),
-    });
-
-    return randomDoc['tip'] as String? ?? '';
   }
 
   Future<ApiResultStatus> uploadFileToFirebaseStorage({
@@ -268,10 +275,18 @@ class UserRepo {
   }
 
   /// Shares one daily send count with Cloud Functions.
-  /// Returns false only when the shared cap is already full.
-  /// A network failure returns true so a local reminder can still be set.
+  /// Returns false only when the shared cap is already full for today.
+  /// Future scheduled dates do not overwrite today's backend cap tracker.
   Future<bool> recordNotificationSent(DateTime when) async {
     try {
+      final DateTime now = DateTime.now();
+      final bool isToday =
+          when.year == now.year &&
+          when.month == now.month &&
+          when.day == now.day;
+      if (!isToday) {
+        return true;
+      }
       final String uid = preferences.getUserModel()?.uid ?? '';
       if (uid.isEmpty) {
         return true;

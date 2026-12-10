@@ -133,12 +133,28 @@ async function mergeProfileOntoAuthUid(db, params) {
   const authSnap = await authRef.get();
   const authData = authSnap.exists ? authSnap.data() || {} : {};
 
+  // Do not let an empty newly created auth stub overwrite legacy progress.
+  const mergedChildren = Array.isArray(legacyData.children) &&
+    legacyData.children.length > 0 ?
+    legacyData.children :
+    (Array.isArray(authData.children) ? authData.children : []);
   const merged = {
-    ...legacyData,
     ...authData,
+    ...legacyData,
     uid: authUid,
-    email: cleanEmail || authData.email || legacyData.email || "",
-    phone_number: cleanPhone || authData.phone_number || legacyData.phone_number || "",
+    email: cleanEmail || legacyData.email || authData.email || "",
+    phone_number:
+      cleanPhone || legacyData.phone_number || authData.phone_number || "",
+    is_onboarding_completed: Boolean(
+        legacyData.is_onboarding_completed || authData.is_onboarding_completed,
+    ),
+    streak: Math.max(
+        Number(legacyData.streak || 0),
+        Number(authData.streak || 0),
+    ),
+    children: mergedChildren,
+    default_child: legacyData.default_child || authData.default_child || null,
+    fcm_token: authData.fcm_token || legacyData.fcm_token || "",
   };
   await authRef.set(merged, {merge: true});
 
@@ -166,14 +182,44 @@ async function mergeProfileOntoAuthUid(db, params) {
     const parents = Array.isArray(childData.parent_reference_ids) ?
       childData.parent_reference_ids.map(String) :
       [];
-    const nextParents = parents
-        .filter((id) => id !== legacyUid)
-        .concat(parents.includes(authUid) ? [] : [authUid]);
+    // Replace legacyUid in place so primary parent ordering stays intact.
+    const nextParents = [];
+    let replaced = false;
+    for (const id of parents) {
+      const candidate = id === legacyUid ? authUid : id;
+      if (id === legacyUid) replaced = true;
+      if (!nextParents.includes(candidate)) {
+        nextParents.push(candidate);
+      }
+    }
+    if (!replaced && !nextParents.includes(authUid)) {
+      nextParents.push(authUid);
+    }
     const updates = {parent_reference_ids: nextParents};
     if (childData.primary_parent_uid === legacyUid) {
       updates.primary_parent_uid = authUid;
     }
     await childRef.update(updates);
+
+    try {
+      const permLegacyRef = childRef
+          .collection("caregiver_permissions")
+          .doc(legacyUid);
+      const permSnap = await permLegacyRef.get();
+      if (permSnap.exists) {
+        const permData = permSnap.data() || {};
+        await childRef
+            .collection("caregiver_permissions")
+            .doc(authUid)
+            .set(
+                {...permData, caregiver_uid: authUid},
+                {merge: true},
+            );
+        await permLegacyRef.delete();
+      }
+    } catch (e) {
+      logger.warn("merge caregiver_permissions", {childId, error: String(e)});
+    }
   }
 
   for (const field of ["from_uid", "to_uid"]) {
@@ -184,6 +230,121 @@ async function mergeProfileOntoAuthUid(db, params) {
     for (const doc of snap.docs) {
       await doc.ref.update({[field]: authUid});
     }
+  }
+
+  // Migrate user subcollections (including chats inside conversations).
+  for (const sub of [
+    "conversations",
+    "saved_guidance",
+    "journals",
+    "mood",
+    "connect_prompt_history",
+    "notifications",
+  ]) {
+    try {
+      const snap = await legacyRef.collection(sub).get();
+      for (const doc of snap.docs) {
+        const targetDocRef = authRef.collection(sub).doc(doc.id);
+        await targetDocRef.set(doc.data() || {}, {merge: true});
+        if (sub === "conversations") {
+          const chatsSnap = await doc.ref.collection("chats").get();
+          for (const chatDoc of chatsSnap.docs) {
+            await targetDocRef
+                .collection("chats")
+                .doc(chatDoc.id)
+                .set(chatDoc.data() || {}, {merge: true});
+            await chatDoc.ref.delete();
+          }
+        }
+        await doc.ref.delete();
+      }
+    } catch (e) {
+      logger.warn("merge subcollection", {sub, error: String(e)});
+    }
+  }
+
+  // Migrate Care Partner pass, entitlements, events, and shared events.
+  try {
+    const legacyPassSnap = await db
+        .collection("care_passes")
+        .doc(legacyUid)
+        .get();
+    if (legacyPassSnap.exists) {
+      await db
+          .collection("care_passes")
+          .doc(authUid)
+          .set(
+              {...(legacyPassSnap.data() || {}), family_id: authUid},
+              {merge: true},
+          );
+      await legacyPassSnap.ref.delete();
+    }
+  } catch (e) {
+    logger.warn("merge care_passes", {error: String(e)});
+  }
+
+  for (const [col, field] of [
+    ["child_care_events", "family_id"],
+    ["clinic_visits", "family_id"],
+    ["pre_opd_briefs", "family_id"],
+    ["optional_child_vaccines", "family_id"],
+    ["expert_bookings", "family_id"],
+    ["program_progress", "family_id"],
+    ["notification_events", "user_id"],
+    ["shared_event", "created_by"],
+    ["shared_event", "userId"],
+    ["mentorship_requests", "userId"],
+    ["mentorship_requests", "parent_id"],
+    ["mentorship_waitlist", "userId"],
+    ["mentorship_waitlist", "user_id"],
+    ["enrolled_programs", "userId"],
+    ["post_session_plans", "userId"],
+    ["milestones", "logged_by"],
+    ["milestones", "userId"],
+  ]) {
+    try {
+      const snap = await db.collection(col).where(field, "==", legacyUid).get();
+      for (const doc of snap.docs) {
+        await doc.ref.update({[field]: authUid});
+      }
+    } catch (e) {
+      logger.warn("merge collection ref", {col, field, error: String(e)});
+    }
+  }
+
+  try {
+    const entSnap = await db
+        .collection("program_entitlements")
+        .where("family_id", "==", legacyUid)
+        .get();
+    for (const doc of entSnap.docs) {
+      const d = doc.data() || {};
+      const pid = String(d.program_id || "");
+      const nextId = pid ? `${authUid}_${pid}` : doc.id;
+      await db
+          .collection("program_entitlements")
+          .doc(nextId)
+          .set({...d, family_id: authUid}, {merge: true});
+      await doc.ref.delete();
+    }
+  } catch (e) {
+    logger.warn("merge program_entitlements", {error: String(e)});
+  }
+
+  try {
+    const sharedAssigned = await db
+        .collection("shared_event")
+        .where("assigned_to", "array-contains", legacyUid)
+        .get();
+    for (const doc of sharedAssigned.docs) {
+      const data = doc.data() || {};
+      const nextAssigned = Array.isArray(data.assigned_to) ?
+        data.assigned_to.map((u) => (u === legacyUid ? authUid : u)) :
+        [authUid];
+      await doc.ref.update({assigned_to: [...new Set(nextAssigned)]});
+    }
+  } catch (e) {
+    logger.warn("merge shared_event assigned_to", {error: String(e)});
   }
 
   await legacyRef.delete();

@@ -214,7 +214,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
       firstDate: today,
       lastDate: today.add(const Duration(days: 730)),
     );
-    if (context.mounted) {
+    if (picked != null && context.mounted) {
       await cubit.toggleOptionalVaccineReminder(
         optionalVaccineId: item.optionalVaccineId,
         remindMe: true,

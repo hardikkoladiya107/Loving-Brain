@@ -320,6 +320,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               );
 
               await preferences.putBool(SharedPreference.isLogin, true);
+              if (!context.mounted) return;
               final bool handledInvite = await navigateForPendingInvitation(
                 context: context,
                 userModel: userModel,

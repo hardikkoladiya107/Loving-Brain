@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/age_utils.dart';
@@ -8,6 +10,7 @@ import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/child_repo.dart';
 
 import '../../../../model/api_result_status.dart';
 import 'onboarding_state.dart';
@@ -710,8 +713,30 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         resolvedLoc: resolvedLoc,
         reference: childDoc,
       );
+      String? uploadedPhotoUrl;
+      if (state.childPhotoPath.trim().isNotEmpty) {
+        final File photoFile = File(state.childPhotoPath.trim());
+        if (photoFile.existsSync()) {
+          final ApiResultStatus uploadRes = await ChildRepo.instance
+              .uploadFileToFirebaseStorage(
+                file: photoFile,
+                referenceId: user.uid,
+              );
+          if (uploadRes is Data && uploadRes.data is String) {
+            final String url = (uploadRes.data as String).trim();
+            if (url.isNotEmpty) {
+              uploadedPhotoUrl = url;
+            }
+          }
+        }
+      }
+
       final Map<String, dynamic> childJson = childModel.toJson();
       childJson['primary_parent_uid'] = user.uid!;
+      if (uploadedPhotoUrl != null) {
+        childJson['documents'] = <String>[uploadedPhotoUrl];
+        childJson['photo_url'] = uploadedPhotoUrl;
+      }
       await childDoc.set(childJson);
 
       // 2. Update User Document — arrayUnion so existing shared children stay linked
@@ -730,14 +755,19 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         userUpdate['default_child'] = childDoc;
       }
 
-      await AuthRepo.instance.updateUserToFireStore(
-        uId: user.uid,
-        request: userUpdate,
-      );
+      final ApiResultStatus updateUserResult = await AuthRepo.instance
+          .updateUserToFireStore(uId: user.uid, request: userUpdate);
+      if (updateUserResult is Error) {
+        changeProps(completeStatus: updateUserResult);
+        return;
+      }
 
       // 3. Sync User & Child models into local SharedPreferences
       await AuthRepo.instance.syncUserAndDefaultChild(uId: user.uid!);
-      await preferences.saveDefaultChildModel(childModel);
+      final ChildModel savedChild = uploadedPhotoUrl != null
+          ? childModel.copyWith(documents: <String>[uploadedPhotoUrl])
+          : childModel;
+      await preferences.saveDefaultChildModel(savedChild);
       await preferences.clearOnboardingDraft(uid: user.uid);
       CarePartnerRepo.instance.loadSnapshot(
         childId: childDoc.id,

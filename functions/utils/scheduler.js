@@ -56,14 +56,26 @@ async function scheduleTask(
     taskId = null) {
   const parent = client.queuePath(project, location, queue);
 
+  const serviceAccountEmail =
+    process.env.CLOUD_TASKS_SERVICE_ACCOUNT ||
+    `${project}@appspot.gserviceaccount.com`;
+  const taskHeaders = {
+    "Content-Type": "application/json",
+  };
+  if (process.env.CLOUD_TASKS_SHARED_SECRET) {
+    taskHeaders["X-CloudTasks-Secret"] = process.env.CLOUD_TASKS_SHARED_SECRET;
+  }
+
   const task = {
     httpRequest: {
       httpMethod: "POST",
       url: functionUrl,
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: taskHeaders,
       body: Buffer.from(JSON.stringify(payload)).toString("base64"),
+      oidcToken: {
+        serviceAccountEmail,
+        audience: functionUrl,
+      },
     },
     scheduleTime: {
       seconds: scheduleTimeSeconds,

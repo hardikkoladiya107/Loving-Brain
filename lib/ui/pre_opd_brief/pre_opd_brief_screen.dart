@@ -311,8 +311,15 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                     title: 'Link a Clinic Care Pass',
                                     backgroundColor: secondaryColor,
                                     borderColor: secondaryColor,
-                                    onTap: () =>
-                                        context.push(RoutePaths.carePassEntry),
+                                    onTap: () async {
+                                      await context.push(
+                                        RoutePaths.carePassEntry,
+                                      );
+                                      if (!context.mounted) return;
+                                      await context
+                                          .read<PreOpdBriefCubit>()
+                                          .init();
+                                    },
                                   ),
                               ],
                             ),

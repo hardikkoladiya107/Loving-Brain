@@ -62,6 +62,7 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
       }
     } catch (_) {}
 
+    if (isClosed) return;
     final List<dynamic> pending = await OfflineSyncRepo.instance
         .getPendingUpdates();
     if (isClosed) return;
@@ -218,11 +219,17 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
               lastExportedPath: file.path,
             );
           } else {
+            try {
+              if (await file.exists()) {
+                await file.delete();
+              }
+            } catch (_) {}
+            if (isClosed) return;
             changeProps(
               isExporting: false,
               exportStatus: const ApiResultStatus.initial(),
               exportedData: result.data,
-              lastExportedPath: file.path,
+              lastExportedPath: '',
             );
           }
         } catch (shareErr) {

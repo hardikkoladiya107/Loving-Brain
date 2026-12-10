@@ -55,10 +55,8 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
 
     changeProps(
       childName: cName,
-      allergies: state.allergies.isNotEmpty ? state.allergies : allergies,
-      medications: state.medications.isNotEmpty
-          ? state.medications
-          : medications,
+      allergies: allergies,
+      medications: medications,
       fetchStatus: const ApiResultStatus.data(data: null),
     );
   }
@@ -189,7 +187,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
 
       final String childId = currentChild.reference?.id ?? '';
       if (childId.isNotEmpty) {
-        await ChildRepo.instance.updateEssentials(
+        final ApiResultStatus res = await ChildRepo.instance.updateEssentials(
           documentReference: childId,
           request: <String, dynamic>{
             'essentials': newEssentials
@@ -197,7 +195,14 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
                 .toList(),
           },
         );
+        if (res is Error) {
+          changeProps(fetchStatus: res);
+        }
       }
-    } catch (_) {}
+    } catch (e) {
+      changeProps(
+        fetchStatus: ApiResultStatus.error(error: Exception(e.toString())),
+      );
+    }
   }
 }

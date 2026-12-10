@@ -170,10 +170,23 @@ class SharedPreference {
     }
     await clearOnboardingDraft();
     await _preferences?.remove(child);
+    await _preferences?.remove(isLogin);
+    await _preferences?.remove(notificationPermissionRequested);
+    await _preferences?.remove(pendingInvitationId);
+    await _preferences?.remove(pendingInvitationEmail);
+    await _preferences?.remove(pendingPartnerCode);
     await _preferences?.remove(notificationPreferencesKey);
     await _preferences?.remove(energyBridgeStartTime);
     await _preferences?.remove(isHighEnergyActive);
     await _preferences?.remove(isFamilyConsentGranted);
+    await _preferences?.remove('tip_of_the_day_date');
+    await _preferences?.remove('tip_of_the_day_text');
+    final Set<String> keys = _preferences!.getKeys();
+    for (final String key in keys) {
+      if (key.startsWith('caregiver_permissions_')) {
+        await _preferences!.remove(key);
+      }
+    }
     return await _preferences?.remove(user) ?? false;
   }
 

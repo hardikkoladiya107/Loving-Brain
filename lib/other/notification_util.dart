@@ -103,8 +103,17 @@ class NotificationUtil {
     }
     if (clean == 'invitation' ||
         clean == 'co_parent_invitation' ||
-        clean == 'invite') {
-      return RoutePaths.inviteRespond;
+        clean == 'invite' ||
+        clean.startsWith('co_parent_invitation:') ||
+        clean.startsWith('invite:')) {
+      final int colonIdx = clean.indexOf(':');
+      final String inviteId = colonIdx != -1
+          ? clean.substring(colonIdx + 1).trim()
+          : '';
+      if (inviteId.isNotEmpty) {
+        return RoutePaths.inviteRespond;
+      }
+      return RoutePaths.familyMenu;
     }
     if (clean == 'essentials') {
       return RoutePaths.essentials;
@@ -126,6 +135,14 @@ class NotificationUtil {
 
     final BuildContext? context = navigatorKey.currentContext;
     if (context != null && context.mounted) {
+      try {
+        final String currentPath = GoRouter.of(context).state.uri.path;
+        if (currentPath == RoutePaths.splash) {
+          _pendingNotificationRoute = targetRoute;
+          return;
+        }
+      } catch (_) {}
+
       final UserModel? userModel = preferences.getUserModel();
       final bool isLogin =
           (preferences.getBool(SharedPreference.isLogin) ?? false) &&
@@ -134,6 +151,18 @@ class NotificationUtil {
       if (isLogin) {
         if (userModel?.isOnboardingCompleted != true) {
           context.go(RoutePaths.onboarding);
+          return;
+        }
+        final String? cleanSource = unstampPayload(payload);
+        final int colonIdx = (cleanSource ?? '').indexOf(':');
+        final String inviteId = colonIdx != -1
+            ? cleanSource!.substring(colonIdx + 1).trim()
+            : '';
+        if (targetRoute == RoutePaths.inviteRespond && inviteId.isNotEmpty) {
+          context.push(
+            targetRoute,
+            extra: <String, dynamic>{'invitationId': inviteId},
+          );
           return;
         }
         context.push(targetRoute);

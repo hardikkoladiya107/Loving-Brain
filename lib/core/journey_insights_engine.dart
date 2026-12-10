@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -158,7 +159,7 @@ class JourneyInsightsEngine {
         'Travel, illness, or another context change made this week less typical.';
     String harderSmallThingToTry = 'Keep comfort and rest as the focus';
 
-    if (hasEnoughWeeklyData) {
+    if (activeDays.isNotEmpty) {
       for (final HealthLogModel h in healthLogs) {
         if (h.timestamp.isBefore(sunday) ||
             !h.timestamp.isBefore(weekEndExclusive)) {
@@ -297,9 +298,7 @@ class JourneyInsightsEngine {
         ? "Starting your family\njourney"
         : (daysCheckedIn == 1
               ? "You've checked in 1\nday this week"
-              : (daysCheckedIn == 5
-                    ? "You've shown up five\ndays this week"
-                    : "You've checked in $daysCheckedIn\ndays this week"));
+              : "You've checked in $daysCheckedIn\ndays this week");
     const String consistencySubtitle =
         'No streak to lose — we just wanted to notice the effort.';
     final String consistencyDetail = daysCheckedIn < 4
@@ -413,7 +412,10 @@ class JourneyInsightsEngine {
         .where((SleepLogModel s) => s.isNightWaking)
         .length;
     final List<int> bedMinutes = nights
-        .map((SleepLogModel s) => s.bedTime.hour * 60 + s.bedTime.minute)
+        .map(
+          (SleepLogModel s) =>
+              EnergyBridgeSleepCalculator.normalizedEveningMinutes(s.bedTime),
+        )
         .toList();
     bedMinutes.sort();
     int? median;
@@ -421,7 +423,9 @@ class JourneyInsightsEngine {
       median = bedMinutes[bedMinutes.length ~/ 2];
     }
     final int late = nights
-        .where((SleepLogModel s) => s.bedTime.hour >= 21)
+        .where(
+          (SleepLogModel s) => s.bedTime.hour >= 21 || s.bedTime.hour < 6,
+        )
         .length;
     return _WeekSleepMetrics(
       nightCount: nights.length,

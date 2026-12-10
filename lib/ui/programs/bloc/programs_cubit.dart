@@ -91,20 +91,21 @@ class ProgramsCubit extends Cubit<ProgramsState> {
     if (snap == null) {
       return false;
     }
-    if (snap.carePass.hasFullProgramAccess()) {
-      return true;
-    }
     final ProgramEntitlementModel? ent = snap.entitlements[programId];
-    if (ent != null && ent.fullAccess) {
+    if (ent != null) {
+      if (!ent.fullAccess) {
+        return false;
+      }
       if (ent.source == 'clinic_pass' &&
           (!snap.isLinkedToClinic ||
               snap.carePass.status == CarePassStatus.unlinked)) {
         return false;
       }
-      if (ent.unlockedUntil == null ||
-          ent.unlockedUntil!.isAfter(DateTime.now())) {
-        return true;
-      }
+      return ent.unlockedUntil == null ||
+          ent.unlockedUntil!.isAfter(DateTime.now());
+    }
+    if (snap.entitlements.isEmpty && snap.carePass.hasFullProgramAccess()) {
+      return true;
     }
     return false;
   }

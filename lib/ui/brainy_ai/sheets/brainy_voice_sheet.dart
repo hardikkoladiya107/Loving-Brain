@@ -188,6 +188,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                                   if (!context.mounted) return;
                                   if ((file == null || !await file.exists()) &&
                                       text.trim().isEmpty) {
+                                    if (!context.mounted) return;
                                     showSnackBar(
                                       message:
                                           'No audio was recorded. Please speak and try again.',
@@ -195,6 +196,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                                     );
                                     return;
                                   }
+                                  if (!context.mounted) return;
                                   if (widget.addsToMessage) {
                                     final Duration recordedDuration = Duration(
                                       seconds: cubit.state.elapsedSeconds,

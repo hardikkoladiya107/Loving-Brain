@@ -6,6 +6,7 @@ import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/child_repo.dart';
@@ -187,8 +188,13 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                     final String childId = child.reference?.id ?? '';
                     final bool isActive = childId == activeId;
                     final bool isPrimary =
-                        child.parentReferenceIds?.isNotEmpty == true &&
-                        child.parentReferenceIds!.first == currentUid;
+                        currentUid.isNotEmpty &&
+                        FamilyMembershipHelpers.resolvePrimaryParentUid(
+                              primaryParentUid: child.primaryParentUid,
+                              parentReferenceIds:
+                                  child.parentReferenceIds ?? const <String>[],
+                            ) ==
+                            currentUid;
                     final String childName =
                         child.childName?.trim().isNotEmpty == true
                         ? child.childName!.trim()

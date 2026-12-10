@@ -20,6 +20,10 @@ const {
   releaseFailedDeliveries,
   selectDeliverableTokens,
 } = require("../services/notificationDelivery");
+const {
+  verifyCloudTasksRequest,
+  verifyAdminHttpRequest,
+} = require("../utils/requestAuth");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -59,8 +63,22 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
     if (req.method !== "POST") {
       return res.status(405).send("Method not allowed");
     }
+    const authRes = await verifyCloudTasksRequest(req);
+    if (!authRes.ok) {
+      logger.warn("Rejected unauthenticated scheduled notification task", {
+        status: authRes.status,
+        error: authRes.error,
+      });
+      return res.status(authRes.status || 403).send(authRes.error || "Forbidden");
+    }
     const body = req.body || {};
-    const {type, docId, childId, description} = body;
+    const {
+      type,
+      docId,
+      childId,
+      description,
+      expectedFireAtSeconds,
+    } = body;
 
     if (!type) {
       return res.status(400).send("Missing type");
@@ -89,6 +107,23 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
           childId,
         });
         return res.status(200).send("OK");
+      }
+      if (
+        expectedFireAtSeconds != null &&
+        timerData.fire_at &&
+        typeof timerData.fire_at.toDate === "function"
+      ) {
+        const currentFireSec = Math.floor(
+            timerData.fire_at.toDate().getTime() / 1000,
+        );
+        if (Math.abs(currentFireSec - Number(expectedFireAtSeconds)) > 60) {
+          logger.info("Skipping stale energy bridge task after reschedule", {
+            childId,
+            expectedFireAtSeconds,
+            currentFireSec,
+          });
+          return res.status(200).send("OK");
+        }
       }
       await timerRef.set({
         is_active: false,
@@ -202,11 +237,22 @@ async function sendMulticastBatched(deliveries, title, body) {
 exports.sendNotificationToAll = onRequest(async (req, res) => {
   // Set CORS headers so the admin dashboard can call this
   res.set("Access-Control-Allow-Origin", "*");
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
   if (req.method === "OPTIONS") {
     return res.status(204).send("");
+  }
+  if (req.method !== "POST") {
+    return res.status(405).send({success: false, error: "Method not allowed"});
+  }
+
+  const adminCheck = await verifyAdminHttpRequest(req, admin, db);
+  if (!adminCheck.ok) {
+    return res.status(adminCheck.status || 403).send({
+      success: false,
+      error: adminCheck.error || "Forbidden",
+    });
   }
 
   try {
@@ -255,9 +301,24 @@ exports.sendNotificationToAll = onRequest(async (req, res) => {
 
 
 exports.sendPushNotification = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).send("");
+  }
+
   try {
     if (req.method !== "POST") {
       return res.status(405).send({error: "Only POST requests are allowed"});
+    }
+    const adminCheck = await verifyAdminHttpRequest(req, admin, db);
+    if (!adminCheck.ok) {
+      return res.status(adminCheck.status || 403).send({
+        success: false,
+        error: adminCheck.error || "Forbidden",
+      });
     }
     const {token, title, body, data} = req.body;
     if (!token || !title || !body) {

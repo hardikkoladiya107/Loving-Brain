@@ -41,9 +41,17 @@ class MentorshipUnavailableCubit extends Cubit<MentorshipUnavailableState> {
       waitlistStatus: const ApiResultStatus.loading(),
     );
 
-    final String userId = preferences.getUserModel()?.uid ?? 'user_local';
+    final String userId = preferences.getUserModel()?.uid.trim() ?? '';
+    if (userId.isEmpty) {
+      changeProps(
+        waitlistStatus: ApiResultStatus.error(
+          error: Exception('Please sign in again to join the waitlist.'),
+        ),
+      );
+      return;
+    }
     final String childId =
-        preferences.getChildModel()?.reference?.id ?? 'child_local';
+        preferences.getChildModel()?.reference?.id.trim() ?? '';
 
     final ApiResultStatus<bool> result = await MentorshipRepo.instance
         .joinWaitlist(

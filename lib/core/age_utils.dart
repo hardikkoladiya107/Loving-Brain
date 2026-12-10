@@ -13,8 +13,11 @@ class AgeUtils {
     if (dob.isAfter(now)) {
       return null;
     }
-    final int days = now.difference(dob).inDays;
-    return (days / 30).floor();
+    int months = (now.year - dob.year) * 12 + (now.month - dob.month);
+    if (now.day < dob.day) {
+      months -= 1;
+    }
+    return months < 0 ? 0 : months;
   }
 
   static int ageInMonthsFromLegacyText(String legacyAgeText) {
@@ -27,6 +30,15 @@ class AgeUtils {
     }
     if (normalized.contains('6-9') || normalized.contains('6 - 9')) {
       return 90;
+    }
+    if (normalized.contains('9-12') || normalized.contains('9 - 12')) {
+      return 10;
+    }
+    if (normalized.contains('infant') || normalized.contains('newborn')) {
+      return 6;
+    }
+    if (normalized.contains('toddler')) {
+      return 24;
     }
     return 0;
   }

@@ -411,13 +411,13 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             updatePayload['expected_due_date'] = null;
           }
         }
-        if (state.conditions.trim().isNotEmpty) {
-          updatePayload['conditions'] = state.conditions
-              .split(',')
-              .map((String e) => e.trim())
-              .where((String e) => e.isNotEmpty)
-              .toList();
-        }
+        updatePayload['conditions'] = state.conditions.trim().isNotEmpty
+            ? state.conditions
+                  .split(',')
+                  .map((String e) => e.trim())
+                  .where((String e) => e.isNotEmpty)
+                  .toList()
+            : <String>[];
 
         await childRef.update(updatePayload);
 

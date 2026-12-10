@@ -88,104 +88,121 @@ class JourneyCubit extends Cubit<JourneyState> {
     ActiveExperimentModel? activeExperiment;
     Exception? loadError;
 
-    if (childId.isNotEmpty) {
-      try {
-        final ApiResultStatus<List<SleepLogModel>> sleepRes = await SleepLogRepo
-            .instance
-            .getSleepLogsForChild(childId);
-        if (sleepRes is Data<List<SleepLogModel>>) {
-          sleepLogs = sleepRes.data;
-        } else if (sleepRes is Error<List<SleepLogModel>>) {
-          loadError = sleepRes.error;
-        }
-
-        final ApiResultStatus<List<TantrumLogModel>> tantrumRes =
-            await TodayLogRepo.instance.getRecentTantrumLogs(
-              childId,
-              limit: _twoWeekLogLimit,
-            );
-        if (tantrumRes is Data<List<TantrumLogModel>>) {
-          tantrumLogs = tantrumRes.data;
-        }
-
-        final ApiResultStatus<List<HealthLogModel>> healthRes =
-            await TodayLogRepo.instance.getRecentHealthLogs(
-              childId,
-              limit: _twoWeekLogLimit,
-            );
-        if (healthRes is Data<List<HealthLogModel>>) {
-          healthLogs = healthRes.data;
-        }
-
-        final ApiResultStatus<List<QuickNoteModel>> notesRes =
-            await TodayLogRepo.instance.getRecentQuickNotes(
-              childId,
-              limit: _twoWeekLogLimit,
-            );
-        if (notesRes is Data<List<QuickNoteModel>>) {
-          quickNotes = notesRes.data;
-        }
-
-        final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
-            .instance
-            .getRecentMoodLogs(childId, limit: _twoWeekLogLimit);
-        if (moodRes is Data<List<MoodLogModel>>) {
-          moodLogs = moodRes.data;
-        }
-
-        final ApiResultStatus<List<TimelineEventModel>> eventsRes =
-            await TodayLogRepo.instance.getTimelineEvents(childId);
-        if (eventsRes is Data<List<TimelineEventModel>>) {
-          timelineEvents = eventsRes.data;
-        }
-
-        final ApiResultStatus<ActiveExperimentModel?> expRes =
-            await ExperimentRepo.instance.getActiveExperiment(childId: childId);
-        if (expRes is Data<ActiveExperimentModel?>) {
-          activeExperiment = expRes.data;
-        }
-      } catch (e) {
-        loadError = Exception(e.toString());
-      }
-    }
-
     int savedCount = 0;
     final String uid = preferences.getUserModel()?.uid ?? '';
-    if (uid.isNotEmpty) {
-      try {
-        final QuerySnapshot<Map<String, dynamic>> snap = await AuthRepo
-            .instance
-            .userCollection
-            .doc(uid)
-            .collection('saved_guidance')
-            .get();
-        savedCount = snap.docs.length;
-      } catch (_) {}
-    }
-
     bool isEnrolled = false;
     int currentWeek = 1;
     int totalWeeks = 6;
     PostSessionPlanModel? postSessionPlan;
-    if (childId.isNotEmpty) {
-      try {
-        final ApiResultStatus<EnrolledProgramModel?> progRes =
-            await MentorshipRepo.instance.getEnrolledProgram(childId);
-        if (progRes is Data<EnrolledProgramModel?> && progRes.data != null) {
-          final EnrolledProgramModel program = progRes.data!;
-          isEnrolled = true;
-          currentWeek = program.currentWeek;
-          totalWeeks = program.totalWeeks <= 0 ? 6 : program.totalWeeks;
-        }
-      } catch (_) {}
-      try {
-        final ApiResultStatus<PostSessionPlanModel?> planRes =
-            await MentorshipRepo.instance.getPostSessionPlan(childId);
-        if (planRes is Data<PostSessionPlanModel?>) {
-          postSessionPlan = planRes.data;
-        }
-      } catch (_) {}
+
+    if (childId.isNotEmpty || uid.isNotEmpty) {
+      await Future.wait<void>(<Future<void>>[
+        if (childId.isNotEmpty) ...<Future<void>>[
+          SleepLogRepo.instance
+              .getSleepLogsForChild(childId)
+              .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
+                if (sleepRes is Data<List<SleepLogModel>>) {
+                  sleepLogs = sleepRes.data;
+                } else if (sleepRes is Error<List<SleepLogModel>>) {
+                  loadError = sleepRes.error;
+                }
+              })
+              .catchError((Object e) {
+                loadError = Exception(e.toString());
+              }),
+          TodayLogRepo.instance
+              .getRecentTantrumLogs(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<TantrumLogModel>> tantrumRes) {
+                if (tantrumRes is Data<List<TantrumLogModel>>) {
+                  tantrumLogs = tantrumRes.data;
+                }
+              })
+              .catchError((Object e) {
+                loadError = Exception(e.toString());
+              }),
+          TodayLogRepo.instance
+              .getRecentHealthLogs(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<HealthLogModel>> healthRes) {
+                if (healthRes is Data<List<HealthLogModel>>) {
+                  healthLogs = healthRes.data;
+                }
+              })
+              .catchError((Object e) {
+                loadError = Exception(e.toString());
+              }),
+          TodayLogRepo.instance
+              .getRecentQuickNotes(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<QuickNoteModel>> notesRes) {
+                if (notesRes is Data<List<QuickNoteModel>>) {
+                  quickNotes = notesRes.data;
+                }
+              })
+              .catchError((Object e) {
+                loadError = Exception(e.toString());
+              }),
+          TodayLogRepo.instance
+              .getRecentMoodLogs(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<MoodLogModel>> moodRes) {
+                if (moodRes is Data<List<MoodLogModel>>) {
+                  moodLogs = moodRes.data;
+                }
+              })
+              .catchError((Object e) {
+                loadError = Exception(e.toString());
+              }),
+          TodayLogRepo.instance
+              .getTimelineEvents(childId)
+              .then((ApiResultStatus<List<TimelineEventModel>> eventsRes) {
+                if (eventsRes is Data<List<TimelineEventModel>>) {
+                  timelineEvents = eventsRes.data;
+                }
+              })
+              .catchError((Object e) {
+                loadError = Exception(e.toString());
+              }),
+          ExperimentRepo.instance
+              .getActiveExperiment(childId: childId)
+              .then((ApiResultStatus<ActiveExperimentModel?> expRes) {
+                if (expRes is Data<ActiveExperimentModel?>) {
+                  activeExperiment = expRes.data;
+                }
+              })
+              .catchError((Object e) {
+                loadError = Exception(e.toString());
+              }),
+          MentorshipRepo.instance
+              .getEnrolledProgram(childId)
+              .then((ApiResultStatus<EnrolledProgramModel?> progRes) {
+                if (progRes is Data<EnrolledProgramModel?> &&
+                    progRes.data != null) {
+                  final EnrolledProgramModel program = progRes.data!;
+                  isEnrolled = true;
+                  currentWeek = program.currentWeek;
+                  totalWeeks = program.totalWeeks <= 0 ? 6 : program.totalWeeks;
+                }
+              })
+              .catchError((_) {}),
+          MentorshipRepo.instance
+              .getPostSessionPlan(childId)
+              .then((ApiResultStatus<PostSessionPlanModel?> planRes) {
+                if (planRes is Data<PostSessionPlanModel?>) {
+                  postSessionPlan = planRes.data;
+                }
+              })
+              .catchError((_) {}),
+        ],
+        if (uid.isNotEmpty)
+          AuthRepo.instance.userCollection
+              .doc(uid)
+              .collection('saved_guidance')
+              .get()
+              .then((QuerySnapshot<Map<String, dynamic>> snap) {
+                savedCount = snap.docs.length;
+              })
+              .catchError((_) {}),
+      ]);
     }
+    if (isClosed) return;
 
     final WeeklyInsightsResult insights = JourneyInsightsEngine.calculate(
       child: child,

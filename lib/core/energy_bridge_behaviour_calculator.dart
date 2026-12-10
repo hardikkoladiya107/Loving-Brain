@@ -145,10 +145,14 @@ class EnergyBridgeBehaviourCalculator {
         (SleepLogModel a, SleepLogModel b) => b.wakeTime.compareTo(a.wakeTime),
       );
 
-    // Signal A: Sleep pressure (short nap or long wake window)
+    // Signal A: Recent sleep pressure within last 16h (short nap or long wake window)
     if (sortedSleep.isNotEmpty) {
       SleepLogModel? recentNap;
       for (final SleepLogModel log in sortedSleep) {
+        if (log.wakeTime.isAfter(now) ||
+            now.difference(log.wakeTime).inHours > 16) {
+          continue;
+        }
         final int dur =
             log.durationMinutes ??
             log.wakeTime.difference(log.bedTime).inMinutes;
@@ -174,19 +178,25 @@ class EnergyBridgeBehaviourCalculator {
       } else {
         final SleepLogModel latestSleep = sortedSleep.first;
         final int hoursAwake = now.difference(latestSleep.wakeTime).inHours;
-        if (hoursAwake >= 4) {
+        if (hoursAwake >= 4 && hoursAwake <= 24) {
           primarySignals.add('extended wake window');
         }
-        if (latestSleep.isNightWaking) {
+        if (latestSleep.isNightWaking && hoursAwake <= 24) {
           primarySignals.add('disrupted night sleep');
         }
       }
     }
 
-    // Signal B: Mood context (fussy / dysregulated / sad) — never alone
+    // Signal B: Recent mood context within last 12h (fussy / dysregulated / sad)
     if (moodLogs.isNotEmpty) {
-      final MoodLogModel latestMood = moodLogs.first;
-      if (latestMood.childMoodIndex <= 2) {
+      final List<MoodLogModel> sortedMoods = List<MoodLogModel>.from(moodLogs)
+        ..sort(
+          (MoodLogModel a, MoodLogModel b) => b.logTime.compareTo(a.logTime),
+        );
+      final MoodLogModel latestMood = sortedMoods.first;
+      if (!latestMood.logTime.isAfter(now) &&
+          now.difference(latestMood.logTime).inHours <= 12 &&
+          latestMood.childMoodIndex <= 2) {
         contextSignals.add('fussy emotional state');
       }
     }
@@ -278,8 +288,14 @@ class EnergyBridgeBehaviourCalculator {
     // 4. Health log caveats (safety boundary)
     String? healthCaveat;
     if (healthLogs.isNotEmpty) {
-      final HealthLogModel latestHealth = healthLogs.first;
+      final List<HealthLogModel> sortedHealth =
+          List<HealthLogModel>.from(healthLogs)..sort(
+            (HealthLogModel a, HealthLogModel b) =>
+                b.timestamp.compareTo(a.timestamp),
+          );
+      final HealthLogModel latestHealth = sortedHealth.first;
       final bool isRecentHealth =
+          !latestHealth.timestamp.isAfter(now) &&
           now.difference(latestHealth.timestamp).inHours < 48;
       if (isRecentHealth) {
         healthCaveat =

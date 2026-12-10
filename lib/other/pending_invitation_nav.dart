@@ -20,6 +20,7 @@ Future<bool> navigateForPendingInvitation({
     final String loggedEmail = (userModel.email ?? '').trim().toLowerCase();
     if (!PendingInvitationManager.matchesEmail(loggedEmail) &&
         PendingInvitationManager.getEmail().isNotEmpty) {
+      await PendingInvitationManager.clear();
       showSnackBar(
         message: LocaleKeys.coParentInvitationEmailMismatch.tr(),
         type: SnackBarType.ERROR,

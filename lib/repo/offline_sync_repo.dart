@@ -27,6 +27,7 @@ class OfflineSyncRepo {
   final List<PendingLocalUpdateModel> _inMemoryQueue =
       <PendingLocalUpdateModel>[];
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  Future<ApiResultStatus<int>>? _inFlightSync;
 
   void initAutoSyncListener() {
     _connectivitySubscription?.cancel();
@@ -108,7 +109,20 @@ class OfflineSyncRepo {
   }
 
   /// Syncs all queued updates when connection is restored (Screen 68).
-  Future<ApiResultStatus<int>> syncPendingUpdates() async {
+  Future<ApiResultStatus<int>> syncPendingUpdates() {
+    final Future<ApiResultStatus<int>>? active = _inFlightSync;
+    if (active != null) {
+      return active;
+    }
+    final Future<ApiResultStatus<int>> run = _syncPendingUpdatesInternal()
+        .whenComplete(() {
+          _inFlightSync = null;
+        });
+    _inFlightSync = run;
+    return run;
+  }
+
+  Future<ApiResultStatus<int>> _syncPendingUpdatesInternal() async {
     if (_inMemoryQueue.isEmpty) {
       await loadPersistedQueue();
     }
@@ -199,13 +213,18 @@ class OfflineSyncRepo {
             case 'sleep':
               final Map<String, dynamic> firestorePayload =
                   Map<String, dynamic>.from(item.payload);
+              DateTime wakeTime = item.timestamp;
               if (firestorePayload['wakeTime'] is String) {
+                wakeTime =
+                    DateTime.tryParse(firestorePayload['wakeTime'] as String) ??
+                    item.timestamp;
                 firestorePayload['wakeTime'] = Timestamp.fromDate(
-                  DateTime.tryParse(
-                        firestorePayload['wakeTime'] as String,
-                      )?.toUtc() ??
-                      item.timestamp.toUtc(),
+                  wakeTime.toUtc(),
                 );
+              } else if (firestorePayload['wakeTime'] is Timestamp) {
+                wakeTime = (firestorePayload['wakeTime'] as Timestamp)
+                    .toDate()
+                    .toLocal();
               }
               if (firestorePayload['bedTime'] is String) {
                 firestorePayload['bedTime'] = Timestamp.fromDate(
@@ -213,6 +232,18 @@ class OfflineSyncRepo {
                         firestorePayload['bedTime'] as String,
                       )?.toUtc() ??
                       item.timestamp.toUtc(),
+                );
+              }
+              if (firestorePayload['date'] is String) {
+                final DateTime parsedDate =
+                    DateTime.tryParse(firestorePayload['date'] as String) ??
+                    wakeTime;
+                firestorePayload['date'] = Timestamp.fromDate(
+                  DateTime(parsedDate.year, parsedDate.month, parsedDate.day),
+                );
+              } else if (firestorePayload['date'] is! Timestamp) {
+                firestorePayload['date'] = Timestamp.fromDate(
+                  DateTime(wakeTime.year, wakeTime.month, wakeTime.day),
                 );
               }
               firestorePayload['createdAt'] = FieldValue.serverTimestamp();
@@ -224,10 +255,6 @@ class OfflineSyncRepo {
                       .add(firestorePayload)
                       .timeout(const Duration(seconds: 6));
 
-              final DateTime wakeTime = item.payload['wakeTime'] is String
-                  ? DateTime.tryParse(item.payload['wakeTime'] as String) ??
-                        item.timestamp
-                  : item.timestamp;
               final int durationMins =
                   (item.payload['durationMinutes'] as num?)?.toInt() ?? 0;
               final int qualityIdx =
@@ -350,21 +377,41 @@ class OfflineSyncRepo {
             case 'mood':
               final Map<String, dynamic> firestorePayload =
                   Map<String, dynamic>.from(item.payload);
+              Timestamp? resolvedMoodTs;
               if (firestorePayload['timestamp'] is String) {
-                firestorePayload['timestamp'] = Timestamp.fromDate(
+                resolvedMoodTs = Timestamp.fromDate(
                   DateTime.tryParse(
                         firestorePayload['timestamp'] as String,
                       )?.toUtc() ??
                       item.timestamp.toUtc(),
                 );
+                firestorePayload['timestamp'] = resolvedMoodTs;
+              } else if (firestorePayload['timestamp'] is Timestamp) {
+                resolvedMoodTs = firestorePayload['timestamp'] as Timestamp;
               }
               if (firestorePayload['logTime'] is String) {
-                firestorePayload['logTime'] = Timestamp.fromDate(
+                resolvedMoodTs = Timestamp.fromDate(
                   DateTime.tryParse(
                         firestorePayload['logTime'] as String,
                       )?.toUtc() ??
                       item.timestamp.toUtc(),
                 );
+                firestorePayload['logTime'] = resolvedMoodTs;
+              }
+              if (firestorePayload['log_time'] is String) {
+                resolvedMoodTs = Timestamp.fromDate(
+                  DateTime.tryParse(
+                        firestorePayload['log_time'] as String,
+                      )?.toUtc() ??
+                      item.timestamp.toUtc(),
+                );
+                firestorePayload['log_time'] = resolvedMoodTs;
+              } else if (firestorePayload['log_time'] is! Timestamp) {
+                firestorePayload['log_time'] =
+                    resolvedMoodTs ??
+                    (firestorePayload['logTime'] is Timestamp
+                        ? firestorePayload['logTime']
+                        : Timestamp.fromDate(item.timestamp.toUtc()));
               }
               firestorePayload['createdAt'] = FieldValue.serverTimestamp();
 
@@ -618,152 +665,75 @@ class OfflineSyncRepo {
         childrenCollection = null;
       }
 
-      // 3. Restore Sleep Logs
-      final dynamic sleepLogs = payload['sleep_logs'];
-      if (sleepLogs is List) {
-        for (final dynamic item in sleepLogs) {
-          if (item is Map<String, dynamic>) {
-            try {
-              if (childrenCollection != null) {
-                await childrenCollection
-                    .doc(activeChildId)
-                    .collection('sleep_logs')
-                    .add(item);
-                importedCount++;
-              } else {
-                throw Exception('Firestore offline');
-              }
-            } catch (_) {
-              await queuePendingUpdate(
-                PendingLocalUpdateModel(
-                  id: 'import_sleep_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
-                  type: 'sleep',
-                  timestamp: DateTime.now(),
-                  payload: item,
-                ),
-              );
-              importedCount++;
-            }
-          }
-        }
-      }
+      // Restore log collections, rehydrating ISO date strings to Timestamps.
+      const List<Map<String, dynamic>> restoreSpecs = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'payloadKey': 'sleep_logs',
+          'collection': 'sleep_logs',
+          'queueType': 'sleep',
+          'dateFields': <String>['date', 'bedTime', 'wakeTime', 'createdAt'],
+        },
+        <String, dynamic>{
+          'payloadKey': 'tantrum_logs',
+          'collection': 'tantrum_logs',
+          'queueType': 'tantrum',
+          'dateFields': <String>['timestamp', 'createdAt'],
+        },
+        <String, dynamic>{
+          'payloadKey': 'mood_logs',
+          'collection': 'mood_logs',
+          'queueType': 'mood',
+          'dateFields': <String>['log_time', 'logTime', 'timestamp', 'createdAt'],
+        },
+        <String, dynamic>{
+          'payloadKey': 'health_logs',
+          'collection': 'health_logs',
+          'queueType': 'health',
+          'dateFields': <String>['timestamp', 'createdAt'],
+        },
+        <String, dynamic>{
+          'payloadKey': 'quick_notes',
+          'collection': 'quick_notes',
+          'queueType': 'note',
+          'dateFields': <String>['timestamp', 'createdAt'],
+        },
+      ];
 
-      // 4. Restore Tantrum Logs
-      final dynamic tantrumLogs = payload['tantrum_logs'];
-      if (tantrumLogs is List) {
-        for (final dynamic item in tantrumLogs) {
-          if (item is Map<String, dynamic>) {
-            try {
-              if (childrenCollection != null) {
-                await childrenCollection
-                    .doc(activeChildId)
-                    .collection('tantrum_logs')
-                    .add(item);
-                importedCount++;
-              } else {
-                throw Exception('Firestore offline');
-              }
-            } catch (_) {
-              await queuePendingUpdate(
-                PendingLocalUpdateModel(
-                  id: 'import_tantrum_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
-                  type: 'tantrum',
-                  timestamp: DateTime.now(),
-                  payload: item,
-                ),
-              );
+      for (final Map<String, dynamic> spec in restoreSpecs) {
+        final String payloadKey = spec['payloadKey'] as String;
+        final String collectionName = spec['collection'] as String;
+        final String queueType = spec['queueType'] as String;
+        final List<String> dateFields = spec['dateFields'] as List<String>;
+        final dynamic rows = payload[payloadKey];
+        if (rows is! List) continue;
+        for (final dynamic item in rows) {
+          if (item is! Map) continue;
+          final Map<String, dynamic> rawMap = Map<String, dynamic>.from(item);
+          final Map<String, dynamic> firestoreDoc = _rehydrateImportMap(
+            rawMap,
+            dateFields: dateFields,
+          );
+          try {
+            if (childrenCollection != null) {
+              await childrenCollection
+                  .doc(activeChildId)
+                  .collection(collectionName)
+                  .add(firestoreDoc);
               importedCount++;
+            } else {
+              throw Exception('Firestore offline');
             }
-          }
-        }
-      }
-
-      // 5. Restore Mood Logs
-      final dynamic moodLogs = payload['mood_logs'];
-      if (moodLogs is List) {
-        for (final dynamic item in moodLogs) {
-          if (item is Map<String, dynamic>) {
-            try {
-              if (childrenCollection != null) {
-                await childrenCollection
-                    .doc(activeChildId)
-                    .collection('mood_logs')
-                    .add(item);
-                importedCount++;
-              } else {
-                throw Exception('Firestore offline');
-              }
-            } catch (_) {
-              await queuePendingUpdate(
-                PendingLocalUpdateModel(
-                  id: 'import_mood_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
-                  type: 'mood',
-                  timestamp: DateTime.now(),
-                  payload: item,
-                ),
-              );
-              importedCount++;
-            }
-          }
-        }
-      }
-
-      // 6. Restore Health Logs
-      final dynamic healthLogs = payload['health_logs'];
-      if (healthLogs is List) {
-        for (final dynamic item in healthLogs) {
-          if (item is Map<String, dynamic>) {
-            try {
-              if (childrenCollection != null) {
-                await childrenCollection
-                    .doc(activeChildId)
-                    .collection('health_logs')
-                    .add(item);
-                importedCount++;
-              } else {
-                throw Exception('Firestore offline');
-              }
-            } catch (_) {
-              await queuePendingUpdate(
-                PendingLocalUpdateModel(
-                  id: 'import_health_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
-                  type: 'health',
-                  timestamp: DateTime.now(),
-                  payload: item,
-                ),
-              );
-              importedCount++;
-            }
-          }
-        }
-      }
-
-      // 7. Restore Quick Notes
-      final dynamic noteLogs = payload['quick_notes'];
-      if (noteLogs is List) {
-        for (final dynamic item in noteLogs) {
-          if (item is Map<String, dynamic>) {
-            try {
-              if (childrenCollection != null) {
-                await childrenCollection
-                    .doc(activeChildId)
-                    .collection('quick_notes')
-                    .add(item);
-                importedCount++;
-              } else {
-                throw Exception('Firestore offline');
-              }
-            } catch (_) {
-              await queuePendingUpdate(
-                PendingLocalUpdateModel(
-                  id: 'import_note_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
-                  type: 'note',
-                  timestamp: DateTime.now(),
-                  payload: item,
-                ),
-              );
-              importedCount++;
-            }
+          } catch (_) {
+            await queuePendingUpdate(
+              PendingLocalUpdateModel(
+                id: 'import_${queueType}_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
+                type: queueType,
+                timestamp: DateTime.now(),
+                childId: activeChildId,
+                payload: rawMap,
+              ),
+            );
+            importedCount++;
           }
         }
       }
@@ -772,5 +742,22 @@ class OfflineSyncRepo {
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
     }
+  }
+
+  Map<String, dynamic> _rehydrateImportMap(
+    Map<String, dynamic> raw, {
+    required List<String> dateFields,
+  }) {
+    final Map<String, dynamic> out = Map<String, dynamic>.from(raw);
+    for (final String field in dateFields) {
+      final dynamic val = out[field];
+      if (val is String && val.trim().isNotEmpty) {
+        final DateTime? parsed = DateTime.tryParse(val.trim());
+        if (parsed != null) {
+          out[field] = Timestamp.fromDate(parsed.toUtc());
+        }
+      }
+    }
+    return out;
   }
 }

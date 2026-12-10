@@ -379,7 +379,8 @@ class TodayHomeAssembler {
       }
       previousNightDate = nightDay;
 
-      final int bedMinutes = night.bedTime.hour * 60 + night.bedTime.minute;
+      final int bedMinutes =
+          EnergyBridgeSleepCalculator.normalizedEveningMinutes(night.bedTime);
       final int delta = (bedMinutes - targetMinutes).abs();
       final bool easier =
           !night.isNightWaking && delta <= easierBedtimeToleranceMinutes;
@@ -412,12 +413,12 @@ class TodayHomeAssembler {
       try {
         final DateFormat fmt12 = DateFormat('h:mm a');
         final DateTime parsed = fmt12.parse(usual);
-        return parsed.hour * 60 + parsed.minute;
+        return EnergyBridgeSleepCalculator.normalizedEveningMinutes(parsed);
       } catch (_) {
         try {
           final DateFormat fmt24 = DateFormat('HH:mm');
           final DateTime parsed = fmt24.parse(usual);
-          return parsed.hour * 60 + parsed.minute;
+          return EnergyBridgeSleepCalculator.normalizedEveningMinutes(parsed);
         } catch (_) {}
       }
     }
@@ -542,7 +543,9 @@ class TodayHomeAssembler {
     final List<int> bedMinutes = <int>[];
     final Set<String> nightDates = <String>{};
     for (final SleepLogModel night in nights.take(7)) {
-      bedMinutes.add(night.bedTime.hour * 60 + night.bedTime.minute);
+      bedMinutes.add(
+        EnergyBridgeSleepCalculator.normalizedEveningMinutes(night.bedTime),
+      );
       nightDates.add(
         '${night.date.year}-${night.date.month}-${night.date.day}',
       );

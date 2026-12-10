@@ -1017,27 +1017,55 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       isAttachedAudioPlaying: false,
     );
 
+    final int requestGeneration = _chatLoadGeneration;
     final String convId = await _ensureConversationCreated(displayHeadline);
+    await _persistUserMessageAndUploadMedia(
+      convId: convId,
+      message: optimisticUserMsg,
+      imageFiles: effectiveImageFiles,
+      audioFile: effectiveAudioFile,
+    );
 
-    // Save user message to Firestore
+    await _executeAiTurn(
+      convId: convId,
+      requestGeneration: requestGeneration,
+      promptText: displayHeadline,
+      skipHistoryId: optimisticUserMsg.id,
+      messagesSnapshot: state.messages,
+      imageFiles: effectiveImageFiles,
+      audioFile: effectiveAudioFile,
+    );
+  }
+
+  Future<bool> _isOffline() async {
+    final List<ConnectivityResult> connectivity = await Connectivity()
+        .checkConnectivity();
+    return connectivity.isEmpty ||
+        connectivity.every((ConnectivityResult c) => c == ConnectivityResult.none);
+  }
+
+  Future<void> _persistUserMessageAndUploadMedia({
+    required String convId,
+    required BrainyMessage message,
+    required List<File> imageFiles,
+    File? audioFile,
+  }) async {
     final ApiResultStatus addUserMsgResult = await AuthRepo.instance
         .addChatToConversation(
           conversationId: convId,
-          request: {
-            'text': displayHeadline,
-            'chip_title': optimisticUserMsg.chipTitle,
-            'headline': displayHeadline,
+          request: <String, dynamic>{
+            'text': message.headline,
+            'chip_title': message.chipTitle,
+            'headline': message.headline,
             'subtext': null,
             'card_type': 'user',
             'type': 'input_text',
             'role': 'user',
-            'image_local_path': effectiveImageFiles.isNotEmpty
-                ? effectiveImageFiles.first.path
+            'image_local_path': imageFiles.isNotEmpty
+                ? imageFiles.first.path
                 : null,
-            'image_local_paths': effectiveImageFiles
-                .map((File f) => f.path)
-                .toList(),
-            'audio_local_path': effectiveAudioFile?.path,
+            'image_local_paths': imageFiles.map((File f) => f.path).toList(),
+            'audio_local_path': audioFile?.path,
             'image_network_path': '',
             'image_network_paths': <String>[],
             'audio_network_path': '',
@@ -1047,21 +1075,28 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         );
 
     addUserMsgResult.whenOrNull(
-      data: (data) {
+      data: (dynamic data) {
         if (data is DocumentReference) {
           _uploadToFirebaseStorage(
             convId: convId,
             documentReference: data,
-            imageLocalPaths: effectiveImageFiles
-                .map((File f) => f.path)
-                .toList(),
-            audioLocalPath: effectiveAudioFile?.path,
+            imageLocalPaths: imageFiles.map((File f) => f.path).toList(),
+            audioLocalPath: audioFile?.path,
           );
         }
       },
     );
+  }
 
-    // Fetch child and parent context for BrainAiSystemPrompt
+  Future<void> _executeAiTurn({
+    required String convId,
+    required int requestGeneration,
+    required String promptText,
+    required String? skipHistoryId,
+    required List<BrainyMessage> messagesSnapshot,
+    required List<File> imageFiles,
+    File? audioFile,
+  }) async {
     final UserModel? userModel = preferences.getUserModel();
     ChildModel? childModel = preferences.getChildModel();
     final DocumentReference<Object?>? childRef = userModel?.defaultChild;
@@ -1090,8 +1125,8 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     );
 
     final List<Map<String, dynamic>> history = _modelHistory(
-      state.messages,
-      skipId: optimisticUserMsg.id,
+      messagesSnapshot,
+      skipId: skipHistoryId,
     );
 
     List<BrainyMessage> aiCards = <BrainyMessage>[];
@@ -1099,9 +1134,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       final ApiResultStatus aiResult = await AiRepo.instance
           .createResponse(
             conversationId: convId,
-            messageText: displayHeadline,
-            imageFiles: effectiveImageFiles,
-            audioFile: effectiveAudioFile,
+            messageText: promptText,
+            imageFiles: imageFiles,
+            audioFile: audioFile,
             history: history,
             systemPrompt: systemPrompt,
           )
@@ -1131,8 +1166,11 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       aiCards = <BrainyMessage>[];
     }
 
+    if (isClosed || requestGeneration != _chatLoadGeneration) {
+      return;
+    }
+
     if (aiCards.isEmpty) {
-      if (isClosed) return;
       final BrainyMessage errorCard = BrainyMessage(
         id: 'retry_${DateTime.now().millisecondsSinceEpoch}',
         type: MessageType.error,
@@ -1153,19 +1191,17 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       hasPersonalData: contextSummary.hasPersonalData,
     );
 
-    // 1. Immediately display the AI cards in the UI and stop the thinking indicator
     changeProps(
       messages: <BrainyMessage>[...state.messages, ...aiCards],
       isTyping: false,
     );
 
-    // 2. Persist AI cards to Firestore in background for permanent history
     try {
       for (int i = 0; i < aiCards.length; i++) {
         final BrainyMessage card = aiCards[i];
         await AuthRepo.instance.addChatToConversation(
           conversationId: convId,
-          request: {
+          request: <String, dynamic>{
             'text': card.subtext != null && card.subtext!.isNotEmpty
                 ? '${card.headline}\n${card.subtext}'
                 : card.headline,
@@ -1203,152 +1239,68 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         .where((BrainyMessage m) => m.type != MessageType.error)
         .toList();
 
-    changeProps(messages: cleaned, isTyping: true);
-
-    final String convId =
-        state.conversationId ??
-        await _ensureConversationCreated(lastUserMsg.headline);
-
-    final UserModel? userModel = preferences.getUserModel();
-    ChildModel? childModel = preferences.getChildModel();
-    final DocumentReference<Object?>? childRef = userModel?.defaultChild;
-    if (childModel == null && childRef != null) {
-      try {
-        final DocumentSnapshot<Object?> childSnap = await childRef.get();
-        final Object? data = childSnap.data();
-        if (data is Map<String, dynamic>) {
-          childModel = ChildModel.fromJson(data, childSnap.reference);
-        }
-      } catch (_) {}
+    if (await _isOffline()) {
+      if (isClosed) return;
+      changeProps(
+        messages: <BrainyMessage>[
+          ...cleaned,
+          BrainyMessage(
+            id: 'offline_${DateTime.now().millisecondsSinceEpoch}',
+            type: MessageType.error,
+            chipTitle: "You're offline",
+            headline: "You're offline right now",
+            subtext:
+                'Brainy needs an active internet connection to provide guidance. Please check your network and tap Try again when back online.',
+          ),
+        ],
+        isTyping: false,
+      );
+      return;
     }
 
-    final BrainyContextSummary contextSummary =
-        await AiDataTools.buildFourteenDayContext(childModel: childModel);
-    final String liveWithAttached = _mergeAttachedContext(
-      contextSummary.contextString,
-    );
+    changeProps(messages: cleaned, isTyping: true);
 
-    final String systemPrompt = BrainAiSystemPrompt.build(
-      childModel: childModel,
-      parentName: userModel?.parentName ?? userModel?.displayName ?? 'Parent',
-      topic: state.topic,
-      liveContextString: liveWithAttached,
-      hasPersonalData: contextSummary.hasPersonalData,
-    );
-
-    final List<Map<String, dynamic>> history = _modelHistory(
-      cleaned,
-      skipId: lastUserMsg.id,
-    );
-
-    final File? imgFile =
-        (lastUserMsg.imageLocalPath != null &&
-            lastUserMsg.imageLocalPath!.isNotEmpty)
-        ? File(lastUserMsg.imageLocalPath!)
-        : null;
+    final int requestGeneration = _chatLoadGeneration;
+    final List<File> imgFiles = <File>[];
+    if (lastUserMsg.imageLocalPaths.isNotEmpty) {
+      for (final String p in lastUserMsg.imageLocalPaths) {
+        if (p.trim().isNotEmpty) {
+          imgFiles.add(File(p));
+        }
+      }
+    } else if (lastUserMsg.imageLocalPath != null &&
+        lastUserMsg.imageLocalPath!.isNotEmpty) {
+      imgFiles.add(File(lastUserMsg.imageLocalPath!));
+    }
     final File? audFile =
         (lastUserMsg.audioLocalPath != null &&
             lastUserMsg.audioLocalPath!.isNotEmpty)
         ? File(lastUserMsg.audioLocalPath!)
         : null;
 
-    List<BrainyMessage> aiCards = <BrainyMessage>[];
-    try {
-      final ApiResultStatus aiResult = await AiRepo.instance
-          .createResponse(
-            conversationId: convId,
-            messageText: lastUserMsg.headline,
-            imageFile: imgFile,
-            audioFile: audFile,
-            history: history,
-            systemPrompt: systemPrompt,
-          )
-          .timeout(const Duration(seconds: 80));
+    final String convId =
+        state.conversationId ??
+        await _ensureConversationCreated(lastUserMsg.headline);
 
-      aiResult.whenOrNull(
-        data: (dynamic data) {
-          if (data is Map<String, dynamic>) {
-            final AiResponseModel aiResponseModel = AiResponseModel.fromJson(
-              data,
-            );
-            final List<ConversationItem> outputs =
-                (aiResponseModel.output ?? [])
-                    .where((ConversationItem e) => e.type == 'message')
-                    .toList();
-            if (outputs.isNotEmpty &&
-                (outputs.first.content ?? []).isNotEmpty) {
-              final String rawAiText = outputs.first.content!.first.text ?? '';
-              if (rawAiText.trim().isNotEmpty) {
-                aiCards = _parseAiResponseText(rawAiText);
-              }
-            }
-          }
-        },
+    // If initial send failed offline before Firestore persistence, persist user msg now.
+    if ((lastUserMsg.id ?? '').startsWith('local_')) {
+      await _persistUserMessageAndUploadMedia(
+        convId: convId,
+        message: lastUserMsg,
+        imageFiles: imgFiles,
+        audioFile: audFile,
       );
-    } catch (_) {
-      aiCards = <BrainyMessage>[];
     }
 
-    if (aiCards.isEmpty) {
-      if (isClosed) return;
-      final BrainyMessage errorCard = BrainyMessage(
-        id: 'retry_${DateTime.now().millisecondsSinceEpoch}',
-        type: MessageType.error,
-        chipTitle: 'Connection issue',
-        headline: "Brainy couldn't connect right now",
-        subtext:
-            "We couldn't reach the AI service. Please check your connection and tap Try again. Nothing you asked has been lost.",
-      );
-      changeProps(
-        messages: <BrainyMessage>[...state.messages, errorCard],
-        isTyping: false,
-      );
-      return;
-    }
-
-    aiCards = _applyGeneralGuidanceLabel(
-      aiCards,
-      hasPersonalData: contextSummary.hasPersonalData,
+    await _executeAiTurn(
+      convId: convId,
+      requestGeneration: requestGeneration,
+      promptText: lastUserMsg.headline,
+      skipHistoryId: lastUserMsg.id,
+      messagesSnapshot: cleaned,
+      imageFiles: imgFiles,
+      audioFile: audFile,
     );
-
-    // 1. Immediately display the AI cards in the UI and stop the thinking indicator
-    changeProps(
-      messages: <BrainyMessage>[...state.messages, ...aiCards],
-      isTyping: false,
-    );
-
-    // 2. Persist AI cards to Firestore in background
-    try {
-      for (int i = 0; i < aiCards.length; i++) {
-        final BrainyMessage card = aiCards[i];
-        await AuthRepo.instance.addChatToConversation(
-          conversationId: convId,
-          request: {
-            'text': card.subtext != null && card.subtext!.isNotEmpty
-                ? '${card.headline}\n${card.subtext}'
-                : card.headline,
-            'chip_title': card.chipTitle,
-            'headline': card.headline,
-            'subtext': card.subtext,
-            'card_type': card.type == MessageType.aiAction
-                ? 'aiAction'
-                : 'aiInfo',
-            'type': 'text',
-            'role': 'assistant',
-            'image_local_path': null,
-            'audio_local_path': null,
-            'image_network_path': '',
-            'audio_network_path': '',
-            'is_saved': false,
-            'time_stamp': Timestamp.fromMillisecondsSinceEpoch(
-              DateTime.now().millisecondsSinceEpoch + (i * 10),
-            ),
-          },
-        );
-      }
-    } catch (_) {
-      // Background persistence error should not affect the already displayed response
-    }
   }
 
   @visibleForTesting
@@ -1740,20 +1692,22 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         .doc(savedDocId);
 
     if (newSaved) {
-      await savedRef.set(<String, dynamic>{
-        'id': savedDocId,
-        'conversation_id': state.conversationId,
-        'title': happening.headline,
-        'subtext': happening.subtext ?? '',
-        'what_may_be_happening_headline': happening.headline,
-        'what_may_be_happening_subtext': happening.subtext ?? '',
-        'what_to_try_now_headline': tryNow?.headline ?? '',
-        'what_to_try_now_subtext': tryNow?.subtext ?? '',
-        'when_to_get_help_headline': getHelp?.headline ?? '',
-        'when_to_get_help_subtext': getHelp?.subtext ?? '',
-        'topic': state.topic ?? 'Sleep',
-        'saved_at': Timestamp.now(),
-      });
+      try {
+        await savedRef.set(<String, dynamic>{
+          'id': savedDocId,
+          'conversation_id': state.conversationId,
+          'title': happening.headline,
+          'subtext': happening.subtext ?? '',
+          'what_may_be_happening_headline': happening.headline,
+          'what_may_be_happening_subtext': happening.subtext ?? '',
+          'what_to_try_now_headline': tryNow?.headline ?? '',
+          'what_to_try_now_subtext': tryNow?.subtext ?? '',
+          'when_to_get_help_headline': getHelp?.headline ?? '',
+          'when_to_get_help_subtext': getHelp?.subtext ?? '',
+          'topic': state.topic ?? 'Sleep',
+          'saved_at': Timestamp.now(),
+        });
+      } catch (_) {}
     } else {
       try {
         await savedRef.delete();

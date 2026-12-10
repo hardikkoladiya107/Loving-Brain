@@ -107,7 +107,7 @@ class EmergencyDetector {
 
   static final List<RegExp> _clinicalPatterns = <RegExp>[
     RegExp(
-      r'\b(fever|temperature)\b.{0,20}\b(10[2-9]|1[1-9]\d|[4-9]\d)\b',
+      r'\b(fever|temp(?:erature)?)\b.{0,20}\b(38(?:\.\d)?|39(?:\.\d)?|4[0-2](?:\.\d)?|10[1-9](?:\.\d)?|1[1-9]\d)\b',
       caseSensitive: false,
     ),
     RegExp(r'\bhigh\s+fever\b', caseSensitive: false),
@@ -182,16 +182,16 @@ class EmergencyDetector {
   /// Region-aware emergency calling phone number string (e.g. 'tel:911', 'tel:112', 'tel:999')
   static String getEmergencyPhone() {
     final UserModel? user = preferences.getUserModel();
-    final String location = (user?.location ?? '').toLowerCase();
-    if (location.contains('uk') ||
-        location.contains('united kingdom') ||
-        location == 'gb') {
+    final String location = (user?.location ?? '').trim().toLowerCase();
+    if (RegExp(
+      r'\b(uk|united kingdom|great britain|england|scotland|wales|northern ireland|gb)\b',
+    ).hasMatch(location)) {
       return 'tel:999';
     }
-    if (location.contains('india') ||
-        location == 'in' ||
-        location.contains('europe') ||
-        location.contains('eu')) {
+    if (location == 'in' ||
+        RegExp(
+          r'\b(india|europe|european union|eu|germany|france|spain|italy|netherlands)\b',
+        ).hasMatch(location)) {
       return 'tel:112';
     }
     return 'tel:911';

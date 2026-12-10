@@ -5,8 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/user_repo.dart';
 
 import 'family_menu_state.dart';
@@ -100,22 +102,8 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
     final UserModel? user = preferences.getUserModel();
     ChildModel? child = preferences.getChildModel();
     final List<CaregiverItem> linked = <CaregiverItem>[];
-    final String currentUid = user?.uid ?? '';
-    String ownerUid = '';
-    if (child != null) {
-      final String? primary = child.primaryParentUid?.trim();
-      if (primary != null && primary.isNotEmpty) {
-        ownerUid = primary;
-      } else if (child.parentReferenceIds != null &&
-          child.parentReferenceIds!.isNotEmpty) {
-        ownerUid = child.parentReferenceIds!.first;
-      }
-    }
-    if (ownerUid.isEmpty) ownerUid = currentUid;
-    final bool isCurrentUserOwner =
-        currentUid.isNotEmpty && currentUid == ownerUid;
-
-    // Refresh child doc from Firestore to ensure real-time parent_reference_ids
+    // Refresh child doc from Firestore first so owner determination uses the
+    // latest `primary_parent_uid` and `parent_reference_ids`.
     if (child?.reference != null) {
       try {
         final DocumentSnapshot<Map<String, dynamic>> snap =
@@ -128,6 +116,18 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
       } catch (_) {}
     }
 
+    final String currentUid = user?.uid ?? '';
+    String ownerUid = '';
+    if (child != null) {
+      ownerUid = FamilyMembershipHelpers.resolvePrimaryParentUid(
+        primaryParentUid: child.primaryParentUid,
+        parentReferenceIds: child.parentReferenceIds ?? const <String>[],
+      );
+    }
+    if (ownerUid.isEmpty) ownerUid = currentUid;
+    final bool isCurrentUserOwner =
+        currentUid.isNotEmpty && currentUid == ownerUid;
+
     final String childId = child?.reference?.id ?? '';
     if (childId.isNotEmpty) {
       try {
@@ -139,11 +139,13 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
                 .get();
         for (final QueryDocumentSnapshot<Map<String, dynamic>> pDoc
             in permsSnap.docs) {
-          final Map<String, dynamic> data = pDoc.data();
-          await preferences.saveCaregiverPermissions(data);
+          final Map<String, dynamic> sanitizedData = Map<String, dynamic>.from(
+            OfflineSyncRepo.sanitizeForJson(pDoc.data()) as Map,
+          );
+          await preferences.saveCaregiverPermissions(sanitizedData);
           await preferences.putString(
             'caregiver_permissions_${pDoc.id}',
-            json.encode(data),
+            json.encode(sanitizedData),
           );
         }
       } catch (_) {}

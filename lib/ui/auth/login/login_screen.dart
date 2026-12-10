@@ -466,6 +466,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (userModel.uid == null) return;
 
     await preferences.putBool(SharedPreference.isLogin, true);
+    if (!mounted) return;
     final bool handledInvite = await navigateForPendingInvitation(
       context: context,
       userModel: userModel,

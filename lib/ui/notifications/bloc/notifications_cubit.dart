@@ -256,17 +256,22 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       return;
     }
 
+    ApiResultStatus<dynamic>? remoteResult;
     try {
       final String? uid = preferences.getUserModel()?.uid;
       if (uid != null && uid.isNotEmpty) {
-        await UserRepo.instance.updateUserToFireStore(
+        remoteResult = await UserRepo.instance.updateUserToFireStore(
           uId: uid,
           request: <String, dynamic>{
             'notification_preferences': model.toJson(),
           },
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      remoteResult = ApiResultStatus.error(
+        error: e is Exception ? e : Exception(e.toString()),
+      );
+    }
 
     await V2NotificationScheduler.applyPreferenceSideEffects(
       previous: previous,
@@ -274,6 +279,11 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       childIds: _resolveChildIds(),
       childName: preferences.getChildModel()?.childName ?? 'your child',
     );
+
+    if (remoteResult is Error<dynamic>) {
+      changeProps(saveStatus: remoteResult);
+      return;
+    }
 
     changeProps(saveStatus: const ApiResultStatus.data(data: null));
   }

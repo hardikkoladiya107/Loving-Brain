@@ -121,15 +121,19 @@ class AddSleepUpdateSheet extends StatelessWidget {
 
         state.saveStatus.whenOrNull(
           data: (dynamic data) {
-            Navigator.pop(context);
+            final NavigatorState navigator = Navigator.of(context);
+            final BuildContext rootContext = navigator.context;
+            final GoRouter router = GoRouter.of(context);
+            navigator.pop();
             if (data == 'offline_queued') {
               showSnackBar(
                 message: LocaleKeys.savedOfflineWillSync.tr(),
                 type: SnackBarType.SUCCESS,
               );
-            } else if (state.didForecastChangeSignificantly) {
+            } else if (state.didForecastChangeSignificantly &&
+                rootContext.mounted) {
               showInstantResultSheet(
-                context,
+                rootContext,
                 title: state.instantResultTitle.isNotEmpty
                     ? state.instantResultTitle
                     : LocaleKeys.bedtimeMayShiftEarlier.tr(),
@@ -143,7 +147,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     ? state.instantResultActionSubtitle
                     : LocaleKeys.windDownReflectsLatestRest.tr(),
                 onActionTap: () {
-                  context.push(RoutePaths.tonightsPlan);
+                  router.push(RoutePaths.tonightsPlan);
                 },
               );
             } else {

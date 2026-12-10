@@ -90,6 +90,11 @@ exports.sendEmailOtp = onCall(async (request) => {
       throw new HttpsError("internal", "Failed to send OTP email via Brevo.");
     }
   } catch (error) {
+    try {
+      await otpDocRef.delete();
+    } catch (_) {
+      // ignore cleanup failure
+    }
     logger.error("Error sending OTP email:", error);
     if (error instanceof HttpsError) throw error;
     throw new HttpsError("internal", "Failed to send OTP email.");
@@ -131,37 +136,62 @@ exports.verifyEmailOtp = onCall(async (request) => {
 
   const otpDocRef = db.collection("otps").doc(email);
 
-  await db.runTransaction(async (tx) => {
+  const txOutcome = await db.runTransaction(async (tx) => {
     const otpDoc = await tx.get(otpDocRef);
     if (!otpDoc.exists) {
-      throw new HttpsError("not-found", "No pending OTP found for this email.");
+      return {
+        ok: false,
+        code: "not-found",
+        message: "No pending OTP found for this email.",
+      };
     }
 
     const otpData = otpDoc.data() || {};
-    const attempts = Number(otpData.attempts || 0);
-    if (attempts >= authIdentity.OTP_MAX_ATTEMPTS) {
-      tx.delete(otpDocRef);
-      throw new HttpsError(
-          "resource-exhausted",
-          "Too many invalid attempts. Request a new code.",
-      );
-    }
+    const evaluation = authIdentity.evaluateOtpAttempt(
+        {
+          hash: otpData.otpHash,
+          salt: otpData.salt || "",
+          attempts: Number(otpData.attempts || 0),
+          expires_at: otpData.expiresAt && otpData.expiresAt.toMillis ?
+            otpData.expiresAt.toMillis() :
+            0,
+        },
+        otpCode,
+        Date.now(),
+    );
 
-    if (!otpData.expiresAt || otpData.expiresAt.toMillis() < Date.now()) {
-      tx.delete(otpDocRef);
-      throw new HttpsError("permission-denied", "OTP has expired.");
-    }
-
-    const expectedHash = otpData.otpHash;
-    const salt = otpData.salt || "";
-    const actualHash = authIdentity.hashOtp(otpCode, salt);
-    if (!expectedHash || actualHash !== expectedHash) {
-      tx.update(otpDocRef, {attempts: attempts + 1});
-      throw new HttpsError("permission-denied", "Invalid OTP.");
+    if (!evaluation.ok) {
+      if (evaluation.reason === "expired") {
+        tx.delete(otpDocRef);
+        return {
+          ok: false,
+          code: "permission-denied",
+          message: "OTP has expired.",
+        };
+      }
+      if (evaluation.locked) {
+        tx.delete(otpDocRef);
+        return {
+          ok: false,
+          code: "resource-exhausted",
+          message: "Too many invalid attempts. Request a new code.",
+        };
+      }
+      tx.update(otpDocRef, {attempts: evaluation.attempts});
+      return {
+        ok: false,
+        code: "permission-denied",
+        message: "Invalid OTP.",
+      };
     }
 
     tx.delete(otpDocRef);
+    return {ok: true};
   });
+
+  if (!txOutcome.ok) {
+    throw new HttpsError(txOutcome.code, txOutcome.message);
+  }
 
   const uid = await authIdentity.resolveUidForEmail(db, email);
   try {

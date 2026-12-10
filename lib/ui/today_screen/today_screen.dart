@@ -121,12 +121,12 @@ class _TodayScreenState extends State<TodayScreen> {
           body: Stack(
             children: [
               Positioned(
-                left: -283,
-                top: -283,
+                left: -283.w,
+                top: -283.w,
                 child: IgnorePointer(
                   child: Container(
-                    width: 450,
-                    height: 450,
+                    width: 450.w,
+                    height: 450.w,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(

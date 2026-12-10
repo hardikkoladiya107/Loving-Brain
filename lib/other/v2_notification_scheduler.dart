@@ -68,6 +68,10 @@ class V2NotificationScheduler {
     return reserved.contains(notificationId.toString());
   }
 
+  static bool _isSameCalendarDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
   /// Reserves one daily-cap slot for [notificationId] on [date].
   /// Replacing the same id on the same day does not increment again.
   static bool reserveCapSlotIfNeeded({
@@ -82,14 +86,29 @@ class V2NotificationScheduler {
     reserved.add(notificationId.toString());
     preferences.putStringList(_reservedKey(date), reserved);
     incrementCountForDate(date);
-    UserRepo.instance.recordNotificationSent(date).then((bool allowed) {
-      if (allowed) {
-        return;
-      }
-      _releaseLocalSlot(notificationId: notificationId, date: date);
-      NotificationUtil.cancelNotification(notificationId);
-    });
+    if (_isSameCalendarDay(date, DateTime.now())) {
+      UserRepo.instance.recordNotificationSent(date).then((bool allowed) {
+        if (allowed) {
+          return;
+        }
+        _releaseLocalSlot(notificationId: notificationId, date: date);
+        NotificationUtil.cancelNotification(notificationId);
+      });
+    }
     return true;
+  }
+
+  static void _releaseSlotForId(int notificationId, {DateTime? targetDate}) {
+    final DateTime now = DateTime.now();
+    for (int offset = 0; offset <= 7; offset++) {
+      _releaseLocalSlot(
+        notificationId: notificationId,
+        date: now.add(Duration(days: offset)),
+      );
+    }
+    if (targetDate != null) {
+      _releaseLocalSlot(notificationId: notificationId, date: targetDate);
+    }
   }
 
   static void _releaseLocalSlot({
@@ -286,9 +305,9 @@ class V2NotificationScheduler {
 
   // Cancel sleep window when parent already logged sleep
   static Future<void> cancelSleepWindow(String childId) async {
-    await NotificationUtil.cancelNotification(
-      notificationId(idPrefixSleepWindow, childId),
-    );
+    final int id = notificationId(idPrefixSleepWindow, childId);
+    _releaseSlotForId(id);
+    await NotificationUtil.cancelNotification(id);
   }
 
   // 2. Sleep estimate changed (meaningful shift >=15m)
@@ -370,9 +389,9 @@ class V2NotificationScheduler {
 
   // Cancel Calm Heads-Up when parent already opened calm plan
   static Future<void> cancelCalmHeadsUp(String childId) async {
-    await NotificationUtil.cancelNotification(
-      notificationId(idPrefixCalmHeadsUp, childId),
-    );
+    final int id = notificationId(idPrefixCalmHeadsUp, childId);
+    _releaseSlotForId(id);
+    await NotificationUtil.cancelNotification(id);
   }
 
   // 4. Gentle check-in (user-selected time or ~8:30 PM if no logs today)
@@ -431,9 +450,9 @@ class V2NotificationScheduler {
     if (resetEmptyDays) {
       resetConsecutiveEmptyDays();
     }
-    await NotificationUtil.cancelNotification(
-      notificationId(idPrefixGentleCheckIn, childId),
-    );
+    final int id = notificationId(idPrefixGentleCheckIn, childId);
+    _releaseSlotForId(id);
+    await NotificationUtil.cancelNotification(id);
   }
 
   // 5. Weekly review ready (Sunday morning, 1/week when enough data exists)
@@ -475,6 +494,7 @@ class V2NotificationScheduler {
   }
 
   static Future<void> cancelWeeklyReview() async {
+    _releaseSlotForId(weeklyReviewNotificationId);
     await NotificationUtil.cancelNotification(weeklyReviewNotificationId);
   }
 
@@ -584,12 +604,12 @@ class V2NotificationScheduler {
   }
 
   static Future<void> cancelMentorshipReminders(String sessionId) async {
-    await NotificationUtil.cancelNotification(
-      notificationId(idPrefixMentorshipReminder24h, sessionId),
-    );
-    await NotificationUtil.cancelNotification(
-      notificationId(idPrefixMentorshipReminder1h, sessionId),
-    );
+    final int id24 = notificationId(idPrefixMentorshipReminder24h, sessionId);
+    final int id1 = notificationId(idPrefixMentorshipReminder1h, sessionId);
+    _releaseSlotForId(id24);
+    _releaseSlotForId(id1);
+    await NotificationUtil.cancelNotification(id24);
+    await NotificationUtil.cancelNotification(id1);
   }
 
   // 8. Waitlist availability — does not break quiet hours (confirmed sessions only)
