@@ -1139,7 +1139,13 @@ async function createExpertBooking(db, params) {
           "This specialist is currently unavailable.",
       );
     }
-    const fee = Number(gData.session_fee ?? gData.price ?? gData.amount ?? 0);
+    const fee = Number(
+        gData.priceAmount ??
+        gData.session_fee ??
+        gData.price ??
+        gData.amount ??
+        0,
+    );
     if (fee > 0) {
       serverAmount = fee;
     }
@@ -1668,10 +1674,14 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       now,
     });
     if (delivered) {
-      await doc.ref.set(
-          {last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now)},
-          {merge: true},
-      );
+      const updateFields = {
+        last_reminder_sent_at: admin.firestore.Timestamp.fromDate(now),
+      };
+      if (ev.status === "upcoming" &&
+          (!windowEnd || now.getTime() <= windowEnd.getTime())) {
+        updateFields.status = "due_soon";
+      }
+      await doc.ref.set(updateFields, {merge: true});
       sent += 1;
     } else {
       skipped += 1;
@@ -1687,11 +1697,22 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
     const opt = doc.data() || {};
     const uid = String(opt.family_id || "");
     const childId = String(opt.child_id || "");
-    const vKey = String(opt.vaccine_key || doc.id || "");
-    const vTitle = String(opt.display_name || "Optional vaccine");
+    const vKey = String(
+        opt.optional_vaccine_id || opt.vaccine_key || doc.id || "",
+    );
+    const vTitle = String(
+        opt.vaccine_name || opt.display_name || "Optional vaccine",
+    );
     const reminderAt = toDateOrNull(opt.reminder_date);
     if (!uid || !reminderAt || reminderAt.getTime() > now.getTime()) {
       continue;
+    }
+    let childName = childId ? childNameCache[childId] : undefined;
+    if (childId && childName === undefined) {
+      const cSnap = await db.collection(CHILDREN_COL).doc(childId).get();
+      const cData = cSnap.exists ? cSnap.data() || {} : {};
+      childName = String(cData.child_name || "").trim() || "";
+      childNameCache[childId] = childName;
     }
     const dayKey = Math.floor(reminderAt.getTime() / DAY_MS);
     const dedupeKey = `care_opt_${childId}_${vKey}_${dayKey}`;
@@ -1704,12 +1725,16 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       skipped += 1;
       continue;
     }
+    const bodyText = childName ?
+      `You set a reminder to ask your pediatrician about ${vTitle} ` +
+        `for ${childName}.` :
+      `You set a reminder to ask your pediatrician about ${vTitle}.`;
     const okOpt = await _deliverDeduplicatedUserPush(db, {
       uid,
       deliveryKind: "vaccination_due",
       type: "optional_vaccine_reminder",
       title: `Optional vaccine reminder: ${vTitle}`,
-      body: "You set a reminder to ask your pediatrician about this vaccine.",
+      body: bodyText,
       payload: "care_partner",
       relatedEntity: `${childId}_${vKey}`,
       dedupeKey,

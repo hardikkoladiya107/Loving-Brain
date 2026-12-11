@@ -1033,6 +1033,32 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    test(
+      'NotificationUtil routes Care Partner, post-visit, and optional vaccine payloads directly',
+      () {
+        expect(
+          NotificationUtil.resolveRouteForPayload('vaccination_due'),
+          RoutePaths.careTimeline,
+        );
+        expect(
+          NotificationUtil.resolveRouteForPayload('post_visit_check'),
+          RoutePaths.careTimeline,
+        );
+        expect(
+          NotificationUtil.resolveRouteForPayload('optional_vaccine_reminder'),
+          RoutePaths.careTimeline,
+        );
+        expect(
+          NotificationUtil.resolveRouteForPayload('upcoming_clinic_visit'),
+          RoutePaths.careTimeline,
+        );
+        expect(
+          NotificationUtil.resolveRouteForPayload('prepare_for_visit'),
+          RoutePaths.preOpdBrief,
+        );
+      },
+    );
   });
 }
 

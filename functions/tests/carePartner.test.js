@@ -1,5 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const admin = require("firebase-admin");
+const {
+  createExpertBooking,
+  processCarePartnerNotifications,
+} = require("../services/carePartnerService");
 const {
   DEFAULT_SCHEDULE_VERSION,
   DEFAULT_SCHEDULE_SOURCE_REFERENCE,
@@ -393,3 +398,181 @@ test("JE endemic items stay OFF by default and enable when jeEnabled is true; UI
   assert.ok(DEFAULT_VACCINATION_MILESTONES.some((m) => m.stage_id === "vit_a_30m"));
   assert.ok(DEFAULT_VACCINATION_MILESTONES.some((m) => m.stage_id === "vit_a_36m"));
 });
+
+/**
+ * Builds a minimal in-memory Firestore mock for service regression tests.
+ * @param {object} initialCollections
+ * @return {object}
+ */
+function createInMemoryDb(initialCollections = {}) {
+  const store = {};
+  for (const [col, docs] of Object.entries(initialCollections)) {
+    store[col] = {...docs};
+  }
+  let autoId = 1;
+  const ensureCol = (col) => {
+    if (!store[col]) store[col] = {};
+    return store[col];
+  };
+  const docApi = (col, id) => {
+    const colStore = ensureCol(col);
+    const ref = {
+      id,
+      get: async () => ({
+        id,
+        exists: Object.prototype.hasOwnProperty.call(colStore, id),
+        data: () => colStore[id],
+        ref,
+      }),
+      set: async (data, opts = {}) => {
+        if (opts && opts.merge && colStore[id]) {
+          colStore[id] = {...colStore[id], ...data};
+        } else {
+          colStore[id] = {...data};
+        }
+      },
+      update: async (data) => {
+        colStore[id] = {...(colStore[id] || {}), ...data};
+      },
+    };
+    return ref;
+  };
+  const makeQuery = (col, filters = [], lim = null) => ({
+    where: (field, op, val) =>
+      makeQuery(col, [...filters, {field, op, val}], lim),
+    limit: (n) => makeQuery(col, filters, n),
+    get: async () => {
+      const entries = Object.entries(ensureCol(col)).filter(([, d]) =>
+        filters.every(({field, op, val}) => {
+          const cur = d ? d[field] : undefined;
+          if (op === "==") return cur === val;
+          if (op === "in") return Array.isArray(val) && val.includes(cur);
+          if (op === ">=") return cur >= val;
+          if (op === "<=") return cur <= val;
+          return true;
+        }),
+      );
+      const sliced = lim ? entries.slice(0, lim) : entries;
+      return {
+        empty: sliced.length === 0,
+        docs: sliced.map(([id, d]) => ({
+          id,
+          data: () => d,
+          ref: docApi(col, id),
+        })),
+      };
+    },
+  });
+  return {
+    store,
+    collection: (col) => ({
+      ...makeQuery(col),
+      doc: (id) => docApi(col, id || `auto_${autoId++}`),
+      add: async (data) => {
+        const id = `auto_${autoId++}`;
+        ensureCol(col)[id] = {...data};
+        return docApi(col, id);
+      },
+    }),
+  };
+}
+
+test("createExpertBooking prioritizes server priceAmount on guide docs",
+    async () => {
+      const db = createInMemoryDb({
+        guides: {
+          guide_1: {
+            name: "Dr. Meera",
+            priceAmount: 1499,
+            is_active: true,
+          },
+        },
+      });
+      const res = await createExpertBooking(db, {
+        uid: "parent_1",
+        specialistId: "guide_1",
+        specialistName: "Dr. Meera",
+        category: "sleep",
+        amount: 100,
+        paymentStatus: "paid",
+      });
+      assert.equal(res.ok, true);
+      assert.equal(res.booking.amount, 1499);
+      assert.equal(res.booking.commission_amount, 299.8);
+    });
+
+test("processCarePartnerNotifications sends optional vaccine push and promotes upcoming stage to due_soon",
+    async () => {
+      const now = new Date();
+      const windowStart = new Date(now.getTime() - 60 * 60 * 1000);
+      const windowEnd = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+      const reminderDue = new Date(now.getTime() - 60 * 1000);
+
+      const db = createInMemoryDb({
+        users: {
+          parent_1: {
+            fcm_token: "tok_abc",
+            notification_preferences: {
+              allEnabled: true,
+              quietHoursEnabled: false,
+            },
+          },
+        },
+        children: {
+          child_1: {child_name: "Nunu", parent_reference_ids: ["parent_1"]},
+        },
+        child_care_events: {
+          child_1_6w: {
+            family_id: "parent_1",
+            child_id: "child_1",
+            stage_id: "6w",
+            display_label: "6-Week Vaccination & Check-up",
+            status: "upcoming",
+            stage_status: "open",
+            visit_status: "not_booked",
+            recommended_window_start:
+              admin.firestore.Timestamp.fromDate(windowStart),
+            recommended_window_end:
+              admin.firestore.Timestamp.fromDate(windowEnd),
+          },
+        },
+        optional_child_vaccines: {
+          opt_1: {
+            optional_vaccine_id: "opt_1",
+            family_id: "parent_1",
+            child_id: "child_1",
+            vaccine_name: "Influenza (Flu)",
+            remind_me: true,
+            reminder_date: admin.firestore.Timestamp.fromDate(reminderDue),
+          },
+        },
+      });
+
+      if (admin.apps.length === 0) {
+        admin.initializeApp({projectId: "demo-loving-brain-test"});
+      }
+      const pushed = [];
+      const messagingClient = admin.messaging();
+      const origSend = messagingClient.send;
+      messagingClient.send = async (msg) => {
+        pushed.push(msg);
+        return "msg_ok";
+      };
+      try {
+        const res = await processCarePartnerNotifications(db);
+        assert.equal(res.sent, 2);
+        assert.equal(
+            db.store.child_care_events.child_1_6w.status,
+            "due_soon",
+        );
+        assert.equal(db.store.optional_child_vaccines.opt_1.remind_me, false);
+        const optPush = pushed.find(
+            (m) => m.data && m.data.type === "optional_vaccine_reminder",
+        );
+        assert.ok(optPush);
+        assert.match(optPush.notification.title, /Influenza \(Flu\)/);
+        assert.match(optPush.notification.body, /Nunu/);
+      } finally {
+        messagingClient.send = origSend;
+      }
+    });

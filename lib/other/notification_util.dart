@@ -71,6 +71,8 @@ class NotificationUtil {
     if (clean == 'care_partner' ||
         clean == 'vaccination_due' ||
         clean == 'upcoming_clinic_visit' ||
+        clean == 'post_visit_check' ||
+        clean == 'optional_vaccine_reminder' ||
         clean == 'pass_expiring') {
       return RoutePaths.careTimeline;
     }
