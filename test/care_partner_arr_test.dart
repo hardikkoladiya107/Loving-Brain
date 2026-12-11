@@ -4,10 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/content/programs_catalog.dart';
 import 'package:loving_brain/core/pre_opd_formatter.dart';
 import 'package:loving_brain/core/vaccination_reminder_copy.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
@@ -1022,6 +1024,7 @@ void main() {
 
         expect(find.text('Scan QR'), findsOneWidget);
         expect(find.text('Activate Care Pass'), findsOneWidget);
+        expect(find.text('Done'), findsNothing);
         expect(find.byIcon(Icons.qr_code_scanner_rounded), findsOneWidget);
 
         final RenderParagraph scanParagraph = tester
@@ -1030,6 +1033,105 @@ void main() {
             .renderObject<RenderParagraph>(find.text('Activate Care Pass'));
         expect(scanParagraph.didExceedMaxLines, isFalse);
         expect(activateParagraph.didExceedMaxLines, isFalse);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'CarePassEntryScreen hides linking card and Done button when linked, and pops on unlink',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final _StubCarePassEntryCubit cubit = _StubCarePassEntryCubit(
+          CarePartnerSnapshot(
+            clinicPartner: const ClinicPartnerModel(
+              clinicPartnerId: 'clinic_1',
+              name: "Dr. Arun's Child Care Clinic",
+              doctorName: 'Dr. Arun',
+              location: 'Panampilly Nagar, Kochi',
+              bookingUrl: 'https://clinic.test/book',
+              whatsappUrl: '',
+              phone: '+919847000150',
+              scheduleRegion: 'IN_IAP',
+              contractActive: true,
+              active: true,
+            ),
+            carePass: CarePassModel(
+              familyId: 'u1',
+              clinicPartnerId: 'clinic_1',
+              partnerCode: 'KOCHI-ARUN150',
+              passType: CarePassType.clinicSponsored,
+              payerType: 'clinic_sponsor',
+              clinicSponsorName: "Dr. Arun's Child Care Clinic",
+              sponsoredDurationDays: 180,
+              expiresAt: DateTime.now().add(const Duration(days: 120)),
+              status: CarePassStatus.active,
+            ),
+          ),
+        );
+        addTearDown(cubit.close);
+
+        final GoRouter router = GoRouter(
+          initialLocation: '/home',
+          routes: <RouteBase>[
+            GoRoute(
+              path: '/home',
+              builder: (BuildContext context, GoRouterState state) {
+                return Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () => context.push('/care-pass'),
+                      child: const Text('Open Pass'),
+                    ),
+                  ),
+                );
+              },
+            ),
+            GoRoute(
+              path: '/care-pass',
+              builder: (BuildContext context, GoRouterState state) {
+                return BlocProvider<CarePassEntryCubit>.value(
+                  value: cubit,
+                  child: const CarePassEntryScreen(),
+                );
+              },
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(390, 844),
+            builder: (_, _) => MaterialApp.router(
+              routerConfig: router,
+              builder: EasyLoading.init(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Pass'));
+        await tester.pumpAndSettle();
+
+        expect(find.text("Dr. Arun's Child Care Clinic"), findsOneWidget);
+        expect(find.text('Open Care Timeline'), findsOneWidget);
+        expect(find.text('Unlink clinic'), findsOneWidget);
+        expect(find.text('Clinic or Hospital Partner Code'), findsNothing);
+        expect(find.text('Scan QR'), findsNothing);
+        expect(find.text('Activate Care Pass'), findsNothing);
+        expect(find.text('Done'), findsNothing);
+
+        await tester.tap(find.text('Unlink clinic'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Yes, unlink clinic'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(CarePassEntryScreen), findsNothing);
+        expect(find.text('Open Pass'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -1065,4 +1167,36 @@ void main() {
 class _StubCareTimelineCubit extends CareTimelineCubit {
   @override
   Future<void> init({bool syncSchedule = true}) async {}
+}
+
+class _StubCarePassEntryCubit extends CarePassEntryCubit {
+  _StubCarePassEntryCubit(this._initialSnapshot);
+
+  final CarePartnerSnapshot _initialSnapshot;
+
+  @override
+  Future<void> init({
+    bool fromOnboarding = false,
+    String initialCode = '',
+  }) async {
+    changeProps(fromOnboarding: fromOnboarding, snapshot: _initialSnapshot);
+  }
+
+  @override
+  Future<void> unlinkClinic() async {
+    changeProps(
+      isActivatedBannerVisible: false,
+      clearActivatedClinic: true,
+      snapshot: const CarePartnerSnapshot(
+        carePass: CarePassModel(
+          familyId: 'u1',
+          passType: CarePassType.directFree,
+          status: CarePassStatus.unlinked,
+        ),
+      ),
+      unlinkStatus: const ApiResultStatus.data(
+        data: 'Clinic link removed. Your family history remains intact.',
+      ),
+    );
+  }
 }

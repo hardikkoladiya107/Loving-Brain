@@ -191,6 +191,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
               message: msg?.toString() ?? 'Clinic unlinked',
               type: SnackBarType.SUCCESS,
             );
+            if (context.canPop()) {
+              context.pop(true);
+            } else {
+              context.go(RoutePaths.base);
+            }
           },
           error: (Exception error) {
             EasyLoading.dismiss();
@@ -209,6 +214,9 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
         final CarePassModel? pass = snap?.carePass;
         final bool hasActiveSponsored =
             pass != null && pass.hasFullProgramAccess();
+        final bool isClinicLinked =
+            (state.isActivatedBannerVisible && currentClinic != null) ||
+            (snap != null && snap.isLinkedToClinic && currentClinic != null);
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -267,15 +275,20 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                         8.spaceH,
                         const InfoChip(chipTitle: 'CARE PASS'),
                         12.spaceH,
-                        'Do you have a Clinic or Hospital Care Pass?'.appText(
-                          fontSize: 28,
-                          fraunces: true,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                          height: 1.15,
-                        ),
+                        (isClinicLinked
+                                ? 'Your Clinic Care Partner'
+                                : 'Do you have a Clinic or Hospital Care Pass?')
+                            .appText(
+                              fontSize: 28,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                              height: 1.15,
+                            ),
                         10.spaceH,
-                        'Enter or scan the partner code from your pediatrician to unlock sponsored 0-3 programs and link your Care Partner—without losing any existing history.'
+                        (isClinicLinked
+                                ? 'Your pediatrician or clinic Care Pass is linked below. Open Care Timeline for visits and schedules, or unlink anytime without losing any family history.'
+                                : 'Enter or scan the partner code from your pediatrician to unlock sponsored 0-3 programs and link your Care Partner—without losing any existing history.')
                             .appText(
                               fontSize: 14,
                               color: greyColor6,
@@ -290,7 +303,7 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                           ),
                         if (state.isActivatedBannerVisible &&
                             currentClinic != null) ...<Widget>[
-                          _buildConfirmedBanner(currentClinic, pass),
+                          _buildConfirmedBanner(context, currentClinic, pass),
                           20.spaceH,
                         ] else if (snap != null &&
                             snap.isLinkedToClinic &&
@@ -302,106 +315,111 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                           ),
                           20.spaceH,
                         ],
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(18.w),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24.r),
-                            border: Border.all(color: const Color(0xFFF0E9E2)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              'Clinic or Hospital Partner Code'.appText(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: darkBlue,
-                                textAlign: TextAlign.start,
+                        if (!isClinicLinked)
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(18.w),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(24.r),
+                              border: Border.all(
+                                color: const Color(0xFFF0E9E2),
                               ),
-                              12.spaceH,
-                              AppTextField(
-                                controller: _codeController,
-                                title: 'Partner Code',
-                                hint: 'e.g. KOCHI-ARUN150',
-                                error: state.codeError,
-                                border: Border.all(
-                                  color: state.codeError.isNotEmpty
-                                      ? Colors.red
-                                      : secondaryColor.withValues(alpha: 0.4),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                'Clinic or Hospital Partner Code'.appText(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
+                                  textAlign: TextAlign.start,
                                 ),
-                                borderRadius: BorderRadius.circular(18.r),
-                                onChanged: cubit.updateCodeInput,
-                              ),
-                              12.spaceH,
-                              Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    flex: 4,
-                                    child: AppButton(
-                                      padding: EdgeInsets.zero,
-                                      height: 48.h,
-                                      backgroundColor: const Color(0xFFF3F2FF),
-                                      borderColor: secondaryColor.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                      textColor: secondaryColor,
-                                      widget: Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 10.w,
+                                12.spaceH,
+                                AppTextField(
+                                  controller: _codeController,
+                                  title: 'Partner Code',
+                                  hint: 'e.g. KOCHI-ARUN150',
+                                  error: state.codeError,
+                                  border: Border.all(
+                                    color: state.codeError.isNotEmpty
+                                        ? Colors.red
+                                        : secondaryColor.withValues(alpha: 0.4),
+                                  ),
+                                  borderRadius: BorderRadius.circular(18.r),
+                                  onChanged: cubit.updateCodeInput,
+                                ),
+                                12.spaceH,
+                                Row(
+                                  children: <Widget>[
+                                    Expanded(
+                                      flex: 4,
+                                      child: AppButton(
+                                        padding: EdgeInsets.zero,
+                                        height: 48.h,
+                                        backgroundColor: const Color(
+                                          0xFFF3F2FF,
                                         ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: <Widget>[
-                                              Icon(
-                                                Icons.qr_code_scanner_rounded,
-                                                size: 17.sp,
-                                                color: secondaryColor,
-                                              ),
-                                              6.spaceW,
-                                              'Scan QR'.appText(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                                color: secondaryColor,
-                                                maxLines: 1,
-                                              ),
-                                            ],
+                                        borderColor: secondaryColor.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                        textColor: secondaryColor,
+                                        widget: Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 10.w,
+                                          ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: <Widget>[
+                                                Icon(
+                                                  Icons.qr_code_scanner_rounded,
+                                                  size: 17.sp,
+                                                  color: secondaryColor,
+                                                ),
+                                                6.spaceW,
+                                                'Scan QR'.appText(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: secondaryColor,
+                                                  maxLines: 1,
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
+                                        onTap: () => _openQrScanner(context),
                                       ),
-                                      onTap: () => _openQrScanner(context),
                                     ),
-                                  ),
-                                  10.spaceW,
-                                  Expanded(
-                                    flex: 6,
-                                    child: AppButton(
-                                      padding: EdgeInsets.zero,
-                                      height: 48.h,
-                                      widget: Padding(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 10.w,
-                                        ),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: 'Activate Care Pass'.appText(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                            maxLines: 1,
+                                    10.spaceW,
+                                    Expanded(
+                                      flex: 6,
+                                      child: AppButton(
+                                        padding: EdgeInsets.zero,
+                                        height: 48.h,
+                                        widget: Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 10.w,
+                                          ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: 'Activate Care Pass'.appText(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                              maxLines: 1,
+                                            ),
                                           ),
                                         ),
+                                        onTap: cubit.redeemCode,
                                       ),
-                                      onTap: cubit.redeemCode,
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
                         16.spaceH,
                         if (!widget.fromOnboarding && !hasActiveSponsored)
                           _buildPersonalPassCard(context, cubit),
@@ -410,27 +428,26 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
-                  child: AppButton(
-                    padding: EdgeInsets.zero,
-                    title: state.isActivatedBannerVisible
-                        ? 'Continue'
-                        : (widget.fromOnboarding
-                              ? 'Continue without code'
-                              : 'Done'),
-                    backgroundColor: state.isActivatedBannerVisible
-                        ? primaryColor
-                        : Colors.white,
-                    borderColor: state.isActivatedBannerVisible
-                        ? primaryColor
-                        : const Color(0xFFE6DFD8),
-                    textColor: state.isActivatedBannerVisible
-                        ? Colors.white
-                        : darkBlue,
-                    onTap: () => _finishFlow(context),
+                if (widget.fromOnboarding)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 20.h),
+                    child: AppButton(
+                      padding: EdgeInsets.zero,
+                      title: state.isActivatedBannerVisible
+                          ? 'Continue'
+                          : 'Continue without code',
+                      backgroundColor: state.isActivatedBannerVisible
+                          ? primaryColor
+                          : Colors.white,
+                      borderColor: state.isActivatedBannerVisible
+                          ? primaryColor
+                          : const Color(0xFFE6DFD8),
+                      textColor: state.isActivatedBannerVisible
+                          ? Colors.white
+                          : darkBlue,
+                      onTap: () => _finishFlow(context),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -439,7 +456,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
     );
   }
 
-  Widget _buildConfirmedBanner(ClinicPartnerModel clinic, CarePassModel? pass) {
+  Widget _buildConfirmedBanner(
+    BuildContext context,
+    ClinicPartnerModel clinic,
+    CarePassModel? pass,
+  ) {
     final String validUntil = pass?.expiresAt != null
         ? 'Valid until ${DateFormat('d MMM yyyy').format(pass!.expiresAt!)}'
         : 'Sponsored 0-3 program access unlocked';
@@ -490,8 +511,62 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
             color: greenColor,
             textAlign: TextAlign.start,
           ),
+          if (!widget.fromOnboarding) ...<Widget>[
+            12.spaceH,
+            _buildClinicActionsRow(context, clinic.name),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _buildClinicActionsRow(BuildContext context, String clinicName) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: <Widget>[
+        Flexible(
+          child: TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () async {
+              await context.push(RoutePaths.careTimeline);
+              if (context.mounted) {
+                context.read<CarePassEntryCubit>().refreshSnapshot();
+              }
+            },
+            child: 'Open Care Timeline'.appText(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: primaryColor,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.start,
+            ),
+          ),
+        ),
+        8.spaceW,
+        Flexible(
+          child: TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            onPressed: () => _confirmUnlinkClinic(context, clinicName),
+            child: 'Unlink clinic'.appText(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFFD84315),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -542,32 +617,7 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                 ),
           ],
           12.spaceH,
-          Row(
-            children: <Widget>[
-              TextButton(
-                onPressed: () async {
-                  await context.push(RoutePaths.careTimeline);
-                  if (context.mounted) {
-                    context.read<CarePassEntryCubit>().refreshSnapshot();
-                  }
-                },
-                child: 'Open Care Timeline'.appText(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: primaryColor,
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => _confirmUnlinkClinic(context, clinic.name),
-                child: 'Unlink clinic'.appText(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFD84315),
-                ),
-              ),
-            ],
-          ),
+          _buildClinicActionsRow(context, clinic.name),
         ],
       ),
     );
