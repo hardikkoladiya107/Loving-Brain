@@ -194,13 +194,18 @@ exports.verifyEmailOtp = onCall(async (request) => {
   }
 
   const uid = await authIdentity.resolveUidForEmail(db, email);
+  const backfillPromise = authIdentity
+      .backfillInvitationToUid(db, {email, uid})
+      .catch((error) => {
+        logger.warn("Invitation to_uid backfill skipped", {
+          error: String(error),
+        });
+      });
   try {
-    await authIdentity.backfillInvitationToUid(db, {email, uid});
-  } catch (error) {
-    logger.warn("Invitation to_uid backfill skipped", {error: String(error)});
-  }
-  try {
-    const token = await admin.auth().createCustomToken(uid);
+    const [, token] = await Promise.all([
+      backfillPromise,
+      admin.auth().createCustomToken(uid),
+    ]);
     return {success: true, token, uid};
   } catch (error) {
     logger.error("Error generating custom token:", error);

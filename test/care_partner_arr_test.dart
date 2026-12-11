@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/content/programs_catalog.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/pre_opd_formatter.dart';
 import 'package:loving_brain/core/vaccination_reminder_copy.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -1158,6 +1159,20 @@ void main() {
         expect(
           NotificationUtil.resolveRouteForPayload('prepare_for_visit'),
           RoutePaths.preOpdBrief,
+        );
+      },
+    );
+
+    test(
+      'CarePartnerAnalytics.logEvent records synchronously without blocking caller',
+      () async {
+        final CarePartnerAnalytics analytics = CarePartnerAnalytics.instance;
+        final int before = analytics.recordedEventNames.length;
+        await analytics.logEvent(CarePartnerAnalytics.carePartnerCardViewed);
+        expect(analytics.recordedEventNames.length, before + 1);
+        expect(
+          analytics.recordedEventNames.last,
+          CarePartnerAnalytics.carePartnerCardViewed,
         );
       },
     );

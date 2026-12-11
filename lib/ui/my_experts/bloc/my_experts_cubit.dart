@@ -69,25 +69,48 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
   ];
 
   Future<void> init({String initialCategory = 'All'}) async {
+    final String? childId = preferences.getChildModel()?.reference?.id;
+    final List<GuideProfileModel>? cachedGuides =
+        MentorshipRepo.instance.cachedGuides;
+    final CarePartnerSnapshot? cachedCare = CarePartnerRepo.instance
+        .cachedSnapshotFor(childId: childId);
+
     changeProps(
       selectedCategory: initialCategory,
+      specialists: cachedGuides != null && cachedGuides.isNotEmpty
+          ? List<GuideProfileModel>.from(cachedGuides)
+          : state.specialists,
+      bookings: cachedCare?.expertBookings ?? state.bookings,
       loadStatus: const ApiResultStatus.loading(),
     );
 
-    final String? childId = preferences.getChildModel()?.reference?.id;
-    final ApiResultStatus<List<GuideProfileModel>> guidesRes =
-        await MentorshipRepo.instance.getGuideProfiles();
+    ApiResultStatus<List<GuideProfileModel>>? guidesRes;
+    ApiResultStatus<CarePartnerSnapshot>? snapRes;
+
+    await Future.wait<void>(<Future<void>>[
+      MentorshipRepo.instance.getGuideProfiles().then((
+        ApiResultStatus<List<GuideProfileModel>> res,
+      ) {
+        guidesRes = res;
+      }),
+      CarePartnerRepo.instance
+          .loadSnapshot(childId: childId, syncCareSchedule: false)
+          .then((ApiResultStatus<CarePartnerSnapshot> res) {
+            snapRes = res;
+          }),
+    ]);
+
     final List<GuideProfileModel> merged =
-        guidesRes is Data<List<GuideProfileModel>> && guidesRes.data.isNotEmpty
-        ? List<GuideProfileModel>.from(guidesRes.data)
+        guidesRes is Data<List<GuideProfileModel>> &&
+            (guidesRes as Data<List<GuideProfileModel>>).data.isNotEmpty
+        ? List<GuideProfileModel>.from(
+            (guidesRes as Data<List<GuideProfileModel>>).data,
+          )
         : List<GuideProfileModel>.from(defaultExpertProfiles);
 
-    final ApiResultStatus<CarePartnerSnapshot> snapRes = await CarePartnerRepo
-        .instance
-        .loadSnapshot(childId: childId, syncCareSchedule: false);
     final List<ExpertBookingModel> bookings =
         snapRes is Data<CarePartnerSnapshot>
-        ? snapRes.data.expertBookings
+        ? (snapRes as Data<CarePartnerSnapshot>).data.expertBookings
         : (CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
               <ExpertBookingModel>[]);
 

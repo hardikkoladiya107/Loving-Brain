@@ -8,6 +8,15 @@
  *
  * See functions/README.md for folder structure and flow.
  */
+const {setGlobalOptions} = require("firebase-functions/v2");
+
+// Double Gen-2 CPU/memory defaults to eliminate cold-start stalls across
+// auth, care-partner, and family callables while preserving us-central1 URLs.
+setGlobalOptions({
+  memory: "512MiB",
+  timeoutSeconds: 60,
+});
+
 const {
   sendScheduledNotification,
   sendNotificationToAll,

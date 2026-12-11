@@ -1,7 +1,19 @@
-const {CloudTasksClient} = require("@google-cloud/tasks");
 const logger = require("firebase-functions/logger");
 
-const client = new CloudTasksClient();
+let _tasksClient = null;
+
+/**
+ * Lazily instantiates CloudTasksClient so non-scheduler callables avoid
+ * loading google-gax/gRPC/protobuf descriptors during cold start.
+ * @return {object}
+ */
+function getTasksClient() {
+  if (!_tasksClient) {
+    const {CloudTasksClient} = require("@google-cloud/tasks");
+    _tasksClient = new CloudTasksClient();
+  }
+  return _tasksClient;
+}
 
 /** Region where Cloud Functions and the queue live (must match). */
 const LOCATION = "us-central1";
@@ -54,7 +66,8 @@ function sanitizeTaskId(id) {
 async function scheduleTask(
     project, location, queue, functionUrl, payload, scheduleTimeSeconds,
     taskId = null) {
-  const parent = client.queuePath(project, location, queue);
+  const tasksClient = getTasksClient();
+  const parent = tasksClient.queuePath(project, location, queue);
 
   const serviceAccountEmail =
     process.env.CLOUD_TASKS_SERVICE_ACCOUNT ||
@@ -90,7 +103,7 @@ async function scheduleTask(
   }
 
   try {
-    const [response] = await client.createTask({parent, task});
+    const [response] = await tasksClient.createTask({parent, task});
     logger.info(`Started task ${response.name}`);
     return response.name;
   } catch (error) {

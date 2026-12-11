@@ -64,35 +64,42 @@ class TodayLogRepo {
     final DateTime start = DateTime(now.year, now.month, now.day);
     final DateTime end = DateTime(now.year, now.month, now.day, 23, 59, 59);
     try {
-      final QuerySnapshot<Map<String, dynamic>> sleep =
-          await _childrenCollection
+      final List<QuerySnapshot<Map<String, dynamic>>>
+      results = await Future.wait<QuerySnapshot<Map<String, dynamic>>>(
+        <Future<QuerySnapshot<Map<String, dynamic>>>>[
+          _childrenCollection
               .doc(childId)
               .collection('sleep_logs')
               .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
               .where('date', isLessThanOrEqualTo: Timestamp.fromDate(end))
               .limit(1)
-              .get();
-      if (sleep.docs.isNotEmpty) {
+              .get(),
+          _childrenCollection
+              .doc(childId)
+              .collection('health_logs')
+              .where(
+                'timestamp',
+                isGreaterThanOrEqualTo: Timestamp.fromDate(start),
+              )
+              .where('timestamp', isLessThanOrEqualTo: Timestamp.fromDate(end))
+              .limit(1)
+              .get(),
+          _childrenCollection
+              .doc(childId)
+              .collection('tantrum_logs')
+              .where(
+                'timestamp',
+                isGreaterThanOrEqualTo: Timestamp.fromDate(start),
+              )
+              .where('timestamp', isLessThanOrEqualTo: Timestamp.fromDate(end))
+              .limit(1)
+              .get(),
+        ],
+      );
+      if (results.any(
+        (QuerySnapshot<Map<String, dynamic>> snap) => snap.docs.isNotEmpty,
+      )) {
         return true;
-      }
-      for (final String name in <String>['health_logs', 'tantrum_logs']) {
-        final QuerySnapshot<Map<String, dynamic>> snap =
-            await _childrenCollection
-                .doc(childId)
-                .collection(name)
-                .where(
-                  'timestamp',
-                  isGreaterThanOrEqualTo: Timestamp.fromDate(start),
-                )
-                .where(
-                  'timestamp',
-                  isLessThanOrEqualTo: Timestamp.fromDate(end),
-                )
-                .limit(1)
-                .get();
-        if (snap.docs.isNotEmpty) {
-          return true;
-        }
       }
     } catch (_) {
       return true;

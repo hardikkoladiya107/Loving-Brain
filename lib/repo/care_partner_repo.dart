@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -46,6 +48,12 @@ class CarePartnerRepo {
   CarePartnerSnapshot? _cachedSnapshot;
   String _cachedUid = '';
   String _cachedChildId = '';
+  final Map<String, DateTime> _lastScheduleSyncAt = <String, DateTime>{};
+  final Map<String, Future<void>> _inFlightScheduleSyncs =
+      <String, Future<void>>{};
+  final Map<String, ClinicPartnerModel> _clinicCache =
+      <String, ClinicPartnerModel>{};
+  static const Duration _scheduleSyncTtl = Duration(minutes: 10);
   CarePartnerSnapshot? get cachedSnapshot => _cachedSnapshot;
 
   /// Returns the cached snapshot when it belongs to the active user and
@@ -69,6 +77,38 @@ class CarePartnerRepo {
     _cachedSnapshot = null;
     _cachedUid = '';
     _cachedChildId = '';
+    _lastScheduleSyncAt.clear();
+    _inFlightScheduleSyncs.clear();
+    _clinicCache.clear();
+  }
+
+  bool _isScheduleSyncFresh(String childId) {
+    final DateTime? last = _lastScheduleSyncAt[childId];
+    if (last == null) {
+      return false;
+    }
+    return DateTime.now().difference(last) < _scheduleSyncTtl;
+  }
+
+  Future<void> _syncChildCareEventsDeduped(String childId) {
+    final Future<void>? existing = _inFlightScheduleSyncs[childId];
+    if (existing != null) {
+      return existing;
+    }
+    final Future<void> run = _functions
+        .httpsCallable('syncChildCareEvents')
+        .call(<String, dynamic>{'childId': childId})
+        .then((_) {
+          _lastScheduleSyncAt[childId] = DateTime.now();
+        })
+        .catchError((_) {
+          // Offline or un-synced child gracefully falls back to existing docs.
+        })
+        .whenComplete(() {
+          _inFlightScheduleSyncs.remove(childId);
+        });
+    _inFlightScheduleSyncs[childId] = run;
+    return run;
   }
 
   String _formatError(Object error) {
@@ -134,6 +174,7 @@ class CarePartnerRepo {
   Future<ApiResultStatus<CarePartnerSnapshot>> loadSnapshot({
     String? childId,
     bool syncCareSchedule = true,
+    bool forceSyncSchedule = false,
   }) async {
     final String uid = _currentUid();
     if (uid.isEmpty || Firebase.apps.isEmpty) {
@@ -147,6 +188,9 @@ class CarePartnerRepo {
     }
 
     try {
+      if (_cachedUid.isNotEmpty && _cachedUid != uid) {
+        clearCache();
+      }
       final ChildModel? activeChild = preferences.getChildModel();
       final String resolvedChildId =
           (childId != null && childId.trim().isNotEmpty)
@@ -154,22 +198,124 @@ class CarePartnerRepo {
           : (activeChild?.reference?.id ?? '');
 
       if (syncCareSchedule && resolvedChildId.isNotEmpty) {
-        try {
-          await _functions.httpsCallable('syncChildCareEvents').call(
-            <String, dynamic>{'childId': resolvedChildId},
-          );
-        } catch (_) {
-          // Offline or un-synced child gracefully falls back to existing docs.
+        if (forceSyncSchedule) {
+          await _syncChildCareEventsDeduped(resolvedChildId);
+        } else if (!_isScheduleSyncFresh(resolvedChildId)) {
+          // Never block UI reads on Cloud Function cold start when docs exist;
+          // sync in background and let the parent proceed instantaneously.
+          unawaited(_syncChildCareEventsDeduped(resolvedChildId));
         }
       }
 
+      final String childOrFamilyField = resolvedChildId.isNotEmpty
+          ? 'child_id'
+          : 'family_id';
+      final String childOrFamilyValue = resolvedChildId.isNotEmpty
+          ? resolvedChildId
+          : uid;
+      final String? preKnownClinicId =
+          _cachedSnapshot?.carePass.clinicPartnerId?.trim().isNotEmpty == true
+          ? _cachedSnapshot!.carePass.clinicPartnerId!.trim()
+          : preferences.getUserModel()?.clinicPartnerId?.trim();
+
+      DocumentSnapshot<Map<String, dynamic>>? passSnap;
+      DocumentSnapshot<Map<String, dynamic>>? prefetchedClinicSnap;
+      QuerySnapshot<Map<String, dynamic>>? evSnap;
+      QuerySnapshot<Map<String, dynamic>>? visitSnap;
+      QuerySnapshot<Map<String, dynamic>>? entSnap;
+      QuerySnapshot<Map<String, dynamic>>? progSnap;
+      QuerySnapshot<Map<String, dynamic>>? briefSnap;
+      QuerySnapshot<Map<String, dynamic>>? bookingSnap;
+      QuerySnapshot<Map<String, dynamic>>? optSnap;
+
+      await Future.wait<void>(<Future<void>>[
+        _db.collection('care_passes').doc(uid).get().then((
+          DocumentSnapshot<Map<String, dynamic>> s,
+        ) {
+          passSnap = s;
+        }),
+        if (preKnownClinicId != null && preKnownClinicId.isNotEmpty)
+          _db
+              .collection('clinic_partners')
+              .doc(preKnownClinicId)
+              .get()
+              .then((DocumentSnapshot<Map<String, dynamic>> s) {
+                prefetchedClinicSnap = s;
+              })
+              .catchError((_) {}),
+        if (resolvedChildId.isNotEmpty)
+          _db
+              .collection('child_care_events')
+              .where('child_id', isEqualTo: resolvedChildId)
+              .get()
+              .then((QuerySnapshot<Map<String, dynamic>> s) {
+                evSnap = s;
+              }),
+        _db
+            .collection('clinic_visits')
+            .where(childOrFamilyField, isEqualTo: childOrFamilyValue)
+            .get()
+            .then((QuerySnapshot<Map<String, dynamic>> s) {
+              visitSnap = s;
+            }),
+        _db
+            .collection('program_entitlements')
+            .where('family_id', isEqualTo: uid)
+            .get()
+            .then((QuerySnapshot<Map<String, dynamic>> s) {
+              entSnap = s;
+            }),
+        _db
+            .collection('program_progress')
+            .where('family_id', isEqualTo: uid)
+            .get()
+            .then((QuerySnapshot<Map<String, dynamic>> s) {
+              progSnap = s;
+            }),
+        _db
+            .collection('pre_opd_briefs')
+            .where(childOrFamilyField, isEqualTo: childOrFamilyValue)
+            .get()
+            .then((QuerySnapshot<Map<String, dynamic>> s) {
+              briefSnap = s;
+            }),
+        _db
+            .collection('expert_bookings')
+            .where('family_id', isEqualTo: uid)
+            .get()
+            .then((QuerySnapshot<Map<String, dynamic>> s) {
+              bookingSnap = s;
+            }),
+        _db
+            .collection('optional_child_vaccines')
+            .where(childOrFamilyField, isEqualTo: childOrFamilyValue)
+            .get()
+            .then((QuerySnapshot<Map<String, dynamic>> s) {
+              optSnap = s;
+            })
+            .catchError((_) {
+              // Optional vaccines list degrades gracefully if rules block read.
+            }),
+      ]);
+
+      // First-time child with DOB/EDD but zero synced events yet: wait once
+      // for initial schedule generation, then re-fetch child_care_events only.
+      final bool hasDobOrEdd = activeChild?.effectiveDobOrEdd != null;
+      if (syncCareSchedule &&
+          !forceSyncSchedule &&
+          resolvedChildId.isNotEmpty &&
+          hasDobOrEdd &&
+          (evSnap == null || evSnap!.docs.isEmpty)) {
+        await _syncChildCareEventsDeduped(resolvedChildId);
+        evSnap = await _db
+            .collection('child_care_events')
+            .where('child_id', isEqualTo: resolvedChildId)
+            .get();
+      }
+
       CarePassModel carePass = CarePassModel(familyId: uid);
-      final DocumentSnapshot<Map<String, dynamic>> passSnap = await _db
-          .collection('care_passes')
-          .doc(uid)
-          .get();
-      if (passSnap.exists && passSnap.data() != null) {
-        carePass = CarePassModel.fromMap(passSnap.data()!, id: passSnap.id);
+      if (passSnap != null && passSnap!.exists && passSnap!.data() != null) {
+        carePass = CarePassModel.fromMap(passSnap!.data()!, id: passSnap!.id);
       } else {
         final UserModel? user = preferences.getUserModel();
         if (user?.clinicPartnerId != null &&
@@ -190,27 +336,40 @@ class CarePartnerRepo {
       if (carePass.isLinkedToClinic &&
           carePass.clinicPartnerId != null &&
           carePass.clinicPartnerId!.isNotEmpty) {
-        try {
-          final DocumentSnapshot<Map<String, dynamic>> clinicSnap = await _db
-              .collection('clinic_partners')
-              .doc(carePass.clinicPartnerId)
-              .get();
-          if (clinicSnap.exists && clinicSnap.data() != null) {
-            clinicPartner = ClinicPartnerModel.fromMap(
-              clinicSnap.data()!,
-              id: clinicSnap.id,
-            );
+        final String linkedClinicId = carePass.clinicPartnerId!;
+        if (linkedClinicId == preKnownClinicId &&
+            prefetchedClinicSnap != null &&
+            prefetchedClinicSnap!.exists &&
+            prefetchedClinicSnap!.data() != null) {
+          clinicPartner = ClinicPartnerModel.fromMap(
+            prefetchedClinicSnap!.data()!,
+            id: prefetchedClinicSnap!.id,
+          );
+          _clinicCache[linkedClinicId] = clinicPartner;
+        } else {
+          try {
+            final DocumentSnapshot<Map<String, dynamic>> clinicSnap = await _db
+                .collection('clinic_partners')
+                .doc(linkedClinicId)
+                .get();
+            if (clinicSnap.exists && clinicSnap.data() != null) {
+              clinicPartner = ClinicPartnerModel.fromMap(
+                clinicSnap.data()!,
+                id: clinicSnap.id,
+              );
+              _clinicCache[linkedClinicId] = clinicPartner;
+            }
+          } catch (_) {
+            // Offline fallback handled below.
           }
-        } catch (_) {
-          // Offline fallback handled below.
         }
         clinicPartner ??=
-            (_cachedSnapshot?.clinicPartner?.clinicPartnerId ==
-                    carePass.clinicPartnerId
+            _clinicCache[linkedClinicId] ??
+            (_cachedSnapshot?.clinicPartner?.clinicPartnerId == linkedClinicId
                 ? _cachedSnapshot?.clinicPartner
                 : null) ??
             ClinicPartnerModel(
-              clinicPartnerId: carePass.clinicPartnerId!,
+              clinicPartnerId: linkedClinicId,
               name: carePass.clinicSponsorName.isNotEmpty
                   ? carePass.clinicSponsorName
                   : 'Partner Clinic',
@@ -218,13 +377,9 @@ class CarePartnerRepo {
       }
 
       final List<ChildCareEventModel> careEvents = <ChildCareEventModel>[];
-      if (resolvedChildId.isNotEmpty) {
-        final QuerySnapshot<Map<String, dynamic>> evSnap = await _db
-            .collection('child_care_events')
-            .where('child_id', isEqualTo: resolvedChildId)
-            .get();
+      if (evSnap != null) {
         for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-            in evSnap.docs) {
+            in evSnap!.docs) {
           careEvents.add(ChildCareEventModel.fromMap(doc.data()));
         }
         careEvents.sort((ChildCareEventModel a, ChildCareEventModel b) {
@@ -235,100 +390,79 @@ class CarePartnerRepo {
       }
 
       final List<ClinicVisitModel> visits = <ClinicVisitModel>[];
-      final QuerySnapshot<Map<String, dynamic>> visitSnap = await _db
-          .collection('clinic_visits')
-          .where(
-            resolvedChildId.isNotEmpty ? 'child_id' : 'family_id',
-            isEqualTo: resolvedChildId.isNotEmpty ? resolvedChildId : uid,
-          )
-          .get();
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-          in visitSnap.docs) {
-        visits.add(ClinicVisitModel.fromMap(doc.data(), id: doc.id));
+      if (visitSnap != null) {
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in visitSnap!.docs) {
+          visits.add(ClinicVisitModel.fromMap(doc.data(), id: doc.id));
+        }
+        visits.sort((ClinicVisitModel a, ClinicVisitModel b) {
+          final DateTime da =
+              a.completedAt ?? a.bookedAt ?? a.dueAt ?? DateTime(1970);
+          final DateTime db =
+              b.completedAt ?? b.bookedAt ?? b.dueAt ?? DateTime(1970);
+          return db.compareTo(da);
+        });
       }
-      visits.sort((ClinicVisitModel a, ClinicVisitModel b) {
-        final DateTime da =
-            a.completedAt ?? a.bookedAt ?? a.dueAt ?? DateTime(1970);
-        final DateTime db =
-            b.completedAt ?? b.bookedAt ?? b.dueAt ?? DateTime(1970);
-        return db.compareTo(da);
-      });
 
       final Map<String, ProgramEntitlementModel> entitlements =
           <String, ProgramEntitlementModel>{};
-      final QuerySnapshot<Map<String, dynamic>> entSnap = await _db
-          .collection('program_entitlements')
-          .where('family_id', isEqualTo: uid)
-          .get();
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-          in entSnap.docs) {
-        final ProgramEntitlementModel model = ProgramEntitlementModel.fromMap(
-          doc.data(),
-        );
-        if (model.programId.isNotEmpty) {
-          entitlements[model.programId] = model;
+      if (entSnap != null) {
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in entSnap!.docs) {
+          final ProgramEntitlementModel model = ProgramEntitlementModel.fromMap(
+            doc.data(),
+          );
+          if (model.programId.isNotEmpty) {
+            entitlements[model.programId] = model;
+          }
         }
       }
 
       final Map<String, ProgramProgressModel> progressMap =
           <String, ProgramProgressModel>{};
-      final QuerySnapshot<Map<String, dynamic>> progSnap = await _db
-          .collection('program_progress')
-          .where('family_id', isEqualTo: uid)
-          .get();
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-          in progSnap.docs) {
-        final ProgramProgressModel model = ProgramProgressModel.fromMap(
-          doc.data(),
-        );
-        if (model.programId.isNotEmpty) {
-          progressMap[model.programId] = model;
+      if (progSnap != null) {
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in progSnap!.docs) {
+          final ProgramProgressModel model = ProgramProgressModel.fromMap(
+            doc.data(),
+          );
+          if (model.programId.isNotEmpty) {
+            progressMap[model.programId] = model;
+          }
         }
       }
 
       final List<PreOpdBriefModel> briefs = <PreOpdBriefModel>[];
-      final QuerySnapshot<Map<String, dynamic>> briefSnap = await _db
-          .collection('pre_opd_briefs')
-          .where(
-            resolvedChildId.isNotEmpty ? 'child_id' : 'family_id',
-            isEqualTo: resolvedChildId.isNotEmpty ? resolvedChildId : uid,
-          )
-          .get();
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-          in briefSnap.docs) {
-        briefs.add(PreOpdBriefModel.fromMap(doc.data(), id: doc.id));
+      if (briefSnap != null) {
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in briefSnap!.docs) {
+          briefs.add(PreOpdBriefModel.fromMap(doc.data(), id: doc.id));
+        }
+        briefs.sort(
+          (PreOpdBriefModel a, PreOpdBriefModel b) =>
+              b.createdAt.compareTo(a.createdAt),
+        );
       }
-      briefs.sort(
-        (PreOpdBriefModel a, PreOpdBriefModel b) =>
-            b.createdAt.compareTo(a.createdAt),
-      );
 
       final List<ExpertBookingModel> expertBookings = <ExpertBookingModel>[];
-      final QuerySnapshot<Map<String, dynamic>> bookingSnap = await _db
-          .collection('expert_bookings')
-          .where('family_id', isEqualTo: uid)
-          .get();
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-          in bookingSnap.docs) {
-        expertBookings.add(ExpertBookingModel.fromMap(doc.data(), id: doc.id));
+      if (bookingSnap != null) {
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in bookingSnap!.docs) {
+          expertBookings.add(
+            ExpertBookingModel.fromMap(doc.data(), id: doc.id),
+          );
+        }
+        expertBookings.sort(
+          (ExpertBookingModel a, ExpertBookingModel b) =>
+              b.createdAt.compareTo(a.createdAt),
+        );
       }
-      expertBookings.sort(
-        (ExpertBookingModel a, ExpertBookingModel b) =>
-            b.createdAt.compareTo(a.createdAt),
-      );
 
       final List<OptionalChildVaccineModel> optionalVaccines =
           <OptionalChildVaccineModel>[];
-      try {
-        final QuerySnapshot<Map<String, dynamic>> optSnap = await _db
-            .collection('optional_child_vaccines')
-            .where(
-              resolvedChildId.isNotEmpty ? 'child_id' : 'family_id',
-              isEqualTo: resolvedChildId.isNotEmpty ? resolvedChildId : uid,
-            )
-            .get();
+      if (optSnap != null) {
         for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-            in optSnap.docs) {
+            in optSnap!.docs) {
           optionalVaccines.add(
             OptionalChildVaccineModel.fromMap(doc.data(), id: doc.id),
           );
@@ -341,8 +475,6 @@ class CarePartnerRepo {
           final DateTime db = b.createdAt ?? DateTime(1970);
           return db.compareTo(da);
         });
-      } catch (_) {
-        // Optional vaccines list degrades gracefully if rules or network block read.
       }
 
       final CarePartnerSnapshot snapshot = CarePartnerSnapshot(
@@ -440,12 +572,24 @@ class CarePartnerRepo {
             )
           : null;
 
-      await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
+      if (clinic != null) {
+        _clinicCache[clinic.clinicPartnerId] = clinic;
+      }
       final String? activeChildId =
           (childId != null && childId.trim().isNotEmpty)
           ? childId.trim()
           : preferences.getChildModel()?.reference?.id;
-      await loadSnapshot(childId: activeChildId, syncCareSchedule: true);
+      if (activeChildId != null && activeChildId.isNotEmpty) {
+        _lastScheduleSyncAt.remove(activeChildId);
+      }
+      await Future.wait<void>(<Future<void>>[
+        AuthRepo.instance.syncUserAndDefaultChild(uId: uid),
+        loadSnapshot(
+          childId: activeChildId,
+          syncCareSchedule: true,
+          forceSyncSchedule: true,
+        ),
+      ]);
 
       await CarePartnerAnalytics.instance.logEvent(
         CarePartnerAnalytics.partnerCodeActivated,
@@ -521,8 +665,10 @@ class CarePartnerRepo {
         Map<String, dynamic>.from(data['carePass'] as Map),
         id: uid,
       );
-      await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
-      await loadSnapshot(syncCareSchedule: false);
+      await Future.wait<void>(<Future<void>>[
+        AuthRepo.instance.syncUserAndDefaultChild(uId: uid),
+        loadSnapshot(syncCareSchedule: false),
+      ]);
       await CarePartnerAnalytics.instance.logEvent(
         CarePartnerAnalytics.passRenewed,
         parameters: <String, Object>{'payer': 'personal_pass'},
@@ -542,8 +688,12 @@ class CarePartnerRepo {
     }
     try {
       await _functions.httpsCallable('unlinkClinicPartner').call();
-      await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
-      await loadSnapshot(syncCareSchedule: true);
+      _clinicCache.clear();
+      _lastScheduleSyncAt.clear();
+      await Future.wait<void>(<Future<void>>[
+        AuthRepo.instance.syncUserAndDefaultChild(uId: uid),
+        loadSnapshot(syncCareSchedule: false),
+      ]);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
       return ApiResultStatus<bool>.error(error: Exception(_formatError(e)));

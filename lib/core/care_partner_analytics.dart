@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -45,6 +47,20 @@ class CarePartnerAnalytics {
     bool mirrorToFirestore = true,
   }) async {
     recordedEventNames.add(name);
+    unawaited(
+      _recordRemoteEvent(
+        name,
+        parameters: parameters,
+        mirrorToFirestore: mirrorToFirestore,
+      ),
+    );
+  }
+
+  Future<void> _recordRemoteEvent(
+    String name, {
+    Map<String, Object>? parameters,
+    bool mirrorToFirestore = true,
+  }) async {
     try {
       await FirebaseAnalytics.instance.logEvent(
         name: name,

@@ -63,9 +63,12 @@ class WeeklyFamilyReviewCubit extends Cubit<WeeklyFamilyReviewState> {
     ActiveExperimentModel? activeExperiment;
 
     if (childId.isNotEmpty) {
+      final DateTime sleepFrom = DateTime.now().subtract(
+        const Duration(days: 28),
+      );
       await Future.wait<void>(<Future<void>>[
         SleepLogRepo.instance
-            .getSleepLogsForChild(childId)
+            .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
             .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
               if (sleepRes is Data<List<SleepLogModel>>) {
                 sleepLogs = sleepRes.data;

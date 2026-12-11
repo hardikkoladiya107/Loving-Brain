@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -52,98 +54,107 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
   Future<void> _loadTimeline() async {
     changeProps(fetchStatus: const ApiResultStatus.loading());
 
-    try {
-      await OfflineSyncRepo.instance.syncPendingUpdates();
-    } catch (_) {}
+    unawaited(
+      OfflineSyncRepo.instance.syncPendingUpdates().catchError(
+        (_) => const ApiResultStatus<int>.data(data: 0),
+      ),
+    );
 
     final ChildModel? child = preferences.getChildModel();
     final String childId = child?.reference?.id ?? '';
 
     List<TimelineEventModel> events = <TimelineEventModel>[];
+    List<PendingLocalUpdateModel> pending = <PendingLocalUpdateModel>[];
     int bedtimeShift = 0;
     bool hasEnoughBedtimeHistory = false;
     Exception? loadError;
 
-    if (childId.isNotEmpty) {
-      final ApiResultStatus<List<TimelineEventModel>> result =
-          await TodayLogRepo.instance.getTimelineEvents(childId);
-      if (result is Data<List<TimelineEventModel>>) {
-        events = List<TimelineEventModel>.from(result.data);
-      } else if (result is Error<List<TimelineEventModel>>) {
-        loadError = result.error;
-      }
-
-      final ApiResultStatus<List<SleepLogModel>> sleepResult =
-          await TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 28);
-      if (sleepResult is Data<List<SleepLogModel>>) {
-        final List<SleepLogModel> nights = sleepResult.data
-            .where((SleepLogModel s) => !s.isNap)
-            .toList();
-        nights.sort(
-          (SleepLogModel a, SleepLogModel b) => a.date.compareTo(b.date),
-        );
-        if (nights.length >= 4) {
-          final DateTime earliest = nights.first.date;
-          final DateTime latest = nights.last.date;
-          final int spanDays = latest.difference(earliest).inDays;
-          if (spanDays >= 14) {
-            hasEnoughBedtimeHistory = true;
-            final int mid = nights.length ~/ 2;
-            final List<SleepLogModel> earlierHalf = nights.sublist(0, mid);
-            final List<SleepLogModel> laterHalf = nights.sublist(mid);
-            final double earlierAvg = _averageBedMinutes(earlierHalf);
-            final double laterAvg = _averageBedMinutes(laterHalf);
-            bedtimeShift = (earlierAvg - laterAvg).round().clamp(-120, 120);
+    await Future.wait<void>(<Future<void>>[
+      if (childId.isNotEmpty) ...<Future<void>>[
+        TodayLogRepo.instance.getTimelineEvents(childId).then((
+          ApiResultStatus<List<TimelineEventModel>> result,
+        ) {
+          if (result is Data<List<TimelineEventModel>>) {
+            events = List<TimelineEventModel>.from(result.data);
+          } else if (result is Error<List<TimelineEventModel>>) {
+            loadError = result.error;
           }
-        }
+        }),
+        TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 28).then((
+          ApiResultStatus<List<SleepLogModel>> sleepResult,
+        ) {
+          if (sleepResult is Data<List<SleepLogModel>>) {
+            final List<SleepLogModel> nights = sleepResult.data
+                .where((SleepLogModel s) => !s.isNap)
+                .toList();
+            nights.sort(
+              (SleepLogModel a, SleepLogModel b) => a.date.compareTo(b.date),
+            );
+            if (nights.length >= 4) {
+              final DateTime earliest = nights.first.date;
+              final DateTime latest = nights.last.date;
+              final int spanDays = latest.difference(earliest).inDays;
+              if (spanDays >= 14) {
+                hasEnoughBedtimeHistory = true;
+                final int mid = nights.length ~/ 2;
+                final List<SleepLogModel> earlierHalf = nights.sublist(0, mid);
+                final List<SleepLogModel> laterHalf = nights.sublist(mid);
+                final double earlierAvg = _averageBedMinutes(earlierHalf);
+                final double laterAvg = _averageBedMinutes(laterHalf);
+                bedtimeShift = (earlierAvg - laterAvg).round().clamp(-120, 120);
+              }
+            }
+          }
+        }),
+      ],
+      OfflineSyncRepo.instance
+          .getPendingUpdates()
+          .then((List<PendingLocalUpdateModel> list) {
+            pending = list;
+          })
+          .catchError((_) {}),
+    ]);
+
+    for (final PendingLocalUpdateModel p in pending) {
+      if (p.childId == null || p.childId == childId || childId.isEmpty) {
+        final String title = switch (p.type.toLowerCase()) {
+          'note' => 'Quick Note',
+          'sleep' => 'Sleep Log',
+          'tantrum' || 'behaviour' => 'Tantrum update',
+          'health' => 'Health update',
+          'mood' =>
+            (p.payload['childMood'] ??
+                    p.payload['child_mood'] ??
+                    'Mood check-in')
+                .toString(),
+          _ => 'Update',
+        };
+        final String subtitle =
+            (p.payload['note'] ??
+                    p.payload['whatHappened'] ??
+                    p.payload['subtitle'] ??
+                    'Saved offline (pending sync)')
+                .toString();
+        final String? author =
+            (p.payload['authorName'] as String?) ??
+            preferences.getUserModel()?.parentName ??
+            preferences.getUserModel()?.displayName;
+        events.add(
+          TimelineEventModel(
+            id: p.id,
+            type: p.type,
+            title: title,
+            subtitle: subtitle,
+            timestamp: p.timestamp,
+            authorName: author,
+          ),
+        );
       }
     }
-
-    try {
-      final List<PendingLocalUpdateModel> pending = await OfflineSyncRepo
-          .instance
-          .getPendingUpdates();
-      for (final PendingLocalUpdateModel p in pending) {
-        if (p.childId == null || p.childId == childId || childId.isEmpty) {
-          final String title = switch (p.type.toLowerCase()) {
-            'note' => 'Quick Note',
-            'sleep' => 'Sleep Log',
-            'tantrum' || 'behaviour' => 'Tantrum update',
-            'health' => 'Health update',
-            'mood' =>
-              (p.payload['childMood'] ??
-                      p.payload['child_mood'] ??
-                      'Mood check-in')
-                  .toString(),
-            _ => 'Update',
-          };
-          final String subtitle =
-              (p.payload['note'] ??
-                      p.payload['whatHappened'] ??
-                      p.payload['subtitle'] ??
-                      'Saved offline (pending sync)')
-                  .toString();
-          final String? author =
-              (p.payload['authorName'] as String?) ??
-              preferences.getUserModel()?.parentName ??
-              preferences.getUserModel()?.displayName;
-          events.add(
-            TimelineEventModel(
-              id: p.id,
-              type: p.type,
-              title: title,
-              subtitle: subtitle,
-              timestamp: p.timestamp,
-              authorName: author,
-            ),
-          );
-        }
-      }
-      events.sort(
-        (TimelineEventModel a, TimelineEventModel b) =>
-            b.timestamp.compareTo(a.timestamp),
-      );
-    } catch (_) {}
+    events.sort(
+      (TimelineEventModel a, TimelineEventModel b) =>
+          b.timestamp.compareTo(a.timestamp),
+    );
 
     int weeks = 0;
     if (events.isNotEmpty) {
@@ -166,6 +177,8 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
       state.selectedFilter,
     );
 
+    final Exception? resolvedLoadError = loadError;
+
     changeProps(
       allEvents: events,
       filteredEvents: filtered,
@@ -173,9 +186,9 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
       weeksWithLovingBrain: weeks,
       averageBedtimeShiftMinutes: bedtimeShift,
       hasEnoughBedtimeHistory: hasEnoughBedtimeHistory,
-      fetchStatus: loadError == null
+      fetchStatus: resolvedLoadError == null
           ? const ApiResultStatus.data(data: null)
-          : ApiResultStatus.error(error: loadError),
+          : ApiResultStatus.error(error: resolvedLoadError),
     );
   }
 

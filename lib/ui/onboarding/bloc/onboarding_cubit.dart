@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -762,16 +763,22 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         return;
       }
 
-      // 3. Sync User & Child models into local SharedPreferences
-      await AuthRepo.instance.syncUserAndDefaultChild(uId: user.uid!);
+      // 3. Sync User & Child models into local SharedPreferences cleanly
       final ChildModel savedChild = uploadedPhotoUrl != null
           ? childModel.copyWith(documents: <String>[uploadedPhotoUrl])
           : childModel;
+      await Future.wait<void>(<Future<void>>[
+        AuthRepo.instance.syncUserAndDefaultChild(uId: user.uid!).then((_) {}),
+        preferences.clearOnboardingDraft(uid: user.uid),
+      ]);
       await preferences.saveDefaultChildModel(savedChild);
-      await preferences.clearOnboardingDraft(uid: user.uid);
-      CarePartnerRepo.instance.loadSnapshot(
-        childId: childDoc.id,
-        syncCareSchedule: true,
+      await preferences.saveChildModel(savedChild);
+      unawaited(
+        CarePartnerRepo.instance.loadSnapshot(
+          childId: childDoc.id,
+          syncCareSchedule: true,
+          forceSyncSchedule: true,
+        ),
       );
 
       _locationData = null;

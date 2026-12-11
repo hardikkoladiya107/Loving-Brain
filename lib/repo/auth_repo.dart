@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -132,8 +133,11 @@ class AuthRepo {
 
   /// Syncs the user document and their default child document from Firestore
   /// into local SharedPreferences and marks [SharedPreference.isLogin] true.
-  Future<UserModel?> syncUserAndDefaultChild({required String uId}) async {
-    UserModel? userModel = await getUserFromUid(uId: uId);
+  Future<UserModel?> syncUserAndDefaultChild({
+    required String uId,
+    UserModel? preloadedUser,
+  }) async {
+    UserModel? userModel = preloadedUser ?? await getUserFromUid(uId: uId);
     if (userModel == null) return null;
 
     if (userModel.isNotification == null) {
@@ -793,23 +797,37 @@ class AuthRepo {
       if (signInUser.user != null) {
         UserModel? userModel = await getUserFromUid(uId: signInUser.user!.uid);
         if (userModel == null) {
+          final Map<String, dynamic> newUserData = <String, dynamic>{
+            "uid": signInUser.user!.uid,
+            "display_name": signInUser.user!.displayName,
+            "email": signInUser.user!.email,
+            "is_google_sign_in": true,
+            "is_apple_in": false,
+            "is_notification": true,
+            "streak": 0,
+            "last_opened": DateTime.now(),
+            "is_onboarding_completed": false,
+          };
           await addUserToFireStore(
             uId: signInUser.user!.uid,
-            request: {
-              "uid": signInUser.user!.uid,
-              "display_name": signInUser.user!.displayName,
-              "email": signInUser.user!.email,
-              "is_google_sign_in": true,
-              "is_apple_in": false,
-              "is_notification": true,
-              "streak": 0,
-              "last_opened": DateTime.now(),
-              "is_onboarding_completed": false,
-            },
+            request: newUserData,
+          );
+          userModel = UserModel(
+            uid: signInUser.user!.uid,
+            displayName: signInUser.user!.displayName,
+            email: signInUser.user!.email,
+            isNotification: true,
+            streak: 0,
+            isOnboardingCompleted: false,
           );
         }
-        await _resolveAuthIdentity(email: signInUser.user!.email);
-        userModel = await syncUserAndDefaultChild(uId: signInUser.user!.uid);
+        final bool wasMerged = await _resolveAuthIdentity(
+          email: signInUser.user!.email,
+        );
+        userModel = await syncUserAndDefaultChild(
+          uId: signInUser.user!.uid,
+          preloadedUser: wasMerged ? null : userModel,
+        );
         if (userModel != null) {
           return ApiResultStatus.data(data: userModel.toJson());
         } else {
@@ -840,18 +858,21 @@ class AuthRepo {
     }
   }
 
-  Future<void> _resolveAuthIdentity({String? email, String? phone}) async {
+  Future<bool> _resolveAuthIdentity({String? email, String? phone}) async {
     try {
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'resolveAuthIdentity',
       );
-      await callable.call<dynamic>(<String, dynamic>{
-        if (email != null && email.trim().isNotEmpty)
-          'email': email.trim().toLowerCase(),
-        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
-      });
+      final HttpsCallableResult<dynamic> res = await callable
+          .call<dynamic>(<String, dynamic>{
+            if (email != null && email.trim().isNotEmpty)
+              'email': email.trim().toLowerCase(),
+            if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+          });
+      return res.data is Map && (res.data as Map)['merged'] == true;
     } catch (e) {
       debugPrint('resolveAuthIdentity skipped: $e');
+      return false;
     }
   }
 
@@ -937,6 +958,15 @@ class AuthRepo {
               "is_onboarding_completed": false,
             },
           );
+          userModel = UserModel(
+            uid: signInUser.user!.uid,
+            displayName: resolvedName,
+            parentName: resolvedName.isNotEmpty ? resolvedName : null,
+            email: resolvedEmail,
+            isNotification: true,
+            streak: 0,
+            isOnboardingCompleted: false,
+          );
         } else {
           final Map<String, dynamic> updates = {
             "is_apple_in": true,
@@ -959,12 +989,15 @@ class AuthRepo {
           } catch (_) {}
         }
 
-        await _resolveAuthIdentity(
+        final bool wasMerged = await _resolveAuthIdentity(
           email: resolvedEmail.isNotEmpty
               ? resolvedEmail
               : signInUser.user!.email,
         );
-        userModel = await syncUserAndDefaultChild(uId: signInUser.user!.uid);
+        userModel = await syncUserAndDefaultChild(
+          uId: signInUser.user!.uid,
+          preloadedUser: wasMerged ? null : userModel,
+        );
         if (userModel != null) {
           return ApiResultStatus.data(data: userModel.toJson());
         } else {
@@ -1425,41 +1458,67 @@ class AuthRepo {
 
         UserModel? userModel = await getUserFromUid(uId: credential.user!.uid);
 
+        bool needsReload = false;
         if (userModel == null) {
+          final Map<String, dynamic> newUserMap = <String, dynamic>{
+            'uid': credential.user!.uid,
+            'display_name': credential.user!.displayName ?? 'Parent',
+            'email': cleanEmail,
+            'phone_number': cleanPhone,
+            'is_google_sign_in': false,
+            'is_apple_in': false,
+            'is_notification': true,
+            'streak': 0,
+            'last_opened': DateTime.now(),
+            'is_onboarding_completed': false,
+          };
           await addUserToFireStore(
             uId: credential.user!.uid,
-            request: <String, dynamic>{
-              'uid': credential.user!.uid,
-              'display_name': credential.user!.displayName ?? 'Parent',
-              'email': cleanEmail,
-              'phone_number': cleanPhone,
-              'is_google_sign_in': false,
-              'is_apple_in': false,
-              'is_notification': true,
-              'streak': 0,
-              'last_opened': DateTime.now(),
-              'is_onboarding_completed': false,
-            },
+            request: newUserMap,
+          );
+          userModel = UserModel(
+            uid: credential.user!.uid,
+            displayName: credential.user!.displayName ?? 'Parent',
+            email: cleanEmail,
+            phoneNumber: cleanPhone,
+            isNotification: true,
+            streak: 0,
+            isOnboardingCompleted: false,
           );
         } else {
-          final Map<String, dynamic> updates = <String, dynamic>{
-            'email': cleanEmail,
-          };
+          final Map<String, dynamic> updates = <String, dynamic>{};
+          if ((userModel.email ?? '').trim().toLowerCase() != cleanEmail) {
+            updates['email'] = cleanEmail;
+          }
           if (cleanPhone.isNotEmpty &&
               (userModel.phoneNumber == null ||
                   userModel.phoneNumber!.isEmpty)) {
             updates['phone_number'] = cleanPhone;
           }
-          await userCollection
-              .doc(credential.user!.uid)
-              .set(updates, SetOptions(merge: true));
+          if (updates.isNotEmpty) {
+            needsReload = true;
+            await userCollection
+                .doc(credential.user!.uid)
+                .set(updates, SetOptions(merge: true));
+          }
         }
 
-        await _resolveAuthIdentity(
-          email: cleanEmail,
-          phone: cleanPhone.isNotEmpty ? cleanPhone : null,
+        // Server verifyEmailOtp already resolved the canonical email uid and
+        // backfilled email invitations; only call resolveAuthIdentity when a
+        // phone number also needs legacy profile merging.
+        if (cleanPhone.isNotEmpty) {
+          final bool wasMerged = await _resolveAuthIdentity(
+            email: cleanEmail,
+            phone: cleanPhone,
+          );
+          if (wasMerged) {
+            needsReload = true;
+          }
+        }
+        userModel = await syncUserAndDefaultChild(
+          uId: credential.user!.uid,
+          preloadedUser: needsReload ? null : userModel,
         );
-        userModel = await syncUserAndDefaultChild(uId: credential.user!.uid);
         if (userModel == null) {
           return ApiResultStatus.error(
             error: Exception('Failed to create user account.'),

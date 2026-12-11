@@ -4,6 +4,8 @@ const admin = require("firebase-admin");
 const {
   createExpertBooking,
   processCarePartnerNotifications,
+  resolveVaccinationSchedule,
+  syncChildCareEvents,
 } = require("../services/carePartnerService");
 const {
   DEFAULT_SCHEDULE_VERSION,
@@ -465,6 +467,18 @@ function createInMemoryDb(initialCollections = {}) {
   });
   return {
     store,
+    batch: () => {
+      const ops = [];
+      return {
+        set: (ref, data, opts) => ops.push(() => ref.set(data, opts)),
+        delete: (ref) => ops.push(async () => {}),
+        commit: async () => {
+          for (const op of ops) {
+            await op();
+          }
+        },
+      };
+    },
     collection: (col) => ({
       ...makeQuery(col),
       doc: (id) => docApi(col, id || `auto_${autoId++}`),
@@ -575,4 +589,55 @@ test("processCarePartnerNotifications sends optional vaccine push and promotes u
       } finally {
         messagingClient.send = origSend;
       }
+    });
+
+test("resolveVaccinationSchedule and syncChildCareEvents run parallel lookups cleanly",
+    async () => {
+      const db = createInMemoryDb({
+        users: {
+          parent_1: {clinic_partner_id: "clinic_1"},
+        },
+        children: {
+          child_1: {
+            child_dob: admin.firestore.Timestamp.fromDate(
+                new Date(Date.now() - 45 * 24 * 60 * 60 * 1000),
+            ),
+            parent_reference_ids: ["parent_1"],
+            primary_parent_uid: "parent_1",
+            schedule_region: "IN_IAP",
+          },
+        },
+        clinic_partners: {
+          clinic_1: {name: "Test Clinic", schedule_region: "IN_IAP"},
+        },
+        vaccination_schedules: {
+          DEFAULT: {
+            schedule_region: "DEFAULT",
+            schedule_version: "IN-UIP-2025-26",
+            active: true,
+            milestones: DEFAULT_VACCINATION_MILESTONES,
+          },
+          IN_IAP: {
+            schedule_region: "IN_IAP",
+            schedule_version: "IN-UIP-2025-26",
+            active: true,
+            milestones: DEFAULT_VACCINATION_MILESTONES,
+          },
+        },
+      });
+
+      const resolved = await resolveVaccinationSchedule(db, {
+        scheduleRegion: "IN_IAP",
+        clinicPartnerId: "clinic_1",
+      });
+      assert.equal(resolved.scheduleRegion, "IN_IAP");
+      assert.equal(resolved.scheduleVersion, "IN-UIP-2025-26");
+
+      const syncRes = await syncChildCareEvents(db, {
+        uid: "parent_1",
+        childId: "child_1",
+      });
+      assert.equal(syncRes.ok, true);
+      assert.ok(syncRes.count > 0);
+      assert.ok(db.store.child_care_events.child_1_6w);
     });

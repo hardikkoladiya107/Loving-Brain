@@ -7,6 +7,7 @@ import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/user_repo.dart';
@@ -102,63 +103,127 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
     final UserModel? user = preferences.getUserModel();
     ChildModel? child = preferences.getChildModel();
     final List<CaregiverItem> linked = <CaregiverItem>[];
-    // Refresh child doc from Firestore first so owner determination uses the
-    // latest `primary_parent_uid` and `parent_reference_ids`.
-    if (child?.reference != null) {
-      try {
-        final DocumentSnapshot<Map<String, dynamic>> snap =
-            await (child!.reference as DocumentReference<Map<String, dynamic>>)
-                .get();
-        if (snap.exists && snap.data() != null) {
-          child = ChildModel.fromJson(snap.data()!, snap.reference);
-          await preferences.saveChildModel(child);
-        }
-      } catch (_) {}
-    }
+    final String childId = child?.reference?.id ?? '';
+    final String? userEmail = user?.email?.trim();
+    final List<CaregiverItem> pending = <CaregiverItem>[];
+    final List<CaregiverItem> incoming = <CaregiverItem>[];
+
+    await Future.wait<void>(<Future<void>>[
+      if (child?.reference != null)
+        (child!.reference as DocumentReference<Map<String, dynamic>>)
+            .get()
+            .then((DocumentSnapshot<Map<String, dynamic>> snap) async {
+              if (snap.exists && snap.data() != null) {
+                child = ChildModel.fromJson(snap.data()!, snap.reference);
+                await preferences.saveChildModel(child!);
+              }
+            })
+            .catchError((_) {}),
+      if (childId.isNotEmpty)
+        FirebaseFirestore.instance
+            .collection('children')
+            .doc(childId)
+            .collection('caregiver_permissions')
+            .get()
+            .then((QuerySnapshot<Map<String, dynamic>> permsSnap) async {
+              for (final QueryDocumentSnapshot<Map<String, dynamic>> pDoc
+                  in permsSnap.docs) {
+                final Map<String, dynamic> sanitizedData =
+                    Map<String, dynamic>.from(
+                      OfflineSyncRepo.sanitizeForJson(pDoc.data()) as Map,
+                    );
+                await preferences.saveCaregiverPermissions(sanitizedData);
+                await preferences.putString(
+                  'caregiver_permissions_${pDoc.id}',
+                  json.encode(sanitizedData),
+                );
+              }
+            })
+            .catchError((_) {}),
+      if (userEmail != null && userEmail.isNotEmpty)
+        CoParentRepo.instance
+            .getPendingInvitations(fromEmail: userEmail)
+            .then((ApiResultStatus<List<Map<String, dynamic>>> pendingRes) {
+              pendingRes.whenOrNull(
+                data: (List<Map<String, dynamic>> items) {
+                  for (final Map<String, dynamic> item in items) {
+                    pending.add(
+                      _caregiverFromInvite(item, status: 'Awaiting response'),
+                    );
+                  }
+                },
+              );
+            })
+            .catchError((_) {}),
+      CoParentRepo.instance
+          .getIncomingPendingInvitations()
+          .then((List<Map<String, dynamic>> incomingDocs) {
+            for (final Map<String, dynamic> item in incomingDocs) {
+              incoming.add(_caregiverFromInvite(item, status: 'Respond'));
+            }
+          })
+          .catchError((_) {}),
+    ]);
 
     final String currentUid = user?.uid ?? '';
     String ownerUid = '';
     if (child != null) {
       ownerUid = FamilyMembershipHelpers.resolvePrimaryParentUid(
-        primaryParentUid: child.primaryParentUid,
-        parentReferenceIds: child.parentReferenceIds ?? const <String>[],
+        primaryParentUid: child!.primaryParentUid,
+        parentReferenceIds: child!.parentReferenceIds ?? const <String>[],
       );
     }
     if (ownerUid.isEmpty) ownerUid = currentUid;
     final bool isCurrentUserOwner =
         currentUid.isNotEmpty && currentUid == ownerUid;
 
-    final String childId = child?.reference?.id ?? '';
-    if (childId.isNotEmpty) {
-      try {
-        final QuerySnapshot<Map<String, dynamic>> permsSnap =
-            await FirebaseFirestore.instance
-                .collection('children')
-                .doc(childId)
-                .collection('caregiver_permissions')
-                .get();
-        for (final QueryDocumentSnapshot<Map<String, dynamic>> pDoc
-            in permsSnap.docs) {
-          final Map<String, dynamic> sanitizedData = Map<String, dynamic>.from(
-            OfflineSyncRepo.sanitizeForJson(pDoc.data()) as Map,
-          );
-          await preferences.saveCaregiverPermissions(sanitizedData);
-          await preferences.putString(
-            'caregiver_permissions_${pDoc.id}',
-            json.encode(sanitizedData),
-          );
-        }
-      } catch (_) {}
+    // Fetch all linked parents in parallel batches (never N+1 sequential reads).
+    final List<String> otherParentIds =
+        (child?.parentReferenceIds ?? <String>[])
+            .where((String pid) => pid.isNotEmpty && pid != currentUid)
+            .toList();
+    final Map<String, UserModel> fetchedPartners = <String, UserModel>{};
+    if (otherParentIds.isNotEmpty) {
+      final List<Future<void>> userBatches = <Future<void>>[];
+      const int chunkSize = 10;
+      for (int i = 0; i < otherParentIds.length; i += chunkSize) {
+        final List<String> chunk = otherParentIds.sublist(
+          i,
+          i + chunkSize > otherParentIds.length
+              ? otherParentIds.length
+              : i + chunkSize,
+        );
+        userBatches.add(
+          AuthRepo.instance
+              .getUsersFromList(chunk)
+              .then((ApiResultStatus res) async {
+                if (res is Data && res.data is List<UserModel>) {
+                  for (final UserModel u in res.data as List<UserModel>) {
+                    final String uid = u.uid ?? '';
+                    if (uid.isNotEmpty) {
+                      fetchedPartners[uid] = u;
+                    }
+                  }
+                } else {
+                  await Future.wait<void>(
+                    chunk.map((String pid) async {
+                      final UserModel? single = await UserRepo.instance
+                          .getUserById(uid: pid);
+                      if (single != null) {
+                        fetchedPartners[pid] = single;
+                      }
+                    }),
+                  );
+                }
+              })
+              .catchError((_) {}),
+        );
+      }
+      await Future.wait<void>(userBatches);
     }
 
-    // List every linked parent on the active child (not a single partner_user_id).
-    final List<String> parentIds = child?.parentReferenceIds ?? <String>[];
-    for (final String pid in parentIds) {
-      if (pid.isEmpty || pid == currentUid) continue;
-      UserModel? partnerUser;
-      try {
-        partnerUser = await UserRepo.instance.getUserById(uid: pid);
-      } catch (_) {}
+    for (final String pid in otherParentIds) {
+      final UserModel? partnerUser = fetchedPartners[pid];
 
       final String? partnerName = partnerUser?.parentName?.trim();
       final String? dispName = partnerUser?.displayName?.trim();
@@ -198,31 +263,6 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
           isOwner: isPartnerOwner,
         ),
       );
-    }
-
-    final List<CaregiverItem> pending = <CaregiverItem>[];
-    final String? userEmail = user?.email?.trim();
-    if (userEmail != null && userEmail.isNotEmpty) {
-      final ApiResultStatus<List<Map<String, dynamic>>> pendingRes =
-          await CoParentRepo.instance.getPendingInvitations(
-            fromEmail: userEmail,
-          );
-      pendingRes.whenOrNull(
-        data: (List<Map<String, dynamic>> items) {
-          for (final Map<String, dynamic> item in items) {
-            pending.add(
-              _caregiverFromInvite(item, status: 'Awaiting response'),
-            );
-          }
-        },
-      );
-    }
-
-    final List<CaregiverItem> incoming = <CaregiverItem>[];
-    final List<Map<String, dynamic>> incomingDocs = await CoParentRepo.instance
-        .getIncomingPendingInvitations();
-    for (final Map<String, dynamic> item in incomingDocs) {
-      incoming.add(_caregiverFromInvite(item, status: 'Respond'));
     }
 
     changeProps(

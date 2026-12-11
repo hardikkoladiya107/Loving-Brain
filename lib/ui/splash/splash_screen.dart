@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +11,7 @@ import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/manager/deep_link/deep_link_manager.dart';
 import 'package:loving_brain/other/fcm_token_service.dart';
 import 'package:loving_brain/other/notification_util.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import '../../other/preferances.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -21,8 +24,12 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
+    unawaited(OfflineSyncRepo.instance.loadPersistedQueue());
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future<void>.delayed(const Duration(seconds: 2), _continueFromSplash);
+      Future<void>.delayed(
+        const Duration(milliseconds: 800),
+        _continueFromSplash,
+      );
     });
     super.initState();
   }

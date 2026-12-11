@@ -91,6 +91,11 @@ class MentorshipRepo {
       <String, PostSessionPlanModel>{};
   final Map<String, EnrolledProgramModel> _localPrograms =
       <String, EnrolledProgramModel>{};
+  List<GuideProfileModel>? _cachedGuides;
+  DateTime? _guidesCachedAt;
+  static const Duration _guidesCacheTtl = Duration(minutes: 3);
+
+  List<GuideProfileModel>? get cachedGuides => _cachedGuides;
 
   /// Seed payload / test catalogue. Screens load from Firestore after seed.
   static const List<GuideProfileModel> defaultGuides = <GuideProfileModel>[
@@ -258,11 +263,21 @@ class MentorshipRepo {
     return activeForArea.every((GuideProfileModel g) => !g.isAvailable);
   }
 
-  Future<ApiResultStatus<List<GuideProfileModel>>> _fetchAllGuides() async {
+  Future<ApiResultStatus<List<GuideProfileModel>>> _fetchAllGuides({
+    bool forceRefresh = false,
+  }) async {
     try {
       if (Firebase.apps.isEmpty) {
         return ApiResultStatus.data(
           data: List<GuideProfileModel>.from(defaultGuides),
+        );
+      }
+      if (!forceRefresh &&
+          _cachedGuides != null &&
+          _guidesCachedAt != null &&
+          DateTime.now().difference(_guidesCachedAt!) < _guidesCacheTtl) {
+        return ApiResultStatus.data(
+          data: List<GuideProfileModel>.from(_cachedGuides!),
         );
       }
       final QuerySnapshot<Map<String, dynamic>> snap = await _guidesCollection
@@ -281,8 +296,15 @@ class MentorshipRepo {
         }
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
+      _cachedGuides = List<GuideProfileModel>.from(guides);
+      _guidesCachedAt = DateTime.now();
       return ApiResultStatus.data(data: guides);
     } catch (e) {
+      if (_cachedGuides != null) {
+        return ApiResultStatus.data(
+          data: List<GuideProfileModel>.from(_cachedGuides!),
+        );
+      }
       return ApiResultStatus.error(error: Exception(e.toString()));
     }
   }

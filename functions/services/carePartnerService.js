@@ -106,7 +106,10 @@ async function validateAndRedeemPartnerCode(db, {uid, code, childId}) {
   const userRef = db.collection(USERS_COL).doc(uid);
 
   const txResult = await db.runTransaction(async (tx) => {
-    const codeSnap = await tx.get(codeRef);
+    const [codeSnap, existingPassSnap] = await Promise.all([
+      tx.get(codeRef),
+      tx.get(passRef),
+    ]);
     const codeDoc = codeSnap.exists ? codeSnap.data() || {} : null;
 
     let clinicDoc = null;
@@ -124,7 +127,6 @@ async function validateAndRedeemPartnerCode(db, {uid, code, childId}) {
       return validation;
     }
 
-    const existingPassSnap = await tx.get(passRef);
     const existingPass =
       existingPassSnap.exists ? existingPassSnap.data() || {} : null;
     const existingExpiry = existingPass ?
@@ -483,35 +485,34 @@ async function resolveVaccinationSchedule(
     db,
     {scheduleRegion = "DEFAULT", clinicPartnerId = null},
 ) {
-  if (clinicPartnerId) {
-    const clinicOverride = await db
-        .collection(VACCINATION_SCHEDULES_COL)
-        .doc(`clinic_${clinicPartnerId}`)
-        .get();
-    if (clinicOverride.exists) {
-      const data = clinicOverride.data() || {};
-      if (data.active !== false && Array.isArray(data.milestones)) {
-        return {
-          scheduleRegion: String(data.schedule_region || scheduleRegion),
-          scheduleVersion: String(
-              data.schedule_version || DEFAULT_SCHEDULE_VERSION,
-          ),
-          sourceReference: String(
-              data.source_reference || DEFAULT_SCHEDULE_SOURCE_REFERENCE,
-          ),
-          jeEnabled: Boolean(data.je_enabled),
-          milestones: data.milestones,
-        };
-      }
+  const regionKey = String(scheduleRegion || "DEFAULT").toUpperCase();
+  const col = db.collection(VACCINATION_SCHEDULES_COL);
+  const defaultRef = col.doc("DEFAULT");
+
+  const [clinicOverride, regionSnap, defaultSnap] = await Promise.all([
+    clinicPartnerId ? col.doc(`clinic_${clinicPartnerId}`).get() : null,
+    regionKey !== "DEFAULT" ? col.doc(regionKey).get() : null,
+    defaultRef.get(),
+  ]);
+
+  if (clinicOverride && clinicOverride.exists) {
+    const data = clinicOverride.data() || {};
+    if (data.active !== false && Array.isArray(data.milestones)) {
+      return {
+        scheduleRegion: String(data.schedule_region || scheduleRegion),
+        scheduleVersion: String(
+            data.schedule_version || DEFAULT_SCHEDULE_VERSION,
+        ),
+        sourceReference: String(
+            data.source_reference || DEFAULT_SCHEDULE_SOURCE_REFERENCE,
+        ),
+        jeEnabled: Boolean(data.je_enabled),
+        milestones: data.milestones,
+      };
     }
   }
 
-  const regionKey = String(scheduleRegion || "DEFAULT").toUpperCase();
-  const regionSnap = await db
-      .collection(VACCINATION_SCHEDULES_COL)
-      .doc(regionKey)
-      .get();
-  if (regionSnap.exists) {
+  if (regionSnap && regionSnap.exists) {
     const data = regionSnap.data() || {};
     if (data.active !== false && Array.isArray(data.milestones)) {
       return {
@@ -528,9 +529,7 @@ async function resolveVaccinationSchedule(
     }
   }
 
-  const defaultRef = db.collection(VACCINATION_SCHEDULES_COL).doc("DEFAULT");
-  const defaultSnap = await defaultRef.get();
-  if (defaultSnap.exists) {
+  if (defaultSnap && defaultSnap.exists) {
     const data = defaultSnap.data() || {};
     if (Array.isArray(data.milestones) && data.milestones.length > 0) {
       return {
@@ -591,7 +590,14 @@ function _dateMapToTimestamps(mapObj) {
  * @return {Promise<object>}
  */
 async function syncChildCareEvents(db, {uid, childId}) {
-  const childData = await assertLinkedChild(db, uid, childId);
+  const [childData, userSnap, existingSnap] = await Promise.all([
+    assertLinkedChild(db, uid, childId),
+    db.collection(USERS_COL).doc(uid).get(),
+    db
+        .collection(CHILD_CARE_EVENTS_COL)
+        .where("child_id", "==", childId)
+        .get(),
+  ]);
   const dob = toDateOrNull(childData.child_dob);
   const edd = toDateOrNull(childData.expected_due_date);
   const dobOrEdd = dob || edd;
@@ -601,14 +607,9 @@ async function syncChildCareEvents(db, {uid, childId}) {
   }
 
   const canonicalFamilyId = resolvePrimaryParentUid(childData) || uid;
-  const userSnap = await db.collection(USERS_COL).doc(uid).get();
   const userData = userSnap.exists ? userSnap.data() || {} : {};
   let clinicPartnerId = userData.clinic_partner_id || null;
 
-  const existingSnap = await db
-      .collection(CHILD_CARE_EVENTS_COL)
-      .where("child_id", "==", childId)
-      .get();
   const existingById = {};
   const existingRefsById = {};
   for (const doc of existingSnap.docs) {
@@ -634,28 +635,38 @@ async function syncChildCareEvents(db, {uid, childId}) {
     }
   }
 
+  const [clinicSnap, prefetchedSchedule] = await Promise.all([
+    clinicPartnerId ?
+      db
+          .collection(CLINIC_PARTNERS_COL)
+          .doc(String(clinicPartnerId))
+          .get() :
+      null,
+    resolveVaccinationSchedule(db, {
+      scheduleRegion: childData.schedule_region || "DEFAULT",
+      clinicPartnerId,
+    }),
+  ]);
+
   let clinicPartner = null;
-  if (clinicPartnerId) {
-    const clinicSnap = await db
-        .collection(CLINIC_PARTNERS_COL)
-        .doc(String(clinicPartnerId))
-        .get();
-    if (clinicSnap.exists) {
-      clinicPartner = {
-        clinic_partner_id: clinicSnap.id,
-        ...(clinicSnap.data() || {}),
-      };
-    }
+  if (clinicSnap && clinicSnap.exists) {
+    clinicPartner = {
+      clinic_partner_id: clinicSnap.id,
+      ...(clinicSnap.data() || {}),
+    };
   }
 
   const rawRegion =
     childData.schedule_region ||
     (clinicPartner && clinicPartner.schedule_region) ||
     "DEFAULT";
-  const schedule = await resolveVaccinationSchedule(db, {
-    scheduleRegion: rawRegion,
-    clinicPartnerId,
-  });
+  const schedule =
+    rawRegion === (childData.schedule_region || "DEFAULT") ?
+      prefetchedSchedule :
+      await resolveVaccinationSchedule(db, {
+        scheduleRegion: rawRegion,
+        clinicPartnerId,
+      });
 
   const now = new Date();
   const computed = computeChildCareEvents({
@@ -787,7 +798,6 @@ async function updateCareVisitAndDoses(
       notes = "",
     },
 ) {
-  const childData = await assertLinkedChild(db, uid, childId);
   if (!stageId) {
     throw new HttpsError("invalid-argument", "Stage ID is required.");
   }
@@ -796,7 +806,10 @@ async function updateCareVisitAndDoses(
   const eventRef = db
       .collection(CHILD_CARE_EVENTS_COL)
       .doc(`${childId}_${stageId}`);
-  const eventSnap = await eventRef.get();
+  const [childData, eventSnap] = await Promise.all([
+    assertLinkedChild(db, uid, childId),
+    eventRef.get(),
+  ]);
   const eventData = eventSnap.exists ? eventSnap.data() || {} : {};
   const canonicalFamilyId =
     eventData.family_id || resolvePrimaryParentUid(childData) || uid;
@@ -942,48 +955,49 @@ async function updateCareVisitAndDoses(
     writePayload.notes = String(notes);
   }
 
-  await eventRef.set(writePayload, {merge: true});
-
   // Keep Care Timeline `clinic_visits` synchronized cleanly without closing
   // deferred stages early.
   const visitId = `visit_${childId}_${stageId}`;
   const visitRef = db.collection(CLINIC_VISITS_COL).doc(visitId);
-  await visitRef.set(
-      {
-        visit_id: visitId,
-        family_id: canonicalFamilyId,
-        updated_by: uid,
-        child_id: childId,
-        clinic_partner_id: eventData.partner_clinic_id || null,
-        visit_type: eventData.care_event_type || "routine_check",
-        title: eventData.display_label || stageId,
-        schedule_version:
-          eventData.schedule_version || DEFAULT_SCHEDULE_VERSION,
-        visit_status: nextVisitStatus,
-        stage_status: computedStage.stageStatus,
-        deferred_dose_ids: computedStage.deferredDoseIds,
-        due_at: nextConfirmedAppt ?
-          admin.firestore.Timestamp.fromDate(nextConfirmedAppt) :
-          (eventData.recommended_window_start || null),
-        booked_at: nextVisitStatus === "booked" ?
-          admin.firestore.Timestamp.fromDate(nextConfirmedAppt || now) :
-          (eventData.booked_at || null),
-        visit_attended_at: nextAttendedAt ?
-          admin.firestore.Timestamp.fromDate(nextAttendedAt) :
-          null,
-        completed_at: computedStage.stageStatus === "complete" ?
-          admin.firestore.Timestamp.fromDate(nextAttendedAt || now) :
-          null,
-        status:
-          computedStage.stageStatus === "complete" ?
-            "completed" :
-            nextVisitStatus,
-        source: "parent",
-        notes: String(notes || ""),
-        updated_at: admin.firestore.Timestamp.fromDate(now),
-      },
-      {merge: true},
-  );
+  await Promise.all([
+    eventRef.set(writePayload, {merge: true}),
+    visitRef.set(
+        {
+          visit_id: visitId,
+          family_id: canonicalFamilyId,
+          updated_by: uid,
+          child_id: childId,
+          clinic_partner_id: eventData.partner_clinic_id || null,
+          visit_type: eventData.care_event_type || "routine_check",
+          title: eventData.display_label || stageId,
+          schedule_version:
+            eventData.schedule_version || DEFAULT_SCHEDULE_VERSION,
+          visit_status: nextVisitStatus,
+          stage_status: computedStage.stageStatus,
+          deferred_dose_ids: computedStage.deferredDoseIds,
+          due_at: nextConfirmedAppt ?
+            admin.firestore.Timestamp.fromDate(nextConfirmedAppt) :
+            (eventData.recommended_window_start || null),
+          booked_at: nextVisitStatus === "booked" ?
+            admin.firestore.Timestamp.fromDate(nextConfirmedAppt || now) :
+            (eventData.booked_at || null),
+          visit_attended_at: nextAttendedAt ?
+            admin.firestore.Timestamp.fromDate(nextAttendedAt) :
+            null,
+          completed_at: computedStage.stageStatus === "complete" ?
+            admin.firestore.Timestamp.fromDate(nextAttendedAt || now) :
+            null,
+          status:
+            computedStage.stageStatus === "complete" ?
+              "completed" :
+              nextVisitStatus,
+          source: "parent",
+          notes: String(notes || ""),
+          updated_at: admin.firestore.Timestamp.fromDate(now),
+        },
+        {merge: true},
+    ),
+  ]);
 
   await syncChildCareEvents(db, {uid, childId});
   return {

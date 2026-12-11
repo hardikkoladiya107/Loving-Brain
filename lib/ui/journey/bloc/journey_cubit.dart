@@ -96,10 +96,13 @@ class JourneyCubit extends Cubit<JourneyState> {
     PostSessionPlanModel? postSessionPlan;
 
     if (childId.isNotEmpty || uid.isNotEmpty) {
+      final DateTime sleepFrom = DateTime.now().subtract(
+        const Duration(days: 28),
+      );
       await Future.wait<void>(<Future<void>>[
         if (childId.isNotEmpty) ...<Future<void>>[
           SleepLogRepo.instance
-              .getSleepLogsForChild(childId)
+              .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
               .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
                 if (sleepRes is Data<List<SleepLogModel>>) {
                   sleepLogs = sleepRes.data;

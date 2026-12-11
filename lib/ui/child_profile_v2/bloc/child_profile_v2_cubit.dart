@@ -422,21 +422,27 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
         await childRef.update(updatePayload);
 
         final String? userUid = user?.uid;
-        if (userUid != null && userUid.isNotEmpty) {
-          await AuthRepo.instance.syncUserAndDefaultChild(uId: userUid);
-        }
-
-        final DocumentSnapshot<Object?> doc = await childRef.get();
-        final Object? docData = doc.data();
-        if (doc.exists && docData is Map<String, dynamic>) {
+        DocumentSnapshot<Object?>? doc;
+        await Future.wait<void>(<Future<void>>[
+          if (userUid != null && userUid.isNotEmpty)
+            AuthRepo.instance
+                .syncUserAndDefaultChild(uId: userUid)
+                .then((_) {}),
+          childRef.get().then((DocumentSnapshot<Object?> snap) {
+            doc = snap;
+          }),
+        ]);
+        final Object? docData = doc?.data();
+        if (doc != null && doc!.exists && docData is Map<String, dynamic>) {
           final ChildModel newChild = ChildModel.fromJson(
             docData,
-            doc.reference,
+            doc!.reference,
           );
           await preferences.saveDefaultChildModel(newChild);
           await CarePartnerRepo.instance.loadSnapshot(
             childId: childRef.id,
             syncCareSchedule: true,
+            forceSyncSchedule: true,
           );
           changeProps(
             childModel: newChild,
@@ -482,6 +488,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             await CarePartnerRepo.instance.loadSnapshot(
               childId: newChild!.reference!.id,
               syncCareSchedule: true,
+              forceSyncSchedule: true,
             );
           }
           changeProps(

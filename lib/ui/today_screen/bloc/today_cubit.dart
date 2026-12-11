@@ -271,6 +271,11 @@ class TodayCubit extends Cubit<TodayState> {
         .instance
         .loadSnapshot(childId: resolvedId, syncCareSchedule: syncCareSchedule);
     if (res is Data<CarePartnerSnapshot>) {
+      if (isClosed ||
+          (state.activeChildId.isNotEmpty &&
+              state.activeChildId != resolvedId)) {
+        return;
+      }
       changeProps(carePartnerSnapshot: res.data);
       final String clinicId = res.data.clinicPartner?.clinicPartnerId ?? '';
       if (res.data.isLinkedToClinic &&
@@ -531,9 +536,17 @@ class TodayCubit extends Cubit<TodayState> {
       cName = '';
     }
 
-    // If active child or parent changed (e.g. user switch/logout), wipe any stale previous user forecasts/logs immediately
+    // Immediately present cached child profile & snapshots to eliminate delay
     if (state.activeChildId != currentChildId ||
         (userUid != null && state.parentName != pName.toUpperCase())) {
+      final TodayHomeSnapshot? cachedHome =
+          (currentChildId.isNotEmpty && !currentChildId.startsWith('local_'))
+          ? _loadCachedHomeSnapshot(currentChildId)
+          : null;
+      final CarePartnerSnapshot? cachedCare =
+          (currentChildId.isNotEmpty && !currentChildId.startsWith('local_'))
+          ? CarePartnerRepo.instance.cachedSnapshotFor(childId: currentChildId)
+          : null;
       emit(
         TodayState(
           isLoading:
@@ -542,17 +555,34 @@ class TodayCubit extends Cubit<TodayState> {
           parentName: pName.toUpperCase(),
           childName: cName,
           activeChildId: currentChildId,
+          carePartnerSnapshot: cachedCare,
         ),
       );
+      if (cachedHome != null) {
+        applyHomeSnapshot(cachedHome);
+      }
     } else {
-      // Immediately present cached child profile to eliminate any delay/flash
       if (currentChildId.isNotEmpty) {
+        final TodayHomeSnapshot? cachedHome =
+            !currentChildId.startsWith('local_')
+            ? _loadCachedHomeSnapshot(currentChildId)
+            : null;
+        final CarePartnerSnapshot? cachedCare =
+            !currentChildId.startsWith('local_')
+            ? CarePartnerRepo.instance.cachedSnapshotFor(
+                childId: currentChildId,
+              )
+            : null;
+        if (cachedHome != null && !state.hasAnyLogs) {
+          applyHomeSnapshot(cachedHome);
+        }
         changeProps(
           isLoading: false,
           timeOfDayGreeting: greeting,
           parentName: pName.toUpperCase(),
           childName: cName,
           activeChildId: currentChildId,
+          carePartnerSnapshot: state.carePartnerSnapshot ?? cachedCare,
         );
       } else if (userUid != null && userUid.isNotEmpty) {
         // User is logged in but local cache has no child yet; show loading indicator while syncing
@@ -574,7 +604,21 @@ class TodayCubit extends Cubit<TodayState> {
       }
     }
 
-    // Sync latest user and default child first to guarantee accurate link status
+    // Kick off cached child data fetches in parallel with user sync when
+    // active child id is already known locally to eliminate serial waterfalls.
+    final bool canPreFetchCurrentChild =
+        currentChildId.isNotEmpty && !currentChildId.startsWith('local_');
+    Future<void>? preForecastFuture;
+    Future<void>? preCarePartnerFuture;
+    if (canPreFetchCurrentChild) {
+      unawaited(OfflineSyncRepo.instance.syncPendingUpdates());
+      preForecastFuture = recalculateForecast(childOverride: child);
+      preCarePartnerFuture = refreshCarePartnerSnapshot(
+        childId: currentChildId,
+      );
+    }
+
+    // Sync user and default child concurrently with the pre-fetches above
     if (userUid != null && userUid.isNotEmpty) {
       try {
         final UserModel? freshUser = await AuthRepo.instance
@@ -687,10 +731,18 @@ class TodayCubit extends Cubit<TodayState> {
     }
 
     if (finalChildId.isNotEmpty) {
-      // Sync any pending offline quick updates in the background
-      OfflineSyncRepo.instance.syncPendingUpdates();
-      await recalculateForecast();
-      await refreshCarePartnerSnapshot(childId: finalChildId);
+      if (canPreFetchCurrentChild && finalChildId == currentChildId) {
+        await Future.wait<void>(<Future<void>>[
+          if (preForecastFuture != null) preForecastFuture,
+          if (preCarePartnerFuture != null) preCarePartnerFuture,
+        ]);
+      } else {
+        unawaited(OfflineSyncRepo.instance.syncPendingUpdates());
+        await Future.wait<void>(<Future<void>>[
+          recalculateForecast(childOverride: updatedChild),
+          refreshCarePartnerSnapshot(childId: finalChildId),
+        ]);
+      }
     } else {
       changeProps(
         mode: TodayMode.newParent,
@@ -746,55 +798,61 @@ class TodayCubit extends Cubit<TodayState> {
     bool hasTantrumToday = false;
     bool sleepFetchFailed = false;
 
-    if (childId.isNotEmpty) {
-      final ApiResultStatus<List<SleepLogModel>> sleepResult =
-          await TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 14);
-      if (sleepResult is Data<List<SleepLogModel>>) {
-        sleepLogs = sleepResult.data;
-      } else if (sleepResult is Error<List<SleepLogModel>>) {
-        sleepFetchFailed = true;
-      }
+    final bool canViewHealth = TodayLogRepo.instance
+        .canCurrentCaregiverViewHealth();
 
-      final bool canViewHealth = TodayLogRepo.instance
-          .canCurrentCaregiverViewHealth();
-      if (canViewHealth) {
-        final ApiResultStatus<List<HealthLogModel>> healthResult =
-            await TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 10);
-        if (healthResult is Data<List<HealthLogModel>>) {
-          healthLogs = healthResult.data;
-          final DateTime now = DateTime.now();
-          for (final HealthLogModel h in healthLogs) {
-            if (h.timestamp.year == now.year &&
-                h.timestamp.month == now.month &&
-                h.timestamp.day == now.day) {
-              todayHealthLog = h;
-              break;
+    if (childId.isNotEmpty) {
+      await Future.wait<void>(<Future<void>>[
+        TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 14).then((
+          ApiResultStatus<List<SleepLogModel>> sleepResult,
+        ) {
+          if (sleepResult is Data<List<SleepLogModel>>) {
+            sleepLogs = sleepResult.data;
+          } else if (sleepResult is Error<List<SleepLogModel>>) {
+            sleepFetchFailed = true;
+          }
+        }),
+        if (canViewHealth)
+          TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 10).then((
+            ApiResultStatus<List<HealthLogModel>> healthResult,
+          ) {
+            if (healthResult is Data<List<HealthLogModel>>) {
+              healthLogs = healthResult.data;
+              final DateTime now = DateTime.now();
+              for (final HealthLogModel h in healthLogs) {
+                if (h.timestamp.year == now.year &&
+                    h.timestamp.month == now.month &&
+                    h.timestamp.day == now.day) {
+                  todayHealthLog = h;
+                  break;
+                }
+              }
+            }
+          }),
+        TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 20).then((
+          ApiResultStatus<List<TantrumLogModel>> tantrumResult,
+        ) {
+          if (tantrumResult is Data<List<TantrumLogModel>>) {
+            tantrumLogs = tantrumResult.data;
+            final DateTime now = DateTime.now();
+            for (final TantrumLogModel t in tantrumLogs) {
+              if (t.timestamp.year == now.year &&
+                  t.timestamp.month == now.month &&
+                  t.timestamp.day == now.day) {
+                hasTantrumToday = true;
+                break;
+              }
             }
           }
-        }
-      }
-
-      final ApiResultStatus<List<TantrumLogModel>> tantrumResult =
-          await TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 20);
-      if (tantrumResult is Data<List<TantrumLogModel>>) {
-        tantrumLogs = tantrumResult.data;
-        final DateTime now = DateTime.now();
-        for (final TantrumLogModel t in tantrumLogs) {
-          if (t.timestamp.year == now.year &&
-              t.timestamp.month == now.month &&
-              t.timestamp.day == now.day) {
-            hasTantrumToday = true;
-            break;
+        }),
+        TodayLogRepo.instance.getRecentMoodLogs(childId, limit: 10).then((
+          ApiResultStatus<List<MoodLogModel>> moodResult,
+        ) {
+          if (moodResult is Data<List<MoodLogModel>>) {
+            moodLogs = moodResult.data;
           }
-        }
-      }
-
-      final ApiResultStatus<List<MoodLogModel>> moodResult = await TodayLogRepo
-          .instance
-          .getRecentMoodLogs(childId, limit: 10);
-      if (moodResult is Data<List<MoodLogModel>>) {
-        moodLogs = moodResult.data;
-      }
+        }),
+      ]);
     }
 
     if (sleepFetchFailed) {
@@ -805,8 +863,6 @@ class TodayCubit extends Cubit<TodayState> {
       }
     }
 
-    final bool canViewHealth = TodayLogRepo.instance
-        .canCurrentCaregiverViewHealth();
     final SleepForecastResult forecast = EnergyBridgeSleepCalculator.calculate(
       child: child,
       sleepLogs: sleepLogs,

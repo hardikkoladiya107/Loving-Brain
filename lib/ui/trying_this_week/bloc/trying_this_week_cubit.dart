@@ -107,19 +107,25 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
     List<SleepLogModel> sleepLogs = <SleepLogModel>[];
     List<TantrumLogModel> tantrumLogs = <TantrumLogModel>[];
 
-    final ApiResultStatus<List<SleepLogModel>> sleepRes = await SleepLogRepo
-        .instance
-        .getSleepLogsForChild(childId);
-    if (sleepRes is Data<List<SleepLogModel>>) {
-      sleepLogs = sleepRes.data;
-    }
-
-    final ApiResultStatus<List<TantrumLogModel>> tantrumRes = await TodayLogRepo
-        .instance
-        .getRecentTantrumLogs(childId, limit: 40);
-    if (tantrumRes is Data<List<TantrumLogModel>>) {
-      tantrumLogs = tantrumRes.data;
-    }
+    final DateTime sleepFrom = experiment.startDate.subtract(
+      const Duration(days: 10),
+    );
+    await Future.wait<void>(<Future<void>>[
+      SleepLogRepo.instance
+          .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
+          .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
+            if (sleepRes is Data<List<SleepLogModel>>) {
+              sleepLogs = sleepRes.data;
+            }
+          }),
+      TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 40).then((
+        ApiResultStatus<List<TantrumLogModel>> tantrumRes,
+      ) {
+        if (tantrumRes is Data<List<TantrumLogModel>>) {
+          tantrumLogs = tantrumRes.data;
+        }
+      }),
+    ]);
 
     final String resultNote = JourneyInsightsEngine.compareExperimentOutcome(
       experiment: experiment,
