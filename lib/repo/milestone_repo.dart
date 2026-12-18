@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/milestone_model.dart';
+import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/child_repo.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 
 class MilestoneRepo {
   MilestoneRepo._();
@@ -113,5 +117,120 @@ class MilestoneRepo {
       }
     }
     return true;
+  }
+
+  static const String _obsPrefsPrefix = 'milestone_observations_';
+
+  Map<String, MilestoneObservationModel> loadLocalObservations(String childId) {
+    if (childId.trim().isEmpty) {
+      return <String, MilestoneObservationModel>{};
+    }
+    final String raw =
+        preferences.getString('$_obsPrefsPrefix$childId') ?? '';
+    if (raw.isEmpty) {
+      return <String, MilestoneObservationModel>{};
+    }
+    try {
+      final Map<String, dynamic> decoded =
+          jsonDecode(raw) as Map<String, dynamic>;
+      final Map<String, MilestoneObservationModel> out =
+          <String, MilestoneObservationModel>{};
+      decoded.forEach((String k, dynamic v) {
+        if (v is Map) {
+          out[k] = MilestoneObservationModel.fromMap(
+            Map<String, dynamic>.from(v),
+            fallbackKey: k,
+          );
+        }
+      });
+      return out;
+    } catch (_) {
+      return <String, MilestoneObservationModel>{};
+    }
+  }
+
+  Future<void> _saveLocalObservations(
+    String childId,
+    Map<String, MilestoneObservationModel> map,
+  ) async {
+    if (childId.trim().isEmpty) {
+      return;
+    }
+    final Map<String, dynamic> encoded = <String, dynamic>{
+      for (final MapEntry<String, MilestoneObservationModel> entry
+          in map.entries)
+        entry.key: entry.value.toMap(),
+    };
+    await preferences.putString(
+      '$_obsPrefsPrefix$childId',
+      jsonEncode(encoded),
+    );
+  }
+
+  Future<Map<String, MilestoneObservationModel>> fetchObservations({
+    required String childId,
+  }) async {
+    final Map<String, MilestoneObservationModel> local = loadLocalObservations(
+      childId,
+    );
+    if (childId.trim().isEmpty) {
+      return local;
+    }
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snap = await ChildRepo
+          .instance
+          .childrenCollection
+          .doc(childId)
+          .collection('milestone_observations')
+          .get();
+      if (snap.docs.isEmpty) {
+        return local;
+      }
+      final Map<String, MilestoneObservationModel> merged =
+          Map<String, MilestoneObservationModel>.from(local);
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
+        final MilestoneObservationModel model =
+            MilestoneObservationModel.fromMap(doc.data(), fallbackKey: doc.id);
+        if (model.milestoneKey.isNotEmpty) {
+          merged[model.milestoneKey] = model;
+        }
+      }
+      await _saveLocalObservations(childId, merged);
+      return merged;
+    } catch (_) {
+      return local;
+    }
+  }
+
+  Future<ApiResultStatus<MilestoneObservationModel>> saveObservation({
+    required String childId,
+    required MilestoneObservationModel observation,
+  }) async {
+    final MilestoneObservationModel enriched = observation.copyWith(
+      updatedAt: DateTime.now(),
+      updatedByName: observation.updatedByName.trim().isNotEmpty
+          ? observation.updatedByName
+          : TodayLogRepo.instance.resolveCaregiverLabel(),
+    );
+    final Map<String, MilestoneObservationModel> local = loadLocalObservations(
+      childId,
+    );
+    local[enriched.milestoneKey] = enriched;
+    await _saveLocalObservations(childId, local);
+
+    if (childId.trim().isEmpty) {
+      return ApiResultStatus<MilestoneObservationModel>.data(data: enriched);
+    }
+    try {
+      await ChildRepo.instance.childrenCollection
+          .doc(childId)
+          .collection('milestone_observations')
+          .doc(enriched.milestoneKey)
+          .set(enriched.toMap(), SetOptions(merge: true))
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // Local cache already persisted so the parent never loses their observation.
+    }
+    return ApiResultStatus<MilestoneObservationModel>.data(data: enriched);
   }
 }

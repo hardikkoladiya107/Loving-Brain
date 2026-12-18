@@ -3,12 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/co_parent_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
@@ -47,10 +50,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
       );
       final List<String> parts = <String>[];
       if (p.canViewSleep) parts.add('sleep');
+      if (p.canViewFeeding) parts.add('feeding');
       if (p.canViewBehaviour) parts.add('behaviour');
       if (p.canViewHealthNotes) parts.add('health');
-      if (p.canViewPlans) parts.add('plans');
-      if (p.canViewMentorSummaries) parts.add('mentorship');
+      if (p.canViewPlans) parts.add('visits');
+      if (p.canViewFamilyNotes) parts.add('notes');
       if (parts.isNotEmpty) {
         return "${c.role} · ${parts.join(', ')}";
       }
@@ -161,20 +165,33 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                           padding: EdgeInsets.symmetric(horizontal: 20.w),
                           children: [
                             16.spaceH,
-                            "Family".appText(
-                              fontSize: 32.sp,
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.manageFamilyTitle,
+                              'Manage family',
+                            ).appText(
+                              fontSize: 30.sp,
                               color: greyColor9,
                               fraunces: true,
                               textAlign: TextAlign.start,
                             ),
-                            8.spaceH,
-                            "Everyone here sees the same picture of ${state.childName}."
+                            6.spaceH,
+                            "Choose who can see ${state.childName}’s information."
                                 .appText(
                                   fontSize: 14.sp,
-                                  color: greyColor,
+                                  color: greyColor6,
                                   textAlign: TextAlign.start,
                                 ),
-                            24.spaceH,
+                            20.spaceH,
+                            if (state.linkedCaregivers.isNotEmpty) ...<Widget>[
+                              'Connected'.appText(
+                                fontSize: 18.sp,
+                                fraunces: true,
+                                color: darkBlue,
+                                textAlign: TextAlign.start,
+                              ),
+                              10.spaceH,
+                            ],
                             ...state.linkedCaregivers.map((CaregiverItem c) {
                               return Padding(
                                 padding: EdgeInsets.only(bottom: 12.h),
@@ -270,54 +287,160 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                 ),
                               );
                             }),
+                            if (state.pendingInvites.isNotEmpty) ...<Widget>[
+                              12.spaceH,
+                              'Pending invitation'.appText(
+                                fontSize: 18.sp,
+                                fraunces: true,
+                                color: darkBlue,
+                                textAlign: TextAlign.start,
+                              ),
+                              10.spaceH,
+                            ],
                             ...state.pendingInvites.map((CaregiverItem c) {
-                              return Padding(
-                                padding: EdgeInsets.only(bottom: 12.h),
-                                child: PersonCard(
-                                  avatar: Container(
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFFFDC21A),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.face,
-                                      size: 30.sp,
-                                      color: Colors.white,
-                                    ),
+                              return Container(
+                                margin: EdgeInsets.only(bottom: 12.h),
+                                padding: EdgeInsets.all(14.w),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(20.r),
+                                  border: Border.all(
+                                    color: const Color(0xFFF0E9E2),
                                   ),
-                                  name: c.name,
-                                  subtitle:
-                                      "${c.role} · ${c.daysRemaining} days left",
-                                  statusPill: StatusPill.awaitingResponse(),
-                                  showChevron: true,
-                                  onTap: () async {
-                                    await context.push(
-                                      RoutePaths.invitePending,
-                                      extra: <String, dynamic>{
-                                        'invitationId': c.id,
-                                        'recipientEmail': c.email.isNotEmpty
-                                            ? c.email
-                                            : c.name,
-                                        'role': c.role,
-                                        'childName': state.childName,
-                                      },
-                                    );
-                                    if (context.mounted) {
-                                      context.read<FamilyMenuCubit>().init();
-                                    }
-                                  },
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Row(
+                                      children: <Widget>[
+                                        CircleAvatar(
+                                          radius: 18.r,
+                                          backgroundColor: const Color(
+                                            0xFFFDC21A,
+                                          ),
+                                          child: (c.name.isNotEmpty
+                                                  ? c.name[0].toUpperCase()
+                                                  : 'C')
+                                              .appText(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                        ),
+                                        12.spaceW,
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              c.name.appText(
+                                                fontSize: 15.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: darkBlue,
+                                                textAlign: TextAlign.start,
+                                              ),
+                                              4.spaceH,
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: 10.w,
+                                                  vertical: 3.h,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFFFFF2BC,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        12.r,
+                                                      ),
+                                                ),
+                                                child: 'Waiting for acceptance'
+                                                    .appText(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: const Color(
+                                                        0xFF7D5A00,
+                                                      ),
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    10.spaceH,
+                                    const Divider(
+                                      height: 1,
+                                      color: Color(0xFFF2ECE6),
+                                    ),
+                                    4.spaceH,
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: <Widget>[
+                                        TextButton(
+                                          onPressed: () async {
+                                            final ApiResultStatus<dynamic> res =
+                                                await CoParentRepo.instance
+                                                    .sendInvitationEmail(
+                                                      toEmail: c.email,
+                                                      fromParentName:
+                                                          'Your co-parent',
+                                                      childrenNames:
+                                                          state.childName,
+                                                      invitationId: c.id,
+                                                    );
+                                            if (context.mounted) {
+                                              showSnackBar(
+                                                message: res is Data
+                                                    ? 'Invitation resent'
+                                                    : 'Unable to resend invitation right now.',
+                                                type: res is Data
+                                                    ? SnackBarType.SUCCESS
+                                                    : SnackBarType.ERROR,
+                                              );
+                                            }
+                                          },
+                                          child: 'Resend invite'.appText(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: secondaryColor,
+                                          ),
+                                        ),
+                                        TextButton(
+                                          onPressed: () async {
+                                            await CoParentRepo.instance
+                                                .cancelInvitation(
+                                                  invitationId: c.id,
+                                                );
+                                            if (context.mounted) {
+                                              context
+                                                  .read<FamilyMenuCubit>()
+                                                  .init();
+                                            }
+                                          },
+                                          child: 'Cancel'.appText(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: const Color(0xFFD96443),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
                               );
                             }),
-                            24.spaceH,
+                            20.spaceH,
                             InkWell(
                               onTap: () {
                                 context.push(RoutePaths.familySharingConsent);
                               },
                               child: InfoBox.orange(
-                                title: "How sharing works",
+                                title: 'You control what is shared',
                                 body:
-                                    "You choose what each person sees, and can change it or remove access at any time.",
+                                    'Change or remove access at any time. Nothing is shared until an invitation is accepted.',
                               ),
                             ),
                             140.spaceH,

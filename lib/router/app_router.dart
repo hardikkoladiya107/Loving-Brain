@@ -2,11 +2,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
+import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/ui/add_child/add_child_screen.dart';
 import 'package:loving_brain/ui/after_reflection/after_reflection_screen.dart';
+import 'package:loving_brain/ui/ask_expert/ask_expert_screen.dart';
+import 'package:loving_brain/ui/ask_expert/expert_answer_detail_screen.dart';
 import 'package:loving_brain/ui/auth/login/login_screen.dart';
 import 'package:loving_brain/ui/auth/otp/otp_screen.dart';
 import 'package:loving_brain/ui/auth/register/register_screen.dart';
@@ -27,6 +30,7 @@ import 'package:loving_brain/ui/child_profile_v2/child_profile_screen.dart';
 import 'package:loving_brain/ui/choose_support_area/choose_support_area_screen.dart';
 import 'package:loving_brain/ui/consistency_recognition/consistency_recognition_screen.dart';
 import 'package:loving_brain/ui/enrolled_journey_home/enrolled_journey_home_screen.dart';
+import 'package:loving_brain/ui/family_menu/family_home_screen.dart';
 import 'package:loving_brain/ui/family_menu/family_menu_screen.dart';
 import 'package:loving_brain/ui/family_sharing_consent/family_sharing_consent_screen.dart';
 import 'package:loving_brain/ui/family_snapsshot/family_snapshot_screen.dart';
@@ -43,6 +47,10 @@ import 'package:loving_brain/ui/invite_accepted/invite_accepted_screen.dart';
 import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
 import 'package:loving_brain/ui/invite_pending/invite_pending_screen.dart';
 import 'package:loving_brain/ui/invite_respond/invite_respond_screen.dart';
+import 'package:loving_brain/ui/journey/little_milestones_screen.dart';
+import 'package:loving_brain/ui/membership/checkout_screen.dart';
+import 'package:loving_brain/ui/membership/membership_screen.dart';
+import 'package:loving_brain/ui/membership/payment_success_screen.dart';
 import 'package:loving_brain/ui/mentorship_landing/mentorship_landing_screen.dart';
 import 'package:loving_brain/ui/mentorship_unavailable/mentorship_unavailable_screen.dart';
 import 'package:loving_brain/ui/microphone_permission/microphone_permission_screen.dart';
@@ -71,6 +79,8 @@ import 'package:loving_brain/ui/feeding/feeding_home_screen.dart';
 import 'package:loving_brain/ui/health/health_history_screen.dart';
 import 'package:loving_brain/ui/health/health_home_screen.dart';
 import 'package:loving_brain/ui/programs/programs_screen.dart';
+import 'package:loving_brain/ui/programs/rest_together_screen.dart';
+import 'package:loving_brain/ui/programs/short_program_detail_screen.dart';
 import 'package:loving_brain/ui/request_session/request_session_screen.dart';
 import 'package:loving_brain/ui/session_request_confirmation/session_request_confirmation_screen.dart';
 import 'package:loving_brain/ui/shared_child_summary/shared_child_summary_screen.dart';
@@ -806,6 +816,75 @@ class AppRouter {
               category = extra['category']?.toString() ?? 'All';
             }
             return MyExpertsScreen(initialCategory: category);
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.littleMilestones,
+          builder: (BuildContext context, GoRouterState state) =>
+              const LittleMilestonesScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.family,
+          builder: (BuildContext context, GoRouterState state) =>
+              const FamilyHomeScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.restTogether,
+          builder: (BuildContext context, GoRouterState state) =>
+              const RestTogetherScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.shortProgramDetail,
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            String programId =
+                state.uri.queryParameters['programId'] ?? '';
+            if (extra is String && extra.trim().isNotEmpty) {
+              programId = extra.trim();
+            } else if (extra is Map<String, dynamic>) {
+              programId =
+                  extra['programId']?.toString() ?? programId;
+            }
+            return ShortProgramDetailScreen(
+              programId: programId.isEmpty ? 'thyroid_health' : programId,
+            );
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.askExpert,
+          builder: (BuildContext context, GoRouterState state) =>
+              const AskExpertScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.askExpertDetail,
+          builder: (BuildContext context, GoRouterState state) {
+            final ExpertAnswerItem? item = state.extra is ExpertAnswerItem
+                ? state.extra as ExpertAnswerItem
+                : null;
+            return ExpertAnswerDetailScreen(answer: item);
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.membership,
+          builder: (BuildContext context, GoRouterState state) =>
+              const MembershipScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.subscriptionCheckout,
+          builder: (BuildContext context, GoRouterState state) {
+            final CheckoutItemKind kind = state.extra is CheckoutItemKind
+                ? state.extra as CheckoutItemKind
+                : CheckoutItemKind.plusSubscription;
+            return CheckoutScreen(itemKind: kind);
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.paymentSuccess,
+          builder: (BuildContext context, GoRouterState state) {
+            final CheckoutItemKind kind = state.extra is CheckoutItemKind
+                ? state.extra as CheckoutItemKind
+                : CheckoutItemKind.plusSubscription;
+            return PaymentSuccessScreen(itemKind: kind);
           },
         ),
       ],

@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// QuickNoteModel stores free-form parent notes and context under `children/{childId}/quick_notes`.
+/// QuickNoteModel stores parent notes under `children/{childId}/quick_notes`.
+/// Private parent notes (`isSharedFamilyNote == false`, default) remain private
+/// to the author; only notes explicitly posted as shared family handover notes
+/// (`isSharedFamilyNote == true`) appear in the Family hub.
 class QuickNoteModel {
   final String? id;
   final DocumentReference? ref;
@@ -11,6 +14,8 @@ class QuickNoteModel {
   final String? userId;
   final String? childId;
   final DateTime? createdAt;
+  final String authorName;
+  final bool isSharedFamilyNote;
 
   QuickNoteModel({
     this.id,
@@ -22,9 +27,11 @@ class QuickNoteModel {
     this.userId,
     this.childId,
     this.createdAt,
+    this.authorName = '',
+    this.isSharedFamilyNote = false,
   });
 
-  Map<String, dynamic> toMap() => {
+  Map<String, dynamic> toMap() => <String, dynamic>{
     'note': note,
     if (audioLocalPath != null) 'audioLocalPath': audioLocalPath,
     if (audioDurationSeconds != null)
@@ -32,6 +39,8 @@ class QuickNoteModel {
     'timestamp': Timestamp.fromDate(timestamp.toUtc()),
     'userId': userId,
     'childId': childId,
+    'authorName': authorName,
+    'isSharedFamilyNote': isSharedFamilyNote,
     'createdAt': createdAt != null
         ? Timestamp.fromDate(createdAt!)
         : FieldValue.serverTimestamp(),
@@ -78,6 +87,8 @@ class QuickNoteModel {
       userId: map['userId'] as String?,
       childId: map['childId'] as String?,
       createdAt: parsedCreatedAt,
+      authorName: (map['authorName'] as String?) ?? '',
+      isSharedFamilyNote: map['isSharedFamilyNote'] == true,
     );
   }
 }

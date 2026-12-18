@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -394,6 +395,25 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             textAlign: TextAlign.start,
                           ),
                           12.spaceH,
+                          if (PilotFeatureFlags
+                              .instance
+                              .enablePaidSubscriptions) ...<Widget>[
+                            SettingTile(
+                              icon: const Icon(
+                                Icons.workspace_premium_outlined,
+                                color: secondaryColor,
+                              ),
+                              iconBackgroundColor: const Color(0xFFF3F2FF),
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.yourMembershipTitle,
+                                'Your membership',
+                              ),
+                              subtitle: "Manage LovingBrain Plus & programs",
+                              onTap: () => context.push(RoutePaths.membership),
+                            ),
+                            10.spaceH,
+                          ],
                           SettingTile(
                             icon: const Icon(
                               Icons.medical_services_outlined,

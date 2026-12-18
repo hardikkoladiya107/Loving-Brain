@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+enum MilestoneObservationStatus { notAnswered, noticed, notYet, notSure }
+
 /// Saved milestone memory in top-level `milestones/{id}` collection.
 class MilestoneModel {
   MilestoneModel({
@@ -52,5 +54,70 @@ class MilestoneModel {
       return value;
     }
     return DateTime.now();
+  }
+}
+
+/// Parent observation state for an age-based Little Milestone prompt.
+/// Defaults to [MilestoneObservationStatus.notAnswered] and is never inferred
+/// from age alone.
+class MilestoneObservationModel {
+  const MilestoneObservationModel({
+    required this.milestoneKey,
+    this.status = MilestoneObservationStatus.notAnswered,
+    this.updatedAt,
+    this.updatedByName = '',
+  });
+
+  final String milestoneKey;
+  final MilestoneObservationStatus status;
+  final DateTime? updatedAt;
+  final String updatedByName;
+
+  MilestoneObservationModel copyWith({
+    String? milestoneKey,
+    MilestoneObservationStatus? status,
+    DateTime? updatedAt,
+    String? updatedByName,
+  }) {
+    return MilestoneObservationModel(
+      milestoneKey: milestoneKey ?? this.milestoneKey,
+      status: status ?? this.status,
+      updatedAt: updatedAt ?? this.updatedAt,
+      updatedByName: updatedByName ?? this.updatedByName,
+    );
+  }
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'milestoneKey': milestoneKey,
+    'status': status.name,
+    'updatedAt': (updatedAt ?? DateTime.now()).toIso8601String(),
+    'updatedByName': updatedByName,
+  };
+
+  factory MilestoneObservationModel.fromMap(
+    Map<String, dynamic> map, {
+    String? fallbackKey,
+  }) {
+    final String rawStatus = map['status']?.toString() ?? 'notAnswered';
+    final MilestoneObservationStatus parsed = MilestoneObservationStatus.values
+        .firstWhere(
+          (MilestoneObservationStatus s) => s.name == rawStatus,
+          orElse: () => MilestoneObservationStatus.notAnswered,
+        );
+    final dynamic rawUpdated = map['updatedAt'];
+    DateTime? parsedDate;
+    if (rawUpdated is Timestamp) {
+      parsedDate = rawUpdated.toDate();
+    } else if (rawUpdated is String) {
+      parsedDate = DateTime.tryParse(rawUpdated);
+    }
+    return MilestoneObservationModel(
+      milestoneKey: (map['milestoneKey']?.toString() ?? '').isNotEmpty
+          ? map['milestoneKey'].toString()
+          : (fallbackKey ?? ''),
+      status: parsed,
+      updatedAt: parsedDate,
+      updatedByName: map['updatedByName']?.toString() ?? '',
+    );
   }
 }

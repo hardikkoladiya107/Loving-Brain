@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$InviteCaregiverState {
 
- String get selectedRole; String get childName; String get email; String get emailError; bool get isSending; String get createdInvitationId; ApiResultStatus<dynamic> get sendStatus;
+ String get selectedRole; String get childName; String get email; String get emailError; bool get allowSleep; bool get allowFeeding; bool get allowBehaviour; bool get allowHealth; bool get allowVaccination; bool get allowPlans; bool get allowChildEssentials; bool get allowFamilyNotes; bool get isSending; String get createdInvitationId; ApiResultStatus<dynamic> get sendStatus;
 /// Create a copy of InviteCaregiverState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $InviteCaregiverStateCopyWith<InviteCaregiverState> get copyWith => _$InviteCare
 @override
 bool operator ==(Object other) {
   final _this = this as InviteCaregiverState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InviteCaregiverState&&(identical(other.selectedRole, _this.selectedRole) || other.selectedRole == _this.selectedRole)&&(identical(other.childName, _this.childName) || other.childName == _this.childName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.emailError, _this.emailError) || other.emailError == _this.emailError)&&(identical(other.isSending, _this.isSending) || other.isSending == _this.isSending)&&(identical(other.createdInvitationId, _this.createdInvitationId) || other.createdInvitationId == _this.createdInvitationId)&&(identical(other.sendStatus, _this.sendStatus) || other.sendStatus == _this.sendStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InviteCaregiverState&&(identical(other.selectedRole, _this.selectedRole) || other.selectedRole == _this.selectedRole)&&(identical(other.childName, _this.childName) || other.childName == _this.childName)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.emailError, _this.emailError) || other.emailError == _this.emailError)&&(identical(other.allowSleep, _this.allowSleep) || other.allowSleep == _this.allowSleep)&&(identical(other.allowFeeding, _this.allowFeeding) || other.allowFeeding == _this.allowFeeding)&&(identical(other.allowBehaviour, _this.allowBehaviour) || other.allowBehaviour == _this.allowBehaviour)&&(identical(other.allowHealth, _this.allowHealth) || other.allowHealth == _this.allowHealth)&&(identical(other.allowVaccination, _this.allowVaccination) || other.allowVaccination == _this.allowVaccination)&&(identical(other.allowPlans, _this.allowPlans) || other.allowPlans == _this.allowPlans)&&(identical(other.allowChildEssentials, _this.allowChildEssentials) || other.allowChildEssentials == _this.allowChildEssentials)&&(identical(other.allowFamilyNotes, _this.allowFamilyNotes) || other.allowFamilyNotes == _this.allowFamilyNotes)&&(identical(other.isSending, _this.isSending) || other.isSending == _this.isSending)&&(identical(other.createdInvitationId, _this.createdInvitationId) || other.createdInvitationId == _this.createdInvitationId)&&(identical(other.sendStatus, _this.sendStatus) || other.sendStatus == _this.sendStatus));
 }
 
 
 @override
 int get hashCode {
   final _this = this as InviteCaregiverState;
-  return Object.hash(runtimeType,_this.selectedRole,_this.childName,_this.email,_this.emailError,_this.isSending,_this.createdInvitationId,_this.sendStatus);
+  return Object.hash(runtimeType,_this.selectedRole,_this.childName,_this.email,_this.emailError,_this.allowSleep,_this.allowFeeding,_this.allowBehaviour,_this.allowHealth,_this.allowVaccination,_this.allowPlans,_this.allowChildEssentials,_this.allowFamilyNotes,_this.isSending,_this.createdInvitationId,_this.sendStatus);
 }
 
 @override
 String toString() {
   final _this = this as InviteCaregiverState;
-  return 'InviteCaregiverState(selectedRole: ${_this.selectedRole}, childName: ${_this.childName}, email: ${_this.email}, emailError: ${_this.emailError}, isSending: ${_this.isSending}, createdInvitationId: ${_this.createdInvitationId}, sendStatus: ${_this.sendStatus})';
+  return 'InviteCaregiverState(selectedRole: ${_this.selectedRole}, childName: ${_this.childName}, email: ${_this.email}, emailError: ${_this.emailError}, allowSleep: ${_this.allowSleep}, allowFeeding: ${_this.allowFeeding}, allowBehaviour: ${_this.allowBehaviour}, allowHealth: ${_this.allowHealth}, allowVaccination: ${_this.allowVaccination}, allowPlans: ${_this.allowPlans}, allowChildEssentials: ${_this.allowChildEssentials}, allowFamilyNotes: ${_this.allowFamilyNotes}, isSending: ${_this.isSending}, createdInvitationId: ${_this.createdInvitationId}, sendStatus: ${_this.sendStatus})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $InviteCaregiverStateCopyWith<$Res>  {
   factory $InviteCaregiverStateCopyWith(InviteCaregiverState value, $Res Function(InviteCaregiverState) _then) = _$InviteCaregiverStateCopyWithImpl;
 @useResult
 $Res call({
- String selectedRole, String childName, String email, String emailError, bool isSending, String createdInvitationId, ApiResultStatus<dynamic> sendStatus
+ String selectedRole, String childName, String email, String emailError, bool allowSleep, bool allowFeeding, bool allowBehaviour, bool allowHealth, bool allowVaccination, bool allowPlans, bool allowChildEssentials, bool allowFamilyNotes, bool isSending, String createdInvitationId, ApiResultStatus<dynamic> sendStatus
 });
 
 
@@ -68,13 +68,21 @@ class _$InviteCaregiverStateCopyWithImpl<$Res>
 
 /// Create a copy of InviteCaregiverState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? selectedRole = null,Object? childName = null,Object? email = null,Object? emailError = null,Object? isSending = null,Object? createdInvitationId = null,Object? sendStatus = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? selectedRole = null,Object? childName = null,Object? email = null,Object? emailError = null,Object? allowSleep = null,Object? allowFeeding = null,Object? allowBehaviour = null,Object? allowHealth = null,Object? allowVaccination = null,Object? allowPlans = null,Object? allowChildEssentials = null,Object? allowFamilyNotes = null,Object? isSending = null,Object? createdInvitationId = null,Object? sendStatus = null,}) {
   return _then(InviteCaregiverState(
 selectedRole: null == selectedRole ? _self.selectedRole : selectedRole // ignore: cast_nullable_to_non_nullable
 as String,childName: null == childName ? _self.childName : childName // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,emailError: null == emailError ? _self.emailError : emailError // ignore: cast_nullable_to_non_nullable
-as String,isSending: null == isSending ? _self.isSending : isSending // ignore: cast_nullable_to_non_nullable
+as String,allowSleep: null == allowSleep ? _self.allowSleep : allowSleep // ignore: cast_nullable_to_non_nullable
+as bool,allowFeeding: null == allowFeeding ? _self.allowFeeding : allowFeeding // ignore: cast_nullable_to_non_nullable
+as bool,allowBehaviour: null == allowBehaviour ? _self.allowBehaviour : allowBehaviour // ignore: cast_nullable_to_non_nullable
+as bool,allowHealth: null == allowHealth ? _self.allowHealth : allowHealth // ignore: cast_nullable_to_non_nullable
+as bool,allowVaccination: null == allowVaccination ? _self.allowVaccination : allowVaccination // ignore: cast_nullable_to_non_nullable
+as bool,allowPlans: null == allowPlans ? _self.allowPlans : allowPlans // ignore: cast_nullable_to_non_nullable
+as bool,allowChildEssentials: null == allowChildEssentials ? _self.allowChildEssentials : allowChildEssentials // ignore: cast_nullable_to_non_nullable
+as bool,allowFamilyNotes: null == allowFamilyNotes ? _self.allowFamilyNotes : allowFamilyNotes // ignore: cast_nullable_to_non_nullable
+as bool,isSending: null == isSending ? _self.isSending : isSending // ignore: cast_nullable_to_non_nullable
 as bool,createdInvitationId: null == createdInvitationId ? _self.createdInvitationId : createdInvitationId // ignore: cast_nullable_to_non_nullable
 as String,sendStatus: null == sendStatus ? _self.sendStatus : sendStatus // ignore: cast_nullable_to_non_nullable
 as ApiResultStatus<dynamic>,
@@ -171,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String selectedRole,  String childName,  String email,  String emailError,  bool isSending,  String createdInvitationId,  ApiResultStatus<dynamic> sendStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String selectedRole,  String childName,  String email,  String emailError,  bool allowSleep,  bool allowFeeding,  bool allowBehaviour,  bool allowHealth,  bool allowVaccination,  bool allowPlans,  bool allowChildEssentials,  bool allowFamilyNotes,  bool isSending,  String createdInvitationId,  ApiResultStatus<dynamic> sendStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InviteCaregiverState() when $default != null:
-return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,_that.isSending,_that.createdInvitationId,_that.sendStatus);case _:
+return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,_that.allowSleep,_that.allowFeeding,_that.allowBehaviour,_that.allowHealth,_that.allowVaccination,_that.allowPlans,_that.allowChildEssentials,_that.allowFamilyNotes,_that.isSending,_that.createdInvitationId,_that.sendStatus);case _:
   return orElse();
 
 }
@@ -192,10 +200,10 @@ return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String selectedRole,  String childName,  String email,  String emailError,  bool isSending,  String createdInvitationId,  ApiResultStatus<dynamic> sendStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String selectedRole,  String childName,  String email,  String emailError,  bool allowSleep,  bool allowFeeding,  bool allowBehaviour,  bool allowHealth,  bool allowVaccination,  bool allowPlans,  bool allowChildEssentials,  bool allowFamilyNotes,  bool isSending,  String createdInvitationId,  ApiResultStatus<dynamic> sendStatus)  $default,) {final _that = this;
 switch (_that) {
 case _InviteCaregiverState():
-return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,_that.isSending,_that.createdInvitationId,_that.sendStatus);case _:
+return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,_that.allowSleep,_that.allowFeeding,_that.allowBehaviour,_that.allowHealth,_that.allowVaccination,_that.allowPlans,_that.allowChildEssentials,_that.allowFamilyNotes,_that.isSending,_that.createdInvitationId,_that.sendStatus);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +220,10 @@ return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String selectedRole,  String childName,  String email,  String emailError,  bool isSending,  String createdInvitationId,  ApiResultStatus<dynamic> sendStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String selectedRole,  String childName,  String email,  String emailError,  bool allowSleep,  bool allowFeeding,  bool allowBehaviour,  bool allowHealth,  bool allowVaccination,  bool allowPlans,  bool allowChildEssentials,  bool allowFamilyNotes,  bool isSending,  String createdInvitationId,  ApiResultStatus<dynamic> sendStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _InviteCaregiverState() when $default != null:
-return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,_that.isSending,_that.createdInvitationId,_that.sendStatus);case _:
+return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,_that.allowSleep,_that.allowFeeding,_that.allowBehaviour,_that.allowHealth,_that.allowVaccination,_that.allowPlans,_that.allowChildEssentials,_that.allowFamilyNotes,_that.isSending,_that.createdInvitationId,_that.sendStatus);case _:
   return null;
 
 }
@@ -227,13 +235,21 @@ return $default(_that.selectedRole,_that.childName,_that.email,_that.emailError,
 
 
 class _InviteCaregiverState extends InviteCaregiverState {
-  const _InviteCaregiverState({this.selectedRole = '', this.childName = 'your child', this.email = '', this.emailError = '', this.isSending = false, this.createdInvitationId = '', this.sendStatus = const ApiResultStatus.initial()}): super._();
+  const _InviteCaregiverState({this.selectedRole = '', this.childName = 'your child', this.email = '', this.emailError = '', this.allowSleep = true, this.allowFeeding = true, this.allowBehaviour = false, this.allowHealth = false, this.allowVaccination = false, this.allowPlans = true, this.allowChildEssentials = false, this.allowFamilyNotes = true, this.isSending = false, this.createdInvitationId = '', this.sendStatus = const ApiResultStatus.initial()}): super._();
   
 
 @override@JsonKey() final  String selectedRole;
 @override@JsonKey() final  String childName;
 @override@JsonKey() final  String email;
 @override@JsonKey() final  String emailError;
+@override@JsonKey() final  bool allowSleep;
+@override@JsonKey() final  bool allowFeeding;
+@override@JsonKey() final  bool allowBehaviour;
+@override@JsonKey() final  bool allowHealth;
+@override@JsonKey() final  bool allowVaccination;
+@override@JsonKey() final  bool allowPlans;
+@override@JsonKey() final  bool allowChildEssentials;
+@override@JsonKey() final  bool allowFamilyNotes;
 @override@JsonKey() final  bool isSending;
 @override@JsonKey() final  String createdInvitationId;
 @override@JsonKey() final  ApiResultStatus<dynamic> sendStatus;
@@ -248,18 +264,18 @@ _$InviteCaregiverStateCopyWith<_InviteCaregiverState> get copyWith => __$InviteC
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InviteCaregiverState&&(identical(other.selectedRole, selectedRole) || other.selectedRole == selectedRole)&&(identical(other.childName, childName) || other.childName == childName)&&(identical(other.email, email) || other.email == email)&&(identical(other.emailError, emailError) || other.emailError == emailError)&&(identical(other.isSending, isSending) || other.isSending == isSending)&&(identical(other.createdInvitationId, createdInvitationId) || other.createdInvitationId == createdInvitationId)&&(identical(other.sendStatus, sendStatus) || other.sendStatus == sendStatus));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InviteCaregiverState&&(identical(other.selectedRole, selectedRole) || other.selectedRole == selectedRole)&&(identical(other.childName, childName) || other.childName == childName)&&(identical(other.email, email) || other.email == email)&&(identical(other.emailError, emailError) || other.emailError == emailError)&&(identical(other.allowSleep, allowSleep) || other.allowSleep == allowSleep)&&(identical(other.allowFeeding, allowFeeding) || other.allowFeeding == allowFeeding)&&(identical(other.allowBehaviour, allowBehaviour) || other.allowBehaviour == allowBehaviour)&&(identical(other.allowHealth, allowHealth) || other.allowHealth == allowHealth)&&(identical(other.allowVaccination, allowVaccination) || other.allowVaccination == allowVaccination)&&(identical(other.allowPlans, allowPlans) || other.allowPlans == allowPlans)&&(identical(other.allowChildEssentials, allowChildEssentials) || other.allowChildEssentials == allowChildEssentials)&&(identical(other.allowFamilyNotes, allowFamilyNotes) || other.allowFamilyNotes == allowFamilyNotes)&&(identical(other.isSending, isSending) || other.isSending == isSending)&&(identical(other.createdInvitationId, createdInvitationId) || other.createdInvitationId == createdInvitationId)&&(identical(other.sendStatus, sendStatus) || other.sendStatus == sendStatus));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,selectedRole,childName,email,emailError,isSending,createdInvitationId,sendStatus);
+    return Object.hash(runtimeType,selectedRole,childName,email,emailError,allowSleep,allowFeeding,allowBehaviour,allowHealth,allowVaccination,allowPlans,allowChildEssentials,allowFamilyNotes,isSending,createdInvitationId,sendStatus);
 }
 
 @override
 String toString() {
-    return 'InviteCaregiverState(selectedRole: $selectedRole, childName: $childName, email: $email, emailError: $emailError, isSending: $isSending, createdInvitationId: $createdInvitationId, sendStatus: $sendStatus)';
+    return 'InviteCaregiverState(selectedRole: $selectedRole, childName: $childName, email: $email, emailError: $emailError, allowSleep: $allowSleep, allowFeeding: $allowFeeding, allowBehaviour: $allowBehaviour, allowHealth: $allowHealth, allowVaccination: $allowVaccination, allowPlans: $allowPlans, allowChildEssentials: $allowChildEssentials, allowFamilyNotes: $allowFamilyNotes, isSending: $isSending, createdInvitationId: $createdInvitationId, sendStatus: $sendStatus)';
 }
 
 
@@ -270,7 +286,7 @@ abstract mixin class _$InviteCaregiverStateCopyWith<$Res> implements $InviteCare
   factory _$InviteCaregiverStateCopyWith(_InviteCaregiverState value, $Res Function(_InviteCaregiverState) _then) = __$InviteCaregiverStateCopyWithImpl;
 @override @useResult
 $Res call({
- String selectedRole, String childName, String email, String emailError, bool isSending, String createdInvitationId, ApiResultStatus<dynamic> sendStatus
+ String selectedRole, String childName, String email, String emailError, bool allowSleep, bool allowFeeding, bool allowBehaviour, bool allowHealth, bool allowVaccination, bool allowPlans, bool allowChildEssentials, bool allowFamilyNotes, bool isSending, String createdInvitationId, ApiResultStatus<dynamic> sendStatus
 });
 
 
@@ -287,13 +303,21 @@ class __$InviteCaregiverStateCopyWithImpl<$Res>
 
 /// Create a copy of InviteCaregiverState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? selectedRole = null,Object? childName = null,Object? email = null,Object? emailError = null,Object? isSending = null,Object? createdInvitationId = null,Object? sendStatus = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? selectedRole = null,Object? childName = null,Object? email = null,Object? emailError = null,Object? allowSleep = null,Object? allowFeeding = null,Object? allowBehaviour = null,Object? allowHealth = null,Object? allowVaccination = null,Object? allowPlans = null,Object? allowChildEssentials = null,Object? allowFamilyNotes = null,Object? isSending = null,Object? createdInvitationId = null,Object? sendStatus = null,}) {
   return _then(_InviteCaregiverState(
 selectedRole: null == selectedRole ? _self.selectedRole : selectedRole // ignore: cast_nullable_to_non_nullable
 as String,childName: null == childName ? _self.childName : childName // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String,emailError: null == emailError ? _self.emailError : emailError // ignore: cast_nullable_to_non_nullable
-as String,isSending: null == isSending ? _self.isSending : isSending // ignore: cast_nullable_to_non_nullable
+as String,allowSleep: null == allowSleep ? _self.allowSleep : allowSleep // ignore: cast_nullable_to_non_nullable
+as bool,allowFeeding: null == allowFeeding ? _self.allowFeeding : allowFeeding // ignore: cast_nullable_to_non_nullable
+as bool,allowBehaviour: null == allowBehaviour ? _self.allowBehaviour : allowBehaviour // ignore: cast_nullable_to_non_nullable
+as bool,allowHealth: null == allowHealth ? _self.allowHealth : allowHealth // ignore: cast_nullable_to_non_nullable
+as bool,allowVaccination: null == allowVaccination ? _self.allowVaccination : allowVaccination // ignore: cast_nullable_to_non_nullable
+as bool,allowPlans: null == allowPlans ? _self.allowPlans : allowPlans // ignore: cast_nullable_to_non_nullable
+as bool,allowChildEssentials: null == allowChildEssentials ? _self.allowChildEssentials : allowChildEssentials // ignore: cast_nullable_to_non_nullable
+as bool,allowFamilyNotes: null == allowFamilyNotes ? _self.allowFamilyNotes : allowFamilyNotes // ignore: cast_nullable_to_non_nullable
+as bool,isSending: null == isSending ? _self.isSending : isSending // ignore: cast_nullable_to_non_nullable
 as bool,createdInvitationId: null == createdInvitationId ? _self.createdInvitationId : createdInvitationId // ignore: cast_nullable_to_non_nullable
 as String,sendStatus: null == sendStatus ? _self.sendStatus : sendStatus // ignore: cast_nullable_to_non_nullable
 as ApiResultStatus<dynamic>,

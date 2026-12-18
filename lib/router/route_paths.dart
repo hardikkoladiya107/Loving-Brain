@@ -97,6 +97,17 @@ class RoutePaths {
   static const String pastVisits = '/past-visits';
   static const String vaccination = '/vaccination';
 
+  // Phase C Journey, Family, Programs, Ask an Expert & Membership paths
+  static const String littleMilestones = '/little-milestones';
+  static const String family = '/family';
+  static const String restTogether = '/rest-together';
+  static const String shortProgramDetail = '/short-program-detail';
+  static const String askExpert = '/ask-expert';
+  static const String askExpertDetail = '/ask-expert-detail';
+  static const String membership = '/membership';
+  static const String subscriptionCheckout = '/subscription-checkout';
+  static const String paymentSuccess = '/payment-success';
+
   static String childProfilePath(
     String userId, {
     bool fromManageChildren = false,

@@ -1,10 +1,22 @@
 {
   "milestones": [
     {
+      "key": "tracks_moving_faces",
+      "chapter": 1,
+      "title": "Follows faces & sounds",
+      "domain": "Social & bonding",
+      "ageRangeMonths": "0-3",
+      "promptQuestion": "Have you noticed {childName} watching your face or turning toward familiar voices?",
+      "whatThisMeans": "Early eye contact and turning toward warm voices build early connection and curiosity.",
+      "storyPrompt": "Write a gentle reflection for {parentName} about {childName} noticing familiar faces and voices at {ageMonths} months."
+    },
+    {
       "key": "the_laugher",
       "chapter": 1,
       "title": "The Laugher",
+      "domain": "Social & bonding",
       "ageRangeMonths": "3-5",
+      "promptQuestion": "Have you noticed {childName} laughing aloud during play or peekaboo?",
       "whatThisMeans": "Shared surprise and joy — timing, surprise, and laughter are building blocks of humour and connection.",
       "storyPrompt": "Write a warm 3-paragraph story for {parentName} about hearing {childName} laugh at {ageMonths} months. Include who was there and what sparked the moment. No medical advice. No age comparison language."
     },
@@ -12,23 +24,19 @@
       "key": "first_smile",
       "chapter": 1,
       "title": "The First Smile",
-      "ageRangeMonths": "6-8",
+      "domain": "Social & bonding",
+      "ageRangeMonths": "4-8",
+      "promptQuestion": "Have you noticed {childName} smiling back when you smile or talk gently?",
       "whatThisMeans": "This is the beginning of social communication — your child's expressions are starting to affect the world around them.",
       "storyPrompt": "Write a warm 3-paragraph story for {parentName} about witnessing {childName}'s first smile at {ageMonths} months. Include who was there, the time of day, and the mood in the room. No medical advice. No age comparison language."
-    },
-    {
-      "key": "first_word",
-      "chapter": 2,
-      "title": "The First Word",
-      "ageRangeMonths": "10-14",
-      "whatThisMeans": "Language is unlocking. This small word opens the door to a vocabulary explosion.",
-      "storyPrompt": "Write a warm 3-paragraph story for {parentName} about {childName}'s first word at {ageMonths} months."
     },
     {
       "key": "explorer_crawling",
       "chapter": 3,
       "title": "The Explorer",
-      "ageRangeMonths": "7-9",
+      "domain": "Movement",
+      "ageRangeMonths": "7-10",
+      "promptQuestion": "Have you noticed {childName} crawling, scooting, or reaching across the mat?",
       "whatThisMeans": "Crawling is an act of independence — confidence in their own body is growing.",
       "storyPrompt": "Write a warm 3-paragraph story for {parentName} about {childName} exploring through crawling at {ageMonths} months."
     },
@@ -36,23 +44,69 @@
       "key": "the_pointer",
       "chapter": 4,
       "title": "The Pointer",
+      "domain": "Communication",
       "ageRangeMonths": "9-12",
+      "promptQuestion": "Have you noticed {childName} pointing to show you things or waving bye-bye?",
       "whatThisMeans": "Pointing shares their inner world — the beginning of true communication beyond words.",
       "storyPrompt": "Write a warm 3-paragraph story for {parentName} about {childName} pointing to share something at {ageMonths} months."
+    },
+    {
+      "key": "first_word",
+      "chapter": 2,
+      "title": "The First Word",
+      "domain": "Communication",
+      "ageRangeMonths": "10-15",
+      "promptQuestion": "Have you noticed {childName} using a meaningful sound or word for people or favourite objects?",
+      "whatThisMeans": "Language is unlocking. This small word opens the door to a vocabulary explosion.",
+      "storyPrompt": "Write a warm 3-paragraph story for {parentName} about {childName}'s first word at {ageMonths} months."
     },
     {
       "key": "first_steps",
       "chapter": 4,
       "title": "The Walker",
-      "ageRangeMonths": "12-15",
+      "domain": "Movement",
+      "ageRangeMonths": "12-16",
+      "promptQuestion": "Have you noticed {childName} taking independent steps across a short space?",
       "whatThisMeans": "First steps are courage — letting go and trusting their body, not just physical movement.",
       "storyPrompt": "Write a warm 3-paragraph story for {parentName} about {childName}'s first steps at {ageMonths} months."
+    },
+    {
+      "key": "walks_without_support",
+      "chapter": 4,
+      "title": "Walks without support",
+      "domain": "Movement",
+      "ageRangeMonths": "14-21",
+      "promptQuestion": "Have you noticed {childName} walking steadily around the room without holding on?",
+      "whatThisMeans": "Steady walking frees their hands to explore, carry objects, and interact with everyday life.",
+      "storyPrompt": "Write a warm note for {parentName} celebrating {childName} moving with growing steadiness at {ageMonths} months."
+    },
+    {
+      "key": "uses_a_spoon",
+      "chapter": 4,
+      "title": "Tries to use a spoon",
+      "domain": "Daily skills",
+      "ageRangeMonths": "15-22",
+      "promptQuestion": "Have you noticed {childName} trying to use a spoon?",
+      "whatThisMeans": "Scooping with a spoon builds wrist control, coordination, and mealtime confidence even when messy.",
+      "storyPrompt": "Write a warm note for {parentName} about {childName} practicing mealtime independence at {ageMonths} months."
+    },
+    {
+      "key": "puts_two_words_together",
+      "chapter": 5,
+      "title": "Combines two simple words",
+      "domain": "Communication",
+      "ageRangeMonths": "18-26",
+      "promptQuestion": "Have you noticed {childName} putting two short words or ideas together?",
+      "whatThisMeans": "Combining words lets toddlers share more specific wishes, observations, and excitement.",
+      "storyPrompt": "Write a warm story for {parentName} about {childName} combining new words at {ageMonths} months."
     },
     {
       "key": "emotion_namer",
       "chapter": 5,
       "title": "The Emotion Namer",
-      "ageRangeMonths": "28-32",
+      "domain": "Social & bonding",
+      "ageRangeMonths": "24-33",
+      "promptQuestion": "Have you noticed {childName} naming or pointing out simple feelings like happy, sad, or cross?",
       "whatThisMeans": "Naming a feeling is the first step toward managing it — emotional literacy is growing.",
       "storyPrompt": "Write a warm 3-paragraph story for {parentName} about {childName} naming a feeling at {ageMonths} months."
     },
@@ -60,8 +114,10 @@
       "key": "big_kid",
       "chapter": 5,
       "title": "The Big Kid",
-      "ageRangeMonths": "36",
-      "whatThisMeans": "A gentle close to the baby years — their brain is nearly adult-sized and a new chapter begins.",
+      "domain": "Daily skills",
+      "ageRangeMonths": "30-36",
+      "promptQuestion": "Have you noticed {childName} joining in simple pretend play or helping dress and tidy up?",
+      "whatThisMeans": "A gentle close to the baby years — their curiosity and everyday independence keep unfolding.",
       "storyPrompt": "Write a warm 4-paragraph journey summary for {parentName} about {childName} turning three at {ageMonths} months, looking toward preschool. No age comparison language."
     }
   ],

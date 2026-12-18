@@ -166,7 +166,10 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
       final CarePartnerSnapshot? snap = CarePartnerRepo.instance
           .cachedSnapshotFor(childId: childId);
       if (snap != null && allowPlans) {
-        final DateTime? booked = snap.nextConfirmedVisit?.bookedAt;
+        final DateTime? booked = snap.visits
+            .where((ClinicVisitModel v) => v.bookedAt != null)
+            .map((ClinicVisitModel v) => v.bookedAt)
+            .firstOrNull;
         if (booked != null) {
           visitText = DateFormat('d MMM · Follow-up reminder').format(booked);
           visitBadge = 'Shared';

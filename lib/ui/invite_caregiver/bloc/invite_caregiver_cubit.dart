@@ -1,8 +1,12 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -11,7 +15,9 @@ import 'package:loving_brain/repo/co_parent_repo.dart';
 
 import 'invite_caregiver_state.dart';
 
-/// Cubit managing Invite a Caregiver (Screen 55).
+/// Cubit managing Invite a Caregiver (Mockup 12 panel 3 / Screen 55).
+/// Supports phone number or email, relationship selection, and granular
+/// pre-invite permission controls before sending.
 class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   InviteCaregiverCubit() : super(const InviteCaregiverState());
 
@@ -31,6 +37,14 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       selectedRole: '',
       email: '',
       emailError: '',
+      allowSleep: true,
+      allowFeeding: true,
+      allowBehaviour: false,
+      allowHealth: false,
+      allowVaccination: false,
+      allowPlans: true,
+      allowChildEssentials: false,
+      allowFamilyNotes: true,
       isSending: false,
       sendStatus: const ApiResultStatus.initial(),
     );
@@ -41,6 +55,14 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     String? childName,
     String? email,
     String? emailError,
+    bool? allowSleep,
+    bool? allowFeeding,
+    bool? allowBehaviour,
+    bool? allowHealth,
+    bool? allowVaccination,
+    bool? allowPlans,
+    bool? allowChildEssentials,
+    bool? allowFamilyNotes,
     bool? isSending,
     String? createdInvitationId,
     ApiResultStatus? sendStatus,
@@ -51,14 +73,58 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
         childName: childName ?? state.childName,
         email: email ?? state.email,
         emailError: emailError ?? state.emailError,
+        allowSleep: allowSleep ?? state.allowSleep,
+        allowFeeding: allowFeeding ?? state.allowFeeding,
+        allowBehaviour: allowBehaviour ?? state.allowBehaviour,
+        allowHealth: allowHealth ?? state.allowHealth,
+        allowVaccination: allowVaccination ?? state.allowVaccination,
+        allowPlans: allowPlans ?? state.allowPlans,
+        allowChildEssentials:
+            allowChildEssentials ?? state.allowChildEssentials,
+        allowFamilyNotes: allowFamilyNotes ?? state.allowFamilyNotes,
         isSending: isSending ?? state.isSending,
         createdInvitationId: createdInvitationId ?? state.createdInvitationId,
-        sendStatus: sendStatus ?? ApiResultStatus.initial(),
+        sendStatus: sendStatus ?? const ApiResultStatus.initial(),
       ),
     );
   }
 
-  void selectRole(String role) => changeProps(selectedRole: role);
+  void selectRole(String role) {
+    final CaregiverPermissionsModel defaults =
+        CaregiverPermissionsModel.defaultForRole(email: '', role: role);
+    changeProps(
+      selectedRole: role,
+      allowSleep: defaults.canViewSleep,
+      allowFeeding: defaults.canViewFeeding,
+      allowBehaviour: defaults.canViewBehaviour,
+      allowHealth: defaults.canViewHealthNotes,
+      allowVaccination: defaults.canViewVaccination,
+      allowPlans: defaults.canViewPlans,
+      allowChildEssentials: defaults.canViewChildEssentials,
+      allowFamilyNotes: defaults.canViewFamilyNotes,
+    );
+  }
+
+  void togglePermission(String key) {
+    switch (key) {
+      case 'sleep':
+        changeProps(allowSleep: !state.allowSleep);
+      case 'feeding':
+        changeProps(allowFeeding: !state.allowFeeding);
+      case 'behaviour':
+        changeProps(allowBehaviour: !state.allowBehaviour);
+      case 'health':
+        changeProps(allowHealth: !state.allowHealth);
+      case 'vaccination':
+        changeProps(allowVaccination: !state.allowVaccination);
+      case 'plans':
+        changeProps(allowPlans: !state.allowPlans);
+      case 'essentials':
+        changeProps(allowChildEssentials: !state.allowChildEssentials);
+      case 'notes':
+        changeProps(allowFamilyNotes: !state.allowFamilyNotes);
+    }
+  }
 
   void updateEmail(String val) {
     if (state.emailError.isNotEmpty) {
@@ -69,6 +135,22 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   }
 
   void updateEmailOrPhone(String val) => updateEmail(val);
+
+  static bool isValidPhoneInput(String input) {
+    final String stripped = input.replaceAll(RegExp(r'[\s\-().]'), '');
+    return RegExp(r'^\+?[0-9]{10,15}$').hasMatch(stripped);
+  }
+
+  static String normalizePhoneOrEmail(String input) {
+    final String trimmed = input.trim();
+    if (trimmed.contains('@')) {
+      return trimmed.toLowerCase();
+    }
+    if (isValidPhoneInput(trimmed)) {
+      return trimmed.replaceAll(RegExp(r'[\s\-().]'), '');
+    }
+    return trimmed.toLowerCase();
+  }
 
   bool isSelfEmail(String inputEmail) {
     final String clean = inputEmail.trim().toLowerCase();
@@ -87,6 +169,15 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       return true;
     }
 
+    final String? userPhone = user?.phoneNumber?.replaceAll(
+      RegExp(r'[\s\-().]'),
+      '',
+    );
+    final String cleanPhone = clean.replaceAll(RegExp(r'[\s\-().]'), '');
+    if (userPhone != null && userPhone.isNotEmpty && userPhone == cleanPhone) {
+      return true;
+    }
+
     try {
       final String? authEmail = FirebaseAuth.instance.currentUser?.email
           ?.trim()
@@ -99,9 +190,27 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     return false;
   }
 
+  CaregiverPermissionsModel buildSelectedPermissions(String recipient) {
+    return CaregiverPermissionsModel(
+      caregiverEmail: recipient,
+      role: state.selectedRole.trim().isNotEmpty
+          ? state.selectedRole.trim()
+          : 'Partner',
+      canViewSleep: state.allowSleep,
+      canViewFeeding: state.allowFeeding,
+      canViewBehaviour: state.allowBehaviour,
+      canViewHealthNotes: state.allowHealth,
+      canViewVaccination: state.allowVaccination,
+      canViewPlans: state.allowPlans,
+      canViewChildEssentials: state.allowChildEssentials,
+      canViewFamilyNotes: state.allowFamilyNotes,
+      canViewMentorSummaries: false,
+    );
+  }
+
   Future<bool> sendInvite() async {
-    final String cleanRecipient = state.email.trim().toLowerCase();
-    if (cleanRecipient.isEmpty) {
+    final String rawInput = state.email.trim();
+    if (rawInput.isEmpty) {
       final String errorMsg = LocaleKeys.pleaseEnterEmailAddress.tr();
       changeProps(
         emailError: errorMsg,
@@ -110,7 +219,9 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       return false;
     }
 
-    if (!cleanRecipient.isValidEmail) {
+    final bool validEmail = rawInput.toLowerCase().isValidEmail;
+    final bool validPhone = isValidPhoneInput(rawInput);
+    if (!validEmail && !validPhone) {
       final String errorMsg = LocaleKeys.pleaseEnterValidEmail.tr();
       changeProps(
         emailError: errorMsg,
@@ -119,7 +230,8 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       return false;
     }
 
-    if (isSelfEmail(cleanRecipient)) {
+    final String normalizedRecipient = normalizePhoneOrEmail(rawInput);
+    if (isSelfEmail(normalizedRecipient)) {
       final String errorMsg = LocaleKeys.cannotInviteYourselfCaregiver.tr();
       changeProps(
         emailError: errorMsg,
@@ -129,7 +241,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     }
 
     if (state.selectedRole.trim().isEmpty) {
-      final String errorMsg = 'Please select a relationship role.';
+      const String errorMsg = 'Please select a relationship role.';
       changeProps(
         emailError: errorMsg,
         sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
@@ -153,6 +265,15 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       sendStatus: const ApiResultStatus.loading(),
     );
 
+    final CaregiverPermissionsModel preInvitePerms = buildSelectedPermissions(
+      normalizedRecipient,
+    );
+    await preferences.saveCaregiverPermissions(preInvitePerms.toMap());
+    await preferences.putString(
+      'caregiver_permissions_$normalizedRecipient',
+      jsonEncode(preInvitePerms.toMap()),
+    );
+
     final String fromParentName =
         (preferences.getUserModel()?.parentName?.trim().isNotEmpty == true)
         ? preferences.getUserModel()!.parentName!.trim()
@@ -160,12 +281,13 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
               ? preferences.getUserModel()!.displayName!.trim()
               : 'Your co-parent');
 
-    final ApiResultStatus res = await CoParentRepo.instance.createInvitation(
-      toEmail: cleanRecipient,
-      role: state.selectedRole,
-      childIds: <String>[childId],
-      fromParentName: fromParentName,
-    );
+    final ApiResultStatus<dynamic> res = await CoParentRepo.instance
+        .createInvitation(
+          toEmail: normalizedRecipient,
+          role: state.selectedRole,
+          childIds: <String>[childId],
+          fromParentName: fromParentName,
+        );
 
     bool isSuccess = false;
     String invitationId = '';
@@ -181,7 +303,18 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       error: (_) => isSuccess = false,
     );
 
-    if (isSuccess && invitationId.isNotEmpty && !emailSent) {
+    if (isSuccess && normalizedRecipient.isNotEmpty) {
+      try {
+        await FirebaseFirestore.instance
+            .collection('children')
+            .doc(childId)
+            .collection('caregiver_permissions')
+            .doc(normalizedRecipient)
+            .set(preInvitePerms.toMap(), SetOptions(merge: true));
+      } catch (_) {}
+    }
+
+    if (isSuccess && invitationId.isNotEmpty && !emailSent && validEmail) {
       changeProps(
         isSending: false,
         createdInvitationId: invitationId,

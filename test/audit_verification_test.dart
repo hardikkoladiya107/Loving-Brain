@@ -938,20 +938,20 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. 6-Week Sleep Journey
-        expect(find.text('6-Week Sleep Journey'), findsOneWidget);
+        // 1. Little Milestones (replaces standalone Family timeline on Journey)
+        expect(find.text('Little Milestones'), findsOneWidget);
 
-        // 2. Family timeline
-        expect(find.text('Family timeline'), findsOneWidget);
+        // 2. Sleep & behaviour patterns
+        expect(find.text('Sleep & behaviour patterns'), findsOneWidget);
 
         // 3. Saved guidance
         expect(find.text('Saved guidance'), findsOneWidget);
 
-        // 4. Consistency recognition
-        expect(find.text('Consistency recognition'), findsOneWidget);
+        // 4. Family hub entry under Journey
+        expect(find.text('Family'), findsOneWidget);
 
-        // 5. Guided mentorship
-        expect(find.text('Guided mentorship'), findsOneWidget);
+        // 5. Consistency recognition
+        expect(find.text('Consistency recognition'), findsOneWidget);
       },
     );
 

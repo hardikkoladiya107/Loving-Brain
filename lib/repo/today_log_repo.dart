@@ -870,6 +870,85 @@ class TodayLogRepo {
     }
   }
 
+  /// Resolves effective permissions for the signed-in caregiver on the active
+  /// child. Returns `null` when the user is the primary parent/creator (full access),
+  /// or explicit/default restrictions for secondary caregivers. Returns a locked
+  /// dummy when no child/unlinked user is present for secondary checks.
+  CaregiverPermissionsModel? resolveCurrentCaregiverPermissions() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) {
+      return const CaregiverPermissionsModel(
+        caregiverEmail: '',
+        canViewSleep: false,
+        canViewFeeding: false,
+        canViewBehaviour: false,
+        canViewHealthNotes: false,
+        canViewVaccination: false,
+        canViewPlans: false,
+        canViewChildEssentials: false,
+        canViewFamilyNotes: false,
+        canViewMentorSummaries: false,
+      );
+    }
+    final ChildModel? child = preferences.getChildModel();
+    final String currentUid = user.uid ?? '';
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return const CaregiverPermissionsModel(
+        caregiverEmail: '',
+        canViewSleep: false,
+        canViewFeeding: false,
+        canViewBehaviour: false,
+        canViewHealthNotes: false,
+        canViewVaccination: false,
+        canViewPlans: false,
+        canViewChildEssentials: false,
+        canViewFamilyNotes: false,
+        canViewMentorSummaries: false,
+      );
+    }
+
+    final String ownerUid = FamilyMembershipHelpers.resolvePrimaryParentUid(
+      primaryParentUid: child.primaryParentUid,
+      parentReferenceIds: child.parentReferenceIds ?? const <String>[],
+    );
+    if (currentUid.isNotEmpty && currentUid == ownerUid) {
+      return null; // Primary parent has full access.
+    }
+    if (!child.parentReferenceIds!.contains(currentUid)) {
+      return const CaregiverPermissionsModel(
+        caregiverEmail: '',
+        canViewSleep: false,
+        canViewFeeding: false,
+        canViewBehaviour: false,
+        canViewHealthNotes: false,
+        canViewVaccination: false,
+        canViewPlans: false,
+        canViewChildEssentials: false,
+        canViewFamilyNotes: false,
+        canViewMentorSummaries: false,
+      );
+    }
+
+    final String email = user.email?.trim() ?? '';
+    Map<String, dynamic>? saved;
+    if (email.isNotEmpty) {
+      saved = preferences.getCaregiverPermissions(email);
+    }
+    if (saved == null && currentUid.isNotEmpty) {
+      saved = preferences.getCaregiverPermissions(currentUid);
+    }
+    if (saved != null) {
+      return CaregiverPermissionsModel.fromMap(saved);
+    }
+    return CaregiverPermissionsModel.defaultForRole(
+      email: email,
+      role: user.relationshipToChild ?? 'Partner',
+      name: user.parentName,
+    );
+  }
+
   /// Resolves caregiver permissions for current user context (Screen 58, Doc 01 §15).
   bool canCurrentCaregiverViewHealth() {
     final UserModel? user = preferences.getUserModel();
@@ -877,7 +956,6 @@ class TodayLogRepo {
     final ChildModel? child = preferences.getChildModel();
     final String currentUid = user.uid ?? '';
 
-    // If there is no active child or child has no parent IDs, deny health access
     if (child == null ||
         child.parentReferenceIds == null ||
         child.parentReferenceIds!.isEmpty) {
@@ -888,17 +966,13 @@ class TodayLogRepo {
       primaryParentUid: child.primaryParentUid,
       parentReferenceIds: child.parentReferenceIds ?? const <String>[],
     );
-    // Primary parent and creator always has full access to health notes
     if (currentUid.isNotEmpty && currentUid == ownerUid) {
       return true;
     }
-
-    // Unlinked user cannot view health notes
     if (!child.parentReferenceIds!.contains(currentUid)) {
       return false;
     }
 
-    // Secondary caregivers (including Partner): check explicit permissions
     final String email = user.email?.trim() ?? '';
     Map<String, dynamic>? saved;
     if (email.isNotEmpty) {
@@ -915,8 +989,91 @@ class TodayLogRepo {
       return p.canViewHealthNotes;
     }
 
-    // By default per V2 spec, Health notes are strictly private for secondary caregivers
+    // By default per V2 spec, Health notes are strictly private for secondary caregivers.
     return false;
+  }
+
+  bool canCurrentCaregiverViewFeeding() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true; // Local single-parent or test fallback.
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms = resolveCurrentCaregiverPermissions();
+    return perms?.canViewFeeding ?? true;
+  }
+
+  bool canCurrentCaregiverViewFamilyNotes() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true;
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms = resolveCurrentCaregiverPermissions();
+    return perms?.canViewFamilyNotes ?? true;
+  }
+
+  bool canCurrentCaregiverViewPlans() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true;
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms = resolveCurrentCaregiverPermissions();
+    return perms?.canViewPlans ?? true;
+  }
+
+  Future<ApiResultStatus<List<QuickNoteModel>>> getSharedFamilyNotes(
+    String childId, {
+    int limit = 20,
+  }) async {
+    if (!canCurrentCaregiverViewFamilyNotes()) {
+      return const ApiResultStatus<List<QuickNoteModel>>.data(
+        data: <QuickNoteModel>[],
+      );
+    }
+    final ApiResultStatus<List<QuickNoteModel>> res = await getRecentQuickNotes(
+      childId,
+      limit: limit,
+    );
+    if (res is Data<List<QuickNoteModel>>) {
+      final List<QuickNoteModel> sharedOnly = res.data
+          .where((QuickNoteModel note) => note.isSharedFamilyNote)
+          .toList();
+      return ApiResultStatus<List<QuickNoteModel>>.data(data: sharedOnly);
+    }
+    return res;
+  }
+
+  Future<ApiResultStatus<String>> addSharedFamilyNote({
+    required String childId,
+    required String noteText,
+  }) async {
+    final String clean = noteText.trim();
+    if (clean.isEmpty) {
+      return ApiResultStatus<String>.error(
+        error: Exception('Please write a short note for your family.'),
+      );
+    }
+    final QuickNoteModel model = QuickNoteModel(
+      note: clean,
+      timestamp: DateTime.now(),
+      userId: preferences.getUserModel()?.uid,
+      childId: childId,
+      createdAt: DateTime.now(),
+      authorName: resolveCaregiverLabel(),
+      isSharedFamilyNote: true,
+    );
+    return addQuickNote(childId: childId, log: model);
   }
 
   Future<ApiResultStatus<List<HealthLogModel>>> getRecentHealthLogs(

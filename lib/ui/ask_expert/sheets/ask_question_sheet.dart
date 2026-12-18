@@ -137,7 +137,7 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
                 ),
             14.spaceH,
             DropdownButtonFormField<String>(
-              value: _selectedTopic,
+              initialValue: _selectedTopic,
               decoration: InputDecoration(
                 labelText: 'Topic',
                 border: OutlineInputBorder(

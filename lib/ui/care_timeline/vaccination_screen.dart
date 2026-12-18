@@ -5,12 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
@@ -1378,6 +1381,47 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
               color: greyColor6,
               textAlign: TextAlign.start,
             ),
+        if (!(cubit.state.snapshot?.carePass.hasFullProgramAccess() ?? false) &&
+            !MembershipRepo.instance.loadState().isPlusActive &&
+            PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+          14.spaceH,
+          GestureDetector(
+            onTap: () => context.push(RoutePaths.membership),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F2FF),
+                borderRadius: BorderRadius.circular(18.r),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.workspace_premium_outlined,
+                    color: secondaryColor,
+                    size: 19.sp,
+                  ),
+                  10.spaceW,
+                  Expanded(
+                    child:
+                        'Learn about LovingBrain Plus · extra self-paced parent guides'
+                            .appText(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: secondaryColor,
+                    size: 18.sp,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

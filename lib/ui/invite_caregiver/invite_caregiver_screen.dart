@@ -3,19 +3,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
-import 'package:loving_brain/ui/widget/info_box.dart';
+import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
 
 import 'bloc/invite_caregiver_cubit.dart';
 import 'bloc/invite_caregiver_state.dart';
 
-/// Screen 55: Invite a Caregiver.
-/// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
+/// Invite a Caregiver Screen matching Mockup 12 panel 3:
+/// Phone number or email, relationship role, and granular pre-invite
+/// access controls before sending.
 class InviteCaregiverScreen extends StatefulWidget {
   const InviteCaregiverScreen({super.key});
 
@@ -50,7 +53,7 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
           data: (_) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: "Invitation sent successfully",
+              message: 'Invitation sent successfully',
               type: SnackBarType.SUCCESS,
             );
             context.pushReplacement(
@@ -74,313 +77,286 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
       },
       builder: (BuildContext context, InviteCaregiverState state) {
         final InviteCaregiverCubit cubit = context.read<InviteCaregiverCubit>();
+        final List<({String key, String label, bool checked})> perms =
+            <({String key, String label, bool checked})>[
+              (key: 'sleep', label: 'Sleep updates', checked: state.allowSleep),
+              (
+                key: 'feeding',
+                label: 'Feeding updates',
+                checked: state.allowFeeding,
+              ),
+              (
+                key: 'behaviour',
+                label: 'Behaviour updates',
+                checked: state.allowBehaviour,
+              ),
+              (
+                key: 'health',
+                label: 'Health updates',
+                checked: state.allowHealth,
+              ),
+              (
+                key: 'vaccination',
+                label: 'Vaccination records',
+                checked: state.allowVaccination,
+              ),
+              (
+                key: 'plans',
+                label: 'Upcoming visit reminders',
+                checked: state.allowPlans,
+              ),
+              (
+                key: 'essentials',
+                label: 'Child essentials',
+                checked: state.allowChildEssentials,
+              ),
+              (
+                key: 'notes',
+                label: 'Family notes',
+                checked: state.allowFamilyNotes,
+              ),
+            ];
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
-          body: Stack(
-            children: [
-              // Top Left Glow
-              Positioned(
-                left: -150.w,
-                top: -150.h,
-                child: Container(
-                  width: 400.w,
-                  height: 400.h,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        const Color(0xFFFFD4C8).withValues(alpha: 0.8),
-                        const Color(0xFFFFD4C8).withValues(alpha: 0.0),
-                      ],
-                      stops: const [0.0, 1.0],
-                    ),
-                  ),
-                ),
-              ),
-              // Bottom Right Glow
-              Positioned(
-                right: -150.w,
-                bottom: 0,
-                child: Container(
-                  width: 400.w,
-                  height: 400.h,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        const Color(0xFFFFD4C8).withValues(alpha: 0.8),
-                        const Color(0xFFFFD4C8).withValues(alpha: 0.0),
-                      ],
-                      stops: const [0.0, 1.0],
-                    ),
-                  ),
-                ),
-              ),
-              SafeArea(
-                bottom: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 20.w,
-                        vertical: 8.h,
-                      ),
-                      child: InkWell(
-                        onTap: () => context.pop(),
-                        child: Container(
-                          padding: EdgeInsets.all(8.r),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
+          body: SafeArea(
+            child: Column(
+              children: <Widget>[
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        PhaseBHubHeader(
+                          title: 'Invite a caregiver',
+                          subtitle: 'Give access to the information they need.',
+                          childName: state.childName,
+                        ),
+                        18.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.phoneOrEmailLabel,
+                          'Phone number or email',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                        8.spaceH,
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14.w,
+                            vertical: 6.h,
                           ),
-                          child: Icon(
-                            Icons.arrow_back,
-                            color: darkBlue,
-                            size: 24.sp,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18.r),
+                            border: Border.all(
+                              color: state.emailError.isNotEmpty
+                                  ? redColor
+                                  : const Color(0xFFE6DFD8),
+                            ),
+                          ),
+                          child: TextField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            autocorrect: false,
+                            onChanged: cubit.updateEmailOrPhone,
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              hintText: 'Enter phone number or email',
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView(
-                        padding: EdgeInsets.symmetric(horizontal: 20.w),
-                        children: [
-                          16.spaceH,
-                          "Invite a caregiver".appText(
-                            fontSize: 28.sp,
-                            color: greyColor9,
-                            fraunces: true,
+                        if (state.emailError.isNotEmpty) ...<Widget>[
+                          6.spaceH,
+                          state.emailError.appText(
+                            fontSize: 12,
+                            color: redColor,
                             textAlign: TextAlign.start,
                           ),
-                          8.spaceH,
-                          "They'll get a link to join — no account needed first."
-                              .appText(
-                                fontSize: 14.sp,
+                        ],
+                        18.spaceH,
+                        'Their relationship to ${state.childName}'.appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                        10.spaceH,
+                        Wrap(
+                          spacing: 8.w,
+                          runSpacing: 8.h,
+                          children:
+                              <String>['Parent', 'Grandparent', 'Nanny', 'Other']
+                                  .map((String role) {
+                                    final bool selected =
+                                        state.selectedRole == role;
+                                    return GestureDetector(
+                                      onTap: () => cubit.selectRole(role),
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 14.w,
+                                          vertical: 8.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? const Color(0xFFEEEBFC)
+                                              : Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            22.r,
+                                          ),
+                                          border: Border.all(
+                                            color: selected
+                                                ? secondaryColor
+                                                : const Color(0xFFE6DFD8),
+                                          ),
+                                        ),
+                                        child: role.appText(
+                                          fontSize: 13.5,
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: selected
+                                              ? secondaryColor
+                                              : darkBlue,
+                                        ),
+                                      ),
+                                    );
+                                  })
+                                  .toList(),
+                        ),
+                        20.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.whatCanTheyAccessTitle,
+                          'What can they access?',
+                        ).appText(
+                          fontSize: 17,
+                          fraunces: true,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                        2.spaceH,
+                        'Select only what you want to share.'.appText(
+                          fontSize: 12.5,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
+                        10.spaceH,
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20.r),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
+                          ),
+                          child: Column(
+                            children: <Widget>[
+                              for (int i = 0; i < perms.length; i++) ...<Widget>[
+                                InkWell(
+                                  onTap: () =>
+                                      cubit.togglePermission(perms[i].key),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14.w,
+                                      vertical: 11.h,
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        Container(
+                                          width: 22.w,
+                                          height: 22.w,
+                                          decoration: BoxDecoration(
+                                            color: perms[i].checked
+                                                ? secondaryColor
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              6.r,
+                                            ),
+                                            border: Border.all(
+                                              color: perms[i].checked
+                                                  ? secondaryColor
+                                                  : greyColor4,
+                                            ),
+                                          ),
+                                          child: perms[i].checked
+                                              ? Icon(
+                                                  Icons.check_rounded,
+                                                  size: 15.sp,
+                                                  color: Colors.white,
+                                                )
+                                              : null,
+                                        ),
+                                        12.spaceW,
+                                        Expanded(
+                                          child: perms[i].label.appText(
+                                            fontSize: 14,
+                                            fontWeight: perms[i].checked
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: darkBlue,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (i < perms.length - 1)
+                                  const Divider(
+                                    height: 1,
+                                    color: Color(0xFFF2ECE6),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        12.spaceH,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Icon(
+                              Icons.lock_outline_rounded,
+                              size: 15.sp,
+                              color: greyColor6,
+                            ),
+                            8.spaceW,
+                            Expanded(
+                              child: AppLocale.tr(
+                                context,
+                                LocaleKeys.privateNotesStayPrivate,
+                                'Your private notes, mood and Brainy AI chats stay private.',
+                              ).appText(
+                                fontSize: 12.5,
                                 color: greyColor6,
                                 textAlign: TextAlign.start,
                               ),
-                          24.spaceH,
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.w,
-                              vertical: 12.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(16.r),
-                              border: Border.all(
-                                color: state.emailError.isNotEmpty
-                                    ? redColor
-                                    : secondaryColor,
-                                width: 1.w,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      "EMAIL".appText(
-                                        fontSize: 12.sp,
-                                        color: state.emailError.isNotEmpty
-                                            ? redColor
-                                            : greyColor11,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                      4.spaceH,
-                                      TextField(
-                                        controller: _emailController,
-                                        keyboardType:
-                                            TextInputType.emailAddress,
-                                        textCapitalization:
-                                            TextCapitalization.none,
-                                        autocorrect: false,
-                                        enableSuggestions: true,
-                                        autofillHints: const <String>[
-                                          AutofillHints.email,
-                                        ],
-                                        smartDashesType:
-                                            SmartDashesType.disabled,
-                                        smartQuotesType:
-                                            SmartQuotesType.disabled,
-                                        onChanged: (String val) {
-                                          cubit.updateEmail(val);
-                                        },
-                                        style: getTextStyle(
-                                          fontSize: 16.sp,
-                                          fontWeight: FontWeight.w500,
-                                          color: greyColor9,
-                                        ),
-                                        decoration: InputDecoration(
-                                          isDense: true,
-                                          contentPadding: EdgeInsets.zero,
-                                          border: InputBorder.none,
-                                          hintText: "e.g. name@example.com",
-                                          hintStyle: getTextStyle(
-                                            fontSize: 16.sp,
-                                            color: greyColor4,
-                                            fontWeight: FontWeight.w400,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (state.email.trim().isNotEmpty &&
-                                    state.email.trim().isValidEmail &&
-                                    !cubit.isSelfEmail(state.email.trim()))
-                                  Container(
-                                    padding: EdgeInsets.all(3.r),
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: primaryColor,
-                                    ),
-                                    child: Icon(
-                                      Icons.check,
-                                      color: Colors.white,
-                                      size: 16.sp,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (state.emailError.isNotEmpty) ...[
-                            6.spaceH,
-                            Padding(
-                              padding: EdgeInsets.only(left: 4.w),
-                              child: state.emailError.appText(
-                                fontSize: 12.sp,
-                                color: redColor,
-                                textAlign: TextAlign.start,
-                              ),
                             ),
                           ],
-                          24.spaceH,
-                          "THEIR RELATIONSHIP TO ${state.childName.toUpperCase()}"
-                              .appText(
-                                fontSize: 16.sp,
-                                color: secondaryColor,
-                                fontWeight: FontWeight.bold,
-                                textAlign: TextAlign.start,
-                              ),
-                          12.spaceH,
-                          Wrap(
-                            spacing: 8.w,
-                            runSpacing: 8.h,
-                            children: [
-                              _buildRoleChip(context, state, "Partner"),
-                              _buildRoleChip(context, state, "Grandparent"),
-                              _buildRoleChip(context, state, "Nanny"),
-                              _buildRoleChip(context, state, "Other"),
-                            ],
-                          ),
-                          if (state.selectedRole.isNotEmpty) ...[
-                            24.spaceH,
-                            InfoBox(
-                              backgroundColor: softPeachOrange,
-                              textColor: primaryColor,
-                              iconColor: primaryColor,
-                              iconData: Icons.info,
-                              body: "",
-                              title: state.selectedRole == "Grandparent"
-                                  ? "Grandparents start with sleep and plans only. You can change exactly what they see in Permissions before or after they join."
-                                  : "${state.selectedRole} starts with tailored permissions. You can change exactly what they see in Permissions before or after they join.",
-                            ),
-                          ],
-                          12.spaceH,
-                          InfoBox.white(
-                            title: "What they won't see",
-                            body:
-                                "Health notes, mentorship summaries and your own reflections stay private unless you choose to share them.",
-                          ),
-                          140.spaceH,
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              _buildBottomActions(context, state, cubit),
-            ],
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+                  child: AppButton(
+                    padding: EdgeInsets.zero,
+                    height: 50.h,
+                    backgroundColor: const Color(0xFF4F467A),
+                    borderColor: const Color(0xFF4F467A),
+                    title: state.isSending ? 'Sending...' : 'Send invite',
+                    onTap: state.isSending ? () {} : cubit.sendInvite,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
-    );
-  }
-
-  Widget _buildRoleChip(
-    BuildContext context,
-    InviteCaregiverState state,
-    String label,
-  ) {
-    final bool isSelected = state.selectedRole == label;
-    return GestureDetector(
-      onTap: () => context.read<InviteCaregiverCubit>().selectRole(label),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(40.r),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF673AB7)
-                : greyColor.withValues(alpha: 0.2),
-            width: isSelected ? 1.5.w : 1.w,
-          ),
-        ),
-        child: label.appText(
-          fontSize: 14.sp,
-          color: isSelected ? const Color(0xFF673AB7) : greyColor9,
-          fontWeight: isSelected ? FontWeight.w500 : FontWeight.normal,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomActions(
-    BuildContext context,
-    InviteCaregiverState state,
-    InviteCaregiverCubit cubit,
-  ) {
-    final bool isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    return Positioned(
-      bottom: 0,
-      left: 0,
-      right: 0,
-      child: Container(
-        padding: EdgeInsets.only(
-          top: isKeyboardOpen ? 10.h : 24.h,
-          bottom: isKeyboardOpen
-              ? 10.h
-              : (20.h + MediaQuery.of(context).padding.bottom),
-          left: 20.w,
-          right: 20.w,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              const Color(0xFFFEF8F4).withValues(alpha: 0.0),
-              const Color(0xFFFEF8F4),
-              const Color(0xFFFEF8F4),
-            ],
-            stops: const [0.0, 0.4, 1.0],
-          ),
-        ),
-        child: AppButton(
-          title: state.isSending ? "Sending..." : "Send invite",
-          onTap: state.isSending
-              ? () {}
-              : () {
-                  cubit.sendInvite();
-                },
-        ),
-      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/ui/add_child/bloc/add_child_cubit.dart';
 import 'package:loving_brain/ui/after_reflection/bloc/after_reflection_cubit.dart';
+import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/auth/login/bloc/login_cubit.dart';
 import 'package:loving_brain/ui/auth/otp/bloc/otp_cubit.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
@@ -21,6 +22,7 @@ import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dar
 import 'package:loving_brain/ui/choose_support_area/bloc/choose_support_area_cubit.dart';
 import 'package:loving_brain/ui/consistency_recognition/bloc/consistency_recognition_cubit.dart';
 import 'package:loving_brain/ui/enrolled_journey_home/bloc/enrolled_journey_home_cubit.dart';
+import 'package:loving_brain/ui/family_menu/bloc/family_home_cubit.dart';
 import 'package:loving_brain/ui/family_menu/bloc/family_menu_cubit.dart';
 import 'package:loving_brain/ui/family_sharing_consent/bloc/family_sharing_consent_cubit.dart';
 import 'package:loving_brain/ui/family_snapsshot/bloc/family_snapshot_cubit.dart';
@@ -35,6 +37,8 @@ import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dar
 import 'package:loving_brain/ui/invite_pending/bloc/invite_pending_cubit.dart';
 import 'package:loving_brain/ui/invite_respond/bloc/invite_respond_cubit.dart';
 import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
+import 'package:loving_brain/ui/journey/bloc/little_milestones_cubit.dart';
+import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
 import 'package:loving_brain/ui/mentorship_landing/bloc/mentorship_landing_cubit.dart';
 import 'package:loving_brain/ui/mentorship_unavailable/bloc/mentorship_unavailable_cubit.dart';
 import 'package:loving_brain/ui/microphone_permission/bloc/microphone_permission_cubit.dart';
@@ -53,6 +57,8 @@ import 'package:loving_brain/ui/behaviour/bloc/behaviour_cubit.dart';
 import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
 import 'package:loving_brain/ui/health/bloc/health_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
+import 'package:loving_brain/ui/programs/bloc/rest_together_cubit.dart';
+import 'package:loving_brain/ui/programs/bloc/short_program_cubit.dart';
 import 'package:loving_brain/ui/request_session/bloc/request_session_cubit.dart';
 import 'package:loving_brain/ui/session_request_confirmation/bloc/session_request_confirmation_cubit.dart';
 import 'package:loving_brain/ui/shared_child_summary/bloc/shared_child_summary_cubit.dart';
@@ -250,9 +256,22 @@ final List<SingleChildWidget> blocProvider = <SingleChildWidget>[
   BlocProvider<BehaviourCubit>(
     create: (BuildContext context) => BehaviourCubit(),
   ),
-  BlocProvider<FeedingCubit>(create: (BuildContext context) => FeedingCubit()),
-  BlocProvider<HealthCubit>(create: (BuildContext context) => HealthCubit()),
-  BlocProvider<BehaviourCubit>(
-    create: (BuildContext context) => BehaviourCubit(),
+  BlocProvider<LittleMilestonesCubit>(
+    create: (BuildContext context) => LittleMilestonesCubit(),
+  ),
+  BlocProvider<FamilyHomeCubit>(
+    create: (BuildContext context) => FamilyHomeCubit(),
+  ),
+  BlocProvider<RestTogetherCubit>(
+    create: (BuildContext context) => RestTogetherCubit(),
+  ),
+  BlocProvider<ShortProgramCubit>(
+    create: (BuildContext context) => ShortProgramCubit(),
+  ),
+  BlocProvider<AskExpertCubit>(
+    create: (BuildContext context) => AskExpertCubit(),
+  ),
+  BlocProvider<MembershipCubit>(
+    create: (BuildContext context) => MembershipCubit(),
   ),
 ];

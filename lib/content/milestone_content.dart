@@ -10,6 +10,8 @@ class MilestoneDefinition {
     required this.ageRangeMonths,
     required this.whatThisMeans,
     required this.storyPrompt,
+    this.domain = 'Everyday moment',
+    this.promptQuestion = '',
   });
 
   final String key;
@@ -18,6 +20,15 @@ class MilestoneDefinition {
   final String ageRangeMonths;
   final String whatThisMeans;
   final String storyPrompt;
+  final String domain;
+  final String promptQuestion;
+
+  String resolvedQuestion(String childName) {
+    if (promptQuestion.trim().isNotEmpty) {
+      return promptQuestion;
+    }
+    return 'Have you noticed $childName ${title.toLowerCase()}?';
+  }
 }
 
 class MilestoneContent {
@@ -107,6 +118,41 @@ class MilestoneContent {
     return filtered;
   }
 
+  /// Returns exact age-band milestone prompts first, falling back to closest
+  /// developmental prompts near the child's age.
+  static Future<List<MilestoneDefinition>> promptsForAgeMonths({
+    required String childName,
+    String parentName = 'Parent',
+    required int? ageInMonths,
+  }) async {
+    final int resolvedMonths = ageInMonths ?? 12;
+    final List<MilestoneDefinition> all = await catalog(
+      childName: childName,
+      parentName: parentName,
+      ageInMonths: resolvedMonths,
+    );
+    final List<MilestoneDefinition> exact = all
+        .where(
+          (MilestoneDefinition m) =>
+              _ageInRange(resolvedMonths, m.ageRangeMonths),
+        )
+        .toList();
+    if (exact.length >= 2) {
+      return exact;
+    }
+    final List<MilestoneDefinition> sorted = List<MilestoneDefinition>.from(all)
+      ..sort(
+        (MilestoneDefinition a, MilestoneDefinition b) =>
+            (resolvedMonths - _parseRangeMidpoint(a.ageRangeMonths))
+                .abs()
+                .compareTo(
+                  (resolvedMonths - _parseRangeMidpoint(b.ageRangeMonths))
+                      .abs(),
+                ),
+      );
+    return sorted;
+  }
+
   static int _parseRangeMidpoint(String range) {
     if (range.contains('-')) {
       final List<String> parts = range.split('-');
@@ -191,6 +237,8 @@ class MilestoneContent {
       ageRangeMonths: item['ageRangeMonths'] as String,
       whatThisMeans: interpolate(item['whatThisMeans'] as String),
       storyPrompt: interpolate(item['storyPrompt'] as String),
+      domain: (item['domain'] as String?) ?? 'Everyday moment',
+      promptQuestion: interpolate((item['promptQuestion'] as String?) ?? ''),
     );
   }
 }

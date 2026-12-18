@@ -33,7 +33,6 @@ class PermissionsCubit extends Cubit<PermissionsState> {
     _caregiverId = caregiverId;
     _caregiverEmail = caregiverEmail;
     final String cleanRole = role ?? 'Partner';
-    final bool isGrandparent = cleanRole.toLowerCase() == 'grandparent';
     final String name = caregiverName ?? 'Caregiver';
     final String email =
         (caregiverEmail != null && caregiverEmail.trim().isNotEmpty)
@@ -55,21 +54,35 @@ class PermissionsCubit extends Cubit<PermissionsState> {
         caregiverName: p.name ?? name,
         caregiverRole: p.role,
         sleepEnabled: p.canViewSleep,
+        feedingEnabled: p.canViewFeeding,
         behaviourEnabled: p.canViewBehaviour,
         healthNotesEnabled: p.canViewHealthNotes,
+        vaccinationEnabled: p.canViewVaccination,
         plansEnabled: p.canViewPlans,
+        childEssentialsEnabled: p.canViewChildEssentials,
+        familyNotesEnabled: p.canViewFamilyNotes,
         mentorshipEnabled: p.canViewMentorSummaries,
         saveStatus: const ApiResultStatus.initial(),
       );
     } else {
+      final CaregiverPermissionsModel defaults =
+          CaregiverPermissionsModel.defaultForRole(
+            email: email,
+            role: cleanRole,
+            name: name,
+          );
       changeProps(
         caregiverName: name,
         caregiverRole: cleanRole,
-        sleepEnabled: true,
-        behaviourEnabled: !isGrandparent,
-        healthNotesEnabled: false,
-        plansEnabled: true,
-        mentorshipEnabled: false,
+        sleepEnabled: defaults.canViewSleep,
+        feedingEnabled: defaults.canViewFeeding,
+        behaviourEnabled: defaults.canViewBehaviour,
+        healthNotesEnabled: defaults.canViewHealthNotes,
+        vaccinationEnabled: defaults.canViewVaccination,
+        plansEnabled: defaults.canViewPlans,
+        childEssentialsEnabled: defaults.canViewChildEssentials,
+        familyNotesEnabled: defaults.canViewFamilyNotes,
+        mentorshipEnabled: defaults.canViewMentorSummaries,
         saveStatus: const ApiResultStatus.initial(),
       );
     }
@@ -128,9 +141,13 @@ class PermissionsCubit extends Cubit<PermissionsState> {
             caregiverName: p.name ?? fallbackName,
             caregiverRole: p.role.isNotEmpty ? p.role : fallbackRole,
             sleepEnabled: p.canViewSleep,
+            feedingEnabled: p.canViewFeeding,
             behaviourEnabled: p.canViewBehaviour,
             healthNotesEnabled: p.canViewHealthNotes,
+            vaccinationEnabled: p.canViewVaccination,
             plansEnabled: p.canViewPlans,
+            childEssentialsEnabled: p.canViewChildEssentials,
+            familyNotesEnabled: p.canViewFamilyNotes,
             mentorshipEnabled: p.canViewMentorSummaries,
           );
         }
@@ -142,9 +159,13 @@ class PermissionsCubit extends Cubit<PermissionsState> {
     String? caregiverName,
     String? caregiverRole,
     bool? sleepEnabled,
+    bool? feedingEnabled,
     bool? behaviourEnabled,
     bool? healthNotesEnabled,
+    bool? vaccinationEnabled,
     bool? plansEnabled,
+    bool? childEssentialsEnabled,
+    bool? familyNotesEnabled,
     bool? mentorshipEnabled,
     bool? isSaving,
     ApiResultStatus? saveStatus,
@@ -154,9 +175,14 @@ class PermissionsCubit extends Cubit<PermissionsState> {
         caregiverName: caregiverName ?? state.caregiverName,
         caregiverRole: caregiverRole ?? state.caregiverRole,
         sleepEnabled: sleepEnabled ?? state.sleepEnabled,
+        feedingEnabled: feedingEnabled ?? state.feedingEnabled,
         behaviourEnabled: behaviourEnabled ?? state.behaviourEnabled,
         healthNotesEnabled: healthNotesEnabled ?? state.healthNotesEnabled,
+        vaccinationEnabled: vaccinationEnabled ?? state.vaccinationEnabled,
         plansEnabled: plansEnabled ?? state.plansEnabled,
+        childEssentialsEnabled:
+            childEssentialsEnabled ?? state.childEssentialsEnabled,
+        familyNotesEnabled: familyNotesEnabled ?? state.familyNotesEnabled,
         mentorshipEnabled: mentorshipEnabled ?? state.mentorshipEnabled,
         isSaving: isSaving ?? state.isSaving,
         saveStatus: saveStatus ?? ApiResultStatus.initial(),
@@ -165,11 +191,18 @@ class PermissionsCubit extends Cubit<PermissionsState> {
   }
 
   void toggleSleep() => changeProps(sleepEnabled: !state.sleepEnabled);
+  void toggleFeeding() => changeProps(feedingEnabled: !state.feedingEnabled);
   void toggleBehaviour() =>
       changeProps(behaviourEnabled: !state.behaviourEnabled);
   void toggleHealthNotes() =>
       changeProps(healthNotesEnabled: !state.healthNotesEnabled);
+  void toggleVaccination() =>
+      changeProps(vaccinationEnabled: !state.vaccinationEnabled);
   void togglePlans() => changeProps(plansEnabled: !state.plansEnabled);
+  void toggleChildEssentials() =>
+      changeProps(childEssentialsEnabled: !state.childEssentialsEnabled);
+  void toggleFamilyNotes() =>
+      changeProps(familyNotesEnabled: !state.familyNotesEnabled);
   void toggleMentorship() =>
       changeProps(mentorshipEnabled: !state.mentorshipEnabled);
 
@@ -208,9 +241,13 @@ class PermissionsCubit extends Cubit<PermissionsState> {
           name: name,
           role: state.caregiverRole,
           canViewSleep: state.sleepEnabled,
+          canViewFeeding: state.feedingEnabled,
           canViewBehaviour: state.behaviourEnabled,
           canViewHealthNotes: state.healthNotesEnabled,
+          canViewVaccination: state.vaccinationEnabled,
           canViewPlans: state.plansEnabled,
+          canViewChildEssentials: state.childEssentialsEnabled,
+          canViewFamilyNotes: state.familyNotesEnabled,
           canViewMentorSummaries: state.mentorshipEnabled,
         );
 

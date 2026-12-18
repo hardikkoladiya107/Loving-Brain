@@ -48,9 +48,14 @@ class MembershipCubit extends Cubit<MembershipState> {
       state.carePartnerSnapshot?.carePass.hasFullProgramAccess() ?? false;
 
   String get clinicName {
-    final String name =
-        state.carePartnerSnapshot?.carePass.clinicName.trim() ?? '';
-    return name.isEmpty ? 'Partner Clinic' : name;
+    final String partnerName =
+        state.carePartnerSnapshot?.clinicPartner?.name.trim() ?? '';
+    if (partnerName.isNotEmpty) {
+      return partnerName;
+    }
+    final String sponsorName =
+        state.carePartnerSnapshot?.carePass.clinicSponsorName.trim() ?? '';
+    return sponsorName.isEmpty ? 'Partner Clinic' : sponsorName;
   }
 
   Future<bool> completeCheckout(CheckoutItemKind kind) async {

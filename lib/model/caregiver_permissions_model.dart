@@ -1,17 +1,22 @@
-/// Model representing granular caregiver access permissions per V2 spec (Screen 58).
-/// Rule from v2-doc/01_COMPLETE_USER_FLOW.md:
-/// - Sleep, Behaviour, Plans are permitted by default for primary co-parents.
+/// Model representing granular caregiver access permissions per V2 spec (Screen 58 & Family handoff).
+/// Rules:
+/// - Sleep, Behaviour, Plans, Feeding, Vaccination, Child essentials, Family notes are
+///   configurable before & after invite acceptance.
 /// - Health notes and mentorship summaries remain private unless explicitly enabled.
 /// - Grandparent role defaults to sleep and plans only.
-/// - Parent reflections are NEVER shared under any circumstances.
+/// - Parent private notes/reflections, mood, and Brainy AI chats are NEVER shared under any circumstances.
 class CaregiverPermissionsModel {
   final String caregiverEmail;
   final String? name;
   final String role;
   final bool canViewSleep;
+  final bool canViewFeeding;
   final bool canViewBehaviour;
   final bool canViewHealthNotes;
+  final bool canViewVaccination;
   final bool canViewPlans;
+  final bool canViewChildEssentials;
+  final bool canViewFamilyNotes;
   final bool canViewMentorSummaries;
 
   const CaregiverPermissionsModel({
@@ -19,9 +24,13 @@ class CaregiverPermissionsModel {
     this.name,
     this.role = 'partner',
     this.canViewSleep = true,
+    this.canViewFeeding = true,
     this.canViewBehaviour = true,
     this.canViewHealthNotes = false,
+    this.canViewVaccination = true,
     this.canViewPlans = true,
+    this.canViewChildEssentials = true,
+    this.canViewFamilyNotes = true,
     this.canViewMentorSummaries = false,
   });
 
@@ -38,7 +47,7 @@ class CaregiverPermissionsModel {
 
   bool get canViewMentorshipSummaries => canViewMentorSummaries;
 
-  /// Convenience factory for tests and UI defaults
+  /// Convenience factory for tests and UI defaults.
   static CaregiverPermissionsModel forRole(
     String role,
     String name, {
@@ -64,9 +73,13 @@ class CaregiverPermissionsModel {
         name: name,
         role: role,
         canViewSleep: true,
+        canViewFeeding: false,
         canViewBehaviour: false,
         canViewHealthNotes: false,
+        canViewVaccination: false,
         canViewPlans: true,
+        canViewChildEssentials: false,
+        canViewFamilyNotes: false,
         canViewMentorSummaries: false,
       );
     }
@@ -76,21 +89,45 @@ class CaregiverPermissionsModel {
         name: name,
         role: role,
         canViewSleep: true,
+        canViewFeeding: true,
         canViewBehaviour: true,
         canViewHealthNotes: false,
+        canViewVaccination: false,
         canViewPlans: true,
+        canViewChildEssentials: true,
+        canViewFamilyNotes: true,
         canViewMentorSummaries: false,
       );
     }
-    // Default partner permissions
+    if (cleanRole == 'other') {
+      return CaregiverPermissionsModel(
+        caregiverEmail: email,
+        name: name,
+        role: role,
+        canViewSleep: true,
+        canViewFeeding: true,
+        canViewBehaviour: false,
+        canViewHealthNotes: false,
+        canViewVaccination: false,
+        canViewPlans: true,
+        canViewChildEssentials: false,
+        canViewFamilyNotes: true,
+        canViewMentorSummaries: false,
+      );
+    }
+    // Default Parent / Partner permissions
     return CaregiverPermissionsModel(
       caregiverEmail: email,
       name: name,
       role: role,
       canViewSleep: true,
+      canViewFeeding: true,
       canViewBehaviour: true,
       canViewHealthNotes: false,
+      canViewVaccination: true,
       canViewPlans: true,
+      canViewChildEssentials: true,
+      canViewFamilyNotes: true,
       canViewMentorSummaries: false,
     );
   }
@@ -105,12 +142,20 @@ class CaregiverPermissionsModel {
       'role': role,
       'can_view_sleep': canViewSleep,
       'canViewSleep': canViewSleep,
+      'can_view_feeding': canViewFeeding,
+      'canViewFeeding': canViewFeeding,
       'can_view_behaviour': canViewBehaviour,
       'canViewBehaviour': canViewBehaviour,
       'can_view_health_notes': canViewHealthNotes,
       'canViewHealthNotes': canViewHealthNotes,
+      'can_view_vaccination': canViewVaccination,
+      'canViewVaccination': canViewVaccination,
       'can_view_plans': canViewPlans,
       'canViewPlans': canViewPlans,
+      'can_view_child_essentials': canViewChildEssentials,
+      'canViewChildEssentials': canViewChildEssentials,
+      'can_view_family_notes': canViewFamilyNotes,
+      'canViewFamilyNotes': canViewFamilyNotes,
       'can_view_mentor_summaries': canViewMentorSummaries,
       'canViewMentorSummaries': canViewMentorSummaries,
       'parent_reflections_never_shared': parentReflectionsNeverShared,
@@ -127,14 +172,35 @@ class CaregiverPermissionsModel {
         (map['name'] ?? map['caregiver_name'] ?? map['caregiverName'])
             ?.toString();
     final String role = map['role']?.toString() ?? 'partner';
+    final bool isGrandparent = role.toLowerCase().trim() == 'grandparent';
     final bool canSleep =
         (map['can_view_sleep'] ?? map['canViewSleep']) != false;
+    final dynamic rawFeeding =
+        map['can_view_feeding'] ?? map['canViewFeeding'];
+    final bool canFeeding = rawFeeding != null
+        ? rawFeeding == true
+        : !isGrandparent;
     final bool canBehaviour =
         (map['can_view_behaviour'] ?? map['canViewBehaviour']) != false;
     final bool canHealth =
         (map['can_view_health_notes'] ?? map['canViewHealthNotes']) == true;
+    final dynamic rawVax =
+        map['can_view_vaccination'] ?? map['canViewVaccination'];
+    final bool canVaccination = rawVax != null
+        ? rawVax == true
+        : !isGrandparent;
     final bool canPlans =
         (map['can_view_plans'] ?? map['canViewPlans']) != false;
+    final dynamic rawEssentials =
+        map['can_view_child_essentials'] ?? map['canViewChildEssentials'];
+    final bool canChildEssentials = rawEssentials != null
+        ? rawEssentials == true
+        : !isGrandparent;
+    final dynamic rawNotes =
+        map['can_view_family_notes'] ?? map['canViewFamilyNotes'];
+    final bool canFamilyNotes = rawNotes != null
+        ? rawNotes == true
+        : !isGrandparent;
     final bool canMentor =
         (map['can_view_mentor_summaries'] ??
             map['canViewMentorSummaries'] ??
@@ -146,9 +212,13 @@ class CaregiverPermissionsModel {
       name: n,
       role: role,
       canViewSleep: canSleep,
+      canViewFeeding: canFeeding,
       canViewBehaviour: canBehaviour,
       canViewHealthNotes: canHealth,
+      canViewVaccination: canVaccination,
       canViewPlans: canPlans,
+      canViewChildEssentials: canChildEssentials,
+      canViewFamilyNotes: canFamilyNotes,
       canViewMentorSummaries: canMentor,
     );
   }
@@ -161,9 +231,13 @@ class CaregiverPermissionsModel {
     String? name,
     String? role,
     bool? canViewSleep,
+    bool? canViewFeeding,
     bool? canViewBehaviour,
     bool? canViewHealthNotes,
+    bool? canViewVaccination,
     bool? canViewPlans,
+    bool? canViewChildEssentials,
+    bool? canViewFamilyNotes,
     bool? canViewMentorSummaries,
   }) {
     return CaregiverPermissionsModel(
@@ -171,9 +245,14 @@ class CaregiverPermissionsModel {
       name: name ?? this.name,
       role: role ?? this.role,
       canViewSleep: canViewSleep ?? this.canViewSleep,
+      canViewFeeding: canViewFeeding ?? this.canViewFeeding,
       canViewBehaviour: canViewBehaviour ?? this.canViewBehaviour,
       canViewHealthNotes: canViewHealthNotes ?? this.canViewHealthNotes,
+      canViewVaccination: canViewVaccination ?? this.canViewVaccination,
       canViewPlans: canViewPlans ?? this.canViewPlans,
+      canViewChildEssentials:
+          canViewChildEssentials ?? this.canViewChildEssentials,
+      canViewFamilyNotes: canViewFamilyNotes ?? this.canViewFamilyNotes,
       canViewMentorSummaries:
           canViewMentorSummaries ?? this.canViewMentorSummaries,
     );

@@ -1,20 +1,29 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/content/milestone_content.dart';
+import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/journey_insights_engine.dart';
 import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/ask_expert_models.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
+import 'package:loving_brain/model/milestone_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/quick_note_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/ask_expert_repo.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/experiment_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
+import 'package:loving_brain/repo/milestone_repo.dart';
 import 'package:loving_brain/repo/sleep_log_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 import 'journey_state.dart';
@@ -50,8 +59,19 @@ class JourneyCubit extends Cubit<JourneyState> {
     bool? isSleepJourneyEnrolled,
     int? sleepJourneyWeek,
     int? sleepJourneyTotalWeeks,
+    bool? isRestTogetherEnrolled,
+    int? restTogetherDay,
+    bool? isCarePassActive,
+    bool? isPlusActive,
+    int? childAgeMonths,
+    bool clearChildAgeMonths = false,
+    List<MilestoneDefinition>? milestonePrompts,
+    Map<String, MilestoneObservationModel>? milestoneObservations,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         mode: mode ?? state.mode,
@@ -66,6 +86,17 @@ class JourneyCubit extends Cubit<JourneyState> {
         sleepJourneyWeek: sleepJourneyWeek ?? state.sleepJourneyWeek,
         sleepJourneyTotalWeeks:
             sleepJourneyTotalWeeks ?? state.sleepJourneyTotalWeeks,
+        isRestTogetherEnrolled:
+            isRestTogetherEnrolled ?? state.isRestTogetherEnrolled,
+        restTogetherDay: restTogetherDay ?? state.restTogetherDay,
+        isCarePassActive: isCarePassActive ?? state.isCarePassActive,
+        isPlusActive: isPlusActive ?? state.isPlusActive,
+        childAgeMonths: clearChildAgeMonths
+            ? null
+            : (childAgeMonths ?? state.childAgeMonths),
+        milestonePrompts: milestonePrompts ?? state.milestonePrompts,
+        milestoneObservations:
+            milestoneObservations ?? state.milestoneObservations,
         fetchStatus: fetchStatus ?? const ApiResultStatus.initial(),
       ),
     );
@@ -230,16 +261,72 @@ class JourneyCubit extends Cubit<JourneyState> {
       calculatedMode = JourneyMode.learning;
     }
 
+    final MembershipStateData membership = MembershipRepo.instance.loadState();
+    final int savedExpertCount = AskExpertRepo.instance
+        .loadSavedAnswerIds()
+        .length;
+    final CarePartnerSnapshot? careSnap = CarePartnerRepo.instance
+        .cachedSnapshotFor(childId: childId);
+    final bool hasActiveCarePass =
+        careSnap != null &&
+        careSnap.isLinkedToClinic &&
+        careSnap.carePass.hasFullProgramAccess();
+
+    final int? ageMonths = AgeUtils.ageInMonthsFromDob(
+      child?.childDob ?? child?.expectedDueDate,
+    );
+    final String cName = (child?.childName?.trim().isNotEmpty ?? false)
+        ? child!.childName!.trim()
+        : 'your child';
+    final String pName =
+        (preferences.getUserModel()?.parentName?.trim().isNotEmpty ?? false)
+        ? preferences.getUserModel()!.parentName!.trim()
+        : 'Parent';
+
+    List<MilestoneDefinition> prompts = <MilestoneDefinition>[];
+    Map<String, MilestoneObservationModel> obsMap =
+        <String, MilestoneObservationModel>{};
+    try {
+      prompts = await MilestoneContent.promptsForAgeMonths(
+        childName: cName,
+        parentName: pName,
+        ageInMonths: ageMonths,
+      );
+      if (childId.isNotEmpty) {
+        obsMap = await MilestoneRepo.instance.fetchObservations(
+          childId: childId,
+        );
+      }
+    } catch (_) {}
+
+    if (isClosed) return;
+
+    int restDay = 1;
+    if (membership.restTogetherEnrolledAt != null) {
+      final int diff =
+          DateTime.now().difference(membership.restTogetherEnrolledAt!).inDays +
+          1;
+      restDay = diff.clamp(1, 21);
+    }
+
     changeProps(
       child: child,
       weeklyInsights: insights,
       activeExperiment: resolvedExperiment,
       postSessionPlan: postSessionPlan,
       mode: calculatedMode,
-      savedGuidanceCount: savedCount,
+      savedGuidanceCount: savedCount + savedExpertCount,
       isSleepJourneyEnrolled: isEnrolled,
       sleepJourneyWeek: currentWeek,
       sleepJourneyTotalWeeks: totalWeeks,
+      isRestTogetherEnrolled: membership.restTogetherEnrolled,
+      restTogetherDay: restDay,
+      isCarePassActive: hasActiveCarePass,
+      isPlusActive: membership.isPlusActive,
+      childAgeMonths: ageMonths,
+      clearChildAgeMonths: ageMonths == null,
+      milestonePrompts: prompts,
+      milestoneObservations: obsMap,
       timelineEventCount: timelineEvents.length,
       fetchStatus: silent
           ? const ApiResultStatus.initial()
@@ -247,6 +334,36 @@ class JourneyCubit extends Cubit<JourneyState> {
                 ? const ApiResultStatus.data(data: null)
                 : ApiResultStatus.error(error: resolvedLoadError)),
     );
+  }
+
+  Future<void> recordMilestoneObservation({
+    required String milestoneKey,
+    required MilestoneObservationStatus status,
+  }) async {
+    final String cid =
+        state.child?.reference?.id ??
+        TodayLogRepo.instance.resolveActiveChildId() ??
+        'local_child';
+    final ApiResultStatus<MilestoneObservationModel> res = await MilestoneRepo
+        .instance
+        .saveObservation(
+          childId: cid,
+          observation: MilestoneObservationModel(
+            milestoneKey: milestoneKey,
+            status: status,
+          ),
+        );
+    if (res is Data<MilestoneObservationModel> && !isClosed) {
+      final Map<String, MilestoneObservationModel> next =
+          Map<String, MilestoneObservationModel>.from(
+            state.milestoneObservations,
+          );
+      next[milestoneKey] = res.data;
+      changeProps(
+        milestoneObservations: next,
+        fetchStatus: const ApiResultStatus.initial(),
+      );
+    }
   }
 
   void cycleMode() {

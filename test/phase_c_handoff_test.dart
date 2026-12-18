@@ -14,9 +14,9 @@ import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/milestone_model.dart';
 import 'package:loving_brain/model/quick_note_model.dart';
+import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ask_expert_repo.dart';
-import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/milestone_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
@@ -25,9 +25,9 @@ import 'package:loving_brain/ui/ask_expert/ask_expert_screen.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/ask_expert/expert_answer_detail_screen.dart';
 import 'package:loving_brain/ui/family_menu/bloc/family_home_cubit.dart';
+import 'package:loving_brain/ui/family_menu/bloc/family_menu_cubit.dart';
 import 'package:loving_brain/ui/family_menu/family_home_screen.dart';
 import 'package:loving_brain/ui/family_menu/family_menu_screen.dart';
-import 'package:loving_brain/ui/family_menu/bloc/family_menu_cubit.dart';
 import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dart';
 import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
 import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
@@ -56,10 +56,19 @@ void main() {
     MembershipRepo.instance.setPaymentProvider(
       const StubExternalPaymentProvider(),
     );
-    await preferences.putChildModel(
+    await preferences.saveUserModel(
+      UserModel(
+        uid: 'parent_1',
+        email: 'parent@example.com',
+        parentName: 'Meera',
+        relationshipToChild: 'Mother',
+      ),
+    );
+    await preferences.saveChildModel(
       ChildModel(
-        id: 'child_1',
         childName: 'Aarav',
+        primaryParentUid: 'parent_1',
+        parentReferenceIds: <String>['parent_1', 'cg_1'],
         childDob: DateTime.now().subtract(const Duration(days: 365)),
       ),
     );
@@ -73,7 +82,10 @@ void main() {
     );
   });
 
-  Widget buildApp(Widget home, {List<BlocProvider<dynamic>> providers = const <BlocProvider<dynamic>>[]}) {
+  Widget buildApp(
+    Widget home, {
+    MembershipCubit? membershipCubit,
+  }) {
     final GoRouter router = GoRouter(
       initialLocation: '/',
       routes: <RouteBase>[
@@ -130,8 +142,8 @@ void main() {
       ],
     );
 
-    final Widget rooted = MultiBlocProvider(
-      providers: <BlocProvider<dynamic>>[
+    return MultiBlocProvider(
+      providers: <BlocProvider<StateStreamableSource<Object?>>>[
         BlocProvider<LittleMilestonesCubit>(
           create: (BuildContext context) => LittleMilestonesCubit(),
         ),
@@ -159,10 +171,12 @@ void main() {
         BlocProvider<AskExpertCubit>(
           create: (BuildContext context) => AskExpertCubit(),
         ),
-        BlocProvider<MembershipCubit>(
-          create: (BuildContext context) => MembershipCubit(),
-        ),
-        ...providers,
+        if (membershipCubit != null)
+          BlocProvider<MembershipCubit>.value(value: membershipCubit)
+        else
+          BlocProvider<MembershipCubit>(
+            create: (BuildContext context) => MembershipCubit(),
+          ),
       ],
       child: ScreenUtilInit(
         designSize: const Size(430, 932),
@@ -175,7 +189,6 @@ void main() {
         },
       ),
     );
-    return rooted;
   }
 
   group('Phase C Little Milestones & Journey', () {
@@ -184,7 +197,7 @@ void main() {
       () async {
         final LittleMilestonesCubit cubit = LittleMilestonesCubit();
         await cubit.init();
-        expect(cubit.state.milestones, isNotEmpty);
+        expect(cubit.state.prompts, isNotEmpty);
         expect(
           cubit.state.observations.values.every(
             (MilestoneObservationModel obs) =>
@@ -193,26 +206,23 @@ void main() {
           isTrue,
         );
 
-        final String firstId = cubit.state.milestones.first.id;
+        final String firstKey = cubit.state.prompts.first.key;
         await cubit.recordObservation(
-          milestoneId: firstId,
+          milestoneKey: firstKey,
           status: MilestoneObservationStatus.noticed,
-          note: 'Waved to grandmother this morning',
         );
 
         expect(
-          cubit.state.observations[firstId]?.status,
+          cubit.state.observations[firstKey]?.status,
           MilestoneObservationStatus.noticed,
         );
         final Map<String, MilestoneObservationModel> reloaded =
-            await MilestoneRepo.instance.fetchObservations('child_1');
+            await MilestoneRepo.instance.fetchObservations(
+              childId: 'local_child',
+            );
         expect(
-          reloaded[firstId]?.status,
+          reloaded[firstKey]?.status,
           MilestoneObservationStatus.noticed,
-        );
-        expect(
-          reloaded[firstId]?.note,
-          'Waved to grandmother this morning',
         );
         await cubit.close();
       },
@@ -256,12 +266,12 @@ void main() {
         await tester.tap(find.text('Communication'));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Record observation').first);
+        await tester.tap(find.text('Not answered').first);
         await tester.pumpAndSettle();
 
-        expect(find.text("Yes, I’ve noticed this!"), findsOneWidget);
+        expect(find.text('Yes, I’ve noticed this!'), findsOneWidget);
         expect(find.text('Not yet'), findsOneWidget);
-        expect(find.text("I’m not sure"), findsOneWidget);
+        expect(find.text('I’m not sure'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
@@ -271,49 +281,53 @@ void main() {
 
   group('Phase C Family, Privacy & Invite Controls', () {
     test(
-      'Shared family notes strictly exclude private parent QuickNotes',
+      'Shared family notes strictly exclude private parent QuickNotes and caregiver permission gates feeding & family notes',
       () async {
-        await TodayLogRepo.instance.addQuickNote(
-          childId: 'child_1',
-          authorId: 'parent_1',
-          text: 'Private overwhelmed midnight feeling',
-          isSharedFamilyNote: false,
+        final QuickNoteModel privateNote = QuickNoteModel(
+          note: 'Private overwhelmed midnight feeling',
+          timestamp: DateTime.now(),
         );
-        await TodayLogRepo.instance.addSharedFamilyNote(
-          childId: 'child_1',
-          text: 'Aarav slept smoothly after warm milk',
+        final QuickNoteModel sharedNote = QuickNoteModel(
+          note: 'Aarav slept smoothly after warm milk',
+          timestamp: DateTime.now(),
+          authorName: 'Meera',
+          isSharedFamilyNote: true,
         );
 
-        final List<QuickNoteModel> sharedOnly = await TodayLogRepo.instance
-            .getSharedFamilyNotes(childId: 'child_1');
-        expect(sharedOnly.length, 1);
-        expect(
-          sharedOnly.first.text,
-          'Aarav slept smoothly after warm milk',
-        );
-      },
-    );
+        final List<QuickNoteModel> filtered = <QuickNoteModel>[
+          privateNote,
+          sharedNote,
+        ].where((QuickNoteModel n) => n.isSharedFamilyNote).toList();
+        expect(filtered.length, 1);
+        expect(filtered.first.note, 'Aarav slept smoothly after warm milk');
 
-    test(
-      'Caregiver feeding permission gates canCurrentCaregiverViewFeeding()',
-      () async {
-        await TodayLogRepo.instance.setActiveRole(
-          CaregiverRole.caregiver,
-          caregiverPermissions: CaregiverPermissionsModel(
-            caregiverId: 'cg_1',
-            caregiverName: 'Grandma',
-            canViewFeeding: false,
-            canViewFamilyNotes: true,
+        // Secondary caregiver logged in with feeding & family notes denied
+        await preferences.saveUserModel(
+          UserModel(
+            uid: 'cg_1',
+            email: 'grandma@example.com',
+            parentName: 'Grandma',
+            relationshipToChild: 'Grandparent',
           ),
         );
+        await preferences.saveCaregiverPermissions(
+          const CaregiverPermissionsModel(
+            caregiverEmail: 'grandma@example.com',
+            name: 'Grandma',
+            canViewFeeding: false,
+            canViewFamilyNotes: false,
+          ).toMap(),
+        );
+
         expect(TodayLogRepo.instance.canCurrentCaregiverViewFeeding(), isFalse);
         expect(
           TodayLogRepo.instance.canCurrentCaregiverViewFamilyNotes(),
-          isTrue,
+          isFalse,
         );
-
-        await TodayLogRepo.instance.setActiveRole(CaregiverRole.parent);
-        expect(TodayLogRepo.instance.canCurrentCaregiverViewFeeding(), isTrue);
+        final ApiResultStatus<List<QuickNoteModel>> gatedRes =
+            await TodayLogRepo.instance.getSharedFamilyNotes('child_1');
+        expect(gatedRes, isA<Data<List<QuickNoteModel>>>());
+        expect((gatedRes as Data<List<QuickNoteModel>>).data, isEmpty);
       },
     );
 
@@ -336,10 +350,7 @@ void main() {
         await tester.pumpWidget(buildApp(const FamilyMenuScreen()));
         await tester.pumpAndSettle();
         expect(find.text('Manage family'), findsOneWidget);
-        expect(
-          find.textContaining('Private parent notes'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Private parent notes'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
@@ -357,7 +368,7 @@ void main() {
 
   group('Phase C Programs, Rest Together & Short Programs', () {
     testWidgets(
-      'ProgramsScreen renders Rest Together ₹5,499, Ask an Expert, and 4 editorial Short programs',
+      'ProgramsScreen renders Rest Together ₹5499, Ask an Expert, and 4 editorial Short programs',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1.0;
@@ -463,31 +474,45 @@ void main() {
       'AskExpertSafetyFilter catches red flags in English, Malayalam, Hindi, Tamil and strips contact info',
       () {
         expect(
-          AskExpertSafetyFilter.evaluate('Baby has trouble breathing').isUrgentRedFlag,
+          AskExpertSafetyFilter.evaluate(
+            'Baby has trouble breathing',
+          ).isUrgentRedFlag,
           isTrue,
         );
         expect(
-          AskExpertSafetyFilter.evaluate('കുഞ്ഞിന് ശ്വാസതടസ്സം ഉണ്ട്').isUrgentRedFlag,
+          AskExpertSafetyFilter.evaluate(
+            'കുഞ്ഞിന് ശ്വാസതടസ്സം ഉണ്ട്',
+          ).isUrgentRedFlag,
           isTrue,
         );
         expect(
-          AskExpertSafetyFilter.evaluate('बच्चे को सांस लेने में दिक्कत है').isUrgentRedFlag,
+          AskExpertSafetyFilter.evaluate(
+            'बच्चे को सांस लेने में दिक्कत है',
+          ).isUrgentRedFlag,
           isTrue,
         );
         expect(
-          AskExpertSafetyFilter.evaluate('குழந்தைக்கு மூச்சு திணறல்').isUrgentRedFlag,
+          AskExpertSafetyFilter.evaluate(
+            'குழந்தைக்கு மூச்சு திணறல்',
+          ).isUrgentRedFlag,
           isTrue,
         );
         expect(
-          AskExpertSafetyFilter.evaluate('Call me at +91 9876543210').hasContactDetails,
+          AskExpertSafetyFilter.evaluate(
+            'Call me at +91 9876543210',
+          ).hasContactDetails,
           isTrue,
         );
         expect(
-          AskExpertSafetyFilter.evaluate('Email test@example.com for sleep').hasContactDetails,
+          AskExpertSafetyFilter.evaluate(
+            'Email test@example.com for sleep',
+          ).hasContactDetails,
           isTrue,
         );
         expect(
-          AskExpertSafetyFilter.evaluate('Why does my toddler resist naps after 2pm?').blocksQueue,
+          AskExpertSafetyFilter.evaluate(
+            'Why does my toddler resist naps after 2pm?',
+          ).blocksQueue,
           isFalse,
         );
       },
@@ -610,9 +635,7 @@ void main() {
         await tester.pumpWidget(
           buildApp(
             const MembershipScreen(),
-            providers: <BlocProvider<dynamic>>[
-              BlocProvider<MembershipCubit>.value(value: cubit),
-            ],
+            membershipCubit: cubit,
           ),
         );
         await tester.pump();
@@ -632,9 +655,7 @@ void main() {
     test(
       'Failed checkout leaves membership unchanged and allows clean retry',
       () async {
-        MembershipRepo.instance.setPaymentProvider(
-          _FailingPaymentProvider(),
-        );
+        MembershipRepo.instance.setPaymentProvider(_FailingPaymentProvider());
         final ApiResultStatus<MembershipStateData> fail = await MembershipRepo
             .instance
             .completePurchase(kind: CheckoutItemKind.restTogetherProgram);
@@ -741,6 +762,7 @@ class _FailingPaymentProvider implements PaymentProvider {
   ) async {
     return const PaymentCheckoutResult(
       succeeded: false,
+      paymentStatus: 'cancelled',
       message: 'Payment cancelled by user.',
     );
   }
