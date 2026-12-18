@@ -1,0 +1,80 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/ask_expert_models.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/ui/programs/bloc/short_program_state.dart';
+
+/// Cubit managing Short Program overview, Plus/Care Pass entitlement checks,
+/// and per-lesson reading completion state.
+class ShortProgramCubit extends Cubit<ShortProgramState> {
+  ShortProgramCubit() : super(const ShortProgramState());
+
+  void init(String programId) {
+    final ShortProgramItem resolved =
+        ProgramsAndExpertContent.shortProgramById(programId) ??
+        ProgramsAndExpertContent.shortPrograms.first;
+    final List<String> completed = MembershipRepo.instance.loadCompletedLessons(
+      resolved.programId,
+    );
+    final bool hasAccess = MembershipRepo.instance
+        .hasEligibleProgramAndTrackingAccess(
+          CarePartnerRepo.instance.cachedSnapshot,
+        );
+    changeProps(
+      program: resolved,
+      completedLessonIds: completed,
+      hasFullAccess: hasAccess,
+      startedLearningView: completed.isNotEmpty,
+      loadStatus: const ApiResultStatus.data(data: true),
+    );
+  }
+
+  void changeProps({
+    ShortProgramItem? program,
+    List<String>? completedLessonIds,
+    bool? hasFullAccess,
+    bool? startedLearningView,
+    int? activeTabIndex,
+    ApiResultStatus? loadStatus,
+    ApiResultStatus? lessonStatus,
+  }) {
+    emit(
+      state.copyWith(
+        program: program ?? state.program,
+        completedLessonIds: completedLessonIds ?? state.completedLessonIds,
+        hasFullAccess: hasFullAccess ?? state.hasFullAccess,
+        startedLearningView: startedLearningView ?? state.startedLearningView,
+        activeTabIndex: activeTabIndex ?? state.activeTabIndex,
+        loadStatus: loadStatus ?? const ApiResultStatus.initial(),
+        lessonStatus: lessonStatus ?? const ApiResultStatus.initial(),
+      ),
+    );
+  }
+
+  void enterLearningView(bool value) {
+    changeProps(startedLearningView: value);
+  }
+
+  void setTab(int index) {
+    changeProps(activeTabIndex: index);
+  }
+
+  Future<void> completeLesson(String lessonId) async {
+    final ShortProgramItem? program = state.program;
+    if (program == null) {
+      return;
+    }
+    final List<String> updated = await MembershipRepo.instance
+        .markShortLessonCompleted(
+          programId: program.programId,
+          lessonId: lessonId,
+        );
+    changeProps(
+      completedLessonIds: updated,
+      startedLearningView: true,
+      lessonStatus: const ApiResultStatus.data(data: 'Lesson completed.'),
+    );
+  }
+}

@@ -1,0 +1,65 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/ask_expert_models.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/ui/programs/bloc/rest_together_state.dart';
+
+/// Cubit managing Rest Together overview accordions, enrollment state,
+/// and interactive 21-day guided plan progress.
+class RestTogetherCubit extends Cubit<RestTogetherState> {
+  RestTogetherCubit() : super(const RestTogetherState());
+
+  void init() {
+    final MembershipStateData loaded = MembershipRepo.instance.loadState();
+    changeProps(
+      membership: loaded,
+      config: ProgramsAndExpertContent.defaultConfig,
+      showEnrolledView: loaded.restTogetherEnrolled,
+      loadStatus: const ApiResultStatus.data(data: true),
+    );
+  }
+
+  void changeProps({
+    MembershipStateData? membership,
+    MembershipConfig? config,
+    int? expandedWeek,
+    bool? showEnrolledView,
+    int? enrolledTabIndex,
+    ApiResultStatus? loadStatus,
+    ApiResultStatus? actionStatus,
+  }) {
+    emit(
+      state.copyWith(
+        membership: membership ?? state.membership,
+        config: config ?? state.config,
+        expandedWeek: expandedWeek ?? state.expandedWeek,
+        showEnrolledView: showEnrolledView ?? state.showEnrolledView,
+        enrolledTabIndex: enrolledTabIndex ?? state.enrolledTabIndex,
+        loadStatus: loadStatus ?? const ApiResultStatus.initial(),
+        actionStatus: actionStatus ?? const ApiResultStatus.initial(),
+      ),
+    );
+  }
+
+  void toggleWeek(int week) {
+    changeProps(expandedWeek: state.expandedWeek == week ? 0 : week);
+  }
+
+  void setEnrolledView(bool value) {
+    changeProps(showEnrolledView: value);
+  }
+
+  void setEnrolledTab(int index) {
+    changeProps(enrolledTabIndex: index);
+  }
+
+  Future<void> togglePlanStep(int stepNumber) async {
+    final MembershipStateData updated = await MembershipRepo.instance
+        .toggleRestTogetherStep(stepNumber);
+    changeProps(
+      membership: updated,
+      actionStatus: const ApiResultStatus.data(data: 'Step updated.'),
+    );
+  }
+}
