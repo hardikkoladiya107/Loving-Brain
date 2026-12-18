@@ -80,34 +80,36 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
           child: Scaffold(
             extendBodyBehindAppBar: true,
             backgroundColor: const Color(0xFFFEF8F4),
-            body: ListView(
+            body: SingleChildScrollView(
               padding: EdgeInsets.zero,
-              children: <Widget>[
-                const ForecastHeader(),
-                16.spaceH,
-                _buildLastNapAndAddCard(context, state),
-                18.spaceH,
-                _buildTonightsPlanSection(context, state, leadStep),
-                14.spaceH,
-                _buildSleepThisWeekCard(context),
-                16.spaceH,
-                const ForecastDaysRow(),
-                16.spaceH,
-                const ForecastDetailsCard(),
-                24.spaceH,
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w),
-                  child: AppButton(
-                    title: 'View details',
-                    onTap: () {
-                      context.push(RoutePaths.sleepDetails);
-                    },
-                    backgroundColor: primaryColor,
-                    textColor: Colors.white,
+              child: Column(
+                children: <Widget>[
+                  const ForecastHeader(),
+                  16.spaceH,
+                  _buildLastNapAndAddCard(context, state),
+                  18.spaceH,
+                  _buildTonightsPlanSection(context, state, leadStep),
+                  14.spaceH,
+                  _buildSleepThisWeekCard(context),
+                  16.spaceH,
+                  const ForecastDaysRow(),
+                  16.spaceH,
+                  const ForecastDetailsCard(),
+                  24.spaceH,
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w),
+                    child: AppButton(
+                      title: 'View details',
+                      onTap: () {
+                        context.push(RoutePaths.sleepDetails);
+                      },
+                      backgroundColor: primaryColor,
+                      textColor: Colors.white,
+                    ),
                   ),
-                ),
-                100.spaceH,
-              ],
+                  100.spaceH,
+                ],
+              ),
             ),
           ),
         );
