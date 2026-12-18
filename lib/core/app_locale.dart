@@ -123,7 +123,7 @@ class AppLocale {
     final AppLanguageOption option = optionFor(rawLanguage);
     await preferences.putString(selectedLanguagePrefKey, option.code);
     try {
-      if (EasyLocalization.of(context) != null) {
+      if (context.mounted && EasyLocalization.of(context) != null) {
         await context.setLocale(option.locale);
       }
     } catch (_) {

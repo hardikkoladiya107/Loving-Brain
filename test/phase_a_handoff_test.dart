@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/auth/welcome/welcome_screen.dart';
 import 'package:loving_brain/ui/base_screen/base_screen.dart';
@@ -29,17 +31,18 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    await preferences.init();
-    PilotFeatureFlags.instance.reset();
+    await SharedPreference.init();
+    await CarePartnerRepo.instance.clearPendingPartnerInvite();
+    PilotFeatureFlags.instance.resetToPilotDefaults();
   });
 
   tearDown(() {
-    PilotFeatureFlags.instance.reset();
+    PilotFeatureFlags.instance.resetToPilotDefaults();
   });
 
   group('Phase A Feature Flags & Multilingual Foundation', () {
     test('PilotFeatureFlags defaults disable deferred MVP modules', () {
-      const PilotFeatureFlags flags = PilotFeatureFlags.instance;
+      final PilotFeatureFlags flags = PilotFeatureFlags.instance;
       expect(flags.enableProgramsTab, isFalse);
       expect(flags.enableRestTogetherRecommendations, isFalse);
       expect(flags.enableShortPrograms, isFalse);
@@ -47,9 +50,9 @@ void main() {
       expect(flags.enablePaidSubscriptions, isFalse);
       expect(flags.enableOneOnOneExperts, isFalse);
 
-      flags.setOverrides(enableProgramsTab: true);
+      flags.configure(programsTab: true);
       expect(flags.enableProgramsTab, isTrue);
-      flags.reset();
+      flags.resetToPilotDefaults();
       expect(flags.enableProgramsTab, isFalse);
     });
 
@@ -97,7 +100,7 @@ void main() {
           find.textContaining("Dr. Arun's Child Care Clinic"),
           findsOneWidget,
         );
-        expect(find.text('Get started'), findsOneWidget);
+        expect(find.text('Get Started'), findsOneWidget);
         expect(find.text('I already have an account'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
@@ -154,19 +157,23 @@ void main() {
 
         await tester.enterText(find.byType(TextField).first, 'Meera');
         await tester.pump();
+        await tester.ensureVisible(find.text('Mother'));
         await tester.tap(find.text('Mother'));
         await tester.pump();
 
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
 
         expect(find.text('About your child'), findsOneWidget);
         expect(find.text('Step 2 of 2'), findsOneWidget);
         expect(find.text('Gender (optional)'), findsOneWidget);
 
-        await tester.enterText(find.byType(TextField).first, 'Aarav');
+        await tester.enterText(find.byType(TextField).last, 'Aarav');
         await tester.pump();
-        cubit.updateChildDob('01 Jan 2025');
+        cubit.updateChildDob(
+          formattedDate: '01 / 01 / 2025',
+          dob: DateTime(2025, 1, 1),
+        );
         await tester.pump();
 
         // Tap Go to Today without selecting gender.
@@ -238,14 +245,18 @@ void main() {
 
         await tester.enterText(find.byType(TextField).first, 'Meera');
         await tester.pump();
+        await tester.ensureVisible(find.text('Mother'));
         await tester.tap(find.text('Mother'));
         await tester.pump();
-        await tester.tap(find.text('Next'));
+        await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
 
-        await tester.enterText(find.byType(TextField).first, 'Aarav');
+        await tester.enterText(find.byType(TextField).last, 'Aarav');
         await tester.pump();
-        cubit.updateChildDob('01 Jan 2025');
+        cubit.updateChildDob(
+          formattedDate: '01 / 01 / 2025',
+          dob: DateTime(2025, 1, 1),
+        );
         await tester.pump();
 
         await tester.tap(find.text('Go to Today'));
@@ -281,7 +292,8 @@ void main() {
             ),
             GoRoute(
               path: RoutePaths.base,
-              builder: (_, _) => const Scaffold(body: Text('Today Destination')),
+              builder: (_, _) =>
+                  const Scaffold(body: Text('Today Destination')),
             ),
           ],
         );
@@ -331,7 +343,8 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
 
         Widget buildShell({
-          required BaseCubit baseCubit,
+          required Key shellKey,
+          required _StubBaseCubit baseCubit,
           required _StubTodayCubit todayCubit,
           required _StubBrainyHomeCubit brainyCubit,
           required _StubJourneyCubit journeyCubit,
@@ -347,12 +360,12 @@ void main() {
             ],
             child: ScreenUtilInit(
               designSize: const Size(390, 844),
-              builder: (_, _) => const MaterialApp(home: BaseScreen()),
+              builder: (_, _) => MaterialApp(home: BaseScreen(key: shellKey)),
             ),
           );
         }
 
-        final BaseCubit baseCubit1 = BaseCubit();
+        final _StubBaseCubit baseCubit1 = _StubBaseCubit();
         final _StubTodayCubit todayCubit1 = _StubTodayCubit()
           ..changeProps(activeChildId: 'c1', childName: 'Aarav');
         final _StubBrainyHomeCubit brainy1 = _StubBrainyHomeCubit();
@@ -368,6 +381,7 @@ void main() {
 
         await tester.pumpWidget(
           buildShell(
+            shellKey: const ValueKey<String>('shell_pilot'),
             baseCubit: baseCubit1,
             todayCubit: todayCubit1,
             brainyCubit: brainy1,
@@ -383,8 +397,8 @@ void main() {
         expect(find.text('Journey'), findsOneWidget);
 
         // Enable Priority 2 Programs tab via flag override.
-        PilotFeatureFlags.instance.setOverrides(enableProgramsTab: true);
-        final BaseCubit baseCubit2 = BaseCubit();
+        PilotFeatureFlags.instance.configure(programsTab: true);
+        final _StubBaseCubit baseCubit2 = _StubBaseCubit();
         final _StubTodayCubit todayCubit2 = _StubTodayCubit()
           ..changeProps(activeChildId: 'c1', childName: 'Aarav');
         final _StubBrainyHomeCubit brainy2 = _StubBrainyHomeCubit();
@@ -400,6 +414,7 @@ void main() {
 
         await tester.pumpWidget(
           buildShell(
+            shellKey: const ValueKey<String>('shell_programs'),
             baseCubit: baseCubit2,
             todayCubit: todayCubit2,
             brainyCubit: brainy2,
@@ -478,9 +493,7 @@ void main() {
     testWidgets(
       'TodayScreen shows Rest Together recommendation when feature flag is enabled',
       (WidgetTester tester) async {
-        PilotFeatureFlags.instance.setOverrides(
-          enableRestTogetherRecommendations: true,
-        );
+        PilotFeatureFlags.instance.configure(restTogetherRecommendations: true);
 
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -544,13 +557,12 @@ void main() {
 
 class _TestOnboardingCubit extends OnboardingCubit {
   @override
-  Future<void> init({
+  void init({
     bool addAnotherChild = false,
     bool editConcerns = false,
     bool skipChildSetup = false,
-  }) async {
+  }) {
     changeProps(
-      addAnotherChild: addAnotherChild,
       currentPage: addAnotherChild ? 1 : 0,
       totalPages: addAnotherChild ? 1 : 2,
     );
@@ -558,7 +570,7 @@ class _TestOnboardingCubit extends OnboardingCubit {
 
   @override
   Future<void> completeOnboarding({bool skipChildProfile = false}) async {
-    changeProps(isComplete: true);
+    changeProps(completeStatus: const ApiResultStatus<bool>.data(data: true));
   }
 }
 
@@ -581,7 +593,7 @@ class _StubPreviewCarePassCubit extends CarePassEntryCubit {
       previewExpiresAt: DateTime(2027, 6, 18),
       selectedChildId: 'c1',
       selectedChildName: 'Aarav',
-      children: const <ChildModel>[
+      children: <ChildModel>[
         ChildModel(childName: 'Aarav'),
         ChildModel(childName: 'Maya'),
       ],
@@ -604,12 +616,20 @@ class _StubPreviewCarePassCubit extends CarePassEntryCubit {
   }
 }
 
+class _StubBaseCubit extends BaseCubit {
+  @override
+  void init() {}
+}
+
 class _StubTodayCubit extends TodayCubit {
   @override
   Future<void> init() async {}
 
   @override
-  Future<void> refreshCarePartnerSnapshot({bool syncCareSchedule = false}) async {}
+  Future<void> refreshCarePartnerSnapshot({
+    String? childId,
+    bool syncCareSchedule = true,
+  }) async {}
 }
 
 class _StubBrainyHomeCubit extends BrainyHomeCubit {

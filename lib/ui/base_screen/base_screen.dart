@@ -72,7 +72,11 @@ class _BaseScreenState extends State<BaseScreen> {
       showSnackBar(message: msg, type: SnackBarType.ERROR);
       return;
     }
-    await context.push(
+    final GoRouter? router = GoRouter.maybeOf(context);
+    if (router == null) {
+      return;
+    }
+    await router.push(
       RoutePaths.carePassEntry,
       extra: <String, dynamic>{'initialCode': code},
     );

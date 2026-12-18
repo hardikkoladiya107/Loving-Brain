@@ -141,7 +141,7 @@ class ActionGrid extends StatelessWidget {
                 ).appText(fontSize: 13.5, color: greyColor6, height: 1.4),
                 20.spaceH,
                 AppButton(
-                  title: AppLocale.tr(sheetContext, LocaleKeys.gotIt, 'Got it'),
+                  title: AppLocale.tr(sheetContext, LocaleKeys.done, 'Done'),
                   onTap: () => Navigator.of(sheetContext).pop(),
                 ),
               ],

@@ -32,6 +32,7 @@ import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
 import 'package:loving_brain/ui/safety_concern/safety_concern_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/widgets/care_partner_card.dart';
+import 'package:loving_brain/ui/today_screen/widgets/vaccination_banner.dart';
 
 void main() {
   group('Care Partner ARR Layer unit tests', () {
@@ -408,81 +409,8 @@ void main() {
   });
 
   group('CarePartnerCard widget tests', () {
-    testWidgets('shows linked clinic, expiring pass actions, and booking CTA', (
-      WidgetTester tester,
-    ) async {
-      final TodayCubit todayCubit = TodayCubit();
-      todayCubit.changeProps(
-        childName: 'Nunu',
-        carePartnerSnapshot: CarePartnerSnapshot(
-          carePass: CarePassModel(
-            familyId: 'u1',
-            clinicPartnerId: 'clinic_kochi_arun',
-            passType: CarePassType.clinicSponsored,
-            expiresAt: DateTime.now().add(const Duration(days: 7)),
-            status: CarePassStatus.active,
-          ),
-          clinicPartner: const ClinicPartnerModel(
-            clinicPartnerId: 'clinic_kochi_arun',
-            name: "Dr. Arun's Child Care Clinic",
-            location: 'Kochi',
-            bookingUrl: 'https://wa.me/919847000150',
-          ),
-          careEvents: const <ChildCareEventModel>[
-            ChildCareEventModel(
-              childId: 'c1',
-              familyId: 'u1',
-              careEventId: 'vac_6w',
-              careEventType: 'vaccination',
-              displayLabel: '6-week routine care & vaccines',
-              status: CareEventStatus.dueSoon,
-            ),
-          ],
-          preOpdBriefs: <PreOpdBriefModel>[
-            PreOpdBriefModel(
-              briefId: 'b1',
-              familyId: 'u1',
-              childId: 'c1',
-              sleepObservation: 'Waking at 3am',
-              feedingRoutineObservation: 'Steady feeds',
-              topQuestion: 'Check 6w schedule',
-              bullets: const <String>['Sleep', 'Feeding', 'Question'],
-              summaryText: 'Summary',
-              createdAt: DateTime(2026, 6, 1),
-            ),
-          ],
-        ),
-      );
-
-      await tester.pumpWidget(
-        ScreenUtilInit(
-          designSize: const Size(389, 780),
-          builder: (_, _) => MaterialApp(
-            home: BlocProvider<TodayCubit>.value(
-              value: todayCubit,
-              child: const Scaffold(
-                body: SingleChildScrollView(child: CarePartnerCard()),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(find.text("Dr. Arun's Child Care Clinic"), findsOneWidget);
-      expect(find.text('Pass Expiring Soon'), findsOneWidget);
-      expect(
-        find.text('Ready for your visit · Pre-OPD summary'),
-        findsOneWidget,
-      );
-      expect(find.text('Book Next OPD / Vaccination'), findsOneWidget);
-      expect(find.text('Renew via clinic'), findsOneWidget);
-      expect(find.text('Personal Pass'), findsOneWidget);
-      await todayCubit.close();
-    });
-
     testWidgets(
-      'hides due-soon banner when no next visit exists even if clinic linked',
+      'shows linked clinic, expiring pass status, and Book OPD + Pre-OPD Summary CTAs',
       (WidgetTester tester) async {
         final TodayCubit todayCubit = TodayCubit();
         todayCubit.changeProps(
@@ -492,7 +420,7 @@ void main() {
               familyId: 'u1',
               clinicPartnerId: 'clinic_kochi_arun',
               passType: CarePassType.clinicSponsored,
-              expiresAt: DateTime.now().subtract(const Duration(days: 5)),
+              expiresAt: DateTime.now().add(const Duration(days: 7)),
               status: CarePassStatus.active,
             ),
             clinicPartner: const ClinicPartnerModel(
@@ -501,104 +429,27 @@ void main() {
               location: 'Kochi',
               bookingUrl: 'https://wa.me/919847000150',
             ),
-          ),
-        );
-
-        await tester.pumpWidget(
-          ScreenUtilInit(
-            designSize: const Size(389, 780),
-            builder: (_, _) => MaterialApp(
-              home: BlocProvider<TodayCubit>.value(
-                value: todayCubit,
-                child: const Scaffold(
-                  body: SingleChildScrollView(child: CarePartnerCard()),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pump();
-
-        expect(find.text("Dr. Arun's Child Care Clinic"), findsOneWidget);
-        expect(find.text('Sponsored Pass Expired'), findsOneWidget);
-        expect(find.textContaining('expired on'), findsOneWidget);
-        expect(find.textContaining('due soon'), findsNothing);
-        expect(find.text('Book Next OPD / Vaccination'), findsOneWidget);
-        await todayCubit.close();
-      },
-    );
-
-    testWidgets('shows Direct Parent reminder without clinic branding', (
-      WidgetTester tester,
-    ) async {
-      final TodayCubit todayCubit = TodayCubit();
-      todayCubit.changeProps(
-        childName: 'Nunu',
-        carePartnerSnapshot: const CarePartnerSnapshot(
-          carePass: CarePassModel(
-            familyId: 'u1',
-            passType: CarePassType.directFree,
-            status: CarePassStatus.directFree,
-          ),
-          careEvents: <ChildCareEventModel>[
-            ChildCareEventModel(
-              childId: 'c1',
-              familyId: 'u1',
-              careEventId: 'vac_6w',
-              careEventType: 'vaccination',
-              displayLabel: '6-week routine care & vaccines',
-              status: CareEventStatus.upcoming,
-            ),
-          ],
-        ),
-      );
-
-      await tester.pumpWidget(
-        ScreenUtilInit(
-          designSize: const Size(389, 780),
-          builder: (_, _) => MaterialApp(
-            home: BlocProvider<TodayCubit>.value(
-              value: todayCubit,
-              child: const Scaffold(
-                body: SingleChildScrollView(child: CarePartnerCard()),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      expect(
-        find.text('Routine care is coming up around this stage'),
-        findsOneWidget,
-      );
-      expect(find.text('Link a Clinic Care Pass'), findsOneWidget);
-      expect(find.text('Enter Clinic Code'), findsOneWidget);
-      expect(find.text('Personal Pass'), findsOneWidget);
-      expect(find.text('Book Next OPD / Vaccination'), findsNothing);
-      await todayCubit.close();
-    });
-
-    testWidgets(
-      'State 5 after expected visit renders Yes / Not yet / Reschedule cleanly',
-      (WidgetTester tester) async {
-        final TodayCubit todayCubit = TodayCubit();
-        todayCubit.changeProps(
-          childName: 'Nunu',
-          carePartnerSnapshot: const CarePartnerSnapshot(
-            carePass: CarePassModel(
-              familyId: 'u1',
-              passType: CarePassType.directFree,
-              status: CarePassStatus.directFree,
-            ),
-            careEvents: <ChildCareEventModel>[
+            careEvents: const <ChildCareEventModel>[
               ChildCareEventModel(
                 childId: 'c1',
                 familyId: 'u1',
                 careEventId: 'vac_6w',
                 careEventType: 'vaccination',
                 displayLabel: '6-week routine care & vaccines',
-                status: CareEventStatus.unknown,
+                status: CareEventStatus.dueSoon,
+              ),
+            ],
+            preOpdBriefs: <PreOpdBriefModel>[
+              PreOpdBriefModel(
+                briefId: 'b1',
+                familyId: 'u1',
+                childId: 'c1',
+                sleepObservation: 'Waking at 3am',
+                feedingRoutineObservation: 'Steady feeds',
+                topQuestion: 'Check 6w schedule',
+                bullets: const <String>['Sleep', 'Feeding', 'Question'],
+                summaryText: 'Summary',
+                createdAt: DateTime(2026, 6, 1),
               ),
             ],
           ),
@@ -619,10 +470,115 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('Did you attend this clinic visit?'), findsOneWidget);
-        expect(find.text('Visit attended'), findsOneWidget);
-        expect(find.text('Not yet'), findsOneWidget);
-        expect(find.text('Reschedule'), findsOneWidget);
+        expect(find.text("Dr. Arun's Child Care Clinic"), findsOneWidget);
+        expect(find.text('Kochi'), findsOneWidget);
+        expect(find.text('Pass Expiring Soon'), findsOneWidget);
+        expect(find.text('Book OPD'), findsOneWidget);
+        expect(find.text('Pre-OPD Summary'), findsOneWidget);
+        expect(find.text('Book Next OPD / Vaccination'), findsNothing);
+        expect(find.text('Renew via clinic'), findsNothing);
+        expect(find.text('Personal Pass'), findsNothing);
+        await todayCubit.close();
+      },
+    );
+
+    testWidgets('hides clinic card on Today when Care Pass is expired', (
+      WidgetTester tester,
+    ) async {
+      final TodayCubit todayCubit = TodayCubit();
+      todayCubit.changeProps(
+        childName: 'Nunu',
+        carePartnerSnapshot: CarePartnerSnapshot(
+          carePass: CarePassModel(
+            familyId: 'u1',
+            clinicPartnerId: 'clinic_kochi_arun',
+            passType: CarePassType.clinicSponsored,
+            expiresAt: DateTime.now().subtract(const Duration(days: 5)),
+            status: CarePassStatus.active,
+          ),
+          clinicPartner: const ClinicPartnerModel(
+            clinicPartnerId: 'clinic_kochi_arun',
+            name: "Dr. Arun's Child Care Clinic",
+            location: 'Kochi',
+            bookingUrl: 'https://wa.me/919847000150',
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(389, 780),
+          builder: (_, _) => MaterialApp(
+            home: BlocProvider<TodayCubit>.value(
+              value: todayCubit,
+              child: const Scaffold(
+                body: SingleChildScrollView(child: CarePartnerCard()),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text("Dr. Arun's Child Care Clinic"), findsNothing);
+      expect(find.text('Book OPD'), findsNothing);
+      expect(find.text('Pre-OPD Summary'), findsNothing);
+      await todayCubit.close();
+    });
+
+    testWidgets(
+      'hides CarePartnerCard for Direct Parent and renders standalone VaccinationBanner',
+      (WidgetTester tester) async {
+        final TodayCubit todayCubit = TodayCubit();
+        todayCubit.changeProps(
+          childName: 'Nunu',
+          carePartnerSnapshot: const CarePartnerSnapshot(
+            carePass: CarePassModel(
+              familyId: 'u1',
+              passType: CarePassType.directFree,
+              status: CarePassStatus.directFree,
+            ),
+            careEvents: <ChildCareEventModel>[
+              ChildCareEventModel(
+                childId: 'c1',
+                familyId: 'u1',
+                careEventId: 'vac_6w',
+                careEventType: 'vaccination',
+                displayLabel: '6-week routine care & vaccines',
+                status: CareEventStatus.dueSoon,
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(389, 780),
+            builder: (_, _) => MaterialApp(
+              home: BlocProvider<TodayCubit>.value(
+                value: todayCubit,
+                child: const Scaffold(
+                  body: SingleChildScrollView(
+                    child: Column(
+                      children: <Widget>[
+                        CarePartnerCard(),
+                        VaccinationBanner(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Link a Clinic Care Pass'), findsNothing);
+        expect(find.text('Enter Clinic Code'), findsNothing);
+        expect(find.text('Personal Pass'), findsNothing);
+        expect(find.text('Book Next OPD / Vaccination'), findsNothing);
+        expect(find.text('Vaccination due soon'), findsOneWidget);
+        expect(find.text('View schedule'), findsOneWidget);
         await todayCubit.close();
       },
     );
