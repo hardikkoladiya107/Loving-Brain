@@ -269,16 +269,17 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               ),
               8.spaceW,
               Expanded(
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.seekUrgentMedicalHelp,
-                  'Seek urgent medical help',
-                ).appText(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.seekUrgentMedicalHelp,
+                      'Seek urgent medical help',
+                    ).appText(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
               ),
             ],
           ),

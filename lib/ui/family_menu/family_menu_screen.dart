@@ -318,14 +318,15 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                           backgroundColor: const Color(
                                             0xFFFDC21A,
                                           ),
-                                          child: (c.name.isNotEmpty
-                                                  ? c.name[0].toUpperCase()
-                                                  : 'C')
-                                              .appText(
-                                                fontSize: 15,
-                                                fontWeight: FontWeight.w700,
-                                                color: Colors.white,
-                                              ),
+                                          child:
+                                              (c.name.isNotEmpty
+                                                      ? c.name[0].toUpperCase()
+                                                      : 'C')
+                                                  .appText(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white,
+                                                  ),
                                         ),
                                         12.spaceW,
                                         Expanded(

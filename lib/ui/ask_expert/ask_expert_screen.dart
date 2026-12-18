@@ -205,11 +205,7 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
       ),
       child: Row(
         children: <Widget>[
-          Icon(
-            Icons.lock_outline_rounded,
-            color: secondaryColor,
-            size: 19.sp,
-          ),
+          Icon(Icons.lock_outline_rounded, color: secondaryColor, size: 19.sp),
           10.spaceW,
           Expanded(
             child:
@@ -576,12 +572,11 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
         color: const Color(0xFFFAF6F1),
         borderRadius: BorderRadius.circular(10.r),
       ),
-      child:
-          (allowAnonymisedLibrary ? 'Anonymised opt-in' : 'Private').appText(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: greyColor,
-          ),
+      child: (allowAnonymisedLibrary ? 'Anonymised opt-in' : 'Private').appText(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        color: greyColor,
+      ),
     );
   }
 

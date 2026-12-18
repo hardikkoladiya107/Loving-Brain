@@ -48,7 +48,11 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
       case MilestoneObservationStatus.notYet:
         return AppLocale.tr(context, LocaleKeys.notYetOption, 'Not yet');
       case MilestoneObservationStatus.notSure:
-        return AppLocale.tr(context, LocaleKeys.imNotSureOption, 'I’m not sure');
+        return AppLocale.tr(
+          context,
+          LocaleKeys.imNotSureOption,
+          'I’m not sure',
+        );
       case MilestoneObservationStatus.notAnswered:
         return AppLocale.tr(
           context,
@@ -150,15 +154,16 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: <Widget>[
                             Expanded(
-                              child: (state.ageSubtitle.isNotEmpty
-                                      ? state.ageSubtitle
-                                      : 'Every child unfolds gently')
-                                  .appText(
-                                    fontSize: 20,
-                                    fraunces: true,
-                                    color: darkBlue,
-                                    textAlign: TextAlign.start,
-                                  ),
+                              child:
+                                  (state.ageSubtitle.isNotEmpty
+                                          ? state.ageSubtitle
+                                          : 'Every child unfolds gently')
+                                      .appText(
+                                        fontSize: 20,
+                                        fraunces: true,
+                                        color: darkBlue,
+                                        textAlign: TextAlign.start,
+                                      ),
                             ),
                             8.spaceW,
                             Container(
@@ -311,12 +316,13 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                                 ],
                               ),
                               8.spaceH,
-                              '${item.domain} · ${item.ageRangeMonths} months'.appText(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: secondaryColor,
-                                textAlign: TextAlign.start,
-                              ),
+                              '${item.domain} · ${item.ageRangeMonths} months'
+                                  .appText(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: secondaryColor,
+                                    textAlign: TextAlign.start,
+                                  ),
                               4.spaceH,
                               item.whatThisMeans.appText(
                                 fontSize: 13,

@@ -17,6 +17,7 @@ import 'package:loving_brain/model/quick_note_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ask_expert_repo.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/milestone_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
@@ -51,7 +52,8 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    await SharedPreference.init();
+    await SharedPreference.init(forceRefresh: true);
+    CarePartnerRepo.instance.clearCache();
     PilotFeatureFlags.instance.resetToPilotDefaults();
     MembershipRepo.instance.setPaymentProvider(
       const StubExternalPaymentProvider(),
@@ -82,10 +84,7 @@ void main() {
     );
   });
 
-  Widget buildApp(
-    Widget home, {
-    MembershipCubit? membershipCubit,
-  }) {
+  Widget buildApp(Widget home, {MembershipCubit? membershipCubit}) {
     final GoRouter router = GoRouter(
       initialLocation: '/',
       routes: <RouteBase>[
@@ -105,11 +104,12 @@ void main() {
         ),
         GoRoute(
           path: RoutePaths.subscriptionCheckout,
-          builder: (BuildContext context, GoRouterState state) => CheckoutScreen(
-            itemKind: state.extra is CheckoutItemKind
-                ? state.extra as CheckoutItemKind
-                : CheckoutItemKind.plusSubscription,
-          ),
+          builder: (BuildContext context, GoRouterState state) =>
+              CheckoutScreen(
+                itemKind: state.extra is CheckoutItemKind
+                    ? state.extra as CheckoutItemKind
+                    : CheckoutItemKind.plusSubscription,
+              ),
         ),
         GoRoute(
           path: RoutePaths.paymentSuccess,
@@ -220,10 +220,7 @@ void main() {
             await MilestoneRepo.instance.fetchObservations(
               childId: 'local_child',
             );
-        expect(
-          reloaded[firstKey]?.status,
-          MilestoneObservationStatus.noticed,
-        );
+        expect(reloaded[firstKey]?.status, MilestoneObservationStatus.noticed);
         await cubit.close();
       },
     );
@@ -350,7 +347,7 @@ void main() {
         await tester.pumpWidget(buildApp(const FamilyMenuScreen()));
         await tester.pumpAndSettle();
         expect(find.text('Manage family'), findsOneWidget);
-        expect(find.textContaining('Private parent notes'), findsOneWidget);
+        expect(find.text('You control what is shared'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
@@ -383,8 +380,13 @@ void main() {
         expect(find.text('Rest Together'), findsOneWidget);
         expect(find.text('₹5499'), findsOneWidget);
         expect(find.text('Ask an Expert'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Thyroid Health'), 300);
         expect(find.text('Thyroid Health'), findsOneWidget);
         expect(find.text('Better Sleep for Parents'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Manage Everyday Stress'),
+          300,
+        );
         expect(find.text('Manage Everyday Stress'), findsOneWidget);
         expect(find.text('Feeding & Nutrition'), findsOneWidget);
 
@@ -448,10 +450,14 @@ void main() {
         expect(find.text('Clinical review details · pending'), findsOneWidget);
         expect(find.text('Preview a lesson'), findsOneWidget);
 
+        await tester.ensureVisible(find.text('Start program'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Start program'));
         await tester.pumpAndSettle();
         expect(find.text('Continue lesson'), findsOneWidget);
 
+        await tester.ensureVisible(find.text('Continue lesson'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Continue lesson'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Mark lesson complete'));
@@ -557,7 +563,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Ask an Expert'), findsOneWidget);
-        expect(find.text('Why does my toddler resist bedtime?'), findsOneWidget);
+        expect(
+          find.text('Why does my toddler resist bedtime?'),
+          findsOneWidget,
+        );
 
         await tester.tap(find.text('Ask a question'));
         await tester.pumpAndSettle();
@@ -599,6 +608,7 @@ void main() {
         expect(find.text('Understanding the concern'), findsOneWidget);
         expect(find.text('What you can try'), findsOneWidget);
         expect(find.text('When to seek professional care'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('Yes'), 250);
         expect(find.textContaining('24 helpful'), findsOneWidget);
 
         await tester.tap(find.text('Yes'));
@@ -633,12 +643,9 @@ void main() {
         );
 
         await tester.pumpWidget(
-          buildApp(
-            const MembershipScreen(),
-            membershipCubit: cubit,
-          ),
+          buildApp(const MembershipScreen(), membershipCubit: cubit),
         );
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(
           find.text('Included with Sunshine Kids Clinic Care Pass'),
@@ -660,7 +667,10 @@ void main() {
             .instance
             .completePurchase(kind: CheckoutItemKind.restTogetherProgram);
         expect(fail, isA<Error<MembershipStateData>>());
-        expect(MembershipRepo.instance.loadState().restTogetherEnrolled, isFalse);
+        expect(
+          MembershipRepo.instance.loadState().restTogetherEnrolled,
+          isFalse,
+        );
 
         MembershipRepo.instance.setPaymentProvider(
           const StubExternalPaymentProvider(),
@@ -669,7 +679,10 @@ void main() {
             .instance
             .completePurchase(kind: CheckoutItemKind.restTogetherProgram);
         expect(ok, isA<Data<MembershipStateData>>());
-        expect(MembershipRepo.instance.loadState().restTogetherEnrolled, isTrue);
+        expect(
+          MembershipRepo.instance.loadState().restTogetherEnrolled,
+          isTrue,
+        );
       },
     );
 

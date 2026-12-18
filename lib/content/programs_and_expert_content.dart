@@ -110,7 +110,9 @@ class ProgramsAndExpertContent {
 
   static const MembershipConfig defaultConfig = MembershipConfig();
 
-  static const List<({int week, String title, String focus, List<String> tasks})>
+  static const List<
+    ({int week, String title, String focus, List<String> tasks})
+  >
   restTogetherWeeks =
       <({int week, String title, String focus, List<String> tasks})>[
         (
@@ -145,19 +147,19 @@ class ProgramsAndExpertContent {
         ),
       ];
 
-  static const List<({String question, String answer})> restTogetherFaqs =
-      <({String question, String answer})>[
-        (
-          question: 'How does mentor support work?',
-          answer:
-              'You follow guided daily steps with scheduled live group sessions and asynchronous mentor Q&A inside the program space. This is educational coaching, not 1:1 clinical consultation.',
-        ),
-        (
-          question: 'Do I need a subscription?',
-          answer:
-              'No. Rest Together is a one-time purchase and does not require a monthly LovingBrain Plus subscription or a Clinic Care Pass.',
-        ),
-      ];
+  static const List<({String question, String answer})>
+  restTogetherFaqs = <({String question, String answer})>[
+    (
+      question: 'How does mentor support work?',
+      answer:
+          'You follow guided daily steps with scheduled live group sessions and asynchronous mentor Q&A inside the program space. This is educational coaching, not 1:1 clinical consultation.',
+    ),
+    (
+      question: 'Do I need a subscription?',
+      answer:
+          'No. Rest Together is a one-time purchase and does not require a monthly LovingBrain Plus subscription or a Clinic Care Pass.',
+    ),
+  ];
 
   static const List<ShortProgramItem> shortPrograms = <ShortProgramItem>[
     ShortProgramItem(
@@ -326,83 +328,83 @@ class ProgramsAndExpertContent {
     return null;
   }
 
-  static const List<ExpertAnswerItem> reviewedLibraryAnswers =
-      <ExpertAnswerItem>[
-        ExpertAnswerItem(
-          answerId: 'ans_bedtime_resist',
-          topic: ExpertTopic.sleep,
-          topicLabel: 'Sleep & routines',
-          question: 'Why does my toddler resist bedtime?',
-          previewExcerpt:
-              'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
-          reviewerLabel: 'Expert team',
-          reviewerStatusNote: 'Illustrative library entry · review details pending',
-          understanding:
-              'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
-          whatYouCanTry: <String>[
-            'Keep the order of your evening routine familiar.',
-            'Notice what happens before bedtime and record any useful observations.',
-          ],
-          whenToSeekCare:
-              'Discuss ongoing concerns or major changes in sleep with your pediatrician.',
-          meTooCount: 24,
-        ),
-        ExpertAnswerItem(
-          answerId: 'ans_try_new_foods',
-          topic: ExpertTopic.feeding,
-          topicLabel: 'Feeding & nutrition',
-          question: 'How can I encourage my child to try new foods?',
-          previewExcerpt:
-              'Mealtimes can be an opportunity to explore food without turning eating into a performance. Children may need time to become familiar with a new food.',
-          reviewerLabel: 'Mentor answer',
-          reviewerStatusNote: 'Illustrative library entry · review details pending',
-          understanding:
-              'Repeated gentle exposure without pressure lets children warm up to unfamiliar smells and textures at their own pace.',
-          whatYouCanTry: <String>[
-            'Serve one familiar food alongside a small taste of something new.',
-            'Let your child touch or smell the food without coaxing bites.',
-          ],
-          whenToSeekCare:
-              'Consult your pediatrician if gagging persists on soft foods or weight gain slows.',
-          meTooCount: 18,
-        ),
-        ExpertAnswerItem(
-          answerId: 'ans_evening_tantrums',
-          topic: ExpertTopic.behaviour,
-          topicLabel: 'Behaviour & feelings',
-          question: 'Why are tantrums stronger right before dinner?',
-          previewExcerpt:
-              'Late afternoon combines hunger, sensory tiredness, and transition fatigue, reducing your child’s frustration buffer.',
-          reviewerLabel: 'Expert team',
-          reviewerStatusNote: 'Illustrative library entry · review details pending',
-          understanding:
-              'Late afternoon combines hunger, sensory tiredness, and transition fatigue. Behaviour struggles often mirror body tiredness.',
-          whatYouCanTry: <String>[
-            'Offer an early small snack and calm quiet play before evening chores.',
-            'Keep instructions short and stay nearby while emotions pass.',
-          ],
-          whenToSeekCare:
-              'Speak with your pediatrician if frequent distress interferes with sleep, eating, or safety.',
-          meTooCount: 19,
-        ),
-        ExpertAnswerItem(
-          answerId: 'ans_parent_overwhelm',
-          topic: ExpertTopic.wellbeing,
-          topicLabel: 'Parent wellbeing',
-          question: 'How do I stay calm when nothing seems to soothe crying?',
-          previewExcerpt:
-              'Short moments of overwhelm are a normal human signal that your own nervous system needs a pause too.',
-          reviewerLabel: 'Mentor answer',
-          reviewerStatusNote: 'Illustrative library entry · review details pending',
-          understanding:
-              'Persistent crying activates stress reflexes in every caregiver. Pausing briefly protects both you and your child.',
-          whatYouCanTry: <String>[
-            'Place your child safely on their back in the crib for 2 minutes if needed.',
-            'Step back, breathe out slowly, and swap turns with another caregiver when available.',
-          ],
-          whenToSeekCare:
-              'If you feel persistently sad, panicked, or unsafe, reach out promptly to your doctor or local support line.',
-          meTooCount: 31,
-        ),
-      ];
+  static const List<ExpertAnswerItem>
+  reviewedLibraryAnswers = <ExpertAnswerItem>[
+    ExpertAnswerItem(
+      answerId: 'ans_bedtime_resist',
+      topic: ExpertTopic.sleep,
+      topicLabel: 'Sleep & routines',
+      question: 'Why does my toddler resist bedtime?',
+      previewExcerpt:
+          'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
+      reviewerLabel: 'Expert team',
+      reviewerStatusNote: 'Illustrative library entry · review details pending',
+      understanding:
+          'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
+      whatYouCanTry: <String>[
+        'Keep the order of your evening routine familiar.',
+        'Notice what happens before bedtime and record any useful observations.',
+      ],
+      whenToSeekCare:
+          'Discuss ongoing concerns or major changes in sleep with your pediatrician.',
+      meTooCount: 24,
+    ),
+    ExpertAnswerItem(
+      answerId: 'ans_try_new_foods',
+      topic: ExpertTopic.feeding,
+      topicLabel: 'Feeding & nutrition',
+      question: 'How can I encourage my child to try new foods?',
+      previewExcerpt:
+          'Mealtimes can be an opportunity to explore food without turning eating into a performance. Children may need time to become familiar with a new food.',
+      reviewerLabel: 'Mentor answer',
+      reviewerStatusNote: 'Illustrative library entry · review details pending',
+      understanding:
+          'Repeated gentle exposure without pressure lets children warm up to unfamiliar smells and textures at their own pace.',
+      whatYouCanTry: <String>[
+        'Serve one familiar food alongside a small taste of something new.',
+        'Let your child touch or smell the food without coaxing bites.',
+      ],
+      whenToSeekCare:
+          'Consult your pediatrician if gagging persists on soft foods or weight gain slows.',
+      meTooCount: 18,
+    ),
+    ExpertAnswerItem(
+      answerId: 'ans_evening_tantrums',
+      topic: ExpertTopic.behaviour,
+      topicLabel: 'Behaviour & feelings',
+      question: 'Why are tantrums stronger right before dinner?',
+      previewExcerpt:
+          'Late afternoon combines hunger, sensory tiredness, and transition fatigue, reducing your child’s frustration buffer.',
+      reviewerLabel: 'Expert team',
+      reviewerStatusNote: 'Illustrative library entry · review details pending',
+      understanding:
+          'Late afternoon combines hunger, sensory tiredness, and transition fatigue. Behaviour struggles often mirror body tiredness.',
+      whatYouCanTry: <String>[
+        'Offer an early small snack and calm quiet play before evening chores.',
+        'Keep instructions short and stay nearby while emotions pass.',
+      ],
+      whenToSeekCare:
+          'Speak with your pediatrician if frequent distress interferes with sleep, eating, or safety.',
+      meTooCount: 19,
+    ),
+    ExpertAnswerItem(
+      answerId: 'ans_parent_overwhelm',
+      topic: ExpertTopic.wellbeing,
+      topicLabel: 'Parent wellbeing',
+      question: 'How do I stay calm when nothing seems to soothe crying?',
+      previewExcerpt:
+          'Short moments of overwhelm are a normal human signal that your own nervous system needs a pause too.',
+      reviewerLabel: 'Mentor answer',
+      reviewerStatusNote: 'Illustrative library entry · review details pending',
+      understanding:
+          'Persistent crying activates stress reflexes in every caregiver. Pausing briefly protects both you and your child.',
+      whatYouCanTry: <String>[
+        'Place your child safely on their back in the crib for 2 minutes if needed.',
+        'Step back, breathe out slowly, and swap turns with another caregiver when available.',
+      ],
+      whenToSeekCare:
+          'If you feel persistently sad, panicked, or unsafe, reach out promptly to your doctor or local support line.',
+      meTooCount: 31,
+    ),
+  ];
 }

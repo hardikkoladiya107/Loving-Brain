@@ -184,15 +184,16 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                               cubit.init();
                             }
                           },
-                          child: AppLocale.tr(
-                            context,
-                            LocaleKeys.manageFamilyTitle,
-                            'Manage family',
-                          ).appText(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF7D5A00),
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.manageFamilyTitle,
+                                'Manage family',
+                              ).appText(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF7D5A00),
+                              ),
                         ),
                       ],
                     ),
@@ -340,15 +341,16 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                             onTap: () => _openAddNoteDialog(context, cubit),
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 4.h),
-                              child: AppLocale.tr(
-                                context,
-                                LocaleKeys.addANoteAction,
-                                '+ Add a note',
-                              ).appText(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: secondaryColor,
-                              ),
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.addANoteAction,
+                                    '+ Add a note',
+                                  ).appText(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: secondaryColor,
+                                  ),
                             ),
                           ),
                         ],

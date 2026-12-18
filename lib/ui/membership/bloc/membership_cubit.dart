@@ -35,8 +35,7 @@ class MembershipCubit extends Cubit<MembershipState> {
       state.copyWith(
         membership: membership ?? state.membership,
         config: config ?? state.config,
-        carePartnerSnapshot:
-            carePartnerSnapshot ?? state.carePartnerSnapshot,
+        carePartnerSnapshot: carePartnerSnapshot ?? state.carePartnerSnapshot,
         loadStatus: loadStatus ?? const ApiResultStatus.initial(),
         checkoutStatus: checkoutStatus ?? const ApiResultStatus.initial(),
         manageStatus: manageStatus ?? const ApiResultStatus.initial(),
@@ -66,9 +65,7 @@ class MembershipCubit extends Cubit<MembershipState> {
     if (result is Data<MembershipStateData>) {
       changeProps(
         membership: result.data,
-        checkoutStatus: const ApiResultStatus.data(
-          data: 'Payment confirmed.',
-        ),
+        checkoutStatus: const ApiResultStatus.data(data: 'Payment confirmed.'),
       );
       return true;
     }

@@ -226,14 +226,17 @@ class JourneyCubit extends Cubit<JourneyState> {
               .catchError((_) {}),
         ],
         if (uid.isNotEmpty)
-          AuthRepo.instance.userCollection
-              .doc(uid)
-              .collection('saved_guidance')
-              .get()
-              .then((QuerySnapshot<Map<String, dynamic>> snap) {
-                savedCount = snap.docs.length;
-              })
-              .catchError((_) {}),
+          Future<void>(() async {
+            try {
+              final QuerySnapshot<Map<String, dynamic>> snap = await AuthRepo
+                  .instance
+                  .userCollection
+                  .doc(uid)
+                  .collection('saved_guidance')
+                  .get();
+              savedCount = snap.docs.length;
+            } catch (_) {}
+          }),
       ]);
     }
     if (isClosed) return;

@@ -68,12 +68,14 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
   }
 
   void _showMyLearningSheet(CarePartnerSnapshot? snapshot) {
-    final List<ShortProgramItem> startedShort =
-        ProgramsAndExpertContent.shortPrograms.where((ShortProgramItem item) {
+    final List<ShortProgramItem> startedShort = ProgramsAndExpertContent
+        .shortPrograms
+        .where((ShortProgramItem item) {
           return MembershipRepo.instance
               .loadCompletedLessons(item.programId)
               .isNotEmpty;
-        }).toList();
+        })
+        .toList();
     final List<ProgramCatalogItem> enrolledCatalog = ProgramsCatalog.allPrograms
         .where((ProgramCatalogItem item) {
           return snapshot?.programProgress[item.programId] != null;
@@ -122,12 +124,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   textAlign: TextAlign.start,
                 ),
                 6.spaceH,
-                'Resume active programs and self-paced guides.'
-                    .appText(
-                      fontSize: 13,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
-                    ),
+                'Resume active programs and self-paced guides.'.appText(
+                  fontSize: 13,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                ),
                 16.spaceH,
                 if (_membership.restTogetherEnrolled) ...<Widget>[
                   _buildLearningTile(
@@ -160,7 +161,8 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   ),
                   10.spaceH,
                 ],
-                for (final ProgramCatalogItem item in enrolledCatalog) ...<Widget>[
+                for (final ProgramCatalogItem item
+                    in enrolledCatalog) ...<Widget>[
                   _buildLearningTile(
                     title: item.title,
                     subtitle: item.subtitle,
@@ -251,11 +253,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 ],
               ),
             ),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: 15.sp,
-              color: darkBlue,
-            ),
+            Icon(Icons.arrow_forward_ios_rounded, size: 15.sp, color: darkBlue),
           ],
         ),
       ),
@@ -779,15 +777,16 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                     ),
                   ),
                   onPressed: () => _pushAndRefresh(RoutePaths.askExpert),
-                  child: AppLocale.tr(
-                    context,
-                    LocaleKeys.exploreQaAction,
-                    'Explore Q&A',
-                  ).appText(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: secondaryColor,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.exploreQaAction,
+                        'Explore Q&A',
+                      ).appText(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: secondaryColor,
+                      ),
                 ),
               ],
             ),
@@ -837,10 +836,8 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     final bool unlocked = _membership.isPlusActive || hasCarePassAccess;
 
     return GestureDetector(
-      onTap: () => _pushAndRefresh(
-        RoutePaths.shortProgramDetail,
-        extra: item.programId,
-      ),
+      onTap: () =>
+          _pushAndRefresh(RoutePaths.shortProgramDetail, extra: item.programId),
       child: Container(
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(

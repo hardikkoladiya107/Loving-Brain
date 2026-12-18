@@ -50,7 +50,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
     if (ok) {
-      context.pushReplacement(RoutePaths.paymentSuccess, extra: widget.itemKind);
+      context.pushReplacement(
+        RoutePaths.paymentSuccess,
+        extra: widget.itemKind,
+      );
     }
   }
 

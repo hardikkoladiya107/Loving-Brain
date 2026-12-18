@@ -56,7 +56,9 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
         canViewChildEssentials:
             canViewChildEssentials ?? state.canViewChildEssentials,
         canViewFamilyNotes: canViewFamilyNotes ?? state.canViewFamilyNotes,
-        latestSleep: clearLatestSleep ? null : (latestSleep ?? state.latestSleep),
+        latestSleep: clearLatestSleep
+            ? null
+            : (latestSleep ?? state.latestSleep),
         latestFeeding: clearLatestFeeding
             ? null
             : (latestFeeding ?? state.latestFeeding),
@@ -85,8 +87,7 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
         : 'your child';
 
     final CaregiverPermissionsModel? perms =
-        (child == null ||
-            (child.parentReferenceIds?.isEmpty ?? true))
+        (child == null || (child.parentReferenceIds?.isEmpty ?? true))
         ? null
         : TodayLogRepo.instance.resolveCurrentCaregiverPermissions();
     final bool allowSleep = perms?.canViewSleep ?? true;

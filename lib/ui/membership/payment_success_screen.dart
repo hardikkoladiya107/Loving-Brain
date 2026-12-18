@@ -140,7 +140,8 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       LocaleKeys.goToProgramBtn,
                       'Go to program',
                     ),
-                    onTap: () => context.pushReplacement(RoutePaths.restTogether),
+                    onTap: () =>
+                        context.pushReplacement(RoutePaths.restTogether),
                   ),
                   10.spaceH,
                   OutlinedButton(

@@ -63,7 +63,11 @@ class _JourneyScreenState extends State<JourneyScreen> {
       case MilestoneObservationStatus.notYet:
         return AppLocale.tr(context, LocaleKeys.notYetOption, 'Not yet');
       case MilestoneObservationStatus.notSure:
-        return AppLocale.tr(context, LocaleKeys.imNotSureOption, 'I’m not sure');
+        return AppLocale.tr(
+          context,
+          LocaleKeys.imNotSureOption,
+          'I’m not sure',
+        );
       case MilestoneObservationStatus.notAnswered:
         return AppLocale.tr(
           context,
@@ -257,11 +261,12 @@ class _JourneyScreenState extends State<JourneyScreen> {
                           textAlign: TextAlign.start,
                         ),
                         4.spaceH,
-                        'How things have been changing for your family.'.appText(
-                          fontSize: 14,
-                          color: greyColor6,
-                          textAlign: TextAlign.start,
-                        ),
+                        'How things have been changing for your family.'
+                            .appText(
+                              fontSize: 14,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
                         16.spaceH,
                         _buildWeeklyReviewCard(context, state),
                         16.spaceH,
@@ -527,15 +532,16 @@ class _JourneyScreenState extends State<JourneyScreen> {
                         color: const Color(0xFFFFEFE9),
                         borderRadius: BorderRadius.circular(14.r),
                       ),
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.littleMilestonesTitle,
-                        'Little Milestones',
-                      ).appText(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFFC75B39),
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.littleMilestonesTitle,
+                            'Little Milestones',
+                          ).appText(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFC75B39),
+                          ),
                     ),
                     10.spaceH,
                     ageTitle.appText(
@@ -669,16 +675,17 @@ class _JourneyScreenState extends State<JourneyScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Expanded(
-                  child: AppLocale.tr(
-                    context,
-                    LocaleKeys.exploreMilestonesLink,
-                    'Explore milestones',
-                  ).appText(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFC75B39),
-                    textAlign: TextAlign.start,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.exploreMilestonesLink,
+                        'Explore milestones',
+                      ).appText(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFC75B39),
+                        textAlign: TextAlign.start,
+                      ),
                 ),
                 Icon(
                   Icons.chevron_right_rounded,
@@ -736,7 +743,11 @@ class _JourneyScreenState extends State<JourneyScreen> {
       icon: Icons.nights_stay_outlined,
       iconBg: const Color(0xFFF1EEFF),
       iconColor: secondaryColor,
-      title: AppLocale.tr(context, LocaleKeys.restTogetherTitle, 'Rest Together'),
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.restTogetherTitle,
+        'Rest Together',
+      ),
       subtitle: subtitle,
       onTap: () async {
         await context.push(RoutePaths.restTogether);
@@ -753,7 +764,8 @@ class _JourneyScreenState extends State<JourneyScreen> {
       iconBg: const Color(0xFFF1EEFF),
       iconColor: secondaryColor,
       title: '6-Week Sleep Journey',
-      subtitle: 'Week ${state.sleepJourneyWeek} of ${state.sleepJourneyTotalWeeks}',
+      subtitle:
+          'Week ${state.sleepJourneyWeek} of ${state.sleepJourneyTotalWeeks}',
       onTap: () async {
         await context.push(RoutePaths.enrolledJourney);
         if (context.mounted) {

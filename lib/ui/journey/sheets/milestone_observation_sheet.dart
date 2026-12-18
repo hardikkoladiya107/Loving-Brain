@@ -35,144 +35,152 @@ Future<MilestoneObservationStatus?> showMilestoneObservationSheet(
           : 'Everyday · Observation';
 
       return StatefulBuilder(
-        builder: (
-          BuildContext sbContext,
-          void Function(void Function()) setModalState,
-        ) {
-          return SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Center(
-                      child: Container(
-                        width: 40.w,
-                        height: 4.h,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE0D7CE),
-                          borderRadius: BorderRadius.circular(4.r),
-                        ),
-                      ),
-                    ),
-                    12.spaceH,
-                    Row(
+        builder:
+            (
+              BuildContext sbContext,
+              void Function(void Function()) setModalState,
+            ) {
+              return SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 24.h),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Expanded(
-                          child: AppLocale.tr(
-                            sbContext,
-                            LocaleKeys.littleMilestonesTitle,
-                            'Little Milestones',
-                          ).appText(
-                            fontSize: 22,
-                            fraunces: true,
-                            color: darkBlue,
-                            textAlign: TextAlign.start,
+                        Center(
+                          child: Container(
+                            width: 40.w,
+                            height: 4.h,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE0D7CE),
+                              borderRadius: BorderRadius.circular(4.r),
+                            ),
                           ),
                         ),
-                        IconButton(
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                          icon: const Icon(Icons.close_rounded),
+                        12.spaceH,
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child:
+                                  AppLocale.tr(
+                                    sbContext,
+                                    LocaleKeys.littleMilestonesTitle,
+                                    'Little Milestones',
+                                  ).appText(
+                                    fontSize: 22,
+                                    fraunces: true,
+                                    color: darkBlue,
+                                    textAlign: TextAlign.start,
+                                  ),
+                            ),
+                            IconButton(
+                              onPressed: () => Navigator.of(sheetContext).pop(),
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 4.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF2BC),
+                            borderRadius: BorderRadius.circular(14.r),
+                          ),
+                          child: ageBadge.appText(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF7D5A00),
+                          ),
+                        ),
+                        14.spaceH,
+                        prompt
+                            .resolvedQuestion(childName)
+                            .appText(
+                              fontSize: 22,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                              height: 1.25,
+                            ),
+                        6.spaceH,
+                        'Think about what you have noticed during everyday life.'
+                            .appText(
+                              fontSize: 13.5,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
+                        16.spaceH,
+                        _ObservationChoiceTile(
+                          label: AppLocale.tr(
+                            sbContext,
+                            LocaleKeys.yesNoticedOption,
+                            'Yes, I’ve noticed this!',
+                          ),
+                          selected:
+                              selected == MilestoneObservationStatus.noticed,
+                          onTap: () => setModalState(
+                            () => selected = MilestoneObservationStatus.noticed,
+                          ),
+                        ),
+                        10.spaceH,
+                        _ObservationChoiceTile(
+                          label: AppLocale.tr(
+                            sbContext,
+                            LocaleKeys.notYetOption,
+                            'Not yet',
+                          ),
+                          selected:
+                              selected == MilestoneObservationStatus.notYet,
+                          onTap: () => setModalState(
+                            () => selected = MilestoneObservationStatus.notYet,
+                          ),
+                        ),
+                        10.spaceH,
+                        _ObservationChoiceTile(
+                          label: AppLocale.tr(
+                            sbContext,
+                            LocaleKeys.imNotSureOption,
+                            'I’m not sure',
+                          ),
+                          selected:
+                              selected == MilestoneObservationStatus.notSure,
+                          onTap: () => setModalState(
+                            () => selected = MilestoneObservationStatus.notSure,
+                          ),
+                        ),
+                        18.spaceH,
+                        AppButton(
+                          padding: EdgeInsets.zero,
+                          height: 50.h,
+                          backgroundColor: const Color(0xFFE06547),
+                          borderColor: const Color(0xFFE06547),
+                          title: AppLocale.tr(
+                            sbContext,
+                            LocaleKeys.saveObservationBtn,
+                            'Save observation',
+                          ),
+                          onTap: () => Navigator.of(sheetContext).pop(selected),
+                        ),
+                        12.spaceH,
+                        AppLocale.tr(
+                          sbContext,
+                          LocaleKeys.milestoneObservationHint,
+                          'Optional. You can update this observation later. For concerns, speak with your pediatrician.',
+                        ).appText(
+                          fontSize: 12.5,
+                          color: greyColor6,
+                          height: 1.4,
+                          textAlign: TextAlign.start,
                         ),
                       ],
                     ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 4.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF2BC),
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                      child: ageBadge.appText(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF7D5A00),
-                      ),
-                    ),
-                    14.spaceH,
-                    prompt.resolvedQuestion(childName).appText(
-                      fontSize: 22,
-                      fraunces: true,
-                      color: darkBlue,
-                      textAlign: TextAlign.start,
-                      height: 1.25,
-                    ),
-                    6.spaceH,
-                    'Think about what you have noticed during everyday life.'.appText(
-                      fontSize: 13.5,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
-                    ),
-                    16.spaceH,
-                    _ObservationChoiceTile(
-                      label: AppLocale.tr(
-                        sbContext,
-                        LocaleKeys.yesNoticedOption,
-                        'Yes, I’ve noticed this!',
-                      ),
-                      selected: selected == MilestoneObservationStatus.noticed,
-                      onTap: () => setModalState(
-                        () => selected = MilestoneObservationStatus.noticed,
-                      ),
-                    ),
-                    10.spaceH,
-                    _ObservationChoiceTile(
-                      label: AppLocale.tr(
-                        sbContext,
-                        LocaleKeys.notYetOption,
-                        'Not yet',
-                      ),
-                      selected: selected == MilestoneObservationStatus.notYet,
-                      onTap: () => setModalState(
-                        () => selected = MilestoneObservationStatus.notYet,
-                      ),
-                    ),
-                    10.spaceH,
-                    _ObservationChoiceTile(
-                      label: AppLocale.tr(
-                        sbContext,
-                        LocaleKeys.imNotSureOption,
-                        'I’m not sure',
-                      ),
-                      selected: selected == MilestoneObservationStatus.notSure,
-                      onTap: () => setModalState(
-                        () => selected = MilestoneObservationStatus.notSure,
-                      ),
-                    ),
-                    18.spaceH,
-                    AppButton(
-                      padding: EdgeInsets.zero,
-                      height: 50.h,
-                      backgroundColor: const Color(0xFFE06547),
-                      borderColor: const Color(0xFFE06547),
-                      title: AppLocale.tr(
-                        sbContext,
-                        LocaleKeys.saveObservationBtn,
-                        'Save observation',
-                      ),
-                      onTap: () => Navigator.of(sheetContext).pop(selected),
-                    ),
-                    12.spaceH,
-                    AppLocale.tr(
-                      sbContext,
-                      LocaleKeys.milestoneObservationHint,
-                      'Optional. You can update this observation later. For concerns, speak with your pediatrician.',
-                    ).appText(
-                      fontSize: 12.5,
-                      color: greyColor6,
-                      height: 1.4,
-                      textAlign: TextAlign.start,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          );
-        },
+              );
+            },
       );
     },
   );

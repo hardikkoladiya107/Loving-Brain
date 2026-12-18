@@ -837,13 +837,11 @@ class AppRouter {
           path: RoutePaths.shortProgramDetail,
           builder: (BuildContext context, GoRouterState state) {
             final dynamic extra = state.extra;
-            String programId =
-                state.uri.queryParameters['programId'] ?? '';
+            String programId = state.uri.queryParameters['programId'] ?? '';
             if (extra is String && extra.trim().isNotEmpty) {
               programId = extra.trim();
             } else if (extra is Map<String, dynamic>) {
-              programId =
-                  extra['programId']?.toString() ?? programId;
+              programId = extra['programId']?.toString() ?? programId;
             }
             return ShortProgramDetailScreen(
               programId: programId.isEmpty ? 'thyroid_health' : programId,

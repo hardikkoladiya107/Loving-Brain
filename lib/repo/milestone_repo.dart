@@ -15,7 +15,7 @@ class MilestoneRepo {
   factory MilestoneRepo() => _instance;
   static MilestoneRepo get instance => _instance;
 
-  final CollectionReference<Map<String, dynamic>> _milestonesCollection =
+  CollectionReference<Map<String, dynamic>> get _milestonesCollection =>
       FirebaseFirestore.instance.collection('milestones');
 
   Future<ApiResultStatus<String>> saveMilestone({
@@ -125,8 +125,7 @@ class MilestoneRepo {
     if (childId.trim().isEmpty) {
       return <String, MilestoneObservationModel>{};
     }
-    final String raw =
-        preferences.getString('$_obsPrefsPrefix$childId') ?? '';
+    final String raw = preferences.getString('$_obsPrefsPrefix$childId') ?? '';
     if (raw.isEmpty) {
       return <String, MilestoneObservationModel>{};
     }

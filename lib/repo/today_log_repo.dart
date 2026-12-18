@@ -1002,7 +1002,8 @@ class TodayLogRepo {
         child.parentReferenceIds!.isEmpty) {
       return true;
     }
-    final CaregiverPermissionsModel? perms = resolveCurrentCaregiverPermissions();
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
     return perms?.canViewFeeding ?? true;
   }
 
@@ -1015,7 +1016,8 @@ class TodayLogRepo {
         child.parentReferenceIds!.isEmpty) {
       return true;
     }
-    final CaregiverPermissionsModel? perms = resolveCurrentCaregiverPermissions();
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
     return perms?.canViewFamilyNotes ?? true;
   }
 
@@ -1028,7 +1030,8 @@ class TodayLogRepo {
         child.parentReferenceIds!.isEmpty) {
       return true;
     }
-    final CaregiverPermissionsModel? perms = resolveCurrentCaregiverPermissions();
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
     return perms?.canViewPlans ?? true;
   }
 

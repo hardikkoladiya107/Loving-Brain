@@ -32,8 +32,7 @@ class MembershipRepo {
       return const MembershipStateData();
     }
     try {
-      final Map<String, dynamic> map =
-          jsonDecode(raw) as Map<String, dynamic>;
+      final Map<String, dynamic> map = jsonDecode(raw) as Map<String, dynamic>;
       final String tierRaw = map['tier']?.toString() ?? 'free';
       final SubscriptionTier tier = SubscriptionTier.values.firstWhere(
         (SubscriptionTier e) => e.name == tierRaw,
@@ -46,7 +45,9 @@ class MembershipRepo {
           const <int>[];
       return MembershipStateData(
         tier: tier,
-        nextRenewalAt: DateTime.tryParse(map['nextRenewalAt']?.toString() ?? ''),
+        nextRenewalAt: DateTime.tryParse(
+          map['nextRenewalAt']?.toString() ?? '',
+        ),
         willCancelAtPeriodEnd: map['willCancelAtPeriodEnd'] == true,
         lastReceiptId: map['lastReceiptId']?.toString() ?? '',
         restTogetherEnrolled: map['restTogetherEnrolled'] == true,
@@ -54,8 +55,7 @@ class MembershipRepo {
           map['restTogetherEnrolledAt']?.toString() ?? '',
         ),
         restTogetherCompletedDays: days,
-        restTogetherReceiptId:
-            map['restTogetherReceiptId']?.toString() ?? '',
+        restTogetherReceiptId: map['restTogetherReceiptId']?.toString() ?? '',
       );
     } catch (_) {
       return const MembershipStateData();
@@ -71,8 +71,8 @@ class MembershipRepo {
         'willCancelAtPeriodEnd': state.willCancelAtPeriodEnd,
         'lastReceiptId': state.lastReceiptId,
         'restTogetherEnrolled': state.restTogetherEnrolled,
-        'restTogetherEnrolledAt':
-            state.restTogetherEnrolledAt?.toIso8601String(),
+        'restTogetherEnrolledAt': state.restTogetherEnrolledAt
+            ?.toIso8601String(),
         'restTogetherCompletedDays': state.restTogetherCompletedDays,
         'restTogetherReceiptId': state.restTogetherReceiptId,
       }),
@@ -173,7 +173,9 @@ class MembershipRepo {
   }
 
   List<String> loadCompletedLessons(String programId) {
-    return preferences.getStringList('$_shortProgramProgressPrefix$programId') ??
+    return preferences.getStringList(
+          '$_shortProgramProgressPrefix$programId',
+        ) ??
         const <String>[];
   }
 
@@ -202,7 +204,10 @@ class MembershipRepo {
     final List<String>? stored = preferences.getStringList(
       _restTogetherChecklistPrefix,
     );
-    return stored?.map((String s) => int.tryParse(s) ?? 0).where((int v) => v > 0).toList() ??
+    return stored
+            ?.map((String s) => int.tryParse(s) ?? 0)
+            .where((int v) => v > 0)
+            .toList() ??
         const <int>[];
   }
 

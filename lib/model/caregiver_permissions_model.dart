@@ -175,8 +175,7 @@ class CaregiverPermissionsModel {
     final bool isGrandparent = role.toLowerCase().trim() == 'grandparent';
     final bool canSleep =
         (map['can_view_sleep'] ?? map['canViewSleep']) != false;
-    final dynamic rawFeeding =
-        map['can_view_feeding'] ?? map['canViewFeeding'];
+    final dynamic rawFeeding = map['can_view_feeding'] ?? map['canViewFeeding'];
     final bool canFeeding = rawFeeding != null
         ? rawFeeding == true
         : !isGrandparent;

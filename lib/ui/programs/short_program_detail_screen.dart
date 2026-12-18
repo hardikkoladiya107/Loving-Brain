@@ -153,7 +153,9 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                         height: 1.4,
                         textAlign: TextAlign.start,
                       ),
-                  if (PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+                  if (PilotFeatureFlags
+                      .instance
+                      .enablePaidSubscriptions) ...<Widget>[
                     16.spaceH,
                     AppButton(
                       height: 48.h,
@@ -467,30 +469,33 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                     children: <Widget>[
                       for (final ShortProgramLessonItem lesson
                           in program.lessons) ...<Widget>[
-                        ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            lesson.isPreview || state.hasFullAccess
-                                ? Icons.play_circle_outline_rounded
-                                : Icons.lock_outline_rounded,
-                            color: lesson.isPreview || state.hasFullAccess
-                                ? primaryColor
-                                : greyColor4,
+                        Material(
+                          color: Colors.transparent,
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              lesson.isPreview || state.hasFullAccess
+                                  ? Icons.play_circle_outline_rounded
+                                  : Icons.lock_outline_rounded,
+                              color: lesson.isPreview || state.hasFullAccess
+                                  ? primaryColor
+                                  : greyColor4,
+                            ),
+                            title: lesson.title.appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                            subtitle: lesson.durationLabel.appText(
+                              fontSize: 11.5,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
+                            onTap: () =>
+                                _openLessonSheet(context, modeData, lesson),
                           ),
-                          title: lesson.title.appText(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                            color: darkBlue,
-                            textAlign: TextAlign.start,
-                          ),
-                          subtitle: lesson.durationLabel.appText(
-                            fontSize: 11.5,
-                            color: greyColor6,
-                            textAlign: TextAlign.start,
-                          ),
-                          onTap: () =>
-                              _openLessonSheet(context, modeData, lesson),
                         ),
                       ],
                     ],
@@ -629,7 +634,12 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
         ),
         14.spaceH,
         if (state.activeTabIndex == 0)
-          _buildLessonsList(context, program, modeData, state.completedLessonIds)
+          _buildLessonsList(
+            context,
+            program,
+            modeData,
+            state.completedLessonIds,
+          )
         else if (state.activeTabIndex == 1)
           _buildResourcesTab(program)
         else
@@ -672,7 +682,8 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
   ) {
     return Column(
       children: <Widget>[
-        for (final ShortProgramLessonItem lesson in program.lessons) ...<Widget>[
+        for (final ShortProgramLessonItem lesson
+            in program.lessons) ...<Widget>[
           GestureDetector(
             onTap: () => _openLessonSheet(context, modeData, lesson),
             child: Container(

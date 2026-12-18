@@ -38,8 +38,7 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final ExpertAnswerItem item =
-        widget.answer ??
-        ProgramsAndExpertContent.reviewedLibraryAnswers.first;
+        widget.answer ?? ProgramsAndExpertContent.reviewedLibraryAnswers.first;
 
     return BlocConsumer<AskExpertCubit, AskExpertState>(
       listener: (BuildContext context, AskExpertState state) {},
@@ -72,9 +71,7 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFF0E9E2),
-                            ),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
                           ),
                           child: Icon(
                             Icons.arrow_back_rounded,
@@ -98,9 +95,7 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(22.r),
-                            border: Border.all(
-                              color: const Color(0xFFF0E9E2),
-                            ),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,

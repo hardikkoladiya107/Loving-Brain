@@ -282,13 +282,8 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
           textAlign: TextAlign.start,
         ),
         10.spaceH,
-        for (final ({
-          int week,
-          String title,
-          String focus,
-          List<String> tasks,
-        })
-        item
+        for (final ({int week, String title, String focus, List<String> tasks})
+            item
             in ProgramsAndExpertContent.restTogetherWeeks) ...<Widget>[
           _buildWeekAccordion(item, state.expandedWeek == item.week, cubit),
           10.spaceH,
@@ -678,13 +673,8 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        for (final ({
-          int week,
-          String title,
-          String focus,
-          List<String> tasks,
-        })
-        weekItem
+        for (final ({int week, String title, String focus, List<String> tasks})
+            weekItem
             in ProgramsAndExpertContent.restTogetherWeeks) ...<Widget>[
           'Week ${weekItem.week}: ${weekItem.title}'.appText(
             fontSize: 16,

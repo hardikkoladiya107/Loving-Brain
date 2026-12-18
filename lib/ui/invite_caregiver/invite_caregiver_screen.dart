@@ -190,43 +190,44 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                           spacing: 8.w,
                           runSpacing: 8.h,
                           children:
-                              <String>['Parent', 'Grandparent', 'Nanny', 'Other']
-                                  .map((String role) {
-                                    final bool selected =
-                                        state.selectedRole == role;
-                                    return GestureDetector(
-                                      onTap: () => cubit.selectRole(role),
-                                      child: Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 14.w,
-                                          vertical: 8.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: selected
-                                              ? const Color(0xFFEEEBFC)
-                                              : Colors.white,
-                                          borderRadius: BorderRadius.circular(
-                                            22.r,
-                                          ),
-                                          border: Border.all(
-                                            color: selected
-                                                ? secondaryColor
-                                                : const Color(0xFFE6DFD8),
-                                          ),
-                                        ),
-                                        child: role.appText(
-                                          fontSize: 13.5,
-                                          fontWeight: selected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: selected
-                                              ? secondaryColor
-                                              : darkBlue,
-                                        ),
+                              <String>[
+                                'Parent',
+                                'Grandparent',
+                                'Nanny',
+                                'Other',
+                              ].map((String role) {
+                                final bool selected =
+                                    state.selectedRole == role;
+                                return GestureDetector(
+                                  onTap: () => cubit.selectRole(role),
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14.w,
+                                      vertical: 8.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? const Color(0xFFEEEBFC)
+                                          : Colors.white,
+                                      borderRadius: BorderRadius.circular(22.r),
+                                      border: Border.all(
+                                        color: selected
+                                            ? secondaryColor
+                                            : const Color(0xFFE6DFD8),
                                       ),
-                                    );
-                                  })
-                                  .toList(),
+                                    ),
+                                    child: role.appText(
+                                      fontSize: 13.5,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: selected
+                                          ? secondaryColor
+                                          : darkBlue,
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
                         ),
                         20.spaceH,
                         AppLocale.tr(
@@ -255,7 +256,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                           ),
                           child: Column(
                             children: <Widget>[
-                              for (int i = 0; i < perms.length; i++) ...<Widget>[
+                              for (
+                                int i = 0;
+                                i < perms.length;
+                                i++
+                              ) ...<Widget>[
                                 InkWell(
                                   onTap: () =>
                                       cubit.togglePermission(perms[i].key),
@@ -325,15 +330,16 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                             ),
                             8.spaceW,
                             Expanded(
-                              child: AppLocale.tr(
-                                context,
-                                LocaleKeys.privateNotesStayPrivate,
-                                'Your private notes, mood and Brainy AI chats stay private.',
-                              ).appText(
-                                fontSize: 12.5,
-                                color: greyColor6,
-                                textAlign: TextAlign.start,
-                              ),
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.privateNotesStayPrivate,
+                                    'Your private notes, mood and Brainy AI chats stay private.',
+                                  ).appText(
+                                    fontSize: 12.5,
+                                    color: greyColor6,
+                                    textAlign: TextAlign.start,
+                                  ),
                             ),
                           ],
                         ),

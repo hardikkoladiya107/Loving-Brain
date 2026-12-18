@@ -44,9 +44,7 @@ class AskExpertRepo {
   Future<void> _saveQuestions(List<ExpertQuestionItem> items) async {
     await preferences.putString(
       _questionsKey,
-      jsonEncode(
-        items.map((ExpertQuestionItem q) => q.toMap()).toList(),
-      ),
+      jsonEncode(items.map((ExpertQuestionItem q) => q.toMap()).toList()),
     );
   }
 
@@ -109,7 +107,9 @@ class AskExpertRepo {
     final String cleanText = questionText.trim();
     if (cleanText.length < 8) {
       return ApiResultStatus<ExpertQuestionItem>.error(
-        error: Exception('Please share a little more detail about your question.'),
+        error: Exception(
+          'Please share a little more detail about your question.',
+        ),
       );
     }
 

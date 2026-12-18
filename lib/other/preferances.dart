@@ -9,8 +9,10 @@ final SharedPreference preferences = SharedPreference();
 class SharedPreference {
   static SharedPreferences? _preferences;
 
-  static Future init() async {
-    _preferences ??= await SharedPreferences.getInstance();
+  static Future<void> init({bool forceRefresh = false}) async {
+    if (forceRefresh || _preferences == null) {
+      _preferences = await SharedPreferences.getInstance();
+    }
   }
 
   static const user = "user";
