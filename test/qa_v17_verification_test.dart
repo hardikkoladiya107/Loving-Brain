@@ -66,14 +66,19 @@ void main() {
 
         expect(find.text("What Co-Parent can see"), findsOneWidget);
         expect(find.text("Change any of this at any time."), findsOneWidget);
-        expect(find.text("Sleep"), findsOneWidget);
-        expect(find.text("Behaviour"), findsOneWidget);
+        expect(find.text("Sleep updates"), findsOneWidget);
+        expect(find.text("Feeding updates"), findsOneWidget);
+        expect(find.text("Behaviour updates"), findsOneWidget);
+        await tester.scrollUntilVisible(find.text("Health notes"), 180);
         expect(find.text("Health notes"), findsOneWidget);
-        expect(find.text("Plans"), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text("Upcoming visit reminders"),
+          180,
+        );
+        expect(find.text("Upcoming visit reminders"), findsOneWidget);
 
         // Scroll down to verify remaining cards
-        await tester.drag(find.byType(ListView), const Offset(0, -300));
-        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text("Mentorship summaries"), 250);
         expect(find.text("Mentorship summaries"), findsOneWidget);
 
         // Verify bottom action buttons are also present and visible

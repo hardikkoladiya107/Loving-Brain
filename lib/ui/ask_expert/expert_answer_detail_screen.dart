@@ -61,8 +61,8 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(24.r),
                         onTap: () {
-                          if (context.canPop()) {
-                            context.pop();
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).maybePop();
                           }
                         },
                         child: Container(

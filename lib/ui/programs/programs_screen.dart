@@ -410,12 +410,12 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
   ) {
     return Row(
       children: <Widget>[
-        if (context.canPop()) ...<Widget>[
+        if (Navigator.of(context).canPop()) ...<Widget>[
           Material(
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(24.r),
-              onTap: () => context.pop(),
+              onTap: () => Navigator.of(context).maybePop(),
               child: Container(
                 width: 40.w,
                 height: 40.w,
