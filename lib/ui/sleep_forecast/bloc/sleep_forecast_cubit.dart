@@ -30,6 +30,9 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
     List<TonightPlanStep>? planSteps,
     bool? hasRealLogs,
     List<int>? loggedDays,
+    SleepLogModel? lastNapLog,
+    bool clearLastNapLog = false,
+    List<SleepLogModel>? recentSleepLogs,
     String? healthCaveat,
   }) {
     emit(
@@ -49,6 +52,8 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
         planSteps: planSteps ?? state.planSteps,
         hasRealLogs: hasRealLogs ?? state.hasRealLogs,
         loggedDays: loggedDays ?? state.loggedDays,
+        lastNapLog: clearLastNapLog ? null : (lastNapLog ?? state.lastNapLog),
+        recentSleepLogs: recentSleepLogs ?? state.recentSleepLogs,
         healthCaveat: healthCaveat ?? state.healthCaveat,
       ),
     );
@@ -100,6 +105,8 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
       planSteps: baselineForecast.planSteps,
       hasRealLogs: baselineForecast.hasPersonalLogs,
       loggedDays: <int>[todayWeekdayIndex],
+      clearLastNapLog: true,
+      recentSleepLogs: const <SleepLogModel>[],
       healthCaveat: baselineForecast.healthCaveat,
     );
 
@@ -136,9 +143,20 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
       }
     }
 
+    final List<SleepLogModel> completedLogs = sleepLogs
+        .where((SleepLogModel log) => !log.isStillSleeping)
+        .toList();
+    SleepLogModel? lastNap;
+    for (final SleepLogModel log in sleepLogs) {
+      if (log.isNap) {
+        lastNap = log;
+        break;
+      }
+    }
+
     final SleepForecastResult forecast = EnergyBridgeSleepCalculator.calculate(
       child: child,
-      sleepLogs: sleepLogs,
+      sleepLogs: completedLogs,
       todayHealthLog: todayHealthLog,
     );
 
@@ -174,8 +192,11 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
       confidenceLevel: forecast.confidenceLabel,
       confidenceDots: forecast.confidenceDots,
       planSteps: forecast.planSteps,
-      hasRealLogs: forecast.hasPersonalLogs,
+      hasRealLogs: forecast.hasPersonalLogs || sleepLogs.isNotEmpty,
       loggedDays: loggedWeekdays,
+      lastNapLog: lastNap,
+      clearLastNapLog: lastNap == null,
+      recentSleepLogs: sleepLogs,
       healthCaveat: forecast.healthCaveat,
     );
   }

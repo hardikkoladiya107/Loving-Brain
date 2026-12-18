@@ -6,7 +6,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
-import 'package:loving_brain/ui/today_screen/sheets/add_sleep_update_sheet.dart';
+import 'package:loving_brain/ui/sleep_forecast/sheets/add_sleep_popup_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 /// Soft lavender Sleep Forecast empty state matching Mockup 3 Screen 3.
@@ -94,7 +94,7 @@ class AddSleepCard extends StatelessWidget {
               LocaleKeys.addSleepUpdateBtn,
               'Add sleep update',
             ),
-            onTap: () => showAddSleepUpdateSheet(context),
+            onTap: () => showPhaseBAddSleepSheet(context),
           ),
         ],
       ),

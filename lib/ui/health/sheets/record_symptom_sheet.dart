@@ -40,10 +40,7 @@ Future<bool> showRecordSymptomSheet(
 }
 
 class _RecordSymptomSheet extends StatefulWidget {
-  const _RecordSymptomSheet({
-    required this.initialSymptom,
-    this.existingLog,
-  });
+  const _RecordSymptomSheet({required this.initialSymptom, this.existingLog});
 
   final String initialSymptom;
   final HealthLogModel? existingLog;
@@ -269,7 +266,9 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
     ];
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -478,15 +477,20 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.whenDidItStartLabel,
-                    'When did it start?',
-                  ).appText(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: darkBlue,
+                  Expanded(
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.whenDidItStartLabel,
+                          'When did it start?',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
+                  8.spaceW,
                   'Optional'.appText(fontSize: 12, color: greyColor6),
                 ],
               ),
@@ -500,9 +504,8 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                         right: label == onsetOptions.last ? 0 : 6.w,
                       ),
                       child: GestureDetector(
-                        onTap: () => setState(
-                          () => _onsetLabel = selected ? '' : label,
-                        ),
+                        onTap: () =>
+                            setState(() => _onsetLabel = selected ? '' : label),
                         child: Container(
                           padding: EdgeInsets.symmetric(
                             vertical: 9.h,

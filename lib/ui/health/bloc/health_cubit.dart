@@ -174,7 +174,8 @@ class HealthCubit extends Cubit<HealthState> {
       updated.insert(0, normalized.copyWith(id: id));
     }
     updated.sort(
-      (HealthLogModel a, HealthLogModel b) => b.timestamp.compareTo(a.timestamp),
+      (HealthLogModel a, HealthLogModel b) =>
+          b.timestamp.compareTo(a.timestamp),
     );
     changeProps(
       logs: updated,

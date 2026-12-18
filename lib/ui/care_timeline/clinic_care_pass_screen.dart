@@ -368,12 +368,14 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          DateFormat('EEE, d MMM').format(suggestedDate).appText(
-                            fontSize: 17,
-                            fraunces: true,
-                            color: darkBlue,
-                            textAlign: TextAlign.start,
-                          ),
+                          DateFormat('EEE, d MMM')
+                              .format(suggestedDate)
+                              .appText(
+                                fontSize: 17,
+                                fraunces: true,
+                                color: darkBlue,
+                                textAlign: TextAlign.start,
+                              ),
                           2.spaceH,
                           AppLocale.tr(
                             context,
@@ -423,14 +425,18 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                   ),
                 ),
                 8.spaceW,
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.noAppointmentSaved,
-                  'No appointment saved',
-                ).appText(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF6B5924),
+                Expanded(
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.noAppointmentSaved,
+                        'No appointment saved',
+                      ).appText(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF6B5924),
+                        textAlign: TextAlign.start,
+                      ),
                 ),
               ],
             ),
@@ -459,15 +465,16 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
             child: TextButton(
               onPressed: () =>
                   _recordBookedAppointment(context, cubit, bookedVisit),
-              child: AppLocale.tr(
-                context,
-                LocaleKeys.alreadyBookedAddDate,
-                'Already booked? Add date & time',
-              ).appText(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFFD96443),
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.alreadyBookedAddDate,
+                    'Already booked? Add date & time',
+                  ).appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFD96443),
+                  ),
             ),
           ),
         ],
@@ -538,21 +545,35 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
           10.spaceH,
           Row(
             children: <Widget>[
-              Icon(Icons.check_circle_outline_rounded,
-                  color: greenColor, size: 16.sp),
-              6.spaceW,
-              AppLocale.tr(
-                context,
-                LocaleKeys.carePassActiveLabel,
-                'Care Pass active',
-              ).appText(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+              Icon(
+                Icons.check_circle_outline_rounded,
                 color: greenColor,
+                size: 16.sp,
               ),
-              const Spacer(),
-              if (validText.isNotEmpty)
-                validText.appText(fontSize: 12.5, color: greyColor6),
+              6.spaceW,
+              Expanded(
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.carePassActiveLabel,
+                      'Care Pass active',
+                    ).appText(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: greenColor,
+                      textAlign: TextAlign.start,
+                    ),
+              ),
+              if (validText.isNotEmpty) ...<Widget>[
+                8.spaceW,
+                Flexible(
+                  child: validText.appText(
+                    fontSize: 12.5,
+                    color: greyColor6,
+                    textAlign: TextAlign.end,
+                  ),
+                ),
+              ],
             ],
           ),
         ],

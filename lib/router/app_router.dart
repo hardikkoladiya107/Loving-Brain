@@ -59,6 +59,17 @@ import 'package:loving_brain/ui/privacy_data/privacy_data_screen.dart';
 import 'package:loving_brain/ui/privacy_policy/privacy_policy_screen.dart';
 import 'package:loving_brain/ui/program_recommendation/program_recommendation_screen.dart';
 import 'package:loving_brain/ui/programme_detail/programme_detail_screen.dart';
+import 'package:loving_brain/ui/behaviour/behaviour_calming_screen.dart';
+import 'package:loving_brain/ui/behaviour/behaviour_history_screen.dart';
+import 'package:loving_brain/ui/behaviour/behaviour_home_screen.dart';
+import 'package:loving_brain/ui/behaviour/behaviour_still_struggling_screen.dart';
+import 'package:loving_brain/ui/care_timeline/clinic_care_pass_screen.dart';
+import 'package:loving_brain/ui/care_timeline/past_visits_screen.dart';
+import 'package:loving_brain/ui/care_timeline/vaccination_screen.dart';
+import 'package:loving_brain/ui/feeding/feeding_history_screen.dart';
+import 'package:loving_brain/ui/feeding/feeding_home_screen.dart';
+import 'package:loving_brain/ui/health/health_history_screen.dart';
+import 'package:loving_brain/ui/health/health_home_screen.dart';
 import 'package:loving_brain/ui/programs/programs_screen.dart';
 import 'package:loving_brain/ui/request_session/request_session_screen.dart';
 import 'package:loving_brain/ui/session_request_confirmation/session_request_confirmation_screen.dart';
@@ -715,6 +726,61 @@ class AppRouter {
             }
             return PreOpdBriefScreen(initialQuestion: initialQuestion);
           },
+        ),
+        GoRoute(
+          path: RoutePaths.feeding,
+          builder: (BuildContext context, GoRouterState state) =>
+              const FeedingHomeScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.feedingHistory,
+          builder: (BuildContext context, GoRouterState state) =>
+              const FeedingHistoryScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.health,
+          builder: (BuildContext context, GoRouterState state) =>
+              const HealthHomeScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.healthHistory,
+          builder: (BuildContext context, GoRouterState state) =>
+              const HealthHistoryScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.behaviour,
+          builder: (BuildContext context, GoRouterState state) =>
+              const BehaviourHomeScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.behaviourCalming,
+          builder: (BuildContext context, GoRouterState state) =>
+              const BehaviourCalmingScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.behaviourStillStruggling,
+          builder: (BuildContext context, GoRouterState state) =>
+              const BehaviourStillStrugglingScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.behaviourHistory,
+          builder: (BuildContext context, GoRouterState state) =>
+              const BehaviourHistoryScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.clinicCarePass,
+          builder: (BuildContext context, GoRouterState state) =>
+              const ClinicCarePassScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.pastVisits,
+          builder: (BuildContext context, GoRouterState state) =>
+              const PastVisitsScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.vaccination,
+          builder: (BuildContext context, GoRouterState state) =>
+              const VaccinationScreen(),
         ),
         GoRoute(
           path: RoutePaths.programs,

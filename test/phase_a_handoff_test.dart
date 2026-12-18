@@ -456,13 +456,29 @@ void main() {
         );
         addTearDown(todayCubit.close);
 
+        final GoRouter router = GoRouter(
+          initialLocation: RoutePaths.base,
+          routes: <RouteBase>[
+            GoRoute(
+              path: RoutePaths.base,
+              builder: (BuildContext context, GoRouterState state) =>
+                  const TodayScreen(),
+            ),
+            GoRoute(
+              path: RoutePaths.feeding,
+              builder: (BuildContext context, GoRouterState state) =>
+                  const Scaffold(body: Text('feeding-screen-route')),
+            ),
+          ],
+        );
+
         await tester.pumpWidget(
           BlocProvider<TodayCubit>.value(
             value: todayCubit,
             child: ScreenUtilInit(
               designSize: const Size(390, 844),
-              builder: (_, _) => MaterialApp(
-                home: const TodayScreen(),
+              builder: (_, _) => MaterialApp.router(
+                routerConfig: router,
                 builder: EasyLoading.init(),
               ),
             ),
@@ -483,10 +499,10 @@ void main() {
         expect(find.text('Book OPD'), findsNothing);
         expect(find.text('Rest Together'), findsNothing);
 
-        // Tapping Feeding opens clean coming-soon sheet instead of dead tap.
+        // Phase B: tapping Feeding navigates directly to the Feeding hub.
         await tester.tap(find.text('Feeding'));
         await tester.pumpAndSettle();
-        expect(find.text('Feeding updates coming soon'), findsOneWidget);
+        expect(find.text('feeding-screen-route'), findsOneWidget);
       },
     );
 

@@ -51,7 +51,7 @@ class VaccinationBanner extends StatelessWidget {
 
     return GestureDetector(
       onTap: () async {
-        await context.push(RoutePaths.careTimeline);
+        await context.push(RoutePaths.vaccination);
         if (context.mounted) {
           cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
         }

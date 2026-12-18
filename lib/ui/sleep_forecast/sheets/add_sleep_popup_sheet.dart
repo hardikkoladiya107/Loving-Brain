@@ -43,10 +43,7 @@ Future<bool> showPhaseBAddSleepSheet(
 }
 
 class _AddSleepPopupSheet extends StatefulWidget {
-  const _AddSleepPopupSheet({
-    this.existingLog,
-    required this.defaultIsNap,
-  });
+  const _AddSleepPopupSheet({this.existingLog, required this.defaultIsNap});
 
   final SleepLogModel? existingLog;
   final bool defaultIsNap;
@@ -71,9 +68,7 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       _isNap = existing.isNap;
       _fellAsleepAt = existing.bedTime;
       _isStillSleeping = existing.isStillSleeping;
-      _wokeUpAt = existing.isStillSleeping
-          ? DateTime.now()
-          : existing.wakeTime;
+      _wokeUpAt = existing.isStillSleeping ? DateTime.now() : existing.wakeTime;
     } else {
       final DateTime now = DateTime.now();
       _isNap = widget.defaultIsNap;
@@ -173,7 +168,11 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     final SleepLogModel model = SleepLogModel(
       id: widget.existingLog?.id,
       ref: widget.existingLog?.ref,
-      date: DateTime(_fellAsleepAt.year, _fellAsleepAt.month, _fellAsleepAt.day),
+      date: DateTime(
+        _fellAsleepAt.year,
+        _fellAsleepAt.month,
+        _fellAsleepAt.day,
+      ),
       bedTime: _fellAsleepAt,
       wakeTime: effectiveWake,
       fellAsleepTime: fellStr,
@@ -206,15 +205,27 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     }
     setState(() => _isSaving = false);
 
-    if (result is Error<dynamic>) {
+    String? errorMessage;
+    bool queuedOffline = false;
+    result.whenOrNull(
+      data: (dynamic value) {
+        queuedOffline = value == 'offline_queued';
+      },
+      error: (Exception error) {
+        errorMessage = error.toString().replaceAll('Exception: ', '');
+      },
+    );
+
+    final String? resolvedError = errorMessage;
+    if (resolvedError != null) {
       setState(() {
-        _errorText = result.error.toString().replaceAll('Exception: ', '');
+        _errorText = resolvedError;
       });
       return;
     }
 
     showSnackBar(
-      message: result is Data<dynamic> && result.data == 'offline_queued'
+      message: queuedOffline
           ? 'Saved offline. Will sync when reconnected.'
           : 'Sleep update saved',
       type: SnackBarType.SUCCESS,
@@ -252,16 +263,17 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: AppLocale.tr(
-                      context,
-                      LocaleKeys.addSleepBtn,
-                      'Add sleep',
-                    ).appText(
-                      fontSize: 24,
-                      fraunces: true,
-                      color: darkBlue,
-                      textAlign: TextAlign.start,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.addSleepBtn,
+                          'Add sleep',
+                        ).appText(
+                          fontSize: 24,
+                          fraunces: true,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(false),
@@ -405,10 +417,7 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
                   context,
                   LocaleKeys.sleepForecastHelperNote,
                   'We’ll use this to update the sleep forecast.',
-                ).appText(
-                  fontSize: 12,
-                  color: greyColor6,
-                ),
+                ).appText(fontSize: 12, color: greyColor6),
               ),
             ],
           ),

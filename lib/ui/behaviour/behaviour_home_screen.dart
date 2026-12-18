@@ -196,14 +196,18 @@ class _BehaviourHomeScreenState extends State<BehaviourHomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.patternsYouNoticedTitle,
-                        'Patterns you’ve noticed',
-                      ).appText(
-                        fontSize: 19,
-                        fraunces: true,
-                        color: darkBlue,
+                      Expanded(
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.patternsYouNoticedTitle,
+                              'Patterns you’ve noticed',
+                            ).appText(
+                              fontSize: 19,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       TextButton(
                         onPressed: () =>
@@ -258,10 +262,7 @@ class _BehaviourHomeScreenState extends State<BehaviourHomeScreen> {
                           ),
                           if (state.whatHelpedSummary.isNotEmpty) ...<Widget>[
                             14.spaceH,
-                            const Divider(
-                              height: 1,
-                              color: Color(0xFFDCD6F5),
-                            ),
+                            const Divider(height: 1, color: Color(0xFFDCD6F5)),
                             12.spaceH,
                             Row(
                               children: <Widget>[

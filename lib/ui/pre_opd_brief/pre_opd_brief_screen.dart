@@ -3,20 +3,23 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
-import 'package:loving_brain/router/route_paths.dart';
-import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
-import 'package:loving_brain/ui/widget/app_text_field.dart';
+import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'bloc/pre_opd_brief_cubit.dart';
 import 'bloc/pre_opd_brief_state.dart';
 
+/// Visit Summary (Pre-OPD Summary) matching Mockup 4 Screen 2:
+/// Auto-summarizes recent saved Sleep, Feeding, and Health updates + 1 editable
+/// question for the doctor, with manual "Share summary" confirmation.
 class PreOpdBriefScreen extends StatefulWidget {
   const PreOpdBriefScreen({super.key, this.initialQuestion = ''});
 
@@ -27,51 +30,203 @@ class PreOpdBriefScreen extends StatefulWidget {
 }
 
 class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
-  late final TextEditingController _sleepCtrl;
-  late final TextEditingController _feedingCtrl;
-  late final TextEditingController _questionCtrl;
-
   @override
   void initState() {
     super.initState();
-    _sleepCtrl = TextEditingController();
-    _feedingCtrl = TextEditingController();
-    _questionCtrl = TextEditingController();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final PreOpdBriefCubit cubit = context.read<PreOpdBriefCubit>();
       await cubit.init();
       if (!mounted) {
         return;
       }
-      _sleepCtrl.text = cubit.state.sleepObservation;
-      _feedingCtrl.text = cubit.state.feedingObservation;
-      final String existingQuestion = cubit.state.topQuestion.trim();
       final String injected = widget.initialQuestion.trim();
       if (injected.isNotEmpty) {
-        if (existingQuestion.isEmpty) {
-          _questionCtrl.text = injected;
+        final String existing = cubit.state.topQuestion.trim();
+        if (existing.isEmpty) {
           cubit.updateTopQuestion(injected);
-        } else if (!existingQuestion.toLowerCase().contains(
-          injected.toLowerCase(),
-        )) {
-          final String merged = '$existingQuestion · $injected';
-          _questionCtrl.text = merged;
-          cubit.updateTopQuestion(merged);
-        } else {
-          _questionCtrl.text = existingQuestion;
+        } else if (!existing.toLowerCase().contains(injected.toLowerCase())) {
+          cubit.updateTopQuestion('$existing · $injected');
         }
-      } else {
-        _questionCtrl.text = existingQuestion;
       }
     });
   }
 
-  @override
-  void dispose() {
-    _sleepCtrl.dispose();
-    _feedingCtrl.dispose();
-    _questionCtrl.dispose();
-    super.dispose();
+  Future<void> _editUpdatesDialog(
+    BuildContext context,
+    PreOpdBriefCubit cubit,
+    PreOpdBriefState state,
+  ) async {
+    final TextEditingController sleepCtrl = TextEditingController(
+      text: state.sleepObservation,
+    );
+    final TextEditingController feedingCtrl = TextEditingController(
+      text: state.feedingObservation,
+    );
+    final TextEditingController healthCtrl = TextEditingController(
+      text: state.healthObservation,
+    );
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22.r),
+          ),
+          title: 'Edit visit notes'.appText(
+            fontSize: 20,
+            fraunces: true,
+            color: darkBlue,
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                'Sleep'.appText(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: darkBlue,
+                ),
+                4.spaceH,
+                TextField(
+                  controller: sleepCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    hintText: 'Sleep observation',
+                  ),
+                ),
+                10.spaceH,
+                'Feeding'.appText(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: darkBlue,
+                ),
+                4.spaceH,
+                TextField(
+                  controller: feedingCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    hintText: 'Feeding observation',
+                  ),
+                ),
+                10.spaceH,
+                'Health'.appText(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: darkBlue,
+                ),
+                4.spaceH,
+                TextField(
+                  controller: healthCtrl,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    hintText: 'Health observation',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: 'Cancel'.appText(color: greyColor6),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: 'Save'.appText(
+                color: primaryColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && mounted) {
+      cubit.updateSleep(sleepCtrl.text);
+      cubit.updateFeeding(feedingCtrl.text);
+      cubit.updateHealth(healthCtrl.text);
+    }
+    sleepCtrl.dispose();
+    feedingCtrl.dispose();
+    healthCtrl.dispose();
+  }
+
+  Future<void> _editDoctorQuestionDialog(
+    BuildContext context,
+    PreOpdBriefCubit cubit,
+    PreOpdBriefState state,
+  ) async {
+    final TextEditingController qCtrl = TextEditingController(
+      text: state.topQuestion,
+    );
+    final String? updated = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22.r),
+          ),
+          title: AppLocale.tr(
+            dialogContext,
+            LocaleKeys.questionForYourDoctor,
+            'Question for your doctor',
+          ).appText(fontSize: 20, fraunces: true, color: darkBlue),
+          content: TextField(
+            controller: qCtrl,
+            maxLines: 3,
+            autofocus: true,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hintText: 'What should I keep track of before the next visit?',
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: 'Cancel'.appText(color: greyColor6),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, qCtrl.text.trim()),
+              child: 'Save'.appText(
+                color: primaryColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    qCtrl.dispose();
+    if (updated != null && mounted) {
+      cubit.updateTopQuestion(updated);
+    }
+  }
+
+  Future<void> _shareSummary(
+    BuildContext context,
+    PreOpdBriefCubit cubit,
+  ) async {
+    final PreOpdBriefModel? saved = await cubit.generateAndSaveBrief();
+    final String text = saved?.summaryText ?? cubit.buildShareableSummaryText();
+    await Clipboard.setData(ClipboardData(text: text));
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, subject: 'Visit summary'),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        showSnackBar(
+          message: 'Visit summary saved and copied to clipboard.',
+          type: SnackBarType.SUCCESS,
+        );
+      }
+    }
   }
 
   @override
@@ -83,7 +238,7 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Pre-OPD summary saved',
+              message: msg?.toString() ?? 'Visit summary saved',
               type: SnackBarType.SUCCESS,
             );
           },
@@ -98,235 +253,254 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
       },
       builder: (BuildContext context, PreOpdBriefState state) {
         final PreOpdBriefCubit cubit = context.read<PreOpdBriefCubit>();
-        final ClinicPartnerModel? clinic = state.snapshot?.clinicPartner;
-        final PreOpdBriefModel? saved = state.savedBrief;
+        final String questionDisplay = state.topQuestion.trim().isNotEmpty
+            ? state.topQuestion.trim()
+            : 'Tap Edit to add your top question for the doctor.';
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
           body: SafeArea(
             child: Column(
               children: <Widget>[
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20.w,
-                    vertical: 10.h,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      InkWell(
-                        onTap: () {
-                          if (context.canPop()) {
-                            context.pop();
-                          } else {
-                            context.go(RoutePaths.base);
-                          }
-                        },
-                        child: Container(
-                          padding: EdgeInsets.all(8.r),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.arrow_back,
-                            color: darkBlue,
-                            size: 22.sp,
-                          ),
-                        ),
-                      ),
-                      12.spaceW,
-                      Expanded(
-                        child: 'Prepare for Visit'.appText(
-                          fontSize: 20,
-                          fraunces: true,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 28.h),
+                    padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        const InfoChip(chipTitle: 'PRE-OPD BRIEF'),
-                        10.spaceH,
-                        '3-bullet visit summary'.appText(
-                          fontSize: 26,
-                          fraunces: true,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
+                        PhaseBHubHeader(
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.visitSummaryTitle,
+                            'Visit summary',
+                          ),
+                          subtitle:
+                              '${state.childName}’s updates · Last 7 days',
+                          childName: state.childName,
+                          onChildChanged: cubit.init,
                         ),
-                        6.spaceH,
-                        'Organize your observations for ${state.childName} in under a minute so your pediatrician can read them in 10 seconds. Not a medical diagnosis.'
-                            .appText(
-                              fontSize: 13,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                              height: 1.4,
-                            ),
                         18.spaceH,
-                        AppTextField(
-                          controller: _sleepCtrl,
-                          title: '1. SLEEP (ONE SHORT OBSERVATION)',
-                          hint: 'e.g. Waking twice around 2 AM and 4 AM',
-                          maxLines: 2,
-                          border: Border.all(color: const Color(0xFFE5DDD5)),
-                          borderRadius: BorderRadius.circular(18.r),
-                          onChanged: cubit.updateSleep,
+                        Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(16.w),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22.r),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: <Widget>[
+                                  Expanded(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.recentUpdatesTitle,
+                                          'Recent updates',
+                                        ).appText(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          color: darkBlue,
+                                          textAlign: TextAlign.start,
+                                        ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => _editUpdatesDialog(
+                                      context,
+                                      cubit,
+                                      state,
+                                    ),
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.edit,
+                                          'Edit',
+                                        ).appText(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFFD96443),
+                                        ),
+                                  ),
+                                ],
+                              ),
+                              8.spaceH,
+                              _SummaryCategoryRow(
+                                icon: Icons.nightlight_round,
+                                iconBg: const Color(0xFFF3F1FC),
+                                iconColor: secondaryColor,
+                                title: 'Sleep',
+                                summary: state.sleepObservation,
+                              ),
+                              const Divider(
+                                height: 18,
+                                color: Color(0xFFF2ECE6),
+                              ),
+                              _SummaryCategoryRow(
+                                icon: Icons.local_drink_outlined,
+                                iconBg: const Color(0xFFFFF4DC),
+                                iconColor: const Color(0xFFB87000),
+                                title: 'Feeding',
+                                summary: state.feedingObservation,
+                              ),
+                              const Divider(
+                                height: 18,
+                                color: Color(0xFFF2ECE6),
+                              ),
+                              _SummaryCategoryRow(
+                                icon: Icons.medical_information_rounded,
+                                iconBg: const Color(0xFFFFEFE9),
+                                iconColor: const Color(0xFFD96443),
+                                title: 'Health',
+                                summary: state.healthObservation,
+                              ),
+                            ],
+                          ),
                         ),
-                        12.spaceH,
-                        AppTextField(
-                          controller: _feedingCtrl,
-                          title: '2. FEEDING / ROUTINE (ONE SHORT OBSERVATION)',
-                          hint: 'e.g. Shorter evening feeds, fussy after 5 PM',
-                          maxLines: 2,
-                          border: Border.all(color: const Color(0xFFE5DDD5)),
-                          borderRadius: BorderRadius.circular(18.r),
-                          onChanged: cubit.updateFeeding,
-                        ),
-                        12.spaceH,
-                        AppTextField(
-                          controller: _questionCtrl,
-                          title: '3. TOP QUESTION FOR THE DOCTOR',
-                          hint: 'What do you most want to ask the doctor?',
-                          maxLines: 2,
-                          border: Border.all(color: const Color(0xFFE5DDD5)),
-                          borderRadius: BorderRadius.circular(18.r),
-                          onChanged: cubit.updateTopQuestion,
+                        16.spaceH,
+                        Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(16.w),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22.r),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: <Widget>[
+                                  Expanded(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.questionForYourDoctor,
+                                          'Question for your doctor',
+                                        ).appText(
+                                          fontSize: 16.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: darkBlue,
+                                          textAlign: TextAlign.start,
+                                        ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => _editDoctorQuestionDialog(
+                                      context,
+                                      cubit,
+                                      state,
+                                    ),
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.edit,
+                                          'Edit',
+                                        ).appText(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFFD96443),
+                                        ),
+                                  ),
+                                ],
+                              ),
+                              8.spaceH,
+                              InkWell(
+                                borderRadius: BorderRadius.circular(16.r),
+                                onTap: () => _editDoctorQuestionDialog(
+                                  context,
+                                  cubit,
+                                  state,
+                                ),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.all(14.w),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF4F2FC),
+                                    borderRadius: BorderRadius.circular(16.r),
+                                  ),
+                                  child: questionDisplay.appText(
+                                    fontSize: 14,
+                                    color: state.topQuestion.trim().isNotEmpty
+                                        ? darkBlue
+                                        : greyColor6,
+                                    textAlign: TextAlign.start,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         if (state.formError.isNotEmpty) ...<Widget>[
-                          8.spaceH,
+                          10.spaceH,
                           state.formError.appText(
-                            fontSize: 12,
-                            color: Colors.red,
+                            fontSize: 12.5,
+                            color: const Color(0xFFD84315),
                             textAlign: TextAlign.start,
                           ),
                         ],
                         16.spaceH,
-                        AppButton(
-                          padding: EdgeInsets.zero,
-                          title: saved != null
-                              ? 'Update 3-Bullet Summary'
-                              : 'Create 3-Bullet Summary',
-                          onTap: cubit.generateAndSaveBrief,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Icon(
+                              Icons.lock_outline_rounded,
+                              size: 16.sp,
+                              color: greyColor6,
+                            ),
+                            8.spaceW,
+                            Expanded(
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.visitSummaryConsentNote,
+                                    'From your updates. Review before sharing. Nothing is sent automatically.',
+                                  ).appText(
+                                    fontSize: 12.5,
+                                    color: greyColor6,
+                                    textAlign: TextAlign.start,
+                                    height: 1.35,
+                                  ),
+                            ),
+                          ],
                         ),
-                        if (saved != null) ...<Widget>[
-                          20.spaceH,
-                          Container(
-                            width: double.infinity,
-                            padding: EdgeInsets.all(18.w),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24.r),
-                              border: Border.all(
-                                color: secondaryColor.withValues(alpha: 0.25),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: <Widget>[
-                                    const Flexible(
-                                      child: InfoChip(
-                                        chipTitle: 'READY FOR YOUR VISIT',
-                                      ),
-                                    ),
-                                    TextButton.icon(
-                                      onPressed: () async {
-                                        await Clipboard.setData(
-                                          ClipboardData(
-                                            text: saved.summaryText,
-                                          ),
-                                        );
-                                        if (context.mounted) {
-                                          showSnackBar(
-                                            message:
-                                                'Pre-OPD summary copied to clipboard.',
-                                            type: SnackBarType.SUCCESS,
-                                          );
-                                        }
-                                      },
-                                      icon: Icon(
-                                        Icons.copy_rounded,
-                                        size: 15.sp,
-                                        color: secondaryColor,
-                                      ),
-                                      label: 'Copy'.appText(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: secondaryColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                10.spaceH,
-                                ...saved.bullets.map(
-                                  (String b) => Padding(
-                                    padding: EdgeInsets.only(bottom: 8.h),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        '• '.appText(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color: primaryColor,
-                                        ),
-                                        Expanded(
-                                          child: b.appText(
-                                            fontSize: 14,
-                                            color: darkBlue,
-                                            textAlign: TextAlign.start,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                6.spaceH,
-                                'Parent-observed notes only. LovingBrain does not diagnose or replace your pediatrician.'
-                                    .appText(
-                                      fontSize: 11,
-                                      color: greyColor4,
-                                      textAlign: TextAlign.start,
-                                    ),
-                                14.spaceH,
-                                if (clinic != null)
-                                  AppButton(
-                                    padding: EdgeInsets.zero,
-                                    title: 'Book / Return to ${clinic.name}',
-                                    onTap: cubit.openClinicBooking,
-                                  )
-                                else
-                                  AppButton(
-                                    padding: EdgeInsets.zero,
-                                    title: 'Link a Clinic Care Pass',
-                                    backgroundColor: secondaryColor,
-                                    borderColor: secondaryColor,
-                                    onTap: () async {
-                                      await context.push(
-                                        RoutePaths.carePassEntry,
-                                      );
-                                      if (!context.mounted) return;
-                                      await context
-                                          .read<PreOpdBriefCubit>()
-                                          .init();
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ],
                     ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+                  child: AppButton(
+                    padding: EdgeInsets.zero,
+                    height: 50.h,
+                    backgroundColor: const Color(0xFFE06547),
+                    borderColor: const Color(0xFFE06547),
+                    widget: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: <Widget>[
+                        Icon(
+                          Icons.ios_share_rounded,
+                          color: Colors.white,
+                          size: 18.sp,
+                        ),
+                        8.spaceW,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.shareSummaryBtn,
+                          'Share summary',
+                        ).appText(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ],
+                    ),
+                    onTap: () => _shareSummary(context, cubit),
                   ),
                 ),
               ],
@@ -334,6 +508,58 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _SummaryCategoryRow extends StatelessWidget {
+  const _SummaryCategoryRow({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.summary,
+  });
+
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          width: 34.w,
+          height: 34.w,
+          decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+          child: Icon(icon, size: 17.sp, color: iconColor),
+        ),
+        12.spaceW,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              title.appText(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
+              2.spaceH,
+              summary.appText(
+                fontSize: 13,
+                color: greyColor6,
+                textAlign: TextAlign.start,
+                height: 1.35,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

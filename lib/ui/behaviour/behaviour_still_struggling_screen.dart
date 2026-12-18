@@ -14,9 +14,16 @@ import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
 /// Still Struggling screen matching Mockup 9 Screen 3.
 /// Offers calming steps retry or Ask Brainy; strictly shows 1:1 expert sessions
 /// as Coming soon only (booking disabled) plus visible urgent safety help path.
-class BehaviourStillStrugglingScreen extends StatelessWidget {
+class BehaviourStillStrugglingScreen extends StatefulWidget {
   const BehaviourStillStrugglingScreen({super.key});
 
+  @override
+  State<BehaviourStillStrugglingScreen> createState() =>
+      _BehaviourStillStrugglingScreenState();
+}
+
+class _BehaviourStillStrugglingScreenState
+    extends State<BehaviourStillStrugglingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -118,16 +125,17 @@ class BehaviourStillStrugglingScreen extends StatelessWidget {
                         ),
                         10.spaceW,
                         Expanded(
-                          child: AppLocale.tr(
-                            context,
-                            LocaleKeys.oneOnOneExpertsTitle,
-                            '1:1 expert sessions',
-                          ).appText(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: darkBlue,
-                            textAlign: TextAlign.start,
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.oneOnOneExpertsTitle,
+                                '1:1 expert sessions',
+                              ).appText(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                                textAlign: TextAlign.start,
+                              ),
                         ),
                         Container(
                           padding: EdgeInsets.symmetric(
@@ -138,15 +146,16 @@ class BehaviourStillStrugglingScreen extends StatelessWidget {
                             color: const Color(0xFFFFF2BC),
                             borderRadius: BorderRadius.circular(14.r),
                           ),
-                          child: AppLocale.tr(
-                            context,
-                            LocaleKeys.comingSoonBadge,
-                            'Coming soon',
-                          ).appText(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF8C6300),
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.comingSoonBadge,
+                                'Coming soon',
+                              ).appText(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF8C6300),
+                              ),
                         ),
                       ],
                     ),
@@ -170,15 +179,16 @@ class BehaviourStillStrugglingScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(18.r),
                       ),
                       child: Center(
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.bookingNotYetAvailable,
-                          'Booking not yet available',
-                        ).appText(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF5A5284),
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.bookingNotYetAvailable,
+                              'Booking not yet available',
+                            ).appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF5A5284),
+                            ),
                       ),
                     ),
                   ],
@@ -203,14 +213,18 @@ class BehaviourStillStrugglingScreen extends StatelessWidget {
                           size: 18.sp,
                         ),
                         8.spaceW,
-                        AppLocale.tr(
-                          context,
-                          LocaleKeys.worriedAboutSafetyTitle,
-                          'Worried about safety?',
-                        ).appText(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFB54224),
+                        Expanded(
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.worriedAboutSafetyTitle,
+                                'Worried about safety?',
+                              ).appText(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFFB54224),
+                                textAlign: TextAlign.start,
+                              ),
                         ),
                       ],
                     ),

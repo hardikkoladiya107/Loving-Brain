@@ -175,9 +175,7 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(18.r),
-                            border: Border.all(
-                              color: const Color(0xFFF0E9E2),
-                            ),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
                           ),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -214,14 +212,18 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.recentUpdatesTitle,
-                        'Recent updates',
-                      ).appText(
-                        fontSize: 19,
-                        fraunces: true,
-                        color: darkBlue,
+                      Expanded(
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.recentUpdatesTitle,
+                              'Recent updates',
+                            ).appText(
+                              fontSize: 19,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       TextButton(
                         onPressed: () => context.push(RoutePaths.healthHistory),
@@ -315,12 +317,13 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                                           textAlign: TextAlign.start,
                                         ),
                                     2.spaceH,
-                                    _relativeDateTimeLabel(log.timestamp)
-                                        .appText(
-                                          fontSize: 12.5,
-                                          color: greyColor6,
-                                          textAlign: TextAlign.start,
-                                        ),
+                                    _relativeDateTimeLabel(
+                                      log.timestamp,
+                                    ).appText(
+                                      fontSize: 12.5,
+                                      color: greyColor6,
+                                      textAlign: TextAlign.start,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -417,15 +420,16 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                         color: const Color(0xFFB54224),
                         size: 18.sp,
                       ),
-                      label: AppLocale.tr(
-                        context,
-                        LocaleKeys.urgentConcernGetHelp,
-                        'Urgent concern? Get medical help',
-                      ).appText(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFFB54224),
-                      ),
+                      label:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.urgentConcernGetHelp,
+                            'Urgent concern? Get medical help',
+                          ).appText(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFB54224),
+                          ),
                     ),
                   ),
                 ],

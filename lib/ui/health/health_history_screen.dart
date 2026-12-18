@@ -177,10 +177,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                           onEdit: () => showRecordSymptomSheet(
                                             context,
                                             initialSymptom:
-                                                entry
-                                                    .value[i]
-                                                    .issues
-                                                    .isNotEmpty
+                                                entry.value[i].issues.isNotEmpty
                                                 ? entry.value[i].issues.first
                                                 : 'Other',
                                             existingLog: entry.value[i],

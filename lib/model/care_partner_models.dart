@@ -791,9 +791,11 @@ class ClinicVisitModel {
     this.dueAt,
     this.bookedAt,
     this.completedAt,
+    this.suggestedNextVisitAt,
     this.status = 'upcoming',
     this.source = 'parent',
     this.notes = '',
+    this.doctorAdvice = '',
   });
 
   final String visitId;
@@ -805,9 +807,70 @@ class ClinicVisitModel {
   final DateTime? dueAt;
   final DateTime? bookedAt;
   final DateTime? completedAt;
+  final DateTime? suggestedNextVisitAt;
   final String status;
   final String source;
   final String notes;
+  final String doctorAdvice;
+
+  bool get isClinicVerified => source.trim().toLowerCase() == 'clinic';
+
+  ClinicVisitModel copyWith({
+    String? visitId,
+    String? familyId,
+    String? childId,
+    String? clinicPartnerId,
+    String? visitType,
+    String? title,
+    DateTime? dueAt,
+    DateTime? bookedAt,
+    DateTime? completedAt,
+    DateTime? suggestedNextVisitAt,
+    bool clearSuggestedNextVisitAt = false,
+    String? status,
+    String? source,
+    String? notes,
+    String? doctorAdvice,
+  }) {
+    return ClinicVisitModel(
+      visitId: visitId ?? this.visitId,
+      familyId: familyId ?? this.familyId,
+      childId: childId ?? this.childId,
+      clinicPartnerId: clinicPartnerId ?? this.clinicPartnerId,
+      visitType: visitType ?? this.visitType,
+      title: title ?? this.title,
+      dueAt: dueAt ?? this.dueAt,
+      bookedAt: bookedAt ?? this.bookedAt,
+      completedAt: completedAt ?? this.completedAt,
+      suggestedNextVisitAt: clearSuggestedNextVisitAt
+          ? null
+          : (suggestedNextVisitAt ?? this.suggestedNextVisitAt),
+      status: status ?? this.status,
+      source: source ?? this.source,
+      notes: notes ?? this.notes,
+      doctorAdvice: doctorAdvice ?? this.doctorAdvice,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'visit_id': visitId,
+      'family_id': familyId,
+      'child_id': childId,
+      'clinic_partner_id': clinicPartnerId,
+      'visit_type': visitType,
+      'title': title,
+      if (dueAt != null) 'due_at': Timestamp.fromDate(dueAt!),
+      if (bookedAt != null) 'booked_at': Timestamp.fromDate(bookedAt!),
+      if (completedAt != null) 'completed_at': Timestamp.fromDate(completedAt!),
+      if (suggestedNextVisitAt != null)
+        'suggested_next_visit_at': Timestamp.fromDate(suggestedNextVisitAt!),
+      'status': status,
+      'source': source,
+      'notes': notes,
+      'doctor_advice': doctorAdvice,
+    };
+  }
 
   factory ClinicVisitModel.fromMap(Map<String, dynamic> map, {String? id}) {
     return ClinicVisitModel(
@@ -820,9 +883,11 @@ class ClinicVisitModel {
       dueAt: _parseDate(map['due_at']),
       bookedAt: _parseDate(map['booked_at']),
       completedAt: _parseDate(map['completed_at']),
+      suggestedNextVisitAt: _parseDate(map['suggested_next_visit_at']),
       status: map['status']?.toString() ?? 'upcoming',
       source: map['source']?.toString() ?? 'parent',
       notes: map['notes']?.toString() ?? '',
+      doctorAdvice: map['doctor_advice']?.toString() ?? '',
     );
   }
 }

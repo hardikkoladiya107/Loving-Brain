@@ -13,9 +13,14 @@ import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
 
 /// Calming Support screen ("Let's take a moment") matching Mockup 9 Screen 2.
 /// Gives immediate calm, practical steps without forcing logging first.
-class BehaviourCalmingScreen extends StatelessWidget {
+class BehaviourCalmingScreen extends StatefulWidget {
   const BehaviourCalmingScreen({super.key});
 
+  @override
+  State<BehaviourCalmingScreen> createState() => _BehaviourCalmingScreenState();
+}
+
+class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
   Future<void> _handleFeelingBetter(BuildContext context) async {
     await showDialog<void>(
       context: context,
@@ -31,11 +36,7 @@ class BehaviourCalmingScreen extends StatelessWidget {
           ),
           content:
               'Would you like to return to Behaviour or optionally note what helped?'
-                  .appText(
-                    fontSize: 13.5,
-                    color: greyColor6,
-                    height: 1.4,
-                  ),
+                  .appText(fontSize: 13.5, color: greyColor6, height: 1.4),
           actions: <Widget>[
             TextButton(
               onPressed: () {
@@ -108,16 +109,17 @@ class BehaviourCalmingScreen extends StatelessWidget {
                     ),
                     12.spaceW,
                     Expanded(
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.dontSolveEverythingBanner,
-                        'You don’t have to solve everything right now.',
-                      ).appText(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: darkBlue,
-                        textAlign: TextAlign.start,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.dontSolveEverythingBanner,
+                            'You don’t have to solve everything right now.',
+                          ).appText(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
                   ],
                 ),
@@ -194,16 +196,17 @@ class BehaviourCalmingScreen extends StatelessWidget {
                       ),
                       10.spaceW,
                       Expanded(
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.feelingBetterOption,
-                          'Feeling better',
-                        ).appText(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1F6A49),
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.feelingBetterOption,
+                              'Feeling better',
+                            ).appText(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF1F6A49),
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       Icon(
                         Icons.chevron_right_rounded,
@@ -217,8 +220,7 @@ class BehaviourCalmingScreen extends StatelessWidget {
               10.spaceH,
               InkWell(
                 borderRadius: BorderRadius.circular(18.r),
-                onTap: () =>
-                    context.push(RoutePaths.behaviourStillStruggling),
+                onTap: () => context.push(RoutePaths.behaviourStillStruggling),
                 child: Container(
                   padding: EdgeInsets.all(14.w),
                   decoration: BoxDecoration(
@@ -235,16 +237,17 @@ class BehaviourCalmingScreen extends StatelessWidget {
                       ),
                       10.spaceW,
                       Expanded(
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.stillStrugglingOption,
-                          'Still struggling',
-                        ).appText(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.stillStrugglingOption,
+                              'Still struggling',
+                            ).appText(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       Icon(
                         Icons.chevron_right_rounded,

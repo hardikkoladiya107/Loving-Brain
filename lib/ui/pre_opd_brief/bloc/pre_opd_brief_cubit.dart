@@ -6,8 +6,13 @@ import 'package:loving_brain/core/pre_opd_formatter.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/feeding_log_model.dart';
+import 'package:loving_brain/model/health_log_model.dart';
+import 'package:loving_brain/model/sleep_log_model.dart';
+import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 
 import 'pre_opd_brief_state.dart';
 
@@ -16,7 +21,10 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
 
   Future<void> init() async {
     final ChildModel? child = preferences.getChildModel();
-    final String childId = child?.reference?.id ?? '';
+    final String childId =
+        child?.reference?.id ??
+        TodayLogRepo.instance.resolveActiveChildId() ??
+        '';
     final String childName = child?.childName?.trim() ?? 'your child';
 
     changeProps(
@@ -42,11 +50,57 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
         ? snap.preOpdBriefs.first
         : null;
 
+    List<SleepLogModel> sleepLogs = <SleepLogModel>[];
+    List<FeedingLogModel> feedingLogs = <FeedingLogModel>[];
+    List<HealthLogModel> healthLogs = <HealthLogModel>[];
+    List<TantrumLogModel> behaviourLogs = <TantrumLogModel>[];
+
+    if (childId.isNotEmpty) {
+      final List<dynamic> results =
+          await Future.wait<dynamic>(<Future<dynamic>>[
+            TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 30),
+            TodayLogRepo.instance.getRecentFeedingLogs(childId, limit: 40),
+            TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 30),
+            TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 30),
+          ]);
+      if (results[0] is Data<List<SleepLogModel>>) {
+        sleepLogs = (results[0] as Data<List<SleepLogModel>>).data;
+      }
+      if (results[1] is Data<List<FeedingLogModel>>) {
+        feedingLogs = (results[1] as Data<List<FeedingLogModel>>).data;
+      }
+      if (results[2] is Data<List<HealthLogModel>>) {
+        healthLogs = (results[2] as Data<List<HealthLogModel>>).data;
+      }
+      if (results[3] is Data<List<TantrumLogModel>>) {
+        behaviourLogs = (results[3] as Data<List<TantrumLogModel>>).data;
+      }
+    }
+
+    final PreOpdSevenDayHighlights highlights =
+        PreOpdFormatter.summarizeLast7Days(
+          sleepLogs: sleepLogs,
+          feedingLogs: feedingLogs,
+          healthLogs: healthLogs,
+          behaviourLogs: behaviourLogs,
+        );
+
+    final String resolvedSleep =
+        (latest?.sleepObservation.trim().isNotEmpty ?? false)
+        ? latest!.sleepObservation.trim()
+        : highlights.sleepLine;
+    final String resolvedFeeding =
+        (latest?.feedingRoutineObservation.trim().isNotEmpty ?? false)
+        ? latest!.feedingRoutineObservation.trim()
+        : highlights.feedingLine;
+
     changeProps(
       childId: childId,
       childName: childName,
-      sleepObservation: latest?.sleepObservation ?? '',
-      feedingObservation: latest?.feedingRoutineObservation ?? '',
+      sleepObservation: resolvedSleep,
+      feedingObservation: resolvedFeeding,
+      healthObservation: highlights.healthLine,
+      behaviourObservation: highlights.behaviourLine,
       topQuestion: latest?.topQuestion ?? '',
       savedBrief: latest,
       snapshot: snap,
@@ -65,6 +119,8 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
     String? childName,
     String? sleepObservation,
     String? feedingObservation,
+    String? healthObservation,
+    String? behaviourObservation,
     String? topQuestion,
     String? formError,
     PreOpdBriefModel? savedBrief,
@@ -81,6 +137,9 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
         childName: childName ?? state.childName,
         sleepObservation: sleepObservation ?? state.sleepObservation,
         feedingObservation: feedingObservation ?? state.feedingObservation,
+        healthObservation: healthObservation ?? state.healthObservation,
+        behaviourObservation:
+            behaviourObservation ?? state.behaviourObservation,
         topQuestion: topQuestion ?? state.topQuestion,
         formError: formError ?? state.formError,
         savedBrief: savedBrief ?? state.savedBrief,
@@ -97,17 +156,43 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
   void updateFeeding(String value) =>
       changeProps(feedingObservation: value, formError: '');
 
+  void updateHealth(String value) =>
+      changeProps(healthObservation: value, formError: '');
+
+  void updateBehaviour(String value) =>
+      changeProps(behaviourObservation: value, formError: '');
+
   void updateTopQuestion(String value) =>
       changeProps(topQuestion: value, formError: '');
 
-  Future<void> generateAndSaveBrief() async {
+  String buildShareableSummaryText() {
+    final String safeName = state.childName.trim().isNotEmpty
+        ? state.childName.trim()
+        : 'Child';
+    final List<String> lines = <String>[
+      'Visit summary for $safeName (Last 7 days · Parent notes)',
+      if (state.sleepObservation.trim().isNotEmpty)
+        '• Sleep: ${state.sleepObservation.trim()}',
+      if (state.feedingObservation.trim().isNotEmpty)
+        '• Feeding: ${state.feedingObservation.trim()}',
+      if (state.healthObservation.trim().isNotEmpty)
+        '• Health: ${state.healthObservation.trim()}',
+      if (state.topQuestion.trim().isNotEmpty)
+        '• Question for doctor: ${state.topQuestion.trim()}',
+      'Shared intentionally by parent. Non-diagnostic summary.',
+    ];
+    return lines.join('\n');
+  }
+
+  Future<PreOpdBriefModel?> generateAndSaveBrief() async {
     if (state.sleepObservation.trim().isEmpty &&
         state.feedingObservation.trim().isEmpty &&
+        state.healthObservation.trim().isEmpty &&
         state.topQuestion.trim().isEmpty) {
       changeProps(
         formError: 'Add at least one short observation or question first.',
       );
-      return;
+      return null;
     }
 
     changeProps(formError: '', saveStatus: const ApiResultStatus.loading());
@@ -131,8 +216,12 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       sleepObservation: state.sleepObservation.trim(),
       feedingRoutineObservation: state.feedingObservation.trim(),
       topQuestion: state.topQuestion.trim(),
-      bullets: formatted.bullets,
-      summaryText: formatted.summaryText,
+      bullets: <String>[
+        ...formatted.bullets,
+        if (state.healthObservation.trim().isNotEmpty)
+          'Health: ${state.healthObservation.trim()}',
+      ],
+      summaryText: buildShareableSummaryText(),
       createdAt: DateTime.now(),
     );
 
@@ -142,13 +231,13 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       changeProps(
         savedBrief: res.data,
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        saveStatus: const ApiResultStatus.data(
-          data: 'Pre-OPD summary saved for your visit.',
-        ),
+        saveStatus: const ApiResultStatus.data(data: 'Visit summary saved.'),
       );
+      return res.data;
     } else if (res is Error<PreOpdBriefModel>) {
       changeProps(saveStatus: res);
     }
+    return null;
   }
 
   Future<void> openClinicBooking() async {

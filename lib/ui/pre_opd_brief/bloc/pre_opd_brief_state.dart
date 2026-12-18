@@ -8,9 +8,11 @@ part 'pre_opd_brief_state.freezed.dart';
 abstract class PreOpdBriefState with _$PreOpdBriefState {
   const factory PreOpdBriefState({
     @Default('') String childId,
-    @Default('') String childName,
+    @Default('your child') String childName,
     @Default('') String sleepObservation,
     @Default('') String feedingObservation,
+    @Default('') String healthObservation,
+    @Default('') String behaviourObservation,
     @Default('') String topQuestion,
     @Default('') String formError,
     PreOpdBriefModel? savedBrief,

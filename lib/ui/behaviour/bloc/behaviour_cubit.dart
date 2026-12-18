@@ -114,10 +114,26 @@ class BehaviourCubit extends Cubit<BehaviourState> {
 
     final List<({String title, String windowLabel, int count})> buckets =
         <({String title, String windowLabel, int count})>[
-          (title: 'Mornings have been harder', windowLabel: '6 AM and 12 PM', count: morning),
-          (title: 'Afternoons have been harder', windowLabel: '12 PM and 4 PM', count: afternoon),
-          (title: 'Evenings have been harder', windowLabel: '4 PM and 9 PM', count: evening),
-          (title: 'Nights have been harder', windowLabel: '9 PM and 6 AM', count: night),
+          (
+            title: 'Mornings have been harder',
+            windowLabel: '6 AM and 12 PM',
+            count: morning,
+          ),
+          (
+            title: 'Afternoons have been harder',
+            windowLabel: '12 PM and 4 PM',
+            count: afternoon,
+          ),
+          (
+            title: 'Evenings have been harder',
+            windowLabel: '4 PM and 9 PM',
+            count: evening,
+          ),
+          (
+            title: 'Nights have been harder',
+            windowLabel: '9 PM and 6 AM',
+            count: night,
+          ),
         ];
     buckets.sort((a, b) => b.count.compareTo(a.count));
     final ({String title, String windowLabel, int count}) topBucket =

@@ -70,7 +70,7 @@ class CarePartnerCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: () async {
-        await context.push(RoutePaths.careTimeline);
+        await context.push(RoutePaths.clinicCarePass);
         if (context.mounted) {
           cubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
         }

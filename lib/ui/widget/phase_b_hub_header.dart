@@ -122,10 +122,7 @@ class PhaseBHubHeader extends StatelessWidget {
                 ),
               ),
             ),
-            if (trailingAction != null) ...<Widget>[
-              8.spaceW,
-              trailingAction!,
-            ],
+            if (trailingAction != null) ...<Widget>[8.spaceW, trailingAction!],
           ],
         ),
         16.spaceH,

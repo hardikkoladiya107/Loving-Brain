@@ -8,8 +8,9 @@ class TantrumLogModel {
   final String? time; // display time string, e.g. "05:20 PM"
   final DateTime timestamp; // actual event timestamp
   final double intensity; // 0.0 (Mild) to 1.0 (Intense)
-  final List<String> triggers; // e.g. ["Hunger", "Tiredness", "Transition"]
-  final String whatHelped; // e.g. "Holding her close"
+  final List<String> triggers; // e.g. ["Tired", "Hungry", "Change in routine"]
+  final String whatHelped; // e.g. "Quiet space"
+  final String caregiverName;
   final String? userId;
   final String? childId;
   final DateTime? createdAt;
@@ -23,18 +24,50 @@ class TantrumLogModel {
     required this.intensity,
     required this.triggers,
     required this.whatHelped,
+    this.caregiverName = '',
     this.userId,
     this.childId,
     this.createdAt,
   });
 
-  Map<String, dynamic> toMap() => {
+  TantrumLogModel copyWith({
+    String? id,
+    DocumentReference? ref,
+    String? whatHappened,
+    String? time,
+    DateTime? timestamp,
+    double? intensity,
+    List<String>? triggers,
+    String? whatHelped,
+    String? caregiverName,
+    String? userId,
+    String? childId,
+    DateTime? createdAt,
+  }) {
+    return TantrumLogModel(
+      id: id ?? this.id,
+      ref: ref ?? this.ref,
+      whatHappened: whatHappened ?? this.whatHappened,
+      time: time ?? this.time,
+      timestamp: timestamp ?? this.timestamp,
+      intensity: intensity ?? this.intensity,
+      triggers: triggers ?? this.triggers,
+      whatHelped: whatHelped ?? this.whatHelped,
+      caregiverName: caregiverName ?? this.caregiverName,
+      userId: userId ?? this.userId,
+      childId: childId ?? this.childId,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
     'whatHappened': whatHappened,
     'time': time,
     'timestamp': Timestamp.fromDate(timestamp.toUtc()),
     'intensity': intensity,
     'triggers': triggers,
     'whatHelped': whatHelped,
+    if (caregiverName.isNotEmpty) 'caregiverName': caregiverName,
     'userId': userId,
     'childId': childId,
     'createdAt': createdAt != null
@@ -87,6 +120,7 @@ class TantrumLogModel {
       intensity: parsedIntensity,
       triggers: parsedTriggers,
       whatHelped: (map['whatHelped'] as String?) ?? '',
+      caregiverName: (map['caregiverName'] as String?) ?? '',
       userId: map['userId'] as String?,
       childId: map['childId'] as String?,
       createdAt: parsedCreatedAt,

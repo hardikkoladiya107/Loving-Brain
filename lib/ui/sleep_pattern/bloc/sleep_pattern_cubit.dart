@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -7,7 +8,7 @@ import 'package:loving_brain/repo/today_log_repo.dart';
 
 import 'sleep_pattern_state.dart';
 
-/// Cubit managing Sleep Pattern (Screen 26).
+/// Cubit managing Sleep Pattern / Sleep this week (Screen 26).
 class SleepPatternCubit extends Cubit<SleepPatternState> {
   SleepPatternCubit() : super(const SleepPatternState());
 
@@ -22,6 +23,12 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
     String? patternDetail,
     List<double>? dailySleepHours,
     bool? hasData,
+    List<SleepLogModel>? recordedSleepLogs,
+    int? nightsLoggedThisWeek,
+    String? earliestBedtime,
+    String? latestBedtime,
+    String? bedtimeSpreadSummary,
+    bool? offerRestTogether,
   }) {
     emit(
       state.copyWith(
@@ -34,6 +41,14 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
         patternDetail: patternDetail ?? state.patternDetail,
         dailySleepHours: dailySleepHours ?? state.dailySleepHours,
         hasData: hasData ?? state.hasData,
+        recordedSleepLogs: recordedSleepLogs ?? state.recordedSleepLogs,
+        nightsLoggedThisWeek:
+            nightsLoggedThisWeek ?? state.nightsLoggedThisWeek,
+        earliestBedtime: earliestBedtime ?? state.earliestBedtime,
+        latestBedtime: latestBedtime ?? state.latestBedtime,
+        bedtimeSpreadSummary:
+            bedtimeSpreadSummary ?? state.bedtimeSpreadSummary,
+        offerRestTogether: offerRestTogether ?? state.offerRestTogether,
       ),
     );
   }
@@ -61,72 +76,160 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
     if (childId.isNotEmpty) {
       final ApiResultStatus<List<SleepLogModel>> result = await TodayLogRepo
           .instance
-          .getRecentSleepLogs(childId, limit: 14);
+          .getRecentSleepLogs(childId, limit: 20);
       if (result is Data<List<SleepLogModel>>) {
         sleepLogs = result.data;
       }
     }
 
-    if (sleepLogs.isNotEmpty) {
-      final List<double> dailyHours = <double>[];
-      double totalHours = 0.0;
-      int shortNapCount = 0;
+    applyLoadedSleepLogs(childName: cName, sleepLogs: sleepLogs);
+  }
 
-      for (int i = 0; i < sleepLogs.length && i < 7; i++) {
-        final SleepLogModel log = sleepLogs[i];
+  /// Pure deterministic pattern calculation from REAL recorded logs only.
+  void applyLoadedSleepLogs({
+    required String childName,
+    required List<SleepLogModel> sleepLogs,
+  }) {
+    if (sleepLogs.isEmpty) {
+      changeProps(
+        isLoading: false,
+        childName: childName,
+        averageSleepHours: 0.0,
+        consistencyScore: 0,
+        patternInsight: "Still learning $childName's sleep pattern.",
+        patternDetail:
+            'Add sleep updates to see recorded bedtimes and weekly patterns.',
+        dailySleepHours: const <double>[],
+        hasData: false,
+        recordedSleepLogs: const <SleepLogModel>[],
+        nightsLoggedThisWeek: 0,
+        earliestBedtime: '',
+        latestBedtime: '',
+        bedtimeSpreadSummary: '',
+        offerRestTogether: false,
+      );
+      return;
+    }
+
+    final DateTime weekAgo = DateTime.now().subtract(const Duration(days: 7));
+    final List<SleepLogModel> weeklyLogs = sleepLogs
+        .where((SleepLogModel log) => log.bedTime.isAfter(weekAgo))
+        .toList();
+
+    final List<double> dailyHours = <double>[];
+    double totalHours = 0.0;
+    int shortNapCount = 0;
+    int nightWakingsCount = 0;
+    final Set<String> distinctNightDays = <String>{};
+    final List<({SleepLogModel log, int normalizedMinutes})> nightBedtimes =
+        <({SleepLogModel log, int normalizedMinutes})>[];
+
+    for (final SleepLogModel log in sleepLogs.take(7)) {
+      if (!log.isStillSleeping) {
         final int mins =
             log.durationMinutes ??
             log.wakeTime.difference(log.bedTime).inMinutes.abs();
         final double hours = (mins / 60.0).clamp(0.0, 16.0);
         dailyHours.add(double.parse(hours.toStringAsFixed(1)));
         totalHours += hours;
-
-        if (mins < 45) {
+        if (log.isNap && mins > 0 && mins < 45) {
           shortNapCount++;
         }
       }
-
-      while (dailyHours.length < 6) {
-        dailyHours.add(5.0);
+      if (log.isNightWaking) {
+        nightWakingsCount++;
       }
-
-      final double avg = dailyHours.isNotEmpty
-          ? double.parse(
-              (totalHours / (dailyHours.length.clamp(1, 7))).toStringAsFixed(1),
-            )
-          : 10.5;
-
-      final bool hasShorterNaps = shortNapCount >= 1;
-      final String insight = hasShorterNaps
-          ? "Naps have been shorter this week."
-          : "Sleep rhythm has been consistent.";
-      final String detail = hasShorterNaps
-          ? "Shorter naps tend to show up as harder evenings with earlier tiredness."
-          : "Bedtime and wake rhythms are staying within predictable windows.";
-
-      changeProps(
-        isLoading: false,
-        childName: cName,
-        averageSleepHours: avg,
-        consistencyScore: (85 + (sleepLogs.length * 2)).clamp(70, 95),
-        patternInsight: insight,
-        patternDetail: detail,
-        dailySleepHours: dailyHours,
-        hasData: true,
-      );
-    } else {
-      changeProps(
-        isLoading: false,
-        childName: cName,
-        averageSleepHours: 10.5,
-        consistencyScore: 85,
-        patternInsight: "Still learning $cName's sleep pattern.",
-        patternDetail:
-            "Add sleep updates to see personalized weekly rest rhythms.",
-        dailySleepHours: <double>[5.0, 5.0, 3.0, 5.0, 2.0, 6.0],
-        hasData: false,
-      );
     }
+
+    for (final SleepLogModel log in weeklyLogs) {
+      if (!log.isNap) {
+        final String dayKey =
+            '${log.bedTime.year}-${log.bedTime.month}-${log.bedTime.day}';
+        distinctNightDays.add(dayKey);
+        int mins = log.bedTime.hour * 60 + log.bedTime.minute;
+        if (log.bedTime.hour < 6) {
+          mins += 24 * 60;
+        }
+        nightBedtimes.add((log: log, normalizedMinutes: mins));
+      }
+    }
+
+    String earliest = '';
+    String latest = '';
+    String spreadSummary = '';
+    int spreadMinutes = 0;
+
+    if (nightBedtimes.isNotEmpty) {
+      nightBedtimes.sort(
+        (
+          ({SleepLogModel log, int normalizedMinutes}) a,
+          ({SleepLogModel log, int normalizedMinutes}) b,
+        ) => a.normalizedMinutes.compareTo(b.normalizedMinutes),
+      );
+      final SleepLogModel earliestLog = nightBedtimes.first.log;
+      final SleepLogModel latestLog = nightBedtimes.last.log;
+      earliest = DateFormat('h:mm a').format(earliestLog.bedTime);
+      latest = DateFormat('h:mm a').format(latestLog.bedTime);
+      spreadMinutes =
+          nightBedtimes.last.normalizedMinutes -
+          nightBedtimes.first.normalizedMinutes;
+      if (nightBedtimes.length >= 2) {
+        if (spreadMinutes <= 30) {
+          spreadSummary =
+              'Bedtimes stayed steady within 30 minutes across recorded nights.';
+        } else {
+          final double hours = spreadMinutes / 60.0;
+          final String spanLabel = hours >= 1.75
+              ? '${hours.round()} hours'
+              : 'about an hour';
+          spreadSummary = 'Bedtimes were $spanLabel apart.';
+        }
+      } else {
+        spreadSummary = 'Add more nights to compare bedtime consistency.';
+      }
+    }
+
+    final double avg = dailyHours.isNotEmpty
+        ? double.parse((totalHours / dailyHours.length).toStringAsFixed(1))
+        : 0.0;
+
+    final bool hasIrregularSleep =
+        (nightBedtimes.length >= 3 && spreadMinutes >= 60) ||
+        nightWakingsCount >= 2 ||
+        shortNapCount >= 3;
+
+    final String insight;
+    final String detail;
+    if (shortNapCount >= 2) {
+      insight = 'Naps have been shorter this week.';
+      detail =
+          'Start your bedtime routine slightly earlier on shorter nap days to reduce overtiredness.';
+    } else if (hasIrregularSleep) {
+      insight = 'Bedtimes have shifted across recent nights.';
+      detail =
+          'Start your bedtime routine around the same time each night. Adjust if $childName seems tired earlier or later.';
+    } else {
+      insight = 'Sleep rhythm is taking shape from your updates.';
+      detail =
+          'Keep winding down around a steady evening cue so bedtime stays comfortable.';
+    }
+
+    changeProps(
+      isLoading: false,
+      childName: childName,
+      averageSleepHours: avg,
+      consistencyScore: (90 - (spreadMinutes ~/ 10)).clamp(60, 96),
+      patternInsight: insight,
+      patternDetail: detail,
+      dailySleepHours: dailyHours,
+      hasData: true,
+      recordedSleepLogs: sleepLogs,
+      nightsLoggedThisWeek: distinctNightDays.length,
+      earliestBedtime: earliest,
+      latestBedtime: latest,
+      bedtimeSpreadSummary: spreadSummary,
+      offerRestTogether: hasIrregularSleep,
+    );
   }
 
   void setToggleIndex(int index) => changeProps(selectedToggleIndex: index);

@@ -73,8 +73,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
   void initState() {
     super.initState();
     _availableFoods = List<String>.from(_defaultFoodOptions);
-    final FeedingLogModel? seed =
-        widget.existingLog ?? widget.repeatFromBottle;
+    final FeedingLogModel? seed = widget.existingLog ?? widget.repeatFromBottle;
     if (seed != null) {
       _selectedType = seed.type;
       _timestamp = widget.existingLog != null ? seed.timestamp : DateTime.now();
@@ -334,7 +333,9 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
         .lastBreastSideLabel;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -360,16 +361,17 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: AppLocale.tr(
-                      context,
-                      LocaleKeys.addFeedingModalTitle,
-                      'Add feeding',
-                    ).appText(
-                      fontSize: 24,
-                      fraunces: true,
-                      color: darkBlue,
-                      textAlign: TextAlign.start,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.addFeedingModalTitle,
+                          'Add feeding',
+                        ).appText(
+                          fontSize: 24,
+                          fraunces: true,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(false),
@@ -389,12 +391,15 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                     color: greyColor6,
                   ),
                   6.spaceW,
-                  _formattedTimestampLabel().appText(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: greyColor6,
+                  Expanded(
+                    child: _formattedTimestampLabel().appText(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: greyColor6,
+                      textAlign: TextAlign.start,
+                    ),
                   ),
-                  const Spacer(),
+                  8.spaceW,
                   TextButton(
                     onPressed: _pickTimestamp,
                     child: 'Change'.appText(
@@ -498,8 +503,9 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 label: AppLocale.tr(context, LocaleKeys.leftLabel, 'Left'),
                 selected: _breastSide == BreastSide.left,
                 onTap: () => setState(
-                  () => _breastSide =
-                      _breastSide == BreastSide.left ? null : BreastSide.left,
+                  () => _breastSide = _breastSide == BreastSide.left
+                      ? null
+                      : BreastSide.left,
                 ),
               ),
             ),
@@ -521,8 +527,9 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 label: AppLocale.tr(context, LocaleKeys.bothLabel, 'Both'),
                 selected: _breastSide == BreastSide.both,
                 onTap: () => setState(
-                  () => _breastSide =
-                      _breastSide == BreastSide.both ? null : BreastSide.both,
+                  () => _breastSide = _breastSide == BreastSide.both
+                      ? null
+                      : BreastSide.both,
                 ),
               ),
             ),
@@ -543,7 +550,8 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 label: '$mins min',
                 selected: _durationMinutes == mins,
                 onTap: () => setState(
-                  () => _durationMinutes = _durationMinutes == mins ? null : mins,
+                  () =>
+                      _durationMinutes = _durationMinutes == mins ? null : mins,
                 ),
               );
             }),
@@ -626,8 +634,9 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 label: AppLocale.tr(context, LocaleKeys.otherLabel, 'Other'),
                 selected: _milkType == MilkType.other,
                 onTap: () => setState(
-                  () => _milkType =
-                      _milkType == MilkType.other ? null : MilkType.other,
+                  () => _milkType = _milkType == MilkType.other
+                      ? null
+                      : MilkType.other,
                 ),
               ),
             ),
@@ -710,7 +719,11 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
         <({MealType type, String label})>[
           (
             type: MealType.breakfast,
-            label: AppLocale.tr(context, LocaleKeys.breakfastLabel, 'Breakfast'),
+            label: AppLocale.tr(
+              context,
+              LocaleKeys.breakfastLabel,
+              'Breakfast',
+            ),
           ),
           (
             type: MealType.lunch,
@@ -737,7 +750,9 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
           children: meals.map((({MealType type, String label}) m) {
             return Expanded(
               child: Padding(
-                padding: EdgeInsets.only(right: m.type == MealType.snack ? 0 : 6.w),
+                padding: EdgeInsets.only(
+                  right: m.type == MealType.snack ? 0 : 6.w,
+                ),
                 child: _SelectablePill(
                   label: m.label,
                   selected: _mealType == m.type,
@@ -837,14 +852,18 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
-        title.appText(
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-          color: darkBlue,
-          textAlign: TextAlign.start,
+        Expanded(
+          child: title.appText(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
         ),
-        if (trailing != null)
+        if (trailing != null) ...<Widget>[
+          8.spaceW,
           trailing.appText(fontSize: 12, color: greyColor6),
+        ],
       ],
     );
   }
@@ -874,9 +893,7 @@ class _FeedingTypeTile extends StatelessWidget {
           color: selected ? const Color(0xFFFFF2BC) : const Color(0xFFFAF8F6),
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
-            color: selected
-                ? const Color(0xFFE7C96B)
-                : const Color(0xFFEBE4DD),
+            color: selected ? const Color(0xFFE7C96B) : const Color(0xFFEBE4DD),
           ),
         ),
         child: Column(
@@ -919,9 +936,7 @@ class _SelectablePill extends StatelessWidget {
           color: selected ? const Color(0xFFEEEBFC) : Colors.white,
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
-            color: selected
-                ? secondaryColor
-                : const Color(0xFFE6DFD8),
+            color: selected ? secondaryColor : const Color(0xFFE6DFD8),
           ),
         ),
         child: Center(
@@ -960,9 +975,7 @@ class _CompactChip extends StatelessWidget {
           color: selected ? const Color(0xFFEEEBFC) : Colors.white,
           borderRadius: BorderRadius.circular(14.r),
           border: Border.all(
-            color: selected
-                ? secondaryColor
-                : const Color(0xFFE6DFD8),
+            color: selected ? secondaryColor : const Color(0xFFE6DFD8),
           ),
         ),
         child: label.appText(

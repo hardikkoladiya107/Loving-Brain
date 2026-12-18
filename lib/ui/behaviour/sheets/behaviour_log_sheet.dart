@@ -184,7 +184,9 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -210,16 +212,17 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: AppLocale.tr(
-                      context,
-                      LocaleKeys.logDifficultMomentTitle,
-                      'Log a difficult moment',
-                    ).appText(
-                      fontSize: 22,
-                      fraunces: true,
-                      color: darkBlue,
-                      textAlign: TextAlign.start,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.logDifficultMomentTitle,
+                          'Log a difficult moment',
+                        ).appText(
+                          fontSize: 22,
+                          fraunces: true,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(false),
@@ -336,9 +339,7 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                   final bool selected = _selectedHelped == item;
                   return GestureDetector(
                     onTap: () {
-                      setState(
-                        () => _selectedHelped = selected ? '' : item,
-                      );
+                      setState(() => _selectedHelped = selected ? '' : item);
                     },
                     child: Container(
                       padding: EdgeInsets.symmetric(

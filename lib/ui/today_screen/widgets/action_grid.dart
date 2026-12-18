@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
-import 'package:loving_brain/ui/today_screen/sheets/add_health_update_sheet.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/sheets/add_mood_update_sheet.dart';
-import 'package:loving_brain/ui/today_screen/sheets/add_sleep_update_sheet.dart';
-import 'package:loving_brain/ui/today_screen/sheets/add_tantrums_update_sheet.dart';
-import 'package:loving_brain/ui/widget/app_button.dart';
 
 /// Quick updates horizontal row on TodayScreen:
 /// `[Sleep, Feeding, Mood, Behaviour, Health]`.
@@ -42,7 +40,7 @@ class ActionGrid extends StatelessWidget {
                   LocaleKeys.quickUpdateSleep,
                   'Sleep',
                 ),
-                onTap: () => showAddSleepUpdateSheet(context),
+                onTap: () => context.push(RoutePaths.sleepForecast),
               ),
             ),
             6.spaceW,
@@ -55,7 +53,7 @@ class ActionGrid extends StatelessWidget {
                   LocaleKeys.quickUpdateFeeding,
                   'Feeding',
                 ),
-                onTap: () => _showFeedingComingSoonSheet(context),
+                onTap: () => context.push(RoutePaths.feeding),
               ),
             ),
             6.spaceW,
@@ -79,7 +77,7 @@ class ActionGrid extends StatelessWidget {
                   LocaleKeys.quickUpdateBehaviour,
                   'Behaviour',
                 ),
-                onTap: () => showAddTantrumsUpdateSheet(context),
+                onTap: () => context.push(RoutePaths.behaviour),
               ),
             ),
             6.spaceW,
@@ -91,64 +89,12 @@ class ActionGrid extends StatelessWidget {
                   LocaleKeys.quickUpdateHealth,
                   'Health',
                 ),
-                onTap: () => showAddHealthUpdateSheet(context),
+                onTap: () => context.push(RoutePaths.health),
               ),
             ),
           ],
         ),
       ],
-    );
-  }
-
-  Future<void> _showFeedingComingSoonSheet(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-      ),
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(24.w, 20.h, 24.w, 24.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Container(
-                  width: 56.w,
-                  height: 56.w,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF4DC),
-                    borderRadius: BorderRadius.circular(18.r),
-                  ),
-                  child: Icon(
-                    Icons.restaurant_rounded,
-                    color: const Color(0xFFD98200),
-                    size: 28.sp,
-                  ),
-                ),
-                14.spaceH,
-                AppLocale.tr(
-                  sheetContext,
-                  LocaleKeys.feedingComingSoonTitle,
-                  'Feeding updates coming soon',
-                ).appText(fontSize: 20, fraunces: true, color: darkBlue),
-                8.spaceH,
-                AppLocale.tr(
-                  sheetContext,
-                  LocaleKeys.feedingComingSoonBody,
-                  'Quick feeding logging is coming in a future update. Stay tuned!',
-                ).appText(fontSize: 13.5, color: greyColor6, height: 1.4),
-                20.spaceH,
-                AppButton(
-                  title: AppLocale.tr(sheetContext, LocaleKeys.done, 'Done'),
-                  onTap: () => Navigator.of(sheetContext).pop(),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

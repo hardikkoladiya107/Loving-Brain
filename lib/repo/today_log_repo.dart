@@ -6,6 +6,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/quick_note_model.dart';
@@ -539,6 +540,189 @@ class TodayLogRepo {
         ),
       );
       return const ApiResultStatus.data(data: 'offline_queued');
+    }
+  }
+
+  /// Resolves a short caregiver label ("Mum", "Dad", or parent's first name).
+  String resolveCaregiverLabel() {
+    final UserModel? user = preferences.getUserModel();
+    final String role = (user?.relationshipToChild ?? '').trim().toLowerCase();
+    if (role == 'mother') {
+      return 'Mum';
+    }
+    if (role == 'father') {
+      return 'Dad';
+    }
+    final String name = (user?.parentName ?? user?.displayName ?? '').trim();
+    if (name.isNotEmpty) {
+      return name.split(RegExp(r'\s+')).first;
+    }
+    if (role.isNotEmpty) {
+      return role[0].toUpperCase() + role.substring(1);
+    }
+    return 'Parent';
+  }
+
+  Future<ApiResultStatus<bool>> editTantrumLog({
+    required String childId,
+    required String logId,
+    required TantrumLogModel log,
+  }) async {
+    try {
+      if (childId.trim().isEmpty || logId.trim().isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception('Missing behaviour entry reference.'),
+        );
+      }
+      await _childrenCollection
+          .doc(childId)
+          .collection('tantrum_logs')
+          .doc(logId)
+          .update(log.toMap())
+          .timeout(const Duration(seconds: 4));
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus.error(error: Exception(e.toString()));
+    }
+  }
+
+  Future<ApiResultStatus<bool>> editHealthLog({
+    required String childId,
+    required String logId,
+    required HealthLogModel log,
+  }) async {
+    try {
+      if (childId.trim().isEmpty || logId.trim().isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception('Missing health entry reference.'),
+        );
+      }
+      await _childrenCollection
+          .doc(childId)
+          .collection('health_logs')
+          .doc(logId)
+          .update(log.toMap())
+          .timeout(const Duration(seconds: 4));
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus.error(error: Exception(e.toString()));
+    }
+  }
+
+  // =========================================================================
+  // 4B. FEEDING LOG (Breastfeed / Bottle / Food)
+  // =========================================================================
+
+  Future<ApiResultStatus<String>> addFeedingLog({
+    required String childId,
+    required FeedingLogModel log,
+  }) async {
+    try {
+      if (childId.trim().isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+        );
+      }
+      final FeedingLogModel enriched = log.caregiverName.trim().isEmpty
+          ? log.copyWith(caregiverName: resolveCaregiverLabel())
+          : log;
+
+      if (await _isOffline()) {
+        await OfflineSyncRepo.instance.queuePendingUpdate(
+          PendingLocalUpdateModel.create(
+            clientUpdateId: 'feeding_${DateTime.now().millisecondsSinceEpoch}',
+            updateType: 'feeding',
+            timestamp: enriched.timestamp.toIso8601String(),
+            payload: enriched.toMap(),
+            childId: childId,
+          ),
+        );
+        return const ApiResultStatus.data(data: 'offline_queued');
+      }
+
+      final DocumentReference<Map<String, dynamic>> docRef =
+          await _childrenCollection
+              .doc(childId)
+              .collection('feeding_logs')
+              .add(enriched.toMap())
+              .timeout(const Duration(seconds: 4));
+
+      final String detail = enriched.formatDetailSummary();
+      await _childrenCollection
+          .doc(childId)
+          .collection('events')
+          .add(<String, dynamic>{
+            'type': 'feeding_log',
+            'timestamp': Timestamp.fromDate(enriched.timestamp.toUtc()),
+            'title': enriched.displayTitle,
+            'subtitle': detail.isNotEmpty
+                ? '$detail · Added by ${enriched.caregiverName}'
+                : 'Added by ${enriched.caregiverName}',
+            if (enriched.caregiverName.isNotEmpty)
+              'authorName': enriched.caregiverName,
+            'createdAt': FieldValue.serverTimestamp(),
+            'userId': enriched.userId,
+            'childId': childId,
+            'feedingLogId': docRef.id,
+          })
+          .timeout(const Duration(seconds: 4));
+
+      return ApiResultStatus.data(data: docRef.id);
+    } catch (e) {
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId: 'feeding_${DateTime.now().millisecondsSinceEpoch}',
+          updateType: 'feeding',
+          timestamp: DateTime.now().toIso8601String(),
+          payload: log.toMap(),
+          childId: childId,
+        ),
+      );
+      return const ApiResultStatus.data(data: 'offline_queued');
+    }
+  }
+
+  Future<ApiResultStatus<bool>> updateFeedingLog({
+    required String childId,
+    required String logId,
+    required FeedingLogModel log,
+  }) async {
+    try {
+      if (childId.trim().isEmpty || logId.trim().isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception('Missing feeding entry reference.'),
+        );
+      }
+      await _childrenCollection
+          .doc(childId)
+          .collection('feeding_logs')
+          .doc(logId)
+          .update(log.toMap())
+          .timeout(const Duration(seconds: 4));
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      return ApiResultStatus.error(error: Exception(e.toString()));
+    }
+  }
+
+  Future<ApiResultStatus<List<FeedingLogModel>>> getRecentFeedingLogs(
+    String childId, {
+    int limit = 50,
+  }) async {
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snap = await _childrenCollection
+          .doc(childId)
+          .collection('feeding_logs')
+          .orderBy('timestamp', descending: true)
+          .limit(limit)
+          .get();
+
+      final List<FeedingLogModel> list = snap.docs
+          .map(FeedingLogModel.fromDoc)
+          .toList();
+      return ApiResultStatus.data(data: list);
+    } catch (e) {
+      return ApiResultStatus.error(error: Exception(e.toString()));
     }
   }
 

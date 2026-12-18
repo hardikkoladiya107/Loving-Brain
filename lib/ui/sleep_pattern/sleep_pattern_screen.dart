@@ -1,14 +1,21 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/router/route_paths.dart';
-import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/sleep_forecast/bloc/sleep_forecast_cubit.dart';
+import 'package:loving_brain/ui/sleep_forecast/sheets/add_sleep_popup_sheet.dart';
+import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
@@ -16,7 +23,9 @@ import 'package:loving_brain/ui/widget/base_button.dart';
 import 'bloc/sleep_pattern_cubit.dart';
 import 'bloc/sleep_pattern_state.dart';
 
-/// Screen 26 — Sleep Pattern view.
+/// Sleep This Week (Screen 26 & Mockup 5 Screen 2).
+/// Displays ONLY recorded bedtimes, plain-language explanation, one action
+/// to try, expandable editable entries, and flag-gated Rest Together offer.
 class SleepPatternScreen extends StatefulWidget {
   const SleepPatternScreen({super.key});
 
@@ -25,12 +34,28 @@ class SleepPatternScreen extends StatefulWidget {
 }
 
 class _SleepPatternScreenState extends State<SleepPatternScreen> {
+  bool _showAllEntries = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<SleepPatternCubit>().init();
     });
+  }
+
+  Future<void> _editSleepEntry(SleepLogModel entry) async {
+    final bool saved = await showPhaseBAddSleepSheet(
+      context,
+      existingLog: entry,
+      defaultIsNap: entry.isNap,
+    );
+    if (saved && mounted) {
+      await context.read<SleepPatternCubit>().init();
+      if (mounted) {
+        await context.read<SleepForecastCubit>().init();
+      }
+    }
   }
 
   @override
@@ -49,45 +74,23 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
           child: Scaffold(
             backgroundColor: const Color(0xFFFEF8F4),
             body: state.isLoading
-                ? const AppLoadingIndicator()
-                : Stack(
-                    children: [
-                      ListView(
-                        padding: EdgeInsets.zero,
-                        children: [
-                          _buildHeader(context),
-                          16.spaceH,
-                          _buildCircularProgressCard(state),
-                          16.spaceH,
-                          _buildWeeklySleepChart(state),
-                          16.spaceH,
-                          _buildNoticeCard(state),
-                          100.spaceH,
-                        ],
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        child: SafeArea(
-                          top: false,
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              bottom: 20.h,
-                              left: 20.w,
-                              right: 20.w,
-                            ),
-                            child: AppButton(
-                              title: "Try this change",
-                              onTap: () {
-                                context.push(RoutePaths.programRecommendation);
-                              },
-                              backgroundColor: primaryColor,
-                              textColor: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
+                ? const Center(child: AppLoadingIndicator())
+                : ListView(
+                    padding: EdgeInsets.zero,
+                    children: <Widget>[
+                      _buildHeader(context, state),
+                      16.spaceH,
+                      _buildBedtimesCard(context, state),
+                      16.spaceH,
+                      _buildWhatYouCanTryCard(context, state),
+                      if (PilotFeatureFlags
+                              .instance
+                              .enableRestTogetherRecommendations &&
+                          state.offerRestTogether) ...<Widget>[
+                        16.spaceH,
+                        _buildRestTogetherCard(context),
+                      ],
+                      48.spaceH,
                     ],
                   ),
           ),
@@ -96,17 +99,19 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, SleepPatternState state) {
     final double statusBarHeight = MediaQuery.of(context).padding.top;
+    final String childDisplay =
+        preferences.getChildModel()?.childName?.trim() ?? state.childName;
 
     return Stack(
-      children: [
+      children: <Widget>[
         Positioned(
           top: 0,
           left: 0,
           right: 0,
           child: Container(
-            height: 350.h,
+            height: 230.h,
             width: MediaQuery.of(context).size.width,
             decoration: BoxDecoration(
               image: DecorationImage(
@@ -117,11 +122,11 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
           ),
         ),
         Positioned(
-          bottom: 16.h,
+          bottom: 14.h,
           right: 16.w,
           child: Container(
-            height: 150.h,
-            width: MediaQuery.of(context).size.width / 3,
+            height: 112.h,
+            width: 112.w,
             decoration: BoxDecoration(
               image: DecorationImage(
                 fit: BoxFit.contain,
@@ -130,38 +135,104 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
             ),
           ),
         ),
-        // Positioned safely beneath the status bar
         Positioned(
-          top: statusBarHeight > 0 ? statusBarHeight + 6.h : 20.h,
+          top: statusBarHeight > 0 ? statusBarHeight + 8.h : 20.h,
           left: 20.w,
-          child: BaseButton(
-            onTap: () {
-              if (context.canPop()) {
-                context.pop();
-              }
-            },
-            child: Container(
-              padding: EdgeInsets.all(8.r),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
+          right: 20.w,
+          child: Row(
+            children: <Widget>[
+              BaseButton(
+                onTap: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  }
+                },
+                child: Container(
+                  padding: EdgeInsets.all(8.r),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.arrow_back_rounded,
+                    color: darkBlue,
+                    size: 20.sp,
+                  ),
+                ),
               ),
-              child: Assets.v2.icons.icBack.svg(
-                width: 24.w,
-                height: 24.w,
-                colorFilter: const ColorFilter.mode(darkBlue, BlendMode.srcIn),
+              const Spacer(),
+              GestureDetector(
+                onTap: () async {
+                  await showChildSwitcherSheet(context);
+                  if (context.mounted) {
+                    await context.read<SleepPatternCubit>().init();
+                  }
+                },
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 6.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(24.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      CircleAvatar(
+                        radius: 11.r,
+                        backgroundColor: const Color(0xFFF6C65B),
+                        child: Icon(
+                          Icons.person,
+                          size: 13.sp,
+                          color: Colors.white,
+                        ),
+                      ),
+                      6.spaceW,
+                      childDisplay.appText(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: darkBlue,
+                      ),
+                      4.spaceW,
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 16.sp,
+                        color: greyColor6,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
         Positioned(
-          bottom: 20.h,
+          bottom: 24.h,
           left: 20.w,
-          child: "Sleep pattern".appText(
-            fontSize: 28.sp,
-            color: Colors.white,
-            fraunces: true,
-            textAlign: TextAlign.start,
+          right: 140.w,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              AppLocale.tr(
+                context,
+                LocaleKeys.sleepThisWeekTitle,
+                'Sleep this week',
+              ).appText(
+                fontSize: 28.sp,
+                color: Colors.white,
+                fraunces: true,
+                textAlign: TextAlign.start,
+              ),
+              6.spaceH,
+              '${state.nightsLoggedThisWeek} of the last 7 nights added'
+                  .appText(
+                    fontSize: 13,
+                    color: Colors.white.withValues(alpha: 0.85),
+                    textAlign: TextAlign.start,
+                  ),
+            ],
           ),
         ),
         SafeArea(bottom: false, child: 180.spaceH),
@@ -169,232 +240,345 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
     );
   }
 
-  Widget _buildCircularProgressCard(SleepPatternState state) {
-    final List<String> days = <String>["Wd", "Th", "Sn", "Mn", "Tu", "Wd"];
-    final List<double> values = state.dailySleepHours;
+  Widget _buildBedtimesCard(BuildContext context, SleepPatternState state) {
+    final bool hasRange =
+        state.earliestBedtime.isNotEmpty && state.latestBedtime.isNotEmpty;
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 24.h),
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
-      decoration: BoxDecoration(
-        color: orangeLightColor,
-        borderRadius: BorderRadius.circular(24.r),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (int i = 0; i < 6; i++)
-            _buildProgressCircle(
-              days[i],
-              "${(i < values.length ? values[i] : 5.0).toInt()}h",
-              (i < values.length ? values[i] : 5.0) / 8.0,
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(18.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24.r),
+          border: Border.all(color: const Color(0xFFF0E9E2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            AppLocale.tr(
+              context,
+              LocaleKeys.bedtimesThisWeekTitle,
+              'Bedtimes this week',
+            ).appText(
+              fontSize: 20,
+              fraunces: true,
+              color: darkBlue,
+              textAlign: TextAlign.start,
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProgressCircle(String day, String label, double value) {
-    return Column(
-      children: [
-        SizedBox(
-          width: 44.w,
-          height: 44.w,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: 44.w,
-                height: 44.w,
-                child: CircularProgressIndicator(
-                  value: value.clamp(0.0, 1.0),
-                  backgroundColor: Colors.grey.withValues(alpha: 0.2),
-                  color: primaryColor,
-                  strokeWidth: 10.w,
-                ),
-              ),
-              label.appText(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w400,
-                color: greyColor9,
-              ),
-            ],
-          ),
-        ),
-        8.spaceH,
-        day.appText(
-          fontSize: 12.sp,
-          color: greyColor4,
-          fontWeight: FontWeight.w500,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWeeklySleepChart(SleepPatternState state) {
-    final List<double> values = state.dailySleepHours;
-    final List<FlSpot> spots = <FlSpot>[];
-    for (int i = 0; i < 6; i++) {
-      final double y = i < values.length ? values[i].clamp(0.0, 12.0) : 4.0;
-      spots.add(FlSpot(i.toDouble(), y));
-    }
-
-    return Container(
-      width: double.infinity,
-      height: 250.h,
-      padding: EdgeInsets.all(24.w),
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
-      decoration: BoxDecoration(
-        color: const Color(0xFF16152A),
-        borderRadius: BorderRadius.circular(24.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          "Weekly sleep".appText(
-            color: Colors.white,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w400,
-          ),
-          24.spaceH,
-          Expanded(
-            child: LineChart(
-              LineChartData(
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: 2,
-                  getDrawingHorizontalLine: (double value) {
-                    return FlLine(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      strokeWidth: 1,
-                    );
-                  },
-                ),
-                titlesData: FlTitlesData(
-                  show: true,
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 30,
-                      interval: 1,
-                      getTitlesWidget: (double value, TitleMeta meta) {
-                        const TextStyle style = TextStyle(
-                          color: Colors.white54,
-                          fontWeight: FontWeight.w400,
-                          fontSize: 10,
-                        );
-                        Widget text;
-                        switch (value.toInt()) {
-                          case 0:
-                            text = const Text('Wd', style: style);
-                            break;
-                          case 1:
-                            text = const Text('Th', style: style);
-                            break;
-                          case 2:
-                            text = const Text('Sn', style: style);
-                            break;
-                          case 3:
-                            text = const Text('Mn', style: style);
-                            break;
-                          case 4:
-                            text = const Text('Tu', style: style);
-                            break;
-                          case 5:
-                            text = const Text('Wd', style: style);
-                            break;
-                          default:
-                            text = const Text('', style: style);
-                            break;
-                        }
-                        return SideTitleWidget(meta: meta, child: text);
-                      },
+            4.spaceH,
+            'From the sleep times you added'.appText(
+              fontSize: 13,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
+            16.spaceH,
+            if (hasRange) ...<Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _StatTimeBox(
+                      label: AppLocale.tr(
+                        context,
+                        LocaleKeys.earliestBedtimeLabel,
+                        'Earliest bedtime',
+                      ),
+                      value: state.earliestBedtime,
                     ),
                   ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      interval: 2,
-                      reservedSize: 20,
-                      getTitlesWidget: (double value, TitleMeta meta) {
-                        return Text(
-                          value.toInt().toString(),
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontWeight: FontWeight.w400,
-                            fontSize: 10,
-                          ),
-                        );
-                      },
+                  12.spaceW,
+                  Expanded(
+                    child: _StatTimeBox(
+                      label: AppLocale.tr(
+                        context,
+                        LocaleKeys.latestBedtimeLabel,
+                        'Latest bedtime',
+                      ),
+                      value: state.latestBedtime,
                     ),
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-                minX: 0,
-                maxX: 5,
-                minY: 0,
-                maxY: 8,
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFE081F0), Color(0xFF4FA0F6)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    barWidth: 4,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(show: false),
                   ),
                 ],
               ),
+              if (state.bedtimeSpreadSummary.isNotEmpty) ...<Widget>[
+                14.spaceH,
+                state.bedtimeSpreadSummary.appText(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                ),
+              ],
+            ] else ...<Widget>[
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF6F4FC),
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
+                child: state.patternDetail.appText(
+                  fontSize: 13.5,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            if (state.recordedSleepLogs.isNotEmpty) ...<Widget>[
+              14.spaceH,
+              const Divider(height: 1, color: Color(0xFFF1EAE3)),
+              10.spaceH,
+              InkWell(
+                onTap: () => setState(() => _showAllEntries = !_showAllEntries),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4.h),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Expanded(
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.seeAllSleepEntries,
+                              'See all sleep entries',
+                            ).appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: secondaryColor,
+                              textAlign: TextAlign.start,
+                            ),
+                      ),
+                      8.spaceW,
+                      Icon(
+                        _showAllEntries
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
+                        color: secondaryColor,
+                        size: 20.sp,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_showAllEntries) ...<Widget>[
+                10.spaceH,
+                ...state.recordedSleepLogs.map(
+                  (SleepLogModel entry) => _SleepEntryRow(
+                    entry: entry,
+                    onEdit: () => _editSleepEntry(entry),
+                  ),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWhatYouCanTryCard(
+    BuildContext context,
+    SleepPatternState state,
+  ) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(20.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFF5D53D0),
+          borderRadius: BorderRadius.circular(24.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            AppLocale.tr(
+              context,
+              LocaleKeys.whatYouCanTryTitle,
+              'What you can try',
+            ).appText(
+              fontSize: 21,
+              fraunces: true,
+              color: Colors.white,
+              textAlign: TextAlign.start,
             ),
+            10.spaceH,
+            state.patternDetail.appText(
+              fontSize: 14,
+              color: Colors.white.withValues(alpha: 0.92),
+              height: 1.45,
+              textAlign: TextAlign.start,
+            ),
+            10.spaceH,
+            'Adjust if ${state.childName} seems tired earlier or later.'
+                .appText(
+                  fontSize: 12.5,
+                  color: Colors.white.withValues(alpha: 0.78),
+                  textAlign: TextAlign.start,
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRestTogetherCard(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(18.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24.r),
+          border: Border.all(color: primaryColor.withValues(alpha: 0.2)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFEFE9),
+                borderRadius: BorderRadius.circular(14.r),
+              ),
+              child: 'Need more sleep support?'.appText(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: primaryColor,
+              ),
+            ),
+            10.spaceH,
+            AppLocale.tr(
+              context,
+              LocaleKeys.restTogetherTitle,
+              'Rest Together',
+            ).appText(
+              fontSize: 22,
+              fraunces: true,
+              color: darkBlue,
+              textAlign: TextAlign.start,
+            ),
+            4.spaceH,
+            '21 days · Sleep support with a mentor'.appText(
+              fontSize: 13,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
+            14.spaceH,
+            Row(
+              children: <Widget>[
+                '₹5,499'.appText(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: darkBlue,
+                ),
+                16.spaceW,
+                Expanded(
+                  child: AppButton(
+                    padding: EdgeInsets.zero,
+                    height: 44.h,
+                    backgroundColor: const Color(0xFFE06547),
+                    borderColor: const Color(0xFFE06547),
+                    title: 'View program',
+                    onTap: () => context.push(RoutePaths.programRecommendation),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatTimeBox extends StatelessWidget {
+  const _StatTimeBox({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F3FC),
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          label.appText(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: secondaryColor,
+            textAlign: TextAlign.start,
+          ),
+          6.spaceH,
+          value.appText(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
           ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildNoticeCard(SleepPatternState state) {
+class _SleepEntryRow extends StatelessWidget {
+  const _SleepEntryRow({required this.entry, required this.onEdit});
+
+  final SleepLogModel entry;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final String typeLabel = entry.isNap ? 'Nap' : 'Night sleep';
+    final String startStr = DateFormat('d MMM · h:mm a').format(entry.bedTime);
+    final String endStr = entry.isStillSleeping
+        ? 'Still sleeping'
+        : DateFormat('h:mm a').format(entry.wakeTime);
+
     return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(24.w),
-      margin: EdgeInsets.symmetric(horizontal: 16.w),
+      margin: EdgeInsets.only(bottom: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24.r),
+        color: const Color(0xFFFAF8F6),
+        borderRadius: BorderRadius.circular(14.r),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const InfoChip(
-            chipTitle: "What we noticed",
-            iconData: Icons.info,
-            color: primaryColor,
-            bgColor: orangeLightColor,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                typeLabel.appText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                ),
+                2.spaceH,
+                '$startStr → $endStr'.appText(
+                  fontSize: 12,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                ),
+              ],
+            ),
           ),
-          16.spaceH,
-          state.patternInsight.appText(
-            fontSize: 20.sp,
-            fraunces: true,
-            textAlign: TextAlign.start,
-          ),
-          12.spaceH,
-          state.patternDetail.appText(
-            fontSize: 14.sp,
-            color: greyColor,
-            height: 1.5,
-            textAlign: TextAlign.start,
+          TextButton(
+            onPressed: onEdit,
+            child: AppLocale.tr(context, LocaleKeys.edit, 'Edit').appText(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: secondaryColor,
+            ),
           ),
         ],
       ),

@@ -374,6 +374,46 @@ class OfflineSyncRepo {
               success = true;
               break;
 
+            case 'feeding':
+              final Map<String, dynamic> firestorePayload =
+                  Map<String, dynamic>.from(item.payload);
+              if (firestorePayload['timestamp'] is String) {
+                firestorePayload['timestamp'] = Timestamp.fromDate(
+                  DateTime.tryParse(
+                        firestorePayload['timestamp'] as String,
+                      )?.toUtc() ??
+                      item.timestamp.toUtc(),
+                );
+              }
+              firestorePayload['createdAt'] = FieldValue.serverTimestamp();
+
+              final DocumentReference<Map<String, dynamic>> feedRef =
+                  await childrenCollection
+                      .doc(childId)
+                      .collection('feeding_logs')
+                      .add(firestorePayload)
+                      .timeout(const Duration(seconds: 6));
+
+              final String feedType =
+                  (item.payload['type'] as String?) ?? 'feeding';
+              await childrenCollection
+                  .doc(childId)
+                  .collection('events')
+                  .add(<String, dynamic>{
+                    'type': 'feeding_log',
+                    'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                    'title': 'Feeding update ($feedType)',
+                    'subtitle':
+                        (item.payload['notes'] as String?)?.trim() ?? '',
+                    'createdAt': FieldValue.serverTimestamp(),
+                    'userId': currentUid,
+                    'childId': childId,
+                    'feedingLogId': feedRef.id,
+                  })
+                  .timeout(const Duration(seconds: 6));
+              success = true;
+              break;
+
             case 'mood':
               final Map<String, dynamic> firestorePayload =
                   Map<String, dynamic>.from(item.payload);

@@ -1,3 +1,5 @@
+import 'package:loving_brain/model/child_model.dart';
+
 /// Child age helpers used by Help flow, Smart Moment, and onboarding.
 ///
 /// Prefer DOB via [ageInMonthsFromDob]; [resolvedAgeInMonths] falls back to
@@ -67,5 +69,27 @@ class AgeUtils {
       return '$years years';
     }
     return '$years years $remainingMonths months';
+  }
+
+  /// Human-readable child age subtitle for Phase B hubs (e.g. "8 months old", "2 years old").
+  static String childAgeSubtitle(ChildModel? child) {
+    if (child == null) {
+      return '';
+    }
+    final int months = resolvedAgeInMonths(
+      dob: child.childDob ?? child.expectedDueDate,
+      legacyAgeText: child.childAge ?? '',
+    );
+    if (months <= 0) {
+      return '';
+    }
+    if (months == 1) {
+      return '1 month old';
+    }
+    if (months < 24) {
+      return '$months months old';
+    }
+    final int years = months ~/ 12;
+    return years == 1 ? '1 year old' : '$years years old';
   }
 }

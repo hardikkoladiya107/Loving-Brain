@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:loving_brain/model/sleep_log_model.dart';
 
 part 'sleep_pattern_state.freezed.dart';
 
@@ -18,5 +19,11 @@ abstract class SleepPatternState with _$SleepPatternState {
     @Default([10.0, 11.0, 9.5, 10.5, 11.2, 10.0, 10.5])
     List<double> dailySleepHours,
     @Default(false) bool hasData,
+    @Default([]) List<SleepLogModel> recordedSleepLogs,
+    @Default(0) int nightsLoggedThisWeek,
+    @Default('') String earliestBedtime,
+    @Default('') String latestBedtime,
+    @Default('') String bedtimeSpreadSummary,
+    @Default(false) bool offerRestTogether,
   }) = _SleepPatternState;
 }

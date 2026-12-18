@@ -52,9 +52,8 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
   }
 
   Future<void> _openFoodIdeasSheet(BuildContext context, FeedingState state) {
-    final List<FeedingIdeaItem> ideas = FeedingGuidanceContent.ideasForAgeMonths(
-      state.childAgeMonths,
-    );
+    final List<FeedingIdeaItem> ideas =
+        FeedingGuidanceContent.ideasForAgeMonths(state.childAgeMonths);
     return showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
@@ -357,12 +356,13 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
                     padding: EdgeInsets.symmetric(horizontal: 14.w),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: '${AppLocale.tr(context, LocaleKeys.exploreFoodIdeasBtn, 'Explore food ideas')}  ›'
-                          .appText(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
+                      child:
+                          '${AppLocale.tr(context, LocaleKeys.exploreFoodIdeasBtn, 'Explore food ideas')}  ›'
+                              .appText(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                     ),
                   ),
                   onTap: () => _openFoodIdeasSheet(context, state),

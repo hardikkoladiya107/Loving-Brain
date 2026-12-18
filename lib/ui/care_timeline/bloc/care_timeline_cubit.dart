@@ -293,6 +293,91 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     }
   }
 
+  Future<void> saveParentClinicVisit({
+    String visitId = '',
+    required String title,
+    String visitType = 'opd',
+    DateTime? dueAt,
+    DateTime? bookedAt,
+    DateTime? completedAt,
+    DateTime? suggestedNextVisitAt,
+    bool clearSuggestedNextVisitAt = false,
+    String status = 'completed',
+    String doctorAdvice = '',
+    String notes = '',
+  }) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    changeProps(actionStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<ClinicVisitModel> res = await CarePartnerRepo.instance
+        .saveParentClinicVisit(
+          childId: state.childId,
+          visitId: visitId,
+          title: title,
+          visitType: visitType,
+          dueAt: dueAt,
+          bookedAt: bookedAt,
+          completedAt: completedAt,
+          suggestedNextVisitAt: suggestedNextVisitAt,
+          clearSuggestedNextVisitAt: clearSuggestedNextVisitAt,
+          status: status,
+          doctorAdvice: doctorAdvice,
+          notes: notes,
+        );
+    if (res is Data<ClinicVisitModel>) {
+      changeProps(
+        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        actionStatus: const ApiResultStatus.data(data: 'Visit record saved.'),
+      );
+    } else if (res is Error<ClinicVisitModel>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
+  Future<void> recordSingleDose({
+    required String stageId,
+    required String doseId,
+    required VaccineDoseStatus status,
+    DateTime? givenAt,
+    DateTime? appointmentDate,
+    String clinicName = '',
+  }) async {
+    if (state.childId.isEmpty) {
+      return;
+    }
+    changeProps(actionStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+        .updateCareVisitAndDoses(
+          childId: state.childId,
+          stageId: stageId,
+          visitStatus: appointmentDate != null
+              ? StageVisitStatus.booked
+              : (status == VaccineDoseStatus.given
+                    ? StageVisitStatus.attended
+                    : null),
+          visitAttendedAt: status == VaccineDoseStatus.given ? givenAt : null,
+          confirmedAppointmentAt: appointmentDate,
+          doseUpdates: <String, VaccineDoseStatus>{doseId: status},
+          doseGivenDates: status == VaccineDoseStatus.given && givenAt != null
+              ? <String, DateTime>{doseId: givenAt}
+              : null,
+          notes: clinicName.trim().isNotEmpty
+              ? 'Clinic: ${clinicName.trim()}'
+              : '',
+        );
+    if (res is Data<bool>) {
+      changeProps(
+        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        actionStatus: const ApiResultStatus.data(
+          data: 'Vaccination record updated.',
+        ),
+      );
+    } else if (res is Error<bool>) {
+      changeProps(actionStatus: res);
+    }
+  }
+
   Future<void> openClinicBooking() async {
     final ClinicPartnerModel? clinic = state.snapshot?.clinicPartner;
     if (clinic == null) {

@@ -869,6 +869,72 @@ class CarePartnerRepo {
     }
   }
 
+  /// Saves or updates a parent-entered clinic visit (upcoming appointment or
+  /// past visit note/doctor-suggested follow-up). Explicitly tagged `source: 'parent'`.
+  Future<ApiResultStatus<ClinicVisitModel>> saveParentClinicVisit({
+    required String childId,
+    String visitId = '',
+    required String title,
+    String visitType = 'opd',
+    DateTime? dueAt,
+    DateTime? bookedAt,
+    DateTime? completedAt,
+    DateTime? suggestedNextVisitAt,
+    bool clearSuggestedNextVisitAt = false,
+    String status = 'completed',
+    String doctorAdvice = '',
+    String notes = '',
+  }) async {
+    final String uid = _currentUid();
+    if (uid.isEmpty) {
+      return ApiResultStatus<ClinicVisitModel>.error(
+        error: Exception('Please sign in first.'),
+      );
+    }
+    try {
+      final String? linkedClinicId =
+          _cachedSnapshot?.clinicPartner?.clinicPartnerId;
+      final DocumentReference<Map<String, dynamic>> docRef = visitId.isEmpty
+          ? _db.collection('clinic_visits').doc()
+          : _db.collection('clinic_visits').doc(visitId);
+
+      final ClinicVisitModel visit = ClinicVisitModel(
+        visitId: docRef.id,
+        familyId: uid,
+        childId: childId,
+        clinicPartnerId: linkedClinicId,
+        visitType: visitType,
+        title: title.trim().isEmpty ? 'Follow-up visit' : title.trim(),
+        dueAt: dueAt,
+        bookedAt: bookedAt,
+        completedAt: completedAt,
+        suggestedNextVisitAt: clearSuggestedNextVisitAt
+            ? null
+            : suggestedNextVisitAt,
+        status: status,
+        source: 'parent',
+        notes: notes.trim(),
+        doctorAdvice: doctorAdvice.trim(),
+      );
+
+      final Map<String, dynamic> payload = visit.toMap();
+      if (clearSuggestedNextVisitAt) {
+        payload['suggested_next_visit_at'] = FieldValue.delete();
+      }
+      payload['updated_at'] = FieldValue.serverTimestamp();
+      if (visitId.isEmpty) {
+        payload['created_at'] = FieldValue.serverTimestamp();
+      }
+      await docRef.set(payload, SetOptions(merge: true));
+      await loadSnapshot(childId: childId, syncCareSchedule: false);
+      return ApiResultStatus<ClinicVisitModel>.data(data: visit);
+    } catch (e) {
+      return ApiResultStatus<ClinicVisitModel>.error(
+        error: Exception(_formatError(e)),
+      );
+    }
+  }
+
   /// Updates clinic visit attendance/booking separately from per-dose outcomes.
   /// Never auto-marks doses as given when confirming visit attendance.
   Future<ApiResultStatus<bool>> updateCareVisitAndDoses({

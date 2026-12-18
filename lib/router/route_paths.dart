@@ -84,6 +84,19 @@ class RoutePaths {
   static const String programs = '/programs';
   static const String myExperts = '/my-experts';
 
+  // Phase B Hubs, Tracking & Vaccination paths
+  static const String feeding = '/feeding';
+  static const String feedingHistory = '/feeding-history';
+  static const String health = '/health';
+  static const String healthHistory = '/health-history';
+  static const String behaviour = '/behaviour';
+  static const String behaviourCalming = '/behaviour-calming';
+  static const String behaviourStillStruggling = '/behaviour-still-struggling';
+  static const String behaviourHistory = '/behaviour-history';
+  static const String clinicCarePass = '/clinic-care-pass';
+  static const String pastVisits = '/past-visits';
+  static const String vaccination = '/vaccination';
+
   static String childProfilePath(
     String userId, {
     bool fromManageChildren = false,

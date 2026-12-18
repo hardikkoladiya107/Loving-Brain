@@ -104,12 +104,13 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                                 enabled: true,
                                 onTap: () => cubit.shiftHistoryDay(-1),
                               ),
-                              _formatDateSelector(state.selectedHistoryDate)
-                                  .appText(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: darkBlue,
-                                  ),
+                              _formatDateSelector(
+                                state.selectedHistoryDate,
+                              ).appText(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                              ),
                               _NavCircleBtn(
                                 icon: Icons.arrow_forward_rounded,
                                 enabled: !isToday,
@@ -138,13 +139,12 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                                 color: const Color(0xFFF0E9E2),
                               ),
                             ),
-                            child:
-                                'No feeding updates recorded for this day.'
-                                    .appText(
-                                      fontSize: 14,
-                                      color: greyColor6,
-                                      textAlign: TextAlign.start,
-                                    ),
+                            child: 'No feeding updates recorded for this day.'
+                                .appText(
+                                  fontSize: 14,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
                           )
                         else
                           Container(

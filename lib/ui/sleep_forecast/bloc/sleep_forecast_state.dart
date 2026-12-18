@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
+import 'package:loving_brain/model/sleep_log_model.dart';
 
 part 'sleep_forecast_state.freezed.dart';
 
@@ -21,6 +22,8 @@ abstract class SleepForecastState with _$SleepForecastState {
     @Default([]) List<TonightPlanStep> planSteps,
     @Default(false) bool hasRealLogs,
     @Default([]) List<int> loggedDays,
+    @Default(null) SleepLogModel? lastNapLog,
+    @Default([]) List<SleepLogModel> recentSleepLogs,
     String? healthCaveat,
   }) = _SleepForecastState;
 }

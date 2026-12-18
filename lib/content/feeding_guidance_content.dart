@@ -41,17 +41,20 @@ class FeedingGuidanceContent {
         FeedingIdeaItem(
           title: 'Breast milk or formula on demand',
           textureNote: '0–5 months · Milk only',
-          tip: 'Watch early hunger cues like rooting, hand-to-mouth movements, and alertness before full crying.',
+          tip:
+              'Watch early hunger cues like rooting, hand-to-mouth movements, and alertness before full crying.',
         ),
         FeedingIdeaItem(
           title: 'Responsive paced bottle feeds',
           textureNote: 'Calm upright posture',
-          tip: 'Pause every few minutes for gentle burping and let your baby set the pace.',
+          tip:
+              'Pause every few minutes for gentle burping and let your baby set the pace.',
         ),
         FeedingIdeaItem(
           title: 'Preparing for 6 months',
           textureNote: 'Readiness signs',
-          tip: 'Look for steady head control, sitting with minimal support, and curiosity when you eat.',
+          tip:
+              'Look for steady head control, sitting with minimal support, and curiosity when you eat.',
         ),
       ];
     }
@@ -60,17 +63,20 @@ class FeedingGuidanceContent {
         FeedingIdeaItem(
           title: 'Soft rice & yellow moong dal mash',
           textureNote: '6–8 months · Smooth or soft-mashed',
-          tip: 'Offer 1–2 teaspoons after a milk feed when your baby is calm and alert.',
+          tip:
+              'Offer 1–2 teaspoons after a milk feed when your baby is calm and alert.',
         ),
         FeedingIdeaItem(
           title: 'Steamed mashed banana or apple puree',
           textureNote: 'No added sugar or honey under 1 year',
-          tip: 'Let your baby touch or spoon-explore a little at their own pace.',
+          tip:
+              'Let your baby touch or spoon-explore a little at their own pace.',
         ),
         FeedingIdeaItem(
           title: 'Ragi porridge or soft idli pieces soaked in dal',
           textureNote: 'Iron-rich everyday options',
-          tip: 'Introduce one single food at a time over a few days so changes are easy to notice.',
+          tip:
+              'Introduce one single food at a time over a few days so changes are easy to notice.',
         ),
       ];
     }
@@ -79,17 +85,20 @@ class FeedingGuidanceContent {
         FeedingIdeaItem(
           title: 'Lumpy khichdi with soft vegetables',
           textureNote: '9–11 months · Minced & soft finger foods',
-          tip: 'Slightly thicker textures now help practise chewing even before molars erupt.',
+          tip:
+              'Slightly thicker textures now help practise chewing even before molars erupt.',
         ),
         FeedingIdeaItem(
           title: 'Soft idli, dosa strips, or steamed sweet potato',
           textureNote: 'Easy pincer-grasp pieces',
-          tip: 'Offer soft pea-sized or finger-length pieces they can pick up safely.',
+          tip:
+              'Offer soft pea-sized or finger-length pieces they can pick up safely.',
         ),
         FeedingIdeaItem(
           title: 'Plain curd or egg yolk scrambled soft',
           textureNote: 'Alongside breast milk / formula',
-          tip: 'Wait 15–20 minutes after waking or play when curiosity is high.',
+          tip:
+              'Wait 15–20 minutes after waking or play when curiosity is high.',
         ),
       ];
     }
@@ -97,17 +106,20 @@ class FeedingGuidanceContent {
       FeedingIdeaItem(
         title: 'Modified family meals (dal-rice, soft chapati, veggie mash)',
         textureNote: '12+ months · Low salt & mild spice',
-        tip: 'Keep a steady meal and snack rhythm rather than chasing every bite.',
+        tip:
+            'Keep a steady meal and snack rhythm rather than chasing every bite.',
       ),
       FeedingIdeaItem(
         title: 'Fruit cubes, boiled sprouts mash, or paneer strips',
         textureNote: 'Cut small & soft to avoid choking',
-        tip: 'Offer a familiar favourite alongside a tiny taste of something new.',
+        tip:
+            'Offer a familiar favourite alongside a tiny taste of something new.',
       ),
       FeedingIdeaItem(
         title: 'Small open-cup sips of water with meals',
         textureNote: 'Avoid sugary drinks and heavy snacks right before dinner',
-        tip: 'Toddlers naturally eat more on some days and less on others across the week.',
+        tip:
+            'Toddlers naturally eat more on some days and less on others across the week.',
       ),
     ];
   }

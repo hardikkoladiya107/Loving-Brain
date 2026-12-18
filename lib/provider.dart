@@ -49,6 +49,9 @@ import 'package:loving_brain/ui/post_session_plan/bloc/post_session_plan_cubit.d
 import 'package:loving_brain/ui/pre_opd_brief/bloc/pre_opd_brief_cubit.dart';
 import 'package:loving_brain/ui/privacy_data/bloc/privacy_data_cubit.dart';
 import 'package:loving_brain/ui/programme_detail/bloc/programme_detail_cubit.dart';
+import 'package:loving_brain/ui/behaviour/bloc/behaviour_cubit.dart';
+import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
+import 'package:loving_brain/ui/health/bloc/health_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
 import 'package:loving_brain/ui/request_session/bloc/request_session_cubit.dart';
 import 'package:loving_brain/ui/session_request_confirmation/bloc/session_request_confirmation_cubit.dart';
@@ -241,5 +244,15 @@ final List<SingleChildWidget> blocProvider = <SingleChildWidget>[
   ),
   BlocProvider<MyExpertsCubit>(
     create: (BuildContext context) => MyExpertsCubit(),
+  ),
+  BlocProvider<FeedingCubit>(create: (BuildContext context) => FeedingCubit()),
+  BlocProvider<HealthCubit>(create: (BuildContext context) => HealthCubit()),
+  BlocProvider<BehaviourCubit>(
+    create: (BuildContext context) => BehaviourCubit(),
+  ),
+  BlocProvider<FeedingCubit>(create: (BuildContext context) => FeedingCubit()),
+  BlocProvider<HealthCubit>(create: (BuildContext context) => HealthCubit()),
+  BlocProvider<BehaviourCubit>(
+    create: (BuildContext context) => BehaviourCubit(),
   ),
 ];
