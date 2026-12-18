@@ -53,6 +53,7 @@ const {
   resendInvitationEmail,
 } = require("./controllers/familyController");
 const {
+  previewPartnerCode,
   validateAndRedeemPartnerCode,
   activatePersonalCarePass,
   unlinkClinicPartner,
@@ -89,6 +90,7 @@ exports.leaveChild = leaveChild;
 exports.removeChild = removeChild;
 exports.deleteMyAccount = deleteMyAccount;
 exports.resendInvitationEmail = resendInvitationEmail;
+exports.previewPartnerCode = previewPartnerCode;
 exports.validateAndRedeemPartnerCode = validateAndRedeemPartnerCode;
 exports.activatePersonalCarePass = activatePersonalCarePass;
 exports.unlinkClinicPartner = unlinkClinicPartner;

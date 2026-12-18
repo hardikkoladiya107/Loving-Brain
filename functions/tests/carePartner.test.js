@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const admin = require("firebase-admin");
 const {
+  previewPartnerCode,
   createExpertBooking,
   processCarePartnerNotifications,
   resolveVaccinationSchedule,
@@ -640,4 +641,49 @@ test("resolveVaccinationSchedule and syncChildCareEvents run parallel lookups cl
       assert.equal(syncRes.ok, true);
       assert.ok(syncRes.count > 0);
       assert.ok(db.store.child_care_events.child_1_6w);
+    });
+
+test("previewPartnerCode validates and returns clinic details without mutating store",
+    async () => {
+      const db = createInMemoryDb({
+        clinic_partners: {
+          clinic_arun: {
+            name: "Dr. Arun's Child Care Clinic",
+            doctor_name: "Dr. Arun",
+            location: "Kakkanad, Kochi",
+            active: true,
+            contract_active: true,
+          },
+        },
+        partner_codes: {
+          "KOCHI-ARUN150": {
+            clinic_partner_id: "clinic_arun",
+            status: "active",
+            sponsored_duration_days: 365,
+            max_redemptions: 150,
+            redemptions_count: 10,
+          },
+          "EXPIRED-CODE": {
+            clinic_partner_id: "clinic_arun",
+            status: "active",
+            expires_at: new Date("2020-01-01T00:00:00Z"),
+          },
+        },
+      });
+
+      const valid = await previewPartnerCode(db, {code: " kochi-arun150 "});
+      assert.equal(valid.ok, true);
+      assert.equal(valid.code, "KOCHI-ARUN150");
+      assert.equal(valid.sponsoredDurationDays, 365);
+      assert.equal(valid.clinicPartner.name, "Dr. Arun's Child Care Clinic");
+      assert.equal(valid.clinicPartner.location, "Kakkanad, Kochi");
+      assert.equal(db.store.partner_codes["KOCHI-ARUN150"].redemptions_count, 10);
+
+      const expired = await previewPartnerCode(db, {code: "EXPIRED-CODE"});
+      assert.equal(expired.ok, false);
+      assert.equal(expired.reason, "code-expired");
+
+      const missing = await previewPartnerCode(db, {code: "NOPE-999"});
+      assert.equal(missing.ok, false);
+      assert.equal(missing.reason, "invalid-code");
     });

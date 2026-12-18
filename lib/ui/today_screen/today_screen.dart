@@ -7,14 +7,13 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
-import 'package:loving_brain/ui/today_screen/sheets/add_tantrums_update_sheet.dart';
-import 'package:loving_brain/ui/today_screen/sheets/view_support_sheet.dart';
 import 'package:loving_brain/ui/today_screen/widgets/action_grid.dart';
 import 'package:loving_brain/ui/today_screen/widgets/add_sleep_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/care_partner_card.dart';
@@ -22,8 +21,9 @@ import 'package:loving_brain/ui/today_screen/widgets/heads_up_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/main_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/nice_work_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/noticed_row.dart';
-import 'package:loving_brain/ui/today_screen/widgets/still_learning_patterns_card.dart';
+import 'package:loving_brain/ui/today_screen/widgets/rest_together_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/today_header.dart';
+import 'package:loving_brain/ui/today_screen/widgets/vaccination_banner.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/offline_banner.dart';
@@ -169,34 +169,12 @@ class _TodayScreenState extends State<TodayScreen> {
                               ),
                             ] else if (state.activeChildId.isEmpty) ...[
                               _buildNoChildCard(context),
-                            ] else if (state.mode == TodayMode.newParent) ...[
-                              const CarePartnerCard(),
-                              SizedBox(height: 16.h),
-                              if (state.showHealthHeadsUp) ...[
-                                const HeadsUpCard(isHealthNote: true),
-                                SizedBox(height: 16.h),
-                              ],
-                              ..._learningHomeCards(context, state),
-                              SizedBox(height: 24.h),
-                              const ActionGrid(),
-                              SizedBox(height: 16.h),
-                              AppButton(
-                                title: 'Ask Brainy',
-                                onTap: () {
-                                  context.push(
-                                    RoutePaths.brainyConversation,
-                                    extra: BrainyEntryContext.gettingStarted(),
-                                  );
-                                },
-                                backgroundColor: Colors.transparent,
-                                textColor: greyColor9,
-                              ),
                             ] else ...[
                               const CarePartnerCard(),
-                              SizedBox(height: 16.h),
                               if (state.showBehaviourHeadsUp) ...[
+                                SizedBox(height: 14.h),
                                 const HeadsUpCard(),
-                                SizedBox(height: 16.h),
+                                SizedBox(height: 12.h),
                                 AppButton(
                                   title: 'Ask Brainy',
                                   onTap: () {
@@ -205,47 +183,42 @@ class _TodayScreenState extends State<TodayScreen> {
                                       extra: _headsUpBrainyContext(state),
                                     );
                                   },
-                                  backgroundColor: Colors.transparent,
-                                  textColor: greyColor9,
-                                ),
-                                SizedBox(height: 16.h),
-                              ],
-                              if (state.showHealthHeadsUp &&
-                                  !state.showBehaviourHeadsUp) ...[
-                                const HeadsUpCard(isHealthNote: true),
-                                SizedBox(height: 16.h),
-                              ],
-                              const MainCard(),
-                              SizedBox(height: 24.h),
-                              if (state.showSupportOffer) ...[
-                                AppButton(
-                                  title: 'View support',
-                                  onTap: () {
-                                    showViewSupportSheet(
-                                      context,
-                                      daysCount: state.supportInconsistentDays,
-                                    );
-                                  },
                                   backgroundColor: Colors.white,
                                   textColor: greyColor9,
                                 ),
-                                SizedBox(height: 16.h),
                               ],
-                              if (state.hasMultiDayPatterns) ...[
-                                if (state.showBehaviourHeadsUp ||
-                                    state.showNoticed) ...[
-                                  const NoticedRow(),
-                                  SizedBox(height: 24.h),
-                                ],
-                                if (state.showNiceWork) ...[
-                                  const NiceWorkCard(),
-                                  SizedBox(height: 24.h),
-                                ],
-                              ] else ...[
-                                const StillLearningPatternsCard(),
-                                SizedBox(height: 24.h),
+                              if (state.showHealthHeadsUp &&
+                                  !state.showBehaviourHeadsUp) ...[
+                                SizedBox(height: 14.h),
+                                const HeadsUpCard(isHealthNote: true),
                               ],
+                              SizedBox(height: 14.h),
+                              if (state.hasSleepLogs)
+                                const MainCard()
+                              else
+                                const AddSleepCard(),
+                              SizedBox(height: 18.h),
                               const ActionGrid(),
+                              SizedBox(height: 18.h),
+                              const VaccinationBanner(),
+                              if (state.hasMultiDayPatterns &&
+                                  (state.showBehaviourHeadsUp ||
+                                      state.showNoticed)) ...[
+                                SizedBox(height: 18.h),
+                                const NoticedRow(),
+                              ],
+                              if (state.hasMultiDayPatterns &&
+                                  state.showNiceWork) ...[
+                                SizedBox(height: 18.h),
+                                const NiceWorkCard(),
+                              ],
+                              if (PilotFeatureFlags
+                                      .instance
+                                      .enableRestTogetherRecommendations &&
+                                  state.showSupportOffer) ...[
+                                SizedBox(height: 18.h),
+                                const RestTogetherCard(),
+                              ],
                             ],
                             SizedBox(height: 100.h),
                           ],
@@ -260,23 +233,6 @@ class _TodayScreenState extends State<TodayScreen> {
         );
       },
     );
-  }
-
-  List<Widget> _learningHomeCards(BuildContext context, TodayState state) {
-    final Widget sleepCard = const AddSleepCard();
-    final Widget behaviourButton = AppButton(
-      title: 'Add behaviour update',
-      onTap: () {
-        showAddTantrumsUpdateSheet(context);
-      },
-      backgroundColor: Colors.white,
-      textColor: greyColor9,
-    );
-
-    if (state.prioritiseSleepFirst) {
-      return <Widget>[sleepCard, SizedBox(height: 16.h), behaviourButton];
-    }
-    return <Widget>[behaviourButton, SizedBox(height: 16.h), sleepCard];
   }
 
   Widget _buildNoChildCard(BuildContext context) {

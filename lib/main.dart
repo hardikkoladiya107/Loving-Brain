@@ -11,6 +11,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/provider.dart';
 import 'package:loving_brain/router/app_router.dart';
 import 'firebase_options.dart';
@@ -114,9 +115,10 @@ Future<void> main() async {
   configLoading();
   runApp(
     EasyLocalization(
-      supportedLocales: [Locale('en'), Locale('gu'), Locale('hi')],
+      supportedLocales: AppLocale.supportedLocales,
       path: 'assets/translations',
-      fallbackLocale: Locale('en'),
+      fallbackLocale: const Locale('en'),
+      useFallbackTranslations: true,
       child: MyApp(),
     ),
   );

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/location_data_model.dart';
@@ -122,9 +123,9 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
       relationship:
           user.relationshipToChild ?? child?.relationshipToChild ?? '',
       gender: user.parentGender ?? '',
-      language: (user.preferredLanguage ?? '').isNotEmpty
-          ? user.preferredLanguage!
-          : 'English',
+      language: AppLocale.isSupported(user.preferredLanguage)
+          ? AppLocale.optionFor(user.preferredLanguage).canonicalName
+          : AppLocale.savedCanonicalLanguage(),
       location: _locationData?.formatted ?? user.location ?? '',
       dob: dobStr,
     );

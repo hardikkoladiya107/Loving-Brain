@@ -1,13 +1,12 @@
-import 'dart:io';
-
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -19,11 +18,9 @@ import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
-import 'package:loving_brain/ui/widget/location_picker_sheet.dart';
 
 import 'bloc/onboarding_cubit.dart';
 import 'bloc/onboarding_state.dart';
-import 'widgets/onboarding_page_indicator.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
@@ -33,8 +30,7 @@ class OnboardingScreen extends StatefulWidget {
     this.initialConcerns = const <String>[],
   });
 
-  /// Reuses the child pages (little one, usual day, hardest times)
-  /// for a parent who is already onboarded.
+  /// Reuses the child details step for a parent who is already onboarded.
   final bool addAnotherChild;
 
   /// Reuses the concerns step so an existing child profile can change
@@ -50,59 +46,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late final PageController _pageController;
   late final TextEditingController _nameController;
   late final TextEditingController _childNameController;
-
-  static const int _totalPages = 6;
-  static const int _childFlowStartPage = 3;
-  static const Color _accentPurple = Color(0xFF6560CA);
-  static const Color _chipSelectedBg = Color(0xFFEAE9FD);
-  static const Color _chipUnselectedText = Color(0xFFA1A6AB);
-
-  static const List<String> _roles = <String>[
-    'Mother',
-    'Father',
-    'Guardian',
-    'Caregiver',
-  ];
-
-  static const List<String> _languages = <String>['English', 'Hindi', 'Other'];
-
-  static const List<String> _genders = <String>[
-    'Boy',
-    'Girl',
-    'Prefer not to say',
-  ];
-
-  static const List<String> _nightWakingsOptions = <String>[
-    'None',
-    '1-2',
-    '3+',
-    'Varies',
-  ];
-
-  static const List<String> _difficultTimes = <String>[
-    'Before meals',
-    'Bedtime',
-    'Transitions',
-    'Public outings',
-    'Morning rush',
-  ];
-
-  static const List<String> _possibleTriggers = <String>[
-    'Tiredness',
-    'Hunger',
-    'Overstimulation',
-    'Routine change',
-    'Not sure yet',
-  ];
-
   late final OnboardingCubit _cubit;
 
+  static const int _totalPages = 2;
+  static const int _childFlowStartPage = 1;
+  static const Color _accentTerracotta = Color(0xFFC85B40);
+  static const Color _accentPurple = Color(0xFF6560CA);
+
+  static const List<({String canonical, String labelKey, String fallback})>
+  _roles = <({String canonical, String labelKey, String fallback})>[
+    (canonical: 'Mother', labelKey: LocaleKeys.roleMother, fallback: 'Mother'),
+    (canonical: 'Father', labelKey: LocaleKeys.roleFather, fallback: 'Father'),
+    (
+      canonical: 'Guardian',
+      labelKey: LocaleKeys.roleGuardian,
+      fallback: 'Guardian',
+    ),
+    (
+      canonical: 'Caregiver',
+      labelKey: LocaleKeys.roleCaregiver,
+      fallback: 'Caregiver',
+    ),
+  ];
+
+  static const List<({String canonical, String labelKey, String fallback})>
+  _genders = <({String canonical, String labelKey, String fallback})>[
+    (canonical: 'Boy', labelKey: LocaleKeys.genderBoy, fallback: 'Boy'),
+    (canonical: 'Girl', labelKey: LocaleKeys.genderGirl, fallback: 'Girl'),
+    (
+      canonical: 'Prefer not to say',
+      labelKey: LocaleKeys.genderPreferNotToSay,
+      fallback: 'Prefer not to say',
+    ),
+  ];
+
   int get _flowPageCount {
-    if (widget.editConcerns) {
+    if (widget.editConcerns ||
+        widget.addAnotherChild ||
+        _cubit.skipChildSetup) {
       return 1;
-    }
-    if (widget.addAnotherChild || _cubit.skipChildSetup) {
-      return 3;
     }
     return _totalPages;
   }
@@ -119,10 +101,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       return 1;
     }
     if (widget.addAnotherChild) {
-      return _totalPages - 1;
+      return _childFlowStartPage;
     }
     if (_cubit.skipChildSetup) {
-      return 2;
+      return 0;
     }
     return _totalPages - 1;
   }
@@ -143,7 +125,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _childNameController = TextEditingController(text: _cubit.state.childName);
 
     WidgetsBinding.instance.addPostFrameCallback((Duration _) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       if (_nameController.text != _cubit.state.parentName) {
         _nameController.text = _cubit.state.parentName;
       }
@@ -152,9 +136,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
       if (!widget.addAnotherChild &&
           !widget.editConcerns &&
-          _cubit.state.currentPage > 0 &&
           _pageController.hasClients) {
-        _pageController.jumpToPage(_cubit.state.currentPage);
+        final int targetPage = _cubit.state.currentPage.clamp(
+          0,
+          _flowPageCount - 1,
+        );
+        if (targetPage != _cubit.state.currentPage) {
+          _cubit.onPageChanged(targetPage);
+        }
+        if (targetPage > 0) {
+          _pageController.jumpToPage(targetPage);
+        }
       }
     });
   }
@@ -172,12 +164,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _onNextTap(OnboardingState state) {
     final bool isValid = _cubit.validateCurrentPage();
-
-    if (!isValid) return;
+    if (!isValid) {
+      return;
+    }
 
     if (state.currentPage < _lastFlowPage) {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 320),
+        duration: const Duration(milliseconds: 280),
         curve: Curves.easeOut,
       );
     } else if (widget.addAnotherChild) {
@@ -192,7 +185,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _onBackTap(OnboardingState state) async {
     if (state.currentPage > _firstFlowPage) {
       _pageController.previousPage(
-        duration: const Duration(milliseconds: 320),
+        duration: const Duration(milliseconds: 280),
         curve: Curves.easeOut,
       );
     } else if (widget.addAnotherChild || widget.editConcerns) {
@@ -204,386 +197,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } else {
       context.read<OnboardingCubit>().reset();
       await AuthRepo.instance.logout();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       context.go(RoutePaths.welcome);
     }
-  }
-
-  void _showChangeLocationSheet(BuildContext context, String currentLocation) {
-    final OnboardingCubit cubit = context.read<OnboardingCubit>();
-    showLocationPickerSheet(
-      context,
-      initialLocation: currentLocation,
-      initialLocationData: cubit.locationData,
-      onLocationSelected: cubit.updateLocationData,
-    );
-  }
-
-  Widget _buildChip({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return BaseButton(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: isSelected ? _chipSelectedBg : Colors.white,
-          borderRadius: BorderRadius.circular(30.r),
-          border: Border.all(
-            color: isSelected ? _accentPurple : Colors.transparent,
-            width: 1.2,
-          ),
-        ),
-        child: label.appText(
-          textAlign: TextAlign.center,
-          fontSize: 14,
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-          color: isSelected ? _accentPurple : _chipUnselectedText,
-        ),
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Page 2: "What brings you to LovingBrain?" (matches screenshot design)
-  // ---------------------------------------------------------------------------
-  Widget _buildPage2(OnboardingState state) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Main Headline
-          "What brings you to\nLoving Brain?"
-              .appText2(
-                fontSize: 26,
-                textAlign: TextAlign.start,
-                color: state.concernsError.isNotEmpty ? Colors.red : null,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          8.spaceH,
-
-          // Subtitle
-          "Pick the one that feels biggest right now. You can change this later."
-              .appText(
-                textAlign: TextAlign.start,
-                fontSize: 14,
-                color: greyColor,
-                height: 1.35,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          22.spaceH,
-
-          // 2x2 Grid of Concern Cards
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Column(
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    _buildGridCard(
-                      title: "Sleep",
-                      subtitle: "Bedtime, naps, night waking",
-                      isSelected: state.concerns.contains("Sleep"),
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectConcern("Sleep"),
-                      iconPlaceholder: Assets.v2.icons.icSleep.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                    12.spaceW,
-                    _buildGridCard(
-                      title: "Tantrums",
-                      subtitle: "Big feelings, hard moments",
-                      isSelected: state.concerns.contains("Tantrums"),
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectConcern("Tantrums"),
-                      iconPlaceholder: Assets.v2.icons.icTantrums.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                  ],
-                ),
-                12.spaceH,
-                Row(
-                  children: <Widget>[
-                    _buildGridCard(
-                      title: "Routine",
-                      subtitle: "Days feel unpredictable",
-                      isSelected: state.concerns.contains("Routine"),
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectConcern("Routine"),
-                      iconPlaceholder: Assets.v2.icons.icRoutine.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                    12.spaceW,
-                    _buildGridCard(
-                      title: "Parenting stress",
-                      subtitle: "Support for you, too",
-                      isSelected: state.concerns.contains("Parenting stress"),
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectConcern("Parenting stress"),
-                      iconPlaceholder: Assets.v2.icons.icParentingStress.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          16.spaceH,
-
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: BaseButton(
-              onTap: () {
-                context.read<OnboardingCubit>().toggleMoreThanOne();
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                height: 52.h,
-                padding: EdgeInsets.symmetric(horizontal: 18.w),
-                decoration: BoxDecoration(
-                  color: state.isMoreThanOneSelected
-                      ? const Color(0xFFF3F2FE)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(
-                    color: state.isMoreThanOneSelected
-                        ? _accentPurple
-                        : Colors.transparent,
-                    width: 1.5,
-                  ),
-                  boxShadow: state.isMoreThanOneSelected
-                      ? null
-                      : <BoxShadow>[
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Assets.v2.icons.icMoreThanOne.image(
-                      width: 24.r,
-                      height: 24.r,
-                    ),
-                    12.spaceW,
-                    Expanded(
-                      child: "More than one".appText(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF252360),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (state.concernsError.isNotEmpty) ...[
-            12.spaceH,
-            state.concernsError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          40.spaceH,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildGridCard({
-    required String title,
-    required String subtitle,
-    required bool isSelected,
-    required VoidCallback onTap,
-    required Widget iconPlaceholder,
-  }) {
-    return Expanded(
-      child: BaseButton(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 142.h,
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFF3F2FE) : Colors.white,
-            borderRadius: BorderRadius.circular(24.r),
-            border: Border.all(
-              color: isSelected ? _accentPurple : Colors.transparent,
-              width: 1.5,
-            ),
-            boxShadow: isSelected
-                ? null
-                : <BoxShadow>[
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              iconPlaceholder,
-              const Spacer(),
-              title.appText(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: greyColor9,
-                textAlign: TextAlign.start,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              4.spaceH,
-              subtitle.appText(
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                color: greyColor6,
-                textAlign: TextAlign.start,
-                height: 1.25,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Page 3: "What would feel like a win?" (matches screenshot design)
-  // ---------------------------------------------------------------------------
-  Widget _buildPage3(OnboardingState state) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Main Headline
-          "What would feel\nlike a win?"
-              .appText2(
-                fontSize: 26,
-                textAlign: TextAlign.start,
-                color: state.successGoalError.isNotEmpty ? Colors.red : null,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          8.spaceH,
-
-          // Subtitle
-          "We’ll shape your weekly focus around this."
-              .appText(
-                textAlign: TextAlign.start,
-                fontSize: 14,
-                color: greyColor,
-                height: 1.35,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          24.spaceH,
-
-          // 2x2 Grid of Goal Cards
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Column(
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    _buildGridCard(
-                      title: "Easier bedtimes",
-                      subtitle: "Less resistance, calmer nights",
-                      isSelected: state.successGoal == "Easier bedtimes",
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectSuccessGoal("Easier bedtimes"),
-                      iconPlaceholder: Assets.v2.icons.icEasierBedtimes.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                    12.spaceW,
-                    _buildGridCard(
-                      title: "Calmer tantrums",
-                      subtitle: "Shorter, less intense",
-                      isSelected: state.successGoal == "Calmer tantrums",
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectSuccessGoal("Calmer tantrums"),
-                      iconPlaceholder: Assets.v2.icons.icCalmerTantrums.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                  ],
-                ),
-                12.spaceH,
-                Row(
-                  children: <Widget>[
-                    _buildGridCard(
-                      title: "More confidence",
-                      subtitle: "Knowing what to try",
-                      isSelected: state.successGoal == "More confidence",
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectSuccessGoal("More confidence"),
-                      iconPlaceholder: Assets.v2.icons.icMoreConfident.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                    12.spaceW,
-                    _buildGridCard(
-                      title: "Teamwork",
-                      subtitle: "Same page as my partner",
-                      isSelected: state.successGoal == "Teamwork",
-                      onTap: () => context
-                          .read<OnboardingCubit>()
-                          .selectSuccessGoal("Teamwork"),
-                      iconPlaceholder: Assets.v2.icons.icTeamwork.image(
-                        width: 44.r,
-                        height: 44.r,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (state.successGoalError.isNotEmpty) ...[
-            12.spaceH,
-            state.successGoalError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          20.spaceH,
-        ],
-      ),
-    );
   }
 
   Future<void> _pickChildDob(BuildContext context) async {
@@ -604,6 +222,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } else if (initialDate.isAfter(lastDate)) {
       initialDate = lastDate;
     }
+
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initialDate,
@@ -616,7 +235,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         return Theme(
           data: Theme.of(ctx).copyWith(
             colorScheme: const ColorScheme.light(
-              primary: _accentPurple,
+              primary: _accentTerracotta,
               onPrimary: Colors.white,
               onSurface: greyColor9,
             ),
@@ -627,864 +246,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
 
     if (picked != null) {
-      final String formatted = DateFormat('d MMMM yyyy').format(picked);
+      final String formatted = DateFormat('dd / MM / yyyy').format(picked);
       cubit.updateChildDob(formattedDate: formatted, dob: picked);
     }
-  }
-
-  Future<void> _pickTime({
-    required BuildContext context,
-    required bool isWakeTime,
-  }) async {
-    final OnboardingCubit cubit = context.read<OnboardingCubit>();
-    final MaterialLocalizations localizations = MaterialLocalizations.of(
-      context,
-    );
-    cubit.setActiveTimeField(isWakeTime ? 'wake' : 'bed');
-
-    final TimeOfDay initial = isWakeTime
-        ? const TimeOfDay(hour: 6, minute: 45)
-        : const TimeOfDay(hour: 20, minute: 15);
-
-    final TimeOfDay? picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-      builder: (BuildContext ctx, Widget? child) {
-        return Theme(
-          data: Theme.of(ctx).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: _accentPurple,
-              onPrimary: Colors.white,
-              onSurface: greyColor9,
-            ),
-          ),
-          child: child ?? const SizedBox(),
-        );
-      },
-    );
-
-    if (picked != null && mounted) {
-      final String formatted = localizations.formatTimeOfDay(
-        picked,
-        alwaysUse24HourFormat: false,
-      );
-      if (isWakeTime) {
-        cubit.updateWakeTime(formatted);
-      } else {
-        cubit.updateBedtime(formatted);
-      }
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Page 5: "How does a usual day look?" (matches screenshot design)
-  // ---------------------------------------------------------------------------
-  Widget _buildPage5(OnboardingState state) {
-    final bool isWakeSelected = state.activeTimeField == 'wake';
-    final bool isBedSelected = state.activeTimeField == 'bed';
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Main Headline
-          "How does a usual\nday look?"
-              .appText2(fontSize: 26, textAlign: TextAlign.start)
-              .appPadding(left: 20.r, right: 20.r),
-          8.spaceH,
-
-          // Subtitle
-          "Rough answers are fine we’ll refine these as you go."
-              .appText(
-                textAlign: TextAlign.start,
-                fontSize: 14,
-                color: greyColor,
-                height: 1.35,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          22.spaceH,
-
-          // Card 1: USUAL WAKE TIME
-          BaseButton(
-            onTap: () => _pickTime(context: context, isWakeTime: true),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 14.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24.r),
-                border: Border.all(
-                  color: state.usualWakeTimeError.isNotEmpty
-                      ? Colors.red
-                      : (isWakeSelected ? _accentPurple : Colors.transparent),
-                  width: (state.usualWakeTimeError.isNotEmpty || isWakeSelected)
-                      ? 1.2
-                      : 0,
-                ),
-                boxShadow: isWakeSelected
-                    ? null
-                    : <BoxShadow>[
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        "USUAL WAKE TIME".appText(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: state.usualWakeTimeError.isNotEmpty
-                              ? Colors.red
-                              : greyColor4,
-                          letterSpacing: 0.8,
-                          textAlign: TextAlign.start,
-                        ),
-                        4.spaceH,
-                        (state.usualWakeTime.isEmpty
-                                ? 'Select Time'
-                                : state.usualWakeTime)
-                            .appText(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: state.usualWakeTime.isEmpty
-                                  ? greyColor4
-                                  : greyColor9,
-                              textAlign: TextAlign.start,
-                            ),
-                      ],
-                    ),
-                  ),
-                  10.spaceW,
-                  Assets.v2.icons.icClock.svg(width: 24.r, height: 24.r),
-                ],
-              ),
-            ),
-          ).appPadding(left: 20.r, right: 20.r),
-          if (state.usualWakeTimeError.isNotEmpty) ...[
-            6.spaceH,
-            state.usualWakeTimeError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 32.r, right: 20.r),
-          ],
-          14.spaceH,
-
-          // Card 2: USUAL BEDTIME
-          BaseButton(
-            onTap: () => _pickTime(context: context, isWakeTime: false),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 14.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24.r),
-                border: Border.all(
-                  color: state.usualBedtimeError.isNotEmpty
-                      ? Colors.red
-                      : (isBedSelected ? _accentPurple : Colors.transparent),
-                  width: (state.usualBedtimeError.isNotEmpty || isBedSelected)
-                      ? 1.2
-                      : 0,
-                ),
-                boxShadow: isBedSelected
-                    ? null
-                    : <BoxShadow>[
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        "USUAL BEDTIME".appText(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: state.usualBedtimeError.isNotEmpty
-                              ? Colors.red
-                              : greyColor4,
-                          letterSpacing: 0.8,
-                          textAlign: TextAlign.start,
-                        ),
-                        4.spaceH,
-                        (state.usualBedtime.isEmpty
-                                ? 'Select Time'
-                                : state.usualBedtime)
-                            .appText(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: state.usualBedtime.isEmpty
-                                  ? greyColor4
-                                  : greyColor9,
-                              textAlign: TextAlign.start,
-                            ),
-                      ],
-                    ),
-                  ),
-                  10.spaceW,
-                  Assets.v2.icons.icClock.svg(width: 24.r, height: 24.r),
-                ],
-              ),
-            ),
-          ).appPadding(left: 20.r, right: 20.r),
-          if (state.usualBedtimeError.isNotEmpty) ...[
-            6.spaceH,
-            state.usualBedtimeError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 32.r, right: 20.r),
-          ],
-          14.spaceH,
-
-          // Card 3: Naps per day with Stepper
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 14.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24.r),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Expanded(
-                  child: "Naps per day".appText(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: greyColor9,
-                    textAlign: TextAlign.start,
-                  ),
-                ),
-                12.spaceW,
-                // Stepper control: [ -  2  + ]
-                Container(
-                  decoration: BoxDecoration(
-                    color: _chipSelectedBg,
-                    borderRadius: BorderRadius.circular(24.r),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      BaseButton(
-                        onTap: () {
-                          context.read<OnboardingCubit>().updateUsualNaps(-1);
-                        },
-                        child: ColoredBox(
-                          color: Colors.transparent,
-                          child: SizedBox(
-                            width: 44.w,
-                            height: 38.h,
-                            child: Center(
-                              child: Icon(
-                                Icons.remove_rounded,
-                                size: 20.sp,
-                                color: greyColor9,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(minWidth: 24.w),
-                        child: Center(
-                          child: "${state.usualNaps}".appText(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: greyColor9,
-                          ),
-                        ),
-                      ),
-                      BaseButton(
-                        onTap: () {
-                          context.read<OnboardingCubit>().updateUsualNaps(1);
-                        },
-                        child: ColoredBox(
-                          color: Colors.transparent,
-                          child: SizedBox(
-                            width: 44.w,
-                            height: 38.h,
-                            child: Center(
-                              child: Icon(
-                                Icons.add_rounded,
-                                size: 20.sp,
-                                color: greyColor9,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ).appPadding(left: 20.r, right: 20.r),
-          20.spaceH,
-
-          // Section 4: NIGHT WAKINGS label
-          "NIGHT WAKINGS"
-              .appText(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: state.nightWakingsError.isNotEmpty
-                    ? Colors.red
-                    : _accentPurple,
-                letterSpacing: 0.8,
-                textAlign: TextAlign.start,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          10.spaceH,
-
-          // 4 Night Wakings Chips: None, 1-2, 3+, Varies
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Wrap(
-              spacing: 10.w,
-              runSpacing: 8.h,
-              children: <Widget>[
-                for (int i = 0; i < _nightWakingsOptions.length; i++)
-                  _buildChip(
-                    label: _nightWakingsOptions[i],
-                    isSelected: state.nightWakings == _nightWakingsOptions[i],
-                    onTap: () {
-                      context.read<OnboardingCubit>().selectNightWakings(
-                        _nightWakingsOptions[i],
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-          if (state.nightWakingsError.isNotEmpty) ...[
-            6.spaceH,
-            state.nightWakingsError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          20.spaceH,
-        ],
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Page 4: "Now, about your little one" (matches screenshot design)
-  // ---------------------------------------------------------------------------
-  Widget _buildPage4(OnboardingState state) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Main Headline
-          "Now, about your\nlittle one"
-              .appText2(fontSize: 26, textAlign: TextAlign.start)
-              .appPadding(left: 20.r, right: 20.r),
-          8.spaceH,
-
-          // Subtitle
-          "Age is what shapes most of our guidance."
-              .appText(
-                textAlign: TextAlign.start,
-                fontSize: 14,
-                color: greyColor,
-                height: 1.35,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          20.spaceH,
-
-          Center(
-            child: GestureDetector(
-              onTap: () => _pickChildPhoto(context),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 100.r,
-                    height: 100.r,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFE8E5F3),
-                      border: Border.all(color: _accentPurple, width: 2),
-                    ),
-                    child: ClipOval(
-                      child: state.childPhotoPath.isNotEmpty
-                          ? Image.file(
-                              File(state.childPhotoPath),
-                              width: 100.r,
-                              height: 100.r,
-                              fit: BoxFit.cover,
-                            )
-                          : Assets.v2.icons.icChild.image(
-                              width: 100.r,
-                              height: 100.r,
-                              fit: BoxFit.cover,
-                            ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: EdgeInsets.all(6.r),
-                      decoration: BoxDecoration(
-                        color: primaryColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: Icon(
-                        Icons.camera_alt_outlined,
-                        color: Colors.white,
-                        size: 16.sp,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          24.spaceH,
-
-          // Field 1: CHILD'S NAME
-          AppTextField(
-            controller: _childNameController,
-            title: "Child's name",
-            titleColor: state.childNameError.isNotEmpty ? Colors.red : null,
-            hint: "Ingredia Nutrisha",
-            inputFormatters: <TextInputFormatter>[
-              LengthLimitingTextInputFormatter(50),
-            ],
-            border: Border.all(
-              color: state.childNameError.isNotEmpty
-                  ? Colors.red
-                  : _accentPurple,
-              width: 1.2,
-            ),
-            borderRadius: BorderRadius.circular(24.r),
-            error: state.childNameError,
-            onChanged: (String value) {
-              context.read<OnboardingCubit>().updateChildName(value);
-            },
-          ).appPadding(left: 20.r, right: 20.r),
-          16.spaceH,
-
-          // Field 2: DATE OF BIRTH / EXPECTED DUE DATE
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Wrap(
-              spacing: 10.w,
-              runSpacing: 8.h,
-              children: <Widget>[
-                _buildChip(
-                  label: 'Date of birth',
-                  isSelected: !state.isExpectedDueDate,
-                  onTap: () => context
-                      .read<OnboardingCubit>()
-                      .setExpectedDueDateMode(false),
-                ),
-                _buildChip(
-                  label: 'Expected due date',
-                  isSelected: state.isExpectedDueDate,
-                  onTap: () => context
-                      .read<OnboardingCubit>()
-                      .setExpectedDueDateMode(true),
-                ),
-              ],
-            ),
-          ),
-          12.spaceH,
-          BaseButton(
-            onTap: () => _pickChildDob(context),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 14.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24.r),
-                border: state.dateOfBirthError.isNotEmpty
-                    ? Border.all(color: Colors.red, width: 1.2)
-                    : null,
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        (state.isExpectedDueDate
-                                ? "EXPECTED DUE DATE"
-                                : "DATE OF BIRTH")
-                            .appText(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: state.dateOfBirthError.isNotEmpty
-                                  ? Colors.red
-                                  : greyColor4,
-                              letterSpacing: 0.8,
-                              textAlign: TextAlign.start,
-                            ),
-                        4.spaceH,
-                        (state.dateOfBirth.isEmpty
-                                ? 'Select Date'
-                                : state.dateOfBirth)
-                            .appText(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: state.dateOfBirth.isEmpty
-                                  ? greyColor4
-                                  : greyColor9,
-                              textAlign: TextAlign.start,
-                            ),
-                      ],
-                    ),
-                  ),
-                  10.spaceW,
-                  const SizedBox(width: 26, height: 26),
-                ],
-              ),
-            ),
-          ).appPadding(left: 20.r, right: 20.r),
-          if (state.dateOfBirthError.isNotEmpty) ...[
-            6.spaceH,
-            state.dateOfBirthError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 32.r, right: 20.r),
-          ],
-          20.spaceH,
-
-          // GENDER label
-          "GENDER"
-              .appText(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: state.childGenderError.isNotEmpty
-                    ? Colors.red
-                    : _accentPurple,
-                letterSpacing: 0.8,
-                textAlign: TextAlign.start,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          10.spaceH,
-
-          // 3 Gender Pill Chips: Boy, Girl, Prefer not to say
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Wrap(
-              spacing: 10.w,
-              runSpacing: 8.h,
-              children: <Widget>[
-                for (int i = 0; i < _genders.length; i++)
-                  _buildChip(
-                    label: _genders[i],
-                    isSelected: state.childGender == _genders[i],
-                    onTap: () {
-                      context.read<OnboardingCubit>().selectChildGender(
-                        _genders[i],
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-          if (state.childGenderError.isNotEmpty) ...[
-            6.spaceH,
-            state.childGenderError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          20.spaceH,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPage1(OnboardingState state) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          // Main Headline
-          "First, a little about you"
-              .appText2(fontSize: 26, textAlign: TextAlign.start)
-              .appPadding(left: 20.r, right: 20.r),
-          8.spaceH,
-
-          // Subtitle
-          "This helps us speak to you in the right language and time zone."
-              .appText(
-                textAlign: TextAlign.start,
-                fontSize: 14,
-                color: greyColor,
-                height: 1.35,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          22.spaceH,
-
-          // Input Field: YOUR NAME
-          AppTextField(
-            controller: _nameController,
-            title: "Your name",
-            titleColor: state.parentNameError.isNotEmpty ? Colors.red : null,
-            hint: "Russell Sprout",
-            inputFormatters: <TextInputFormatter>[
-              LengthLimitingTextInputFormatter(50),
-            ],
-            border: Border.all(
-              color: state.parentNameError.isNotEmpty
-                  ? Colors.red
-                  : _accentPurple,
-              width: 1.2,
-            ),
-            borderRadius: BorderRadius.circular(24.r),
-            error: state.parentNameError,
-            onChanged: (String value) {
-              context.read<OnboardingCubit>().updateParentName(value);
-            },
-          ).appPadding(left: 20.r, right: 20.r),
-          22.spaceH,
-
-          // Section 2: "You are the child’s"
-          "You are the child’s"
-              .appText2(
-                fontSize: 20,
-                textAlign: TextAlign.start,
-                color: state.parentRoleError.isNotEmpty ? Colors.red : null,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          12.spaceH,
-
-          // 4 Relationship chips: Mother, Father, Guardian, Caregiver
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Wrap(
-              spacing: 10.w,
-              runSpacing: 8.h,
-              children: <Widget>[
-                for (int i = 0; i < _roles.length; i++)
-                  _buildChip(
-                    label: _roles[i],
-                    isSelected: state.parentRole == _roles[i],
-                    onTap: () {
-                      context.read<OnboardingCubit>().selectParentRole(
-                        _roles[i],
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-          if (state.parentRoleError.isNotEmpty) ...[
-            6.spaceH,
-            state.parentRoleError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          22.spaceH,
-
-          // Section 3: "Preferred Language"
-          "Preferred Language"
-              .appText2(
-                fontSize: 20,
-                textAlign: TextAlign.start,
-                color: state.preferredLanguageError.isNotEmpty
-                    ? Colors.red
-                    : null,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          12.spaceH,
-
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Wrap(
-              spacing: 10.w,
-              runSpacing: 8.h,
-              children: <Widget>[
-                for (int i = 0; i < _languages.length; i++)
-                  _buildChip(
-                    label: _languages[i],
-                    isSelected: state.preferredLanguage == _languages[i],
-                    onTap: () {
-                      context.read<OnboardingCubit>().selectPreferredLanguage(
-                        _languages[i],
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-          if (state.preferredLanguageError.isNotEmpty) ...[
-            6.spaceH,
-            state.preferredLanguageError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          22.spaceH,
-
-          // Section 4: Location card with "Change" button
-          BaseButton(
-            onTap: () => _showChangeLocationSheet(context, state.location),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 22.w, vertical: 14.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24.r),
-                border: Border.all(
-                  color: state.locationError.isNotEmpty
-                      ? Colors.red
-                      : _accentPurple,
-                  width: 1.2,
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        "LOCATION".appText(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: state.locationError.isNotEmpty
-                              ? Colors.red
-                              : greyColor4,
-                          letterSpacing: 0.8,
-                          textAlign: TextAlign.start,
-                        ),
-                        4.spaceH,
-                        (state.location.isEmpty
-                                ? 'Select Location'
-                                : state.location)
-                            .appText(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: state.location.isEmpty
-                                  ? greyColor
-                                  : greyColor9,
-                              textAlign: TextAlign.start,
-                            ),
-                      ],
-                    ),
-                  ),
-                  10.spaceW,
-                  "Change".appText(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _accentPurple,
-                  ),
-                ],
-              ),
-            ),
-          ).appPadding(left: 20.r, right: 20.r),
-          if (state.locationError.isNotEmpty) ...[
-            6.spaceH,
-            state.locationError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 32.r, right: 20.r),
-          ],
-          if (!_cubit.skipChildSetup) ...<Widget>[
-            24.spaceH,
-            Center(
-              child: BaseButton(
-                onTap: () {
-                  _showEnterInviteCodeDialog(context);
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16.w,
-                    vertical: 10.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: const Color(0xFFEAE9FD)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.mail_outline_rounded,
-                        size: 18.sp,
-                        color: _accentPurple,
-                      ),
-                      8.spaceW,
-                      "Joining as a co-parent? Enter invite code".appText(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: _accentPurple,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-          20.spaceH,
-        ],
-      ),
-    );
   }
 
   void _showEnterInviteCodeDialog(BuildContext context) {
@@ -1519,14 +283,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                 ),
                 16.spaceH,
-                "Enter Invitation Code".appText(
+                'Enter Invitation Code'.appText(
                   fontSize: 20.sp,
                   color: greyColor9,
                   fraunces: true,
                   textAlign: TextAlign.center,
                 ),
                 10.spaceH,
-                "If another parent invited you to care for their child, paste the invite code or link from your email."
+                'If another parent invited you to care for their child, paste the invite code or link from your email.'
                     .appText(
                       fontSize: 14.sp,
                       color: greyColor,
@@ -1536,7 +300,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 20.spaceH,
                 AppTextField(
                   controller: codeController,
-                  hint: "e.g. inv_abc123 or invite link",
+                  hint: 'e.g. inv_abc123 or invite link',
                   border: Border.all(color: const Color(0xFFE9E2DC)),
                   borderRadius: BorderRadius.circular(16.r),
                 ),
@@ -1545,24 +309,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   height: 48.h,
                   padding: EdgeInsets.zero,
                   title: 'Join Family',
-                  backgroundColor: primaryColor,
-                  borderColor: primaryColor,
+                  backgroundColor: _accentTerracotta,
+                  borderColor: _accentTerracotta,
                   textColor: Colors.white,
                   onTap: () async {
                     final String rawInput = codeController.text.trim();
-                    if (rawInput.isEmpty) return;
-
+                    if (rawInput.isEmpty) {
+                      return;
+                    }
                     String inviteId = rawInput;
                     if (rawInput.contains('/')) {
                       inviteId = rawInput.split('/').last.trim();
                     }
-
                     Navigator.pop(dialogContext);
                     await PendingInvitationManager.save(
                       invitationId: inviteId,
                       invitationEmail: preferences.getUserModel()?.email ?? '',
                     );
-                    if (!context.mounted) return;
+                    if (!context.mounted) {
+                      return;
+                    }
                     context.push(
                       RoutePaths.inviteRespond,
                       extra: <String, dynamic>{'invitationId': inviteId},
@@ -1573,7 +339,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 AppButton(
                   height: 48.h,
                   padding: EdgeInsets.zero,
-                  title: 'Cancel',
+                  title: AppLocale.tr(context, LocaleKeys.cancel, 'Cancel'),
                   backgroundColor: const Color(0xFFF8F5F2),
                   borderColor: const Color(0xFFE9E2DC),
                   textColor: greyColor9,
@@ -1587,158 +353,511 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ).whenComplete(codeController.dispose);
   }
 
-  // ---------------------------------------------------------------------------
-  // Page 6: "When are things hardest?" (matches screenshot design)
-  // ---------------------------------------------------------------------------
-  Widget _buildPage6(OnboardingState state) {
-    final String childDisplayName = state.childName.trim().isNotEmpty
-        ? state.childName.trim()
-        : "your child";
+  Widget _buildStepHeader(OnboardingState state) {
+    final int currentStep = widget.addAnotherChild
+        ? 1
+        : (state.currentPage + 1).clamp(1, _flowPageCount);
+    final double progress = widget.editConcerns
+        ? 1.0
+        : currentStep / _flowPageCount;
 
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: Column(
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              BaseButton(
+                onTap: () => _onBackTap(state),
+                child: Container(
+                  width: 40.w,
+                  height: 40.w,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFEAE2DA)),
+                  ),
+                  child: Center(
+                    child: Assets.v2.icons.icBack.svg(
+                      width: 18.w,
+                      height: 18.w,
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              if (!widget.editConcerns && !widget.addAnotherChild)
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.onboardingStepLabel,
+                  'Step $currentStep of $_flowPageCount',
+                  namedArgs: <String, String>{
+                    'step': '$currentStep',
+                    'total': '$_flowPageCount',
+                  },
+                ).appText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: greyColor6,
+                ),
+            ],
+          ),
+          if (!widget.editConcerns && !widget.addAnotherChild) ...<Widget>[
+            14.spaceH,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10.r),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 4.h,
+                backgroundColor: const Color(0xFFE7DFD8),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  _accentTerracotta,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAboutYouPage(OnboardingState state) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          // Main Headline
-          "When are things\nhardest?"
-              .appText2(fontSize: 26, textAlign: TextAlign.start)
-              .appPadding(left: 20.r, right: 20.r),
+          10.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingAboutYouTitle,
+            'About you',
+          ).appText(
+            fraunces: true,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          6.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingAboutYouSubtitle,
+            'Tell us a little about yourself.',
+          ).appText(
+            fontSize: 15,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+          ),
+          24.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingYourNameLabel,
+            'Your name',
+          ).appText(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: state.parentNameError.isNotEmpty ? Colors.red : darkBlue,
+            textAlign: TextAlign.start,
+          ),
           8.spaceH,
-
-          // Subtitle
-          "Choose any that apply. This helps us spot patterns sooner."
-              .appText(
-                textAlign: TextAlign.start,
-                fontSize: 14,
-                color: greyColor,
-                height: 1.35,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          22.spaceH,
-
-          // Section 1: DIFFICULT TIMES label
-          "DIFFICULT TIMES"
-              .appText(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: state.difficultTimesError.isNotEmpty
-                    ? Colors.red
-                    : _accentPurple,
-                letterSpacing: 0.8,
-                textAlign: TextAlign.start,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          12.spaceH,
-
-          // Difficult times chips
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Wrap(
-              spacing: 8.w,
-              runSpacing: 10.h,
-              children: <Widget>[
-                for (final String time in _difficultTimes)
-                  _buildChip(
-                    label: time,
-                    isSelected: state.difficultTimes.contains(time),
-                    onTap: () {
-                      context.read<OnboardingCubit>().toggleDifficultTime(time);
-                    },
-                  ),
-              ],
+          AppTextField(
+            controller: _nameController,
+            hint: AppLocale.tr(
+              context,
+              LocaleKeys.enterYourName,
+              'Enter your name',
             ),
+            inputFormatters: <TextInputFormatter>[
+              LengthLimitingTextInputFormatter(50),
+            ],
+            border: Border.all(
+              color: state.parentNameError.isNotEmpty
+                  ? Colors.red
+                  : const Color(0xFFE6DFD8),
+              width: 1.2,
+            ),
+            borderRadius: BorderRadius.circular(18.r),
+            error: state.parentNameError,
+            onChanged: (String value) {
+              context.read<OnboardingCubit>().updateParentName(value);
+            },
           ),
-          if (state.difficultTimesError.isNotEmpty) ...[
-            6.spaceH,
-            state.difficultTimesError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          22.spaceH,
-
-          // Section 2: POSSIBLE TRIGGERS label
-          "POSSIBLE TRIGGERS"
-              .appText(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: state.possibleTriggersError.isNotEmpty
-                    ? Colors.red
-                    : _accentPurple,
-                letterSpacing: 0.8,
-                textAlign: TextAlign.start,
-              )
-              .appPadding(left: 20.r, right: 20.r),
-          12.spaceH,
-
-          // Possible triggers chips
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.r),
-            child: Wrap(
-              spacing: 8.w,
-              runSpacing: 10.h,
-              children: <Widget>[
-                for (final String trigger in _possibleTriggers)
-                  _buildChip(
-                    label: trigger,
-                    isSelected: state.possibleTriggers.contains(trigger),
-                    onTap: () {
-                      context.read<OnboardingCubit>().togglePossibleTrigger(
-                        trigger,
-                      );
-                    },
-                  ),
-              ],
-            ),
+          24.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingYouAreChildsLabel,
+            'You are the child’s',
+          ).appText(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: state.parentRoleError.isNotEmpty ? Colors.red : darkBlue,
+            textAlign: TextAlign.start,
           ),
-          if (state.possibleTriggersError.isNotEmpty) ...[
-            6.spaceH,
-            state.possibleTriggersError
-                .appText(
-                  fontSize: 12,
-                  color: Colors.red,
-                  textAlign: TextAlign.start,
-                )
-                .appPadding(left: 20.r, right: 20.r),
-          ],
-          26.spaceH,
-
-          // Info Banner Note
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: orangeLightColor,
-              borderRadius: BorderRadius.circular(20.r),
-              boxShadow: const [
-                BoxShadow(color: Colors.white, spreadRadius: 2, blurRadius: 20),
-              ],
+          12.spaceH,
+          Column(
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _RadioRoleCard(
+                      label: AppLocale.tr(
+                        context,
+                        _roles[0].labelKey,
+                        _roles[0].fallback,
+                      ),
+                      isSelected: state.parentRole == _roles[0].canonical,
+                      onTap: () => context
+                          .read<OnboardingCubit>()
+                          .selectParentRole(_roles[0].canonical),
+                    ),
+                  ),
+                  12.spaceW,
+                  Expanded(
+                    child: _RadioRoleCard(
+                      label: AppLocale.tr(
+                        context,
+                        _roles[1].labelKey,
+                        _roles[1].fallback,
+                      ),
+                      isSelected: state.parentRole == _roles[1].canonical,
+                      onTap: () => context
+                          .read<OnboardingCubit>()
+                          .selectParentRole(_roles[1].canonical),
+                    ),
+                  ),
+                ],
+              ),
+              12.spaceH,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _RadioRoleCard(
+                      label: AppLocale.tr(
+                        context,
+                        _roles[2].labelKey,
+                        _roles[2].fallback,
+                      ),
+                      isSelected: state.parentRole == _roles[2].canonical,
+                      onTap: () => context
+                          .read<OnboardingCubit>()
+                          .selectParentRole(_roles[2].canonical),
+                    ),
+                  ),
+                  12.spaceW,
+                  Expanded(
+                    child: _RadioRoleCard(
+                      label: AppLocale.tr(
+                        context,
+                        _roles[3].labelKey,
+                        _roles[3].fallback,
+                      ),
+                      isSelected: state.parentRole == _roles[3].canonical,
+                      onTap: () => context
+                          .read<OnboardingCubit>()
+                          .selectParentRole(_roles[3].canonical),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          if (state.parentRoleError.isNotEmpty) ...<Widget>[
+            8.spaceH,
+            state.parentRoleError.appText(
+              fontSize: 12,
+              color: Colors.red,
+              textAlign: TextAlign.start,
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Assets.v2.icons.icInfo.svg(width: 16.r, height: 16.r),
-                8.spaceW,
-                Flexible(
-                  child:
-                      "You can add or change these any time from $childDisplayName’s profile."
-                          .appText(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w400,
-                            color: greyColor6,
-                            textAlign: TextAlign.start,
-                          ),
+          ],
+          if (!_cubit.skipChildSetup && !widget.addAnotherChild) ...<Widget>[
+            24.spaceH,
+            Center(
+              child: BaseButton(
+                onTap: () => _showEnterInviteCodeDialog(context),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
+                  child: 'Joining as a co-parent? Enter invite code'.appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _accentPurple,
+                  ),
                 ),
-              ],
+              ),
             ),
-          ).appPadding(left: 20.r, right: 20.r),
+          ],
+          24.spaceH,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAboutChildPage(OnboardingState state) {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          10.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingAboutChildTitle,
+            'About your child',
+          ).appText(
+            fraunces: true,
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          6.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingAboutChildSubtitle,
+            'Your child’s age helps us give relevant guidance.',
+          ).appText(
+            fontSize: 15,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+          ),
+          24.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingChildsNameLabel,
+            'Child’s name',
+          ).appText(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: state.childNameError.isNotEmpty ? Colors.red : darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          8.spaceH,
+          AppTextField(
+            controller: _childNameController,
+            hint: AppLocale.tr(
+              context,
+              LocaleKeys.onboardingChildsNameHint,
+              'Enter your child’s name',
+            ),
+            inputFormatters: <TextInputFormatter>[
+              LengthLimitingTextInputFormatter(50),
+            ],
+            border: Border.all(
+              color: state.childNameError.isNotEmpty
+                  ? Colors.red
+                  : const Color(0xFFE6DFD8),
+              width: 1.2,
+            ),
+            borderRadius: BorderRadius.circular(18.r),
+            error: state.childNameError,
+            onChanged: (String value) {
+              context.read<OnboardingCubit>().updateChildName(value);
+            },
+          ),
+          20.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingDobLabel,
+            'Date of birth',
+          ).appText(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: state.dateOfBirthError.isNotEmpty ? Colors.red : darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          8.spaceH,
+          BaseButton(
+            onTap: () => _pickChildDob(context),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 15.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18.r),
+                border: Border.all(
+                  color: state.dateOfBirthError.isNotEmpty
+                      ? Colors.red
+                      : const Color(0xFFE6DFD8),
+                  width: 1.2,
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child:
+                        (state.dateOfBirth.isEmpty
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.onboardingDobHint,
+                                    'DD / MM / YYYY',
+                                  )
+                                : state.dateOfBirth)
+                            .appText(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: state.dateOfBirth.isEmpty
+                                  ? greyColor4
+                                  : darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                  ),
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 19.sp,
+                    color: _accentPurple,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (state.dateOfBirthError.isNotEmpty) ...<Widget>[
+            6.spaceH,
+            state.dateOfBirthError.appText(
+              fontSize: 12,
+              color: Colors.red,
+              textAlign: TextAlign.start,
+            ),
+          ],
+          22.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.onboardingGenderOptionalLabel,
+            'Gender (optional)',
+          ).appText(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          10.spaceH,
+          Wrap(
+            spacing: 10.w,
+            runSpacing: 10.h,
+            children: <Widget>[
+              for (final ({String canonical, String labelKey, String fallback})
+                  item
+                  in _genders)
+                _GenderPillChip(
+                  label: AppLocale.tr(context, item.labelKey, item.fallback),
+                  isSelected: state.childGender == item.canonical,
+                  onTap: () => context
+                      .read<OnboardingCubit>()
+                      .selectChildGender(item.canonical),
+                ),
+            ],
+          ),
+          24.spaceH,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditConcernsPage(OnboardingState state) {
+    final List<({String title, String subtitle})> concernOptions =
+        <({String title, String subtitle})>[
+          (title: 'Sleep', subtitle: 'Bedtime, naps, night waking'),
+          (title: 'Tantrums', subtitle: 'Big feelings, hard moments'),
+          (title: 'Routine', subtitle: 'Days feel unpredictable'),
+          (title: 'Parenting stress', subtitle: 'Support for you, too'),
+        ];
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          10.spaceH,
+          'Update focus areas'.appText(
+            fraunces: true,
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          8.spaceH,
+          'Choose what matters most right now.'.appText(
+            fontSize: 14,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+          ),
+          20.spaceH,
+          for (final ({String title, String subtitle}) item
+              in concernOptions) ...<Widget>[
+            BaseButton(
+              onTap: () =>
+                  context.read<OnboardingCubit>().selectConcern(item.title),
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                decoration: BoxDecoration(
+                  color: state.concerns.contains(item.title)
+                      ? const Color(0xFFF3F2FE)
+                      : Colors.white,
+                  borderRadius: BorderRadius.circular(18.r),
+                  border: Border.all(
+                    color: state.concerns.contains(item.title)
+                        ? _accentPurple
+                        : const Color(0xFFE6DFD8),
+                    width: 1.4,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    item.title.appText(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
+                    2.spaceH,
+                    item.subtitle.appText(
+                      fontSize: 12,
+                      color: greyColor6,
+                      textAlign: TextAlign.start,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            10.spaceH,
+          ],
+          if (state.concernsError.isNotEmpty)
+            state.concernsError.appText(
+              fontSize: 12,
+              color: Colors.red,
+              textAlign: TextAlign.start,
+            ),
           20.spaceH,
         ],
       ),
     );
+  }
+
+  bool _isCurrentStepReady(OnboardingState state) {
+    if (widget.editConcerns) {
+      return state.concerns.isNotEmpty;
+    }
+    if (widget.addAnotherChild || state.currentPage == 1) {
+      return state.childName.trim().isNotEmpty && state.childDob != null;
+    }
+    return state.parentName.trim().isNotEmpty && state.parentRole.isNotEmpty;
+  }
+
+  String _ctaTitle(OnboardingState state) {
+    if (widget.editConcerns) {
+      return AppLocale.tr(context, LocaleKeys.save, 'Save');
+    }
+    if (widget.addAnotherChild) {
+      return AppLocale.tr(context, LocaleKeys.addChild, 'Add Child');
+    }
+    if (state.currentPage >= _lastFlowPage) {
+      return AppLocale.tr(context, LocaleKeys.goToToday, 'Go to Today');
+    }
+    return AppLocale.tr(context, LocaleKeys.continueBtn, 'Continue');
   }
 
   @override
@@ -1747,17 +866,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       listener: (BuildContext context, OnboardingState state) {
         state.completeStatus.whenOrNull(
           data: (dynamic _) {
-            if (widget.editConcerns) return;
+            if (widget.editConcerns) {
+              return;
+            }
             if (widget.addAnotherChild) {
               if (context.canPop()) {
                 context.pop(true);
               }
               return;
             }
-            context.push(
-              RoutePaths.carePassEntry,
-              extra: <String, dynamic>{'fromOnboarding': true},
-            );
+            final String pendingCode =
+                (preferences.getString(SharedPreference.pendingPartnerCode) ??
+                        '')
+                    .trim();
+            if (pendingCode.isNotEmpty) {
+              context.go(
+                RoutePaths.carePassEntry,
+                extra: <String, dynamic>{
+                  'fromOnboarding': true,
+                  'initialCode': pendingCode,
+                },
+              );
+              return;
+            }
+            context.go(RoutePaths.base);
           },
           error: (Exception exception) {
             showSnackBar(
@@ -1768,6 +900,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         );
       },
       builder: (BuildContext context, OnboardingState state) {
+        final bool isStepReady = _isCurrentStepReady(state);
+        final bool isSubmitting = state.completeStatus.maybeWhen(
+          loading: () => true,
+          orElse: () => false,
+        );
+
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
           body: PopScope(
@@ -1792,84 +930,60 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    // Top navigation row with back button
-                    BaseButton(
-                      child: Assets.v2.icons.icBack.svg(),
-                      onTap: () => _onBackTap(state),
-                    ),
-                    10.spaceH,
-
-                    if (!widget.editConcerns) ...<Widget>[
-                      OnboardingPageIndicator(
-                        totalPages: _flowPageCount,
-                        currentPage: widget.addAnotherChild
-                            ? state.currentPage - _childFlowStartPage
-                            : state.currentPage,
-                        controller: _pageController,
-                        activeColor: _accentPurple,
-                        onSegmentTap: (int index) {
-                          _pageController.animateToPage(
-                            index,
-                            duration: const Duration(milliseconds: 320),
-                            curve: Curves.easeOut,
-                          );
-                        },
-                      ).appPadding(left: 20.r, right: 20.r),
-                      20.spaceH,
-                    ],
-
+                    12.spaceH,
+                    _buildStepHeader(state),
+                    14.spaceH,
                     Expanded(
                       child: PageView(
                         controller: _pageController,
                         physics: const NeverScrollableScrollPhysics(),
                         onPageChanged: (int index) {
-                          if (widget.editConcerns) return;
+                          if (widget.editConcerns) {
+                            return;
+                          }
                           final int page = widget.addAnotherChild
                               ? index + _childFlowStartPage
                               : index;
                           _cubit.onPageChanged(page);
                         },
                         children: widget.editConcerns
-                            ? <Widget>[_buildPage2(state)]
+                            ? <Widget>[_buildEditConcernsPage(state)]
                             : widget.addAnotherChild
-                            ? <Widget>[
-                                _buildPage4(state),
-                                _buildPage5(state),
-                                _buildPage6(state),
-                              ]
+                            ? <Widget>[_buildAboutChildPage(state)]
                             : _cubit.skipChildSetup
-                            ? <Widget>[
-                                _buildPage1(state),
-                                _buildPage2(state),
-                                _buildPage3(state),
-                              ]
+                            ? <Widget>[_buildAboutYouPage(state)]
                             : <Widget>[
-                                _buildPage1(state),
-                                _buildPage2(state),
-                                _buildPage3(state),
-                                _buildPage4(state),
-                                _buildPage5(state),
-                                _buildPage6(state),
+                                _buildAboutYouPage(state),
+                                _buildAboutChildPage(state),
                               ],
                       ),
                     ),
-
-                    // Bottom Action Button: Continue
-                    16.spaceH,
-                    AppButton(
-                      onTap: () => _onNextTap(state),
-                      title:
-                          widget.addAnotherChild &&
-                              state.currentPage >= _totalPages - 1
-                          ? "Add child"
-                          : "Continue",
-                      isLoading: state.completeStatus.maybeWhen(
-                        loading: () => true,
-                        orElse: () => false,
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        20.w,
+                        10.h,
+                        20.w,
+                        MediaQuery.of(context).viewInsets.bottom > 0
+                            ? 10.h
+                            : 24.h,
+                      ),
+                      child: AppButton(
+                        padding: EdgeInsets.zero,
+                        height: 52.h,
+                        onTap: () => _onNextTap(state),
+                        title: _ctaTitle(state),
+                        backgroundColor: isStepReady
+                            ? _accentTerracotta
+                            : const Color(0xFFD8D2CC),
+                        borderColor: isStepReady
+                            ? _accentTerracotta
+                            : const Color(0xFFD8D2CC),
+                        textColor: isStepReady
+                            ? Colors.white
+                            : const Color(0xFF706B66),
+                        isLoading: isSubmitting,
                       ),
                     ),
-                    (MediaQuery.of(context).viewInsets.bottom > 0 ? 8.h : 24.h)
-                        .spaceH,
                   ],
                 ),
               ),
@@ -1879,58 +993,124 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       },
     );
   }
+}
 
-  Future<void> _pickChildPhoto(BuildContext context) async {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (BuildContext ctx) {
-        return SafeArea(
-          child: Wrap(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.camera_alt_outlined),
-                title: "Take a photo".appText(fontSize: 16),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  try {
-                    final XFile? photo = await ImagePicker().pickImage(
-                      source: ImageSource.camera,
-                      imageQuality: 80,
-                    );
-                    if (photo != null && context.mounted) {
-                      context.read<OnboardingCubit>().updateChildPhoto(
-                        photo.path,
-                      );
-                    }
-                  } catch (_) {}
-                },
+class _RadioRoleCard extends StatelessWidget {
+  const _RadioRoleCard({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: BaseButton(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          constraints: BoxConstraints(minHeight: 54.h),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFFFF5EE) : Colors.white,
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFFC85B40)
+                  : const Color(0xFFE6DFD8),
+              width: isSelected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 20.w,
+                height: 20.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected
+                        ? const Color(0xFFC85B40)
+                        : const Color(0xFFBDB6AF),
+                    width: 1.6,
+                  ),
+                ),
+                child: isSelected
+                    ? Center(
+                        child: Container(
+                          width: 10.w,
+                          height: 10.w,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFC85B40),
+                          ),
+                        ),
+                      )
+                    : null,
               ),
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: "Choose from gallery".appText(fontSize: 16),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  try {
-                    final XFile? photo = await ImagePicker().pickImage(
-                      source: ImageSource.gallery,
-                      imageQuality: 80,
-                    );
-                    if (photo != null && context.mounted) {
-                      context.read<OnboardingCubit>().updateChildPhoto(
-                        photo.path,
-                      );
-                    }
-                  } catch (_) {}
-                },
+              10.spaceW,
+              Expanded(
+                child: label.appText(
+                  fontSize: 15,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+}
+
+class _GenderPillChip extends StatelessWidget {
+  const _GenderPillChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: BaseButton(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 11.h),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFFFF5EE) : Colors.white,
+            borderRadius: BorderRadius.circular(24.r),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFFC85B40)
+                  : const Color(0xFFE6DFD8),
+              width: isSelected ? 1.5 : 1.0,
+            ),
+          ),
+          child: label.appText(
+            fontSize: 14,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? const Color(0xFFC85B40) : darkBlue,
+          ),
+        ),
+      ),
     );
   }
 }

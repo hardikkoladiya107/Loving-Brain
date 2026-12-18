@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -61,6 +62,7 @@ class _SplashScreenState extends State<SplashScreen> {
         (userModel?.uid?.trim().isNotEmpty ?? false);
 
     if (isLogin) {
+      AppLocale.syncFromUserIfUnset(context, userModel?.preferredLanguage);
       if (userModel?.isOnboardingCompleted != true) {
         context.go(RoutePaths.onboarding);
         return;

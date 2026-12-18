@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/main.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -15,6 +16,7 @@ import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
@@ -88,12 +90,36 @@ class DeepLinkManager {
                 ? uri.pathSegments.last.trim().toUpperCase()
                 : '');
       if (code.isNotEmpty) {
+        final ApiResultStatus<PartnerCodePreviewResult> previewRes =
+            await CarePartnerRepo.instance.previewPartnerCode(
+              code: code,
+              cachePendingPreview: true,
+            );
+        if (previewRes is Data<PartnerCodePreviewResult>) {
+          final PartnerCodePreviewResult preview = previewRes.data;
+          if (!preview.ok && preview.reason != 'unavailable') {
+            await CarePartnerRepo.instance.clearPendingPartnerInvite();
+            final BuildContext? errCtx = navigatorKey.currentContext;
+            final String msg = preview.message.isNotEmpty
+                ? preview.message
+                : (errCtx != null && errCtx.mounted
+                      ? AppLocale.tr(
+                          errCtx,
+                          LocaleKeys.carePassInvalidOrExpiredStayNormal,
+                          'This clinic invite link is invalid or expired. You can continue using Loving Brain normally.',
+                        )
+                      : 'This clinic invite link is invalid or expired. You can continue using Loving Brain normally.');
+            showSnackBar(message: msg, type: SnackBarType.ERROR);
+            return;
+          }
+        }
         final UserModel? loggedUser = preferences.getUserModel();
         final bool isLoggedIn =
             (preferences.getBool(SharedPreference.isLogin) ?? false) &&
             (loggedUser?.uid?.trim().isNotEmpty ?? false);
+        final bool isOnboarded = loggedUser?.isOnboardingCompleted == true;
         final BuildContext? ctx = navigatorKey.currentContext;
-        if (isLoggedIn && ctx != null && ctx.mounted) {
+        if (isLoggedIn && isOnboarded && ctx != null && ctx.mounted) {
           GoRouter.of(ctx).push(
             RoutePaths.carePassEntry,
             extra: <String, dynamic>{'initialCode': code},

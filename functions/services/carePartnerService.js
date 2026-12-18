@@ -84,6 +84,65 @@ async function assertLinkedChild(db, uid, childId) {
 }
 
 /**
+ * Validates and previews a clinic partner code without redeeming it or
+ * requiring user mutation, so Welcome and Connect Clinic screens can confirm
+ * clinic name, location, and validity before activation.
+ * @param {object} db
+ * @param {object} params
+ * @return {Promise<object>}
+ */
+async function previewPartnerCode(db, {code}) {
+  const normalizedCode = normalizePartnerCode(code);
+  if (!normalizedCode) {
+    return {
+      ok: false,
+      reason: "invalid-code",
+      message: "Please enter a valid clinic partner code.",
+    };
+  }
+
+  const now = new Date();
+  const codeSnap = await db
+      .collection(PARTNER_CODES_COL)
+      .doc(normalizedCode)
+      .get();
+  const codeDoc = codeSnap.exists ? codeSnap.data() || {} : null;
+
+  let clinicDoc = null;
+  if (codeDoc && codeDoc.clinic_partner_id) {
+    const clinicSnap = await db
+        .collection(CLINIC_PARTNERS_COL)
+        .doc(String(codeDoc.clinic_partner_id))
+        .get();
+    clinicDoc = clinicSnap.exists ? clinicSnap.data() || {} : null;
+  }
+
+  const validation = validatePartnerCodeRecord({codeDoc, clinicDoc, now});
+  if (!validation.ok) {
+    return validation;
+  }
+
+  const clinicPartnerId = String(codeDoc.clinic_partner_id);
+  const durationDays = Number(codeDoc.sponsored_duration_days || 180);
+  const previewExpiresAt = new Date(now.getTime() + durationDays * DAY_MS);
+
+  return {
+    ok: true,
+    code: normalizedCode,
+    sponsoredDurationDays: durationDays,
+    previewExpiresAt: previewExpiresAt.toISOString(),
+    clinicPartner: {
+      clinic_partner_id: clinicPartnerId,
+      name: String(clinicDoc.name || "Partner Clinic"),
+      doctor_name: String(clinicDoc.doctor_name || ""),
+      location: String(clinicDoc.location || ""),
+      badge_url: String(clinicDoc.badge_url || ""),
+      photo_url: String(clinicDoc.photo_url || ""),
+    },
+  };
+}
+
+/**
  * Validates and redeems a clinic partner code inside a Firestore transaction.
  * Preserves all existing child logs, Brainy history, and Journey progress.
  * @param {object} db
@@ -1838,6 +1897,7 @@ async function _deliverDeduplicatedUserPush(
 }
 
 module.exports = {
+  previewPartnerCode,
   validateAndRedeemPartnerCode,
   activatePersonalCarePass,
   unlinkClinicPartner,

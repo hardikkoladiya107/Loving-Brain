@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/location_data_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -75,10 +76,13 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         user?.locationData ?? LocationDataModel.tryParse(user?.location);
     emit(
       OnboardingState(
-        currentPage: 3,
+        currentPage: 1,
+        totalPages: 1,
         parentName: user?.parentName ?? '',
         parentRole: user?.relationshipToChild ?? '',
-        preferredLanguage: user?.preferredLanguage ?? '',
+        preferredLanguage: (user?.preferredLanguage ?? '').isNotEmpty
+            ? user!.preferredLanguage!
+            : AppLocale.savedCanonicalLanguage(),
         location: _locationData?.formatted ?? (user?.location ?? ''),
       ),
     );
@@ -92,6 +96,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     final String? parentName = user?.parentName?.trim();
     final String initialParentName =
         (parentName != null && parentName.isNotEmpty) ? parentName : '';
+    final String savedLanguage = AppLocale.savedCanonicalLanguage();
     _locationData = user?.locationData;
 
     final Map<String, dynamic>? draft = preferences.getOnboardingDraft(
@@ -107,8 +112,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       }
 
       int savedPage = (draft['currentPage'] as num?)?.toInt() ?? 0;
-      if (_skipChildSetup && savedPage > 2) {
-        savedPage = 2;
+      if (_skipChildSetup && savedPage > 0) {
+        savedPage = 0;
       }
       final String? savedDob = draft['dateOfBirth'] as String?;
       DateTime? dob;
@@ -128,12 +133,18 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         _locationData = LocationDataModel.tryParse(draft['location']);
       }
 
+      final String draftLanguage =
+          (draft['preferredLanguage'] as String?)?.trim() ?? '';
+
       emit(
         OnboardingState(
           currentPage: savedPage,
+          totalPages: _skipChildSetup ? 1 : 2,
           parentName: (draft['parentName'] as String?) ?? initialParentName,
           parentRole: (draft['parentRole'] as String?) ?? '',
-          preferredLanguage: (draft['preferredLanguage'] as String?) ?? '',
+          preferredLanguage: draftLanguage.isNotEmpty
+              ? draftLanguage
+              : savedLanguage,
           location: (draft['location'] as String?) ?? (user?.location ?? ''),
           primaryConcern: (draft['primaryConcern'] as String?) ?? '',
           concerns:
@@ -164,7 +175,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
 
     emit(
       OnboardingState(
+        totalPages: _skipChildSetup ? 1 : 2,
         parentName: initialParentName,
+        preferredLanguage: savedLanguage,
         location: user?.location ?? '',
         childDob: null,
         dateOfBirth: '',
@@ -316,6 +329,13 @@ class OnboardingCubit extends Cubit<OnboardingState> {
 
     switch (state.currentPage) {
       case 0:
+        if (_editConcerns) {
+          if (state.concerns.isEmpty) {
+            changeProps(concernsError: "Please select at least one concern");
+            isValid = false;
+          }
+          break;
+        }
         if (state.parentName.trim().isEmpty) {
           changeProps(parentNameError: "Please enter your name");
           isValid = false;
@@ -324,30 +344,16 @@ class OnboardingCubit extends Cubit<OnboardingState> {
           changeProps(parentRoleError: "Please select your relationship");
           isValid = false;
         }
-        if (state.preferredLanguage.isEmpty) {
-          changeProps(
-            preferredLanguageError: "Please select preferred language",
-          );
-          isValid = false;
-        }
-        if (state.location.isEmpty) {
-          changeProps(locationError: "Please select a location");
-          isValid = false;
-        }
         break;
       case 1:
-        if (state.concerns.isEmpty) {
-          changeProps(concernsError: "Please select at least one concern");
-          isValid = false;
-        }
-        break;
-      case 2:
-        if (state.successGoal.isEmpty) {
-          changeProps(successGoalError: "Please select a goal");
-          isValid = false;
-        }
-        break;
       case 3:
+        if (_editConcerns) {
+          if (state.concerns.isEmpty) {
+            changeProps(concernsError: "Please select at least one concern");
+            isValid = false;
+          }
+          break;
+        }
         if (state.childName.trim().isEmpty) {
           changeProps(childNameError: "Please enter child's name");
           isValid = false;
@@ -379,38 +385,6 @@ class OnboardingCubit extends Cubit<OnboardingState> {
             );
             isValid = false;
           }
-        }
-        if (state.childGender.isEmpty) {
-          changeProps(childGenderError: "Please select a gender");
-          isValid = false;
-        }
-        break;
-      case 4:
-        if (state.usualWakeTime.isEmpty) {
-          changeProps(usualWakeTimeError: "Please select wake time");
-          isValid = false;
-        }
-        if (state.usualBedtime.isEmpty) {
-          changeProps(usualBedtimeError: "Please select bedtime");
-          isValid = false;
-        }
-        if (state.nightWakings.isEmpty) {
-          changeProps(nightWakingsError: "Please select night wakings");
-          isValid = false;
-        }
-        break;
-      case 5:
-        if (state.difficultTimes.isEmpty) {
-          changeProps(
-            difficultTimesError: "Please select at least one difficult time",
-          );
-          isValid = false;
-        }
-        if (state.possibleTriggers.isEmpty) {
-          changeProps(
-            possibleTriggersError: "Please select at least one trigger",
-          );
-          isValid = false;
         }
         break;
     }
@@ -516,7 +490,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
   }
 
   void selectChildGender(String gender) {
-    changeProps(childGender: gender, childGenderError: "");
+    final String next = state.childGender == gender ? '' : gender;
+    changeProps(childGender: next, childGenderError: "");
   }
 
   void setActiveTimeField(String field) {
@@ -651,15 +626,19 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     final String primaryConcern = state.primaryConcern.isNotEmpty
         ? state.primaryConcern
         : (state.concerns.isNotEmpty ? state.concerns.first : '');
+    final String resolvedLanguage = state.preferredLanguage.trim().isNotEmpty
+        ? state.preferredLanguage.trim()
+        : AppLocale.savedCanonicalLanguage();
     final Map<String, dynamic> userUpdate = <String, dynamic>{
       'parent_name': state.parentName.trim(),
       'relationship_to_child': state.parentRole,
-      'preferred_language': state.preferredLanguage,
-      'location': resolvedLoc?.toJson() ?? state.location,
+      'preferred_language': resolvedLanguage,
+      if (resolvedLoc != null || state.location.trim().isNotEmpty)
+        'location': resolvedLoc?.toJson() ?? state.location.trim(),
       if (resolvedLoc != null) 'location_data': resolvedLoc.toJson(),
-      'concerns': state.concerns,
-      'primary_concern': primaryConcern,
-      'success_goal': state.successGoal,
+      if (state.concerns.isNotEmpty) 'concerns': state.concerns,
+      if (primaryConcern.isNotEmpty) 'primary_concern': primaryConcern,
+      if (state.successGoal.isNotEmpty) 'success_goal': state.successGoal,
       'is_onboarding_completed': true,
     };
     final ApiResultStatus updateResult = await AuthRepo.instance
@@ -741,11 +720,15 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       await childDoc.set(childJson);
 
       // 2. Update User Document — arrayUnion so existing shared children stay linked
+      final String resolvedLanguage = state.preferredLanguage.trim().isNotEmpty
+          ? state.preferredLanguage.trim()
+          : AppLocale.savedCanonicalLanguage();
       final Map<String, dynamic> userUpdate = <String, dynamic>{
         'parent_name': state.parentName.trim(),
         'relationship_to_child': state.parentRole,
-        'preferred_language': state.preferredLanguage,
-        'location': resolvedLoc?.toJson() ?? state.location,
+        'preferred_language': resolvedLanguage,
+        if (resolvedLoc != null || state.location.trim().isNotEmpty)
+          'location': resolvedLoc?.toJson() ?? state.location.trim(),
         if (resolvedLoc != null) 'location_data': resolvedLoc.toJson(),
         'children': FieldValue.arrayUnion(<DocumentReference>[childDoc]),
         'is_onboarding_completed': true,

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -459,6 +460,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loggedInSuccess(Map<String, dynamic> data) async {
     final UserModel userModel = UserModel.fromJson(data);
     await preferences.saveUserModel(userModel);
+    if (!mounted) return;
+    await AppLocale.syncFromUserIfUnset(context, userModel.preferredLanguage);
     if (!mounted) return;
     final GoRouter router = GoRouter.of(context);
     context.read<LoginCubit>().clearFields();

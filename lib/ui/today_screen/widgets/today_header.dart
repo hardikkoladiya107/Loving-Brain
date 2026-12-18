@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/home_time_greeting.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -147,15 +149,17 @@ class TodayHeader extends StatelessWidget {
             Icon(Icons.mood, color: Colors.orange, size: 20.sp),
             SizedBox(width: 8.w),
             Expanded(
-              child: "${state.timeOfDayGreeting} ${state.parentName}!".appText(
-                fontWeight: FontWeight.w700,
-                fontSize: 14.sp,
-                color: greyColor,
-                letterSpacing: 1.2,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.start,
-              ),
+              child:
+                  "${AppLocale.tr(context, homeGreetingLocaleKey(DateTime.now()), state.timeOfDayGreeting)} ${state.parentName}!"
+                      .appText(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.sp,
+                        color: greyColor,
+                        letterSpacing: 1.2,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.start,
+                      ),
             ),
           ],
         ),

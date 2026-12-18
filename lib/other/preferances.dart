@@ -27,6 +27,10 @@ class SharedPreference {
   static const isFamilyConsentGranted = "isFamilyConsentGranted";
   static const micExplainerSeen = "micExplainerSeen";
   static const pendingPartnerCode = "pendingPartnerCode";
+  static const pendingPartnerClinicName = "pendingPartnerClinicName";
+  static const pendingPartnerClinicLocation = "pendingPartnerClinicLocation";
+  static const pendingPartnerExpiresAt = "pendingPartnerExpiresAt";
+  static const selectedLanguageCode = "selected_language_code_v2";
 
   bool? getBool(String key, {bool defValue = false}) {
     return _preferences == null
@@ -175,6 +179,9 @@ class SharedPreference {
     await _preferences?.remove(pendingInvitationId);
     await _preferences?.remove(pendingInvitationEmail);
     await _preferences?.remove(pendingPartnerCode);
+    await _preferences?.remove(pendingPartnerClinicName);
+    await _preferences?.remove(pendingPartnerClinicLocation);
+    await _preferences?.remove(pendingPartnerExpiresAt);
     await _preferences?.remove(notificationPreferencesKey);
     await _preferences?.remove(energyBridgeStartTime);
     await _preferences?.remove(isHighEnergyActive);

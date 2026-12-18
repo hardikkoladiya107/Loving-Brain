@@ -131,4 +131,44 @@ class AppLocale {
     }
     return option;
   }
+
+  static Future<void> syncFromUserIfUnset(
+    BuildContext context,
+    String? userPreferredLanguage,
+  ) async {
+    final String savedCode =
+        preferences.getString(selectedLanguagePrefKey) ?? '';
+    if (isSupported(savedCode)) {
+      return;
+    }
+    if (!isSupported(userPreferredLanguage)) {
+      return;
+    }
+    await apply(context, userPreferredLanguage!);
+  }
+
+  /// Resolves a localized string via EasyLocalization when mounted, falling
+  /// back cleanly to [englishFallback] in isolated tests or missing keys.
+  static String tr(
+    BuildContext context,
+    String key,
+    String englishFallback, {
+    Map<String, String>? namedArgs,
+  }) {
+    try {
+      if (EasyLocalization.of(context) != null) {
+        final String translated = key.tr(namedArgs: namedArgs);
+        if (translated != key) {
+          return translated;
+        }
+      }
+    } catch (_) {}
+    String out = englishFallback;
+    if (namedArgs != null) {
+      namedArgs.forEach((String argKey, String value) {
+        out = out.replaceAll('{$argKey}', value);
+      });
+    }
+    return out;
+  }
 }

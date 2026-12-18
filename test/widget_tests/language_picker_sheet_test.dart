@@ -56,20 +56,21 @@ void main() {
         // Verify bottom sheet title is visible
         expect(find.text('Select preferred language'), findsOneWidget);
 
-        // Verify languages are rendered
+        // Verify supported languages are rendered (English, Malayalam, Hindi, Tamil)
         expect(find.text('English'), findsWidgets);
+        expect(find.text('Malayalam'), findsOneWidget);
         expect(find.text('Hindi'), findsOneWidget);
-        expect(find.text('Gujarati'), findsOneWidget);
+        expect(find.text('Tamil'), findsOneWidget);
 
         // Verify NO overflow error occurred
         expect(tester.takeException(), isNull);
 
-        // Tap Gujarati to select
-        await tester.tap(find.text('Gujarati'));
+        // Tap Malayalam to select
+        await tester.tap(find.text('Malayalam'));
         await tester.pumpAndSettle();
 
         // Bottom sheet dismissed and state updated
-        expect(cubit.state.language, equals('Gujarati'));
+        expect(cubit.state.language, equals('Malayalam'));
       },
     );
 
@@ -104,17 +105,17 @@ void main() {
         await tester.drag(listViewFinder, const Offset(0, -300));
         await tester.pumpAndSettle();
 
-        // Verify items scrolled into view
-        expect(find.text('Portuguese'), findsOneWidget);
+        // Verify Tamil scrolled into view
+        expect(find.text('Tamil'), findsOneWidget);
 
         // Ensure zero overflow exceptions
         expect(tester.takeException(), isNull);
 
-        // Select Portuguese
-        await tester.tap(find.text('Portuguese'));
+        // Select Tamil
+        await tester.tap(find.text('Tamil'));
         await tester.pumpAndSettle();
 
-        expect(cubit.state.language, equals('Portuguese'));
+        expect(cubit.state.language, equals('Tamil'));
       },
     );
   });

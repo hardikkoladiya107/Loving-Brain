@@ -30,6 +30,26 @@ class RedeemPartnerCodeResult {
   final CarePassModel? carePass;
 }
 
+class PartnerCodePreviewResult {
+  const PartnerCodePreviewResult({
+    required this.ok,
+    this.code = '',
+    this.reason = '',
+    this.message = '',
+    this.clinicPartner,
+    this.sponsoredDurationDays = 180,
+    this.previewExpiresAt,
+  });
+
+  final bool ok;
+  final String code;
+  final String reason;
+  final String message;
+  final ClinicPartnerModel? clinicPartner;
+  final int sponsoredDurationDays;
+  final DateTime? previewExpiresAt;
+}
+
 /// Singleton repository managing the Clinic Care Partner ARR Layer:
 /// Care Pass linking/renewal, Care Timeline visits, Vaccination & Routine Care
 /// events, Pre-OPD Briefs, Program entitlements/progress, and My Experts bookings.
@@ -508,6 +528,114 @@ class CarePartnerRepo {
     }
   }
 
+  Future<void> clearPendingPartnerInvite() async {
+    await preferences.putString(SharedPreference.pendingPartnerCode, '');
+    await preferences.putString(SharedPreference.pendingPartnerClinicName, '');
+    await preferences.putString(
+      SharedPreference.pendingPartnerClinicLocation,
+      '',
+    );
+    await preferences.putString(SharedPreference.pendingPartnerExpiresAt, '');
+  }
+
+  /// Validates and previews a clinic partner code before activating or signing up.
+  Future<ApiResultStatus<PartnerCodePreviewResult>> previewPartnerCode({
+    required String code,
+    bool cachePendingPreview = false,
+  }) async {
+    final String normalized = normalizeCode(code);
+    if (normalized.isEmpty) {
+      return const ApiResultStatus<PartnerCodePreviewResult>.data(
+        data: PartnerCodePreviewResult(
+          ok: false,
+          reason: 'invalid-code',
+          message: 'Please enter a valid clinic partner code.',
+        ),
+      );
+    }
+    if (Firebase.apps.isEmpty) {
+      return const ApiResultStatus<PartnerCodePreviewResult>.data(
+        data: PartnerCodePreviewResult(
+          ok: false,
+          reason: 'unavailable',
+          message: 'Preview is unavailable offline.',
+        ),
+      );
+    }
+    try {
+      final HttpsCallableResult<dynamic> res = await _functions
+          .httpsCallable('previewPartnerCode')
+          .call(<String, dynamic>{'code': normalized});
+      final Map<String, dynamic> data = Map<String, dynamic>.from(
+        res.data as Map,
+      );
+      final bool ok = data['ok'] == true;
+      if (!ok) {
+        if (cachePendingPreview) {
+          await clearPendingPartnerInvite();
+        }
+        return ApiResultStatus<PartnerCodePreviewResult>.data(
+          data: PartnerCodePreviewResult(
+            ok: false,
+            code: normalized,
+            reason: data['reason']?.toString() ?? 'invalid-code',
+            message:
+                data['message']?.toString() ??
+                'This clinic Care Pass is invalid or expired.',
+          ),
+        );
+      }
+      final ClinicPartnerModel? clinic = data['clinicPartner'] is Map
+          ? ClinicPartnerModel.fromMap(
+              Map<String, dynamic>.from(data['clinicPartner'] as Map),
+            )
+          : null;
+      final DateTime? expiresAt = data['previewExpiresAt'] != null
+          ? DateTime.tryParse(data['previewExpiresAt'].toString())
+          : null;
+      final int durationDays =
+          (data['sponsoredDurationDays'] as num?)?.toInt() ?? 180;
+
+      if (clinic != null) {
+        _clinicCache[clinic.clinicPartnerId] = clinic;
+        if (cachePendingPreview) {
+          await preferences.putString(
+            SharedPreference.pendingPartnerCode,
+            normalized,
+          );
+          await preferences.putString(
+            SharedPreference.pendingPartnerClinicName,
+            clinic.name,
+          );
+          await preferences.putString(
+            SharedPreference.pendingPartnerClinicLocation,
+            clinic.location,
+          );
+          if (expiresAt != null) {
+            await preferences.putString(
+              SharedPreference.pendingPartnerExpiresAt,
+              expiresAt.toIso8601String(),
+            );
+          }
+        }
+      }
+
+      return ApiResultStatus<PartnerCodePreviewResult>.data(
+        data: PartnerCodePreviewResult(
+          ok: true,
+          code: normalized,
+          clinicPartner: clinic,
+          sponsoredDurationDays: durationDays,
+          previewExpiresAt: expiresAt,
+        ),
+      );
+    } catch (e) {
+      return ApiResultStatus<PartnerCodePreviewResult>.error(
+        error: Exception(_formatError(e)),
+      );
+    }
+  }
+
   Future<ApiResultStatus<RedeemPartnerCodeResult>> redeemPartnerCode({
     required String code,
     String? childId,
@@ -605,6 +733,7 @@ class CarePartnerRepo {
           },
         );
       }
+      await clearPendingPartnerInvite();
 
       return ApiResultStatus<RedeemPartnerCodeResult>.data(
         data: RedeemPartnerCodeResult(

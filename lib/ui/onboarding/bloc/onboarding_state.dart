@@ -7,7 +7,7 @@ part 'onboarding_state.freezed.dart';
 abstract class OnboardingState with _$OnboardingState {
   const factory OnboardingState({
     @Default(0) int currentPage,
-    @Default(6) int totalPages,
+    @Default(2) int totalPages,
     @Default('') String parentName,
     @Default('') String parentNameError,
     @Default('') String parentRole,

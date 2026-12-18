@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -313,6 +314,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 (data['uid']?.toString().trim().isNotEmpty ?? false)) {
               final UserModel userModel = UserModel.fromJson(data);
               await preferences.saveUserModel(userModel);
+              if (!context.mounted) return;
+              await AppLocale.syncFromUserIfUnset(
+                context,
+                userModel.preferredLanguage,
+              );
               if (!context.mounted) return;
               final GoRouter router = GoRouter.of(context);
               context.read<RegisterCubit>().changeProps(

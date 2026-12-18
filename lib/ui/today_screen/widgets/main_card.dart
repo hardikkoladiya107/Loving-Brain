@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -85,199 +87,225 @@ class MainCard extends StatelessWidget {
               state.confidenceLevel.substring(1)
         : 'Learning';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const InfoChip(chipTitle: "Sleep Forecast"),
-                  16.spaceH,
-                  "${state.sleepForecastStart} - ${state.sleepForecastEnd}"
-                      .appText(fontSize: 28.sp, fraunces: true),
-                  8.spaceH,
-                  (state.forecastSubtitle.startsWith("Bedtime estimate")
-                          ? state.forecastSubtitle
-                          : "Bedtime estimate ${state.bedtimeEstimate}. ${state.forecastSubtitle}")
-                      .appText(
-                        fontSize: 12.sp,
-                        color: greyColor6,
-                        height: 1.4,
-                        textAlign: TextAlign.start,
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(18.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    InfoChip(
+                      chipTitle: AppLocale.tr(
+                        context,
+                        LocaleKeys.sleepForecastChip,
+                        'Sleep Forecast',
                       ),
-                ],
-              ),
-            ),
-            Container(
-              width: 120.w,
-              height: 120.w,
-              decoration: BoxDecoration(
-                image: DecorationImage(
-                  fit: BoxFit.cover,
-                  image: AssetImage(Assets.v2.images.imgCuteCloud.path),
+                    ),
+                    14.spaceH,
+                    "${state.sleepForecastStart} – ${state.sleepForecastEnd}"
+                        .appText(
+                          fontSize: 26.sp,
+                          fraunces: true,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                    8.spaceH,
+                    (state.forecastSubtitle.startsWith("Bedtime estimate")
+                            ? state.forecastSubtitle
+                            : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime')}: ${state.bedtimeEstimate}. ${state.forecastSubtitle}")
+                        .appText(
+                          fontSize: 12.sp,
+                          color: greyColor6,
+                          height: 1.4,
+                          textAlign: TextAlign.start,
+                        ),
+                  ],
                 ),
               ),
-            ).appPadding(top: 20.h),
-          ],
-        ),
-        16.spaceH,
-        Row(
-          children: [
-            for (int i = 0; i < 3; i++) ...[
-              Icon(
-                Icons.circle,
-                color: i < state.confidenceDots
-                    ? secondaryColor
-                    : secondaryColor.withValues(alpha: 0.2),
-                size: 8.sp,
-              ),
-              if (i < 2) 4.spaceW,
-            ],
-            8.spaceW,
-            "Confidence: $confidenceText".appText(
-              fontSize: 12.sp,
-              color: greyColor6,
-            ),
-          ],
-        ),
-        24.spaceH,
-        LayoutBuilder(
-          builder: (BuildContext context, BoxConstraints constraints) {
-            final double trackWidth = constraints.maxWidth;
-            final ({int start, int end}) scale = _scaleRange(state);
-            final double startFrac = _fractionForMinutes(
-              _minutesForTime(state.sleepForecastStart, fallback: scale.start),
-              scaleStart: scale.start,
-              scaleEnd: scale.end,
-              fallback: 0.35,
-            );
-            final double endFrac = _fractionForMinutes(
-              _minutesForTime(state.sleepForecastEnd, fallback: scale.end),
-              scaleStart: scale.start,
-              scaleEnd: scale.end,
-              fallback: 0.65,
-            );
-            final double bedtimeFrac = _fractionForMinutes(
-              _minutesForTime(
-                state.bedtimeEstimate,
-                fallback: (scale.start + scale.end) ~/ 2,
-              ),
-              scaleStart: scale.start,
-              scaleEnd: scale.end,
-              fallback: 0.5,
-            );
-
-            final double windowLeft = (startFrac * trackWidth).clamp(
-              0.0,
-              trackWidth,
-            );
-            final double windowRight = (endFrac * trackWidth).clamp(
-              windowLeft,
-              trackWidth,
-            );
-            final double windowWidth = (windowRight - windowLeft).clamp(
-              24.w,
-              trackWidth,
-            );
-
-            final double thumbLeft = ((bedtimeFrac * trackWidth) - 20.w).clamp(
-              0.0,
-              trackWidth - 40.w,
-            );
-
-            return SizedBox(
-              height: 40.h,
-              child: Stack(
-                alignment: Alignment.centerLeft,
-                children: [
-                  Container(
-                    height: 12.h,
-                    width: trackWidth,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(50.r),
-                      color: secondaryColor.withValues(alpha: 0.18),
-                    ),
+              Container(
+                width: 108.w,
+                height: 108.w,
+                decoration: BoxDecoration(
+                  image: DecorationImage(
+                    fit: BoxFit.contain,
+                    image: AssetImage(Assets.v2.images.imgCuteCloud.path),
                   ),
-                  Positioned(
-                    left: windowLeft,
-                    width: windowWidth,
-                    child: Container(
+                ),
+              ).appPadding(top: 12.h),
+            ],
+          ),
+          16.spaceH,
+          Row(
+            children: [
+              for (int i = 0; i < 3; i++) ...[
+                Icon(
+                  Icons.circle,
+                  color: i < state.confidenceDots
+                      ? secondaryColor
+                      : secondaryColor.withValues(alpha: 0.2),
+                  size: 8.sp,
+                ),
+                if (i < 2) 4.spaceW,
+              ],
+              8.spaceW,
+              "Confidence: $confidenceText".appText(
+                fontSize: 12.sp,
+                color: greyColor6,
+              ),
+            ],
+          ),
+          24.spaceH,
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double trackWidth = constraints.maxWidth;
+              final ({int start, int end}) scale = _scaleRange(state);
+              final double startFrac = _fractionForMinutes(
+                _minutesForTime(
+                  state.sleepForecastStart,
+                  fallback: scale.start,
+                ),
+                scaleStart: scale.start,
+                scaleEnd: scale.end,
+                fallback: 0.35,
+              );
+              final double endFrac = _fractionForMinutes(
+                _minutesForTime(state.sleepForecastEnd, fallback: scale.end),
+                scaleStart: scale.start,
+                scaleEnd: scale.end,
+                fallback: 0.65,
+              );
+              final double bedtimeFrac = _fractionForMinutes(
+                _minutesForTime(
+                  state.bedtimeEstimate,
+                  fallback: (scale.start + scale.end) ~/ 2,
+                ),
+                scaleStart: scale.start,
+                scaleEnd: scale.end,
+                fallback: 0.5,
+              );
+
+              final double windowLeft = (startFrac * trackWidth).clamp(
+                0.0,
+                trackWidth,
+              );
+              final double windowRight = (endFrac * trackWidth).clamp(
+                windowLeft,
+                trackWidth,
+              );
+              final double windowWidth = (windowRight - windowLeft).clamp(
+                24.w,
+                trackWidth,
+              );
+
+              final double thumbLeft = ((bedtimeFrac * trackWidth) - 20.w)
+                  .clamp(0.0, trackWidth - 40.w);
+
+              return SizedBox(
+                height: 40.h,
+                child: Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Container(
                       height: 12.h,
+                      width: trackWidth,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(50.r),
-                        color: secondaryColor.withValues(alpha: 0.5),
+                        color: secondaryColor.withValues(alpha: 0.18),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: thumbLeft,
-                    child: Container(
-                      height: 40.w,
-                      width: 40.w,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: secondaryColor,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Color(0x33665FCE),
-                            blurRadius: 8,
-                            offset: Offset(0, 3),
-                          ),
-                        ],
+                    Positioned(
+                      left: windowLeft,
+                      width: windowWidth,
+                      child: Container(
+                        height: 12.h,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(50.r),
+                          color: secondaryColor.withValues(alpha: 0.5),
+                        ),
                       ),
-                      child: Center(
-                        child: Container(
-                          height: 28.w,
-                          width: 28.w,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white,
+                    ),
+                    Positioned(
+                      left: thumbLeft,
+                      child: Container(
+                        height: 40.w,
+                        width: 40.w,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: secondaryColor,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x33665FCE),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Container(
+                            height: 28.w,
+                            width: 28.w,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
+                ),
+              );
+            },
+          ),
+          Builder(
+            builder: (BuildContext context) {
+              final ({int start, int end}) scale = _scaleRange(state);
+              final int step = ((scale.end - scale.start) / 3).round();
+              final List<int> labels = <int>[
+                scale.start,
+                scale.start + step,
+                scale.start + (step * 2),
+                scale.end,
+              ];
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final int mins in labels) ...[
+                    4.spaceW,
+                    _labelForMinutes(
+                      mins,
+                    ).appText(color: greyColor4, fontSize: 14.sp),
+                    4.spaceW,
+                  ],
                 ],
-              ),
-            );
-          },
-        ),
-        Builder(
-          builder: (BuildContext context) {
-            final ({int start, int end}) scale = _scaleRange(state);
-            final int step = ((scale.end - scale.start) / 3).round();
-            final List<int> labels = <int>[
-              scale.start,
-              scale.start + step,
-              scale.start + (step * 2),
-              scale.end,
-            ];
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                for (final int mins in labels) ...[
-                  4.spaceW,
-                  _labelForMinutes(
-                    mins,
-                  ).appText(color: greyColor4, fontSize: 14.sp),
-                  4.spaceW,
-                ],
-              ],
-            );
-          },
-        ),
-        16.spaceH,
-        AppButton(
-          title: "View details",
-          onTap: () {
-            context.push(RoutePaths.sleepForecast);
-          },
-        ),
-      ],
+              );
+            },
+          ),
+          16.spaceH,
+          AppButton(
+            padding: EdgeInsets.zero,
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.viewSleepPlan,
+              'View sleep plan',
+            ),
+            onTap: () {
+              context.push(RoutePaths.sleepForecast);
+            },
+          ),
+        ],
+      ),
     );
   }
 }

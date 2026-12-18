@@ -107,8 +107,17 @@ class $AssetsTranslationsGen {
   /// File path: assets/translations/en.json
   String get en => 'assets/translations/en.json';
 
+  /// File path: assets/translations/hi.json
+  String get hi => 'assets/translations/hi.json';
+
+  /// File path: assets/translations/ml.json
+  String get ml => 'assets/translations/ml.json';
+
+  /// File path: assets/translations/ta.json
+  String get ta => 'assets/translations/ta.json';
+
   /// List of all assets
-  List<String> get values => [en];
+  List<String> get values => [en, hi, ml, ta];
 }
 
 class $AssetsV2Gen {

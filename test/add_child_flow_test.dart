@@ -130,11 +130,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.textContaining('little one'), findsOneWidget);
-        expect(find.text("CHILD'S NAME"), findsOneWidget);
-        expect(find.text('DATE OF BIRTH'), findsOneWidget);
-        expect(find.text('GENDER'), findsOneWidget);
-        expect(find.widgetWithText(AppButton, 'Continue'), findsOneWidget);
+        expect(find.text('About your child'), findsOneWidget);
+        expect(find.text("Child’s name"), findsOneWidget);
+        expect(find.text('Date of birth'), findsOneWidget);
+        expect(find.text('Gender (optional)'), findsOneWidget);
+        expect(find.widgetWithText(AppButton, 'Add Child'), findsOneWidget);
         expect(find.text('COMMON ROUTINES & CONCERNS'), findsNothing);
       },
     );

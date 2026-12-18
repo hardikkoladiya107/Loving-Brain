@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -344,7 +346,9 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           EditableFieldCard(
                             label: "PREFERRED LANGUAGE",
                             value: state.language.isNotEmpty
-                                ? state.language
+                                ? AppLocale.optionFor(
+                                    state.language,
+                                  ).nativeLabel
                                 : "Select language",
                             readOnly: true,
                             onTap: () => _showLanguagePickerSheet(
@@ -401,7 +405,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                 (state.user?.clinicPartnerId != null &&
                                     state.user!.clinicPartnerId!.isNotEmpty)
                                 ? "Manage clinic Care Pass & timeline"
-                                : "Enter clinic partner code or get Personal Pass",
+                                : (PilotFeatureFlags
+                                          .instance
+                                          .enablePaidSubscriptions
+                                      ? "Enter clinic partner code or get Personal Pass"
+                                      : "Enter clinic partner code"),
                             onTap: () async {
                               await context.push(RoutePaths.carePassEntry);
                               if (context.mounted) {
@@ -517,18 +525,10 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
   }
 
   void _showLanguagePickerSheet(BuildContext context, String currentLanguage) {
-    const List<String> languages = <String>[
-      'English',
-      'Hindi',
-      'Gujarati',
-      'Spanish',
-      'French',
-      'German',
-      'Portuguese',
-      'Mandarin',
-      'Arabic',
-      'Other',
-    ];
+    final List<AppLanguageOption> options = AppLocale.supportedOptions;
+    final AppLanguageOption currentOption = AppLocale.optionFor(
+      currentLanguage,
+    );
 
     showModalBottomSheet<void>(
       context: context,
@@ -573,15 +573,15 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: languages.length,
+                  itemCount: options.length,
                   separatorBuilder: (_, _) =>
                       const Divider(height: 1, color: Color(0xFFF0EBE5)),
                   itemBuilder: (BuildContext ctx, int index) {
-                    final String lang = languages[index];
-                    final bool isSelected = lang == currentLanguage;
+                    final AppLanguageOption option = options[index];
+                    final bool isSelected = option.code == currentOption.code;
                     return ListTile(
                       contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
-                      title: lang.appText(
+                      title: option.nativeLabel.appText(
                         fontSize: 16.sp,
                         color: isSelected ? secondaryColor : darkBlue,
                         fontWeight: isSelected
@@ -589,14 +589,22 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             : FontWeight.w500,
                         textAlign: TextAlign.start,
                       ),
+                      subtitle: option.englishSubtitle.isNotEmpty
+                          ? option.englishSubtitle.appText(
+                              fontSize: 12.sp,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            )
+                          : null,
                       trailing: isSelected
                           ? const Icon(Icons.check, color: secondaryColor)
                           : null,
-                      onTap: () {
-                        context.read<ParentProfileV2Cubit>().updateField(
-                          language: lang,
-                        );
+                      onTap: () async {
+                        final ParentProfileV2Cubit cubit = context
+                            .read<ParentProfileV2Cubit>();
+                        cubit.updateField(language: option.canonicalName);
                         Navigator.pop(sheetContext);
+                        await AppLocale.apply(context, option.code);
                       },
                     );
                   },

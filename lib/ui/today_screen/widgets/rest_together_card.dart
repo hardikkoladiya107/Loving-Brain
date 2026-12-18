@@ -93,24 +93,19 @@ class RestTogetherCard extends StatelessWidget {
                     LocaleKeys.exploreProgramBtn,
                     'Explore program',
                   ),
-                  onTap: () => showViewSupportSheet(
-                    context,
-                    daysCount: daysCount,
-                  ),
+                  onTap: () =>
+                      showViewSupportSheet(context, daysCount: daysCount),
                 ),
               ),
               10.spaceW,
               TextButton(
                 onPressed: cubit.dismissSupportOffer,
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.notNow,
-                  'Not now',
-                ).appText(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: greyColor6,
-                ),
+                child: AppLocale.tr(context, LocaleKeys.notNow, 'Not now')
+                    .appText(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: greyColor6,
+                    ),
               ),
             ],
           ),
