@@ -1,0 +1,631 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/other/app_color.dart';
+import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
+
+import 'bloc/care_timeline_cubit.dart';
+import 'bloc/care_timeline_state.dart';
+
+/// Clinic Care Pass Hub matching Mockup 4 Screen 1.
+/// Keeps doctor-suggested follow-up dates separate from confirmed appointments.
+class ClinicCarePassScreen extends StatefulWidget {
+  const ClinicCarePassScreen({super.key});
+
+  @override
+  State<ClinicCarePassScreen> createState() => _ClinicCarePassScreenState();
+}
+
+class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CareTimelineCubit>().init();
+    });
+  }
+
+  Future<void> _recordBookedAppointment(
+    BuildContext context,
+    CareTimelineCubit cubit,
+    ClinicVisitModel? existingBooked,
+  ) async {
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime initialDate =
+        existingBooked?.bookedAt ?? today.add(const Duration(days: 3));
+    final DateTime? pickedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate.isBefore(today) ? today : initialDate,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
+    );
+    if (pickedDate == null || !context.mounted) {
+      return;
+    }
+    final TimeOfDay? pickedTime = await showTimePicker(
+      context: context,
+      initialTime: existingBooked?.bookedAt != null
+          ? TimeOfDay.fromDateTime(existingBooked!.bookedAt!)
+          : const TimeOfDay(hour: 10, minute: 30),
+    );
+    if (pickedTime == null || !context.mounted) {
+      return;
+    }
+    final DateTime bookedAt = DateTime(
+      pickedDate.year,
+      pickedDate.month,
+      pickedDate.day,
+      pickedTime.hour,
+      pickedTime.minute,
+    );
+    await cubit.saveParentClinicVisit(
+      visitId: existingBooked?.visitId ?? '',
+      title: existingBooked?.title ?? 'Scheduled OPD visit',
+      status: 'booked',
+      bookedAt: bookedAt,
+      dueAt: bookedAt,
+    );
+  }
+
+  Future<void> _editSuggestedDate(
+    BuildContext context,
+    CareTimelineCubit cubit,
+    ClinicVisitModel? visitWithSuggestion,
+    DateTime? currentDate,
+  ) async {
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: currentDate ?? today.add(const Duration(days: 14)),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
+    );
+    if (picked == null || !context.mounted) {
+      return;
+    }
+    await cubit.saveParentClinicVisit(
+      visitId: visitWithSuggestion?.visitId ?? '',
+      title: visitWithSuggestion?.title ?? 'Follow-up visit',
+      status: visitWithSuggestion?.status ?? 'upcoming',
+      completedAt: visitWithSuggestion?.completedAt,
+      doctorAdvice: visitWithSuggestion?.doctorAdvice ?? '',
+      notes: visitWithSuggestion?.notes ?? '',
+      suggestedNextVisitAt: picked,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocConsumer<CareTimelineCubit, CareTimelineState>(
+      listener: (BuildContext context, CareTimelineState state) {},
+      builder: (BuildContext context, CareTimelineState state) {
+        final CareTimelineCubit cubit = context.read<CareTimelineCubit>();
+        final CarePartnerSnapshot? snap = state.snapshot;
+        final ClinicPartnerModel? clinic = snap?.clinicPartner;
+        final CarePassModel? pass = snap?.carePass;
+        final List<ClinicVisitModel> visits =
+            snap?.visits ?? const <ClinicVisitModel>[];
+
+        ClinicVisitModel? bookedVisit;
+        ClinicVisitModel? visitWithSuggestion;
+        for (final ClinicVisitModel v in visits) {
+          if (bookedVisit == null &&
+              v.status == 'booked' &&
+              v.bookedAt != null) {
+            bookedVisit = v;
+          }
+          if (visitWithSuggestion == null && v.suggestedNextVisitAt != null) {
+            visitWithSuggestion = v;
+          }
+        }
+
+        final ChildCareEventModel? primaryEvent = snap?.primaryCareEvent;
+        final DateTime? confirmedAppointment =
+            bookedVisit?.bookedAt ?? primaryEvent?.confirmedAppointmentAt;
+        final DateTime? suggestedDate =
+            visitWithSuggestion?.suggestedNextVisitAt ??
+            primaryEvent?.clinicConfirmedFollowupAt;
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFFEF8F4),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 32.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  PhaseBHubHeader(
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.clinicCarePassTitle,
+                      'Clinic Care Pass',
+                    ),
+                    subtitle: '',
+                    childName: state.childName,
+                    onChildChanged: cubit.init,
+                  ),
+                  14.spaceH,
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.yourNextStepLabel,
+                    'Your next step',
+                  ).appText(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
+                  10.spaceH,
+                  _buildNextStepCard(
+                    context: context,
+                    cubit: cubit,
+                    confirmedAppointment: confirmedAppointment,
+                    bookedVisit: bookedVisit,
+                    suggestedDate: suggestedDate,
+                    visitWithSuggestion: visitWithSuggestion,
+                  ),
+                  20.spaceH,
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.beforeYourVisitLabel,
+                    'Before your visit',
+                  ).appText(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
+                  10.spaceH,
+                  _NavActionTile(
+                    icon: Icons.description_outlined,
+                    iconBg: const Color(0xFFF3F1FC),
+                    iconColor: secondaryColor,
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.visitSummaryTitle,
+                      'Visit summary',
+                    ),
+                    subtitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.visitSummarySubtitle,
+                      'Review notes for your doctor.',
+                    ),
+                    onTap: () => context.push(RoutePaths.preOpdBrief),
+                  ),
+                  20.spaceH,
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.yourClinicLabel,
+                    'Your clinic',
+                  ).appText(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
+                  10.spaceH,
+                  if (clinic != null) _buildClinicCard(context, clinic, pass),
+                  12.spaceH,
+                  _NavActionTile(
+                    icon: Icons.calendar_today_outlined,
+                    iconBg: const Color(0xFFFFF4DC),
+                    iconColor: const Color(0xFFB87000),
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.pastVisitsTitle,
+                      'Past visits',
+                    ),
+                    subtitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.pastVisitsSubtitle,
+                      'See past visits and advice.',
+                    ),
+                    onTap: () => context.push(RoutePaths.pastVisits),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildNextStepCard({
+    required BuildContext context,
+    required CareTimelineCubit cubit,
+    required DateTime? confirmedAppointment,
+    required ClinicVisitModel? bookedVisit,
+    required DateTime? suggestedDate,
+    required ClinicVisitModel? visitWithSuggestion,
+  }) {
+    final bool hasConfirmed = confirmedAppointment != null;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(18.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF2BC),
+        borderRadius: BorderRadius.circular(24.r),
+        border: Border.all(color: const Color(0xFFF3DE96)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          (hasConfirmed
+                  ? 'Your upcoming appointment'
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.bookYourNextVisitTitle,
+                      'Book your next visit',
+                    ))
+              .appText(
+                fontSize: 21,
+                fraunces: true,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
+          12.spaceH,
+          if (hasConfirmed) ...<Widget>[
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18.r),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 36.w,
+                    height: 36.w,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF7EF),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Icon(
+                      Icons.event_available_rounded,
+                      color: greenColor,
+                      size: 19.sp,
+                    ),
+                  ),
+                  12.spaceW,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        DateFormat('EEE, d MMM · h:mm a')
+                            .format(confirmedAppointment)
+                            .appText(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                        2.spaceH,
+                        (bookedVisit?.isClinicVerified == true
+                                ? 'Confirmed by clinic'
+                                : 'Saved by you')
+                            .appText(
+                              fontSize: 12.5,
+                              color: greenColor,
+                              fontWeight: FontWeight.w600,
+                              textAlign: TextAlign.start,
+                            ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        _recordBookedAppointment(context, cubit, bookedVisit),
+                    child: AppLocale.tr(context, LocaleKeys.edit, 'Edit')
+                        .appText(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFD96443),
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            12.spaceH,
+          ] else ...<Widget>[
+            if (suggestedDate != null) ...<Widget>[
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFFAEB),
+                  borderRadius: BorderRadius.circular(18.r),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      width: 36.w,
+                      height: 36.w,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFECC0),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child: Icon(
+                        Icons.calendar_today_outlined,
+                        color: const Color(0xFF9E6200),
+                        size: 18.sp,
+                      ),
+                    ),
+                    12.spaceW,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          DateFormat('EEE, d MMM').format(suggestedDate).appText(
+                            fontSize: 17,
+                            fraunces: true,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
+                          2.spaceH,
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.dateSuggestedByDoctor,
+                            'Date suggested by your doctor',
+                          ).appText(
+                            fontSize: 12.5,
+                            color: greyColor6,
+                            textAlign: TextAlign.start,
+                          ),
+                          if (visitWithSuggestion?.isClinicVerified != true)
+                            'Added by you'.appText(
+                              fontSize: 11.5,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _editSuggestedDate(
+                        context,
+                        cubit,
+                        visitWithSuggestion,
+                        suggestedDate,
+                      ),
+                      child: AppLocale.tr(context, LocaleKeys.edit, 'Edit')
+                          .appText(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFD96443),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              10.spaceH,
+            ],
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 8.w,
+                  height: 8.w,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFB87000),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                8.spaceW,
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.noAppointmentSaved,
+                  'No appointment saved',
+                ).appText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF6B5924),
+                ),
+              ],
+            ),
+            14.spaceH,
+          ],
+          AppButton(
+            padding: EdgeInsets.zero,
+            height: 48.h,
+            backgroundColor: const Color(0xFFE06547),
+            borderColor: const Color(0xFFE06547),
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.bookWithClinicBtn,
+              'Book with clinic',
+            ),
+            onTap: cubit.openClinicBooking,
+          ),
+          8.spaceH,
+          Center(
+            child: 'Book online or call the clinic.'.appText(
+              fontSize: 12,
+              color: const Color(0xFF6B5924),
+            ),
+          ),
+          Center(
+            child: TextButton(
+              onPressed: () =>
+                  _recordBookedAppointment(context, cubit, bookedVisit),
+              child: AppLocale.tr(
+                context,
+                LocaleKeys.alreadyBookedAddDate,
+                'Already booked? Add date & time',
+              ).appText(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFFD96443),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildClinicCard(
+    BuildContext context,
+    ClinicPartnerModel clinic,
+    CarePassModel? pass,
+  ) {
+    final String validText = pass?.expiresAt != null
+        ? 'Valid until ${DateFormat('d MMM yyyy').format(pass!.expiresAt!)}'
+        : '';
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF7EF),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(
+                  Icons.local_hospital_rounded,
+                  color: greenColor,
+                  size: 20.sp,
+                ),
+              ),
+              12.spaceW,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    clinic.name.appText(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
+                    if (clinic.location.isNotEmpty) ...<Widget>[
+                      2.spaceH,
+                      clinic.location.appText(
+                        fontSize: 13,
+                        color: greyColor6,
+                        textAlign: TextAlign.start,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          12.spaceH,
+          const Divider(height: 1, color: Color(0xFFF2ECE6)),
+          10.spaceH,
+          Row(
+            children: <Widget>[
+              Icon(Icons.check_circle_outline_rounded,
+                  color: greenColor, size: 16.sp),
+              6.spaceW,
+              AppLocale.tr(
+                context,
+                LocaleKeys.carePassActiveLabel,
+                'Care Pass active',
+              ).appText(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: greenColor,
+              ),
+              const Spacer(),
+              if (validText.isNotEmpty)
+                validText.appText(fontSize: 12.5, color: greyColor6),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavActionTile extends StatelessWidget {
+  const _NavActionTile({
+    required this.icon,
+    required this.iconBg,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconBg;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(22.r),
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(16.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22.r),
+          border: Border.all(color: const Color(0xFFF0E9E2)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                color: iconBg,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(icon, color: iconColor, size: 20.sp),
+            ),
+            12.spaceW,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  title.appText(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                    color: darkBlue,
+                    textAlign: TextAlign.start,
+                  ),
+                  2.spaceH,
+                  subtitle.appText(
+                    fontSize: 12.5,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: greyColor6, size: 20.sp),
+          ],
+        ),
+      ),
+    );
+  }
+}
