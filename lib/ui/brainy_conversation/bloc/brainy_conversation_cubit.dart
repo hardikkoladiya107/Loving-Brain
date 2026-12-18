@@ -935,55 +935,59 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         pendingSafetySourceMessage: displayHeadline,
       );
 
-      final String convId = await _ensureConversationCreated(displayHeadline);
+      try {
+        final String convId = await _ensureConversationCreated(displayHeadline);
 
-      await AuthRepo.instance.addChatToConversation(
-        conversationId: convId,
-        request: <String, dynamic>{
-          'text': displayHeadline,
-          'chip_title': optimisticUserMsg.chipTitle,
-          'headline': displayHeadline,
-          'subtext': null,
-          'card_type': 'user',
-          'type': 'input_text',
-          'role': 'user',
-          'image_local_path': effectiveImageFiles.isNotEmpty
-              ? effectiveImageFiles.first.path
-              : null,
-          'image_local_paths': effectiveImageFiles
-              .map((File f) => f.path)
-              .toList(),
-          'audio_local_path': effectiveAudioFile?.path,
-          'image_network_path': '',
-          'image_network_paths': <String>[],
-          'audio_network_path': '',
-          'is_saved': false,
-          'time_stamp': Timestamp.now(),
-        },
-      );
+        await AuthRepo.instance.addChatToConversation(
+          conversationId: convId,
+          request: <String, dynamic>{
+            'text': displayHeadline,
+            'chip_title': optimisticUserMsg.chipTitle,
+            'headline': displayHeadline,
+            'subtext': null,
+            'card_type': 'user',
+            'type': 'input_text',
+            'role': 'user',
+            'image_local_path': effectiveImageFiles.isNotEmpty
+                ? effectiveImageFiles.first.path
+                : null,
+            'image_local_paths': effectiveImageFiles
+                .map((File f) => f.path)
+                .toList(),
+            'audio_local_path': effectiveAudioFile?.path,
+            'image_network_path': '',
+            'image_network_paths': <String>[],
+            'audio_network_path': '',
+            'is_saved': false,
+            'time_stamp': Timestamp.now(),
+          },
+        );
 
-      await AuthRepo.instance.addChatToConversation(
-        conversationId: convId,
-        request: <String, dynamic>{
-          'text': safetyMsg.headline,
-          'chip_title': safetyMsg.chipTitle,
-          'headline': safetyMsg.headline,
-          'subtext': safetyMsg.subtext,
-          'card_type': isAcuteEmergency ? 'safetyAlert' : 'clinicalConcern',
-          'type': 'text',
-          'role': 'assistant',
-          'image_local_path': null,
-          'image_local_paths': <String>[],
-          'audio_local_path': null,
-          'image_network_path': '',
-          'image_network_paths': <String>[],
-          'audio_network_path': '',
-          'is_saved': false,
-          'time_stamp': Timestamp.fromMillisecondsSinceEpoch(
-            DateTime.now().millisecondsSinceEpoch + 10,
-          ),
-        },
-      );
+        await AuthRepo.instance.addChatToConversation(
+          conversationId: convId,
+          request: <String, dynamic>{
+            'text': safetyMsg.headline,
+            'chip_title': safetyMsg.chipTitle,
+            'headline': safetyMsg.headline,
+            'subtext': safetyMsg.subtext,
+            'card_type': isAcuteEmergency ? 'safetyAlert' : 'clinicalConcern',
+            'type': 'text',
+            'role': 'assistant',
+            'image_local_path': null,
+            'image_local_paths': <String>[],
+            'audio_local_path': null,
+            'image_network_path': '',
+            'image_network_paths': <String>[],
+            'audio_network_path': '',
+            'is_saved': false,
+            'time_stamp': Timestamp.fromMillisecondsSinceEpoch(
+              DateTime.now().millisecondsSinceEpoch + 10,
+            ),
+          },
+        );
+      } catch (_) {
+        // Emergency UI state is already shown immediately; never fail on offline persist.
+      }
       return;
     }
 
