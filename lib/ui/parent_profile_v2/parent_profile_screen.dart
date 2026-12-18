@@ -20,6 +20,7 @@ import 'package:loving_brain/ui/widget/editable_field_card.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
 import 'package:loving_brain/ui/widget/location_picker_sheet.dart';
 import 'package:loving_brain/ui/widget/setting_tile.dart';
+import 'package:loving_brain/ui/parent_profile_v2/sheets/pilot_feedback_sheet.dart';
 
 class ParentProfileScreen extends StatefulWidget {
   const ParentProfileScreen({super.key});
@@ -477,6 +478,22 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             onTap: () {
                               context.push(RoutePaths.privacyData);
                             },
+                          ),
+                          12.spaceH,
+                          SettingTile(
+                            icon: const Icon(
+                              Icons.star_outline_rounded,
+                              color: primaryColor,
+                            ),
+                            iconBackgroundColor: const Color(0xFFFFF0E5),
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.pilotFeedbackTitle,
+                              'Share pilot feedback',
+                            ),
+                            subtitle:
+                                "Rate how helpful LovingBrain feels (1-5)",
+                            onTap: () => showPilotFeedbackSheet(context),
                           ),
                           12.spaceH,
                           SettingTile(

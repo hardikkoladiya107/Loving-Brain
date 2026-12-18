@@ -46,6 +46,40 @@ class PilotFeatureFlags {
     }
   }
 
+  /// Applies remote Firestore `app_config/pilot` flags cleanly when keys exist.
+  void configureFromMap(Map<String, dynamic> map) {
+    configure(
+      programsTab: map['enableProgramsTab'] is bool
+          ? map['enableProgramsTab'] as bool
+          : null,
+      restTogetherRecommendations:
+          map['enableRestTogetherRecommendations'] is bool
+          ? map['enableRestTogetherRecommendations'] as bool
+          : null,
+      shortPrograms: map['enableShortPrograms'] is bool
+          ? map['enableShortPrograms'] as bool
+          : null,
+      askAnExpert: map['enableAskAnExpert'] is bool
+          ? map['enableAskAnExpert'] as bool
+          : null,
+      paidSubscriptions: map['enablePaidSubscriptions'] is bool
+          ? map['enablePaidSubscriptions'] as bool
+          : null,
+      oneOnOneExperts: map['enableOneOnOneExperts'] is bool
+          ? map['enableOneOnOneExperts'] as bool
+          : null,
+    );
+  }
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'enableProgramsTab': enableProgramsTab,
+    'enableRestTogetherRecommendations': enableRestTogetherRecommendations,
+    'enableShortPrograms': enableShortPrograms,
+    'enableAskAnExpert': enableAskAnExpert,
+    'enablePaidSubscriptions': enablePaidSubscriptions,
+    'enableOneOnOneExperts': enableOneOnOneExperts,
+  };
+
   /// Resets all flags back to the Priority 1 Core Pilot defaults.
   @visibleForTesting
   void resetToPilotDefaults() {

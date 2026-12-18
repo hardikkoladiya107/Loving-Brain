@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/location_data_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -756,6 +757,13 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       ]);
       await preferences.saveDefaultChildModel(savedChild);
       await preferences.saveChildModel(savedChild);
+      unawaited(
+        CarePartnerAnalytics.instance.markAccountActivated(
+          entrySource: (user.clinicPartnerId?.trim().isNotEmpty ?? false)
+              ? 'clinic_invite'
+              : 'direct',
+        ),
+      );
       unawaited(
         CarePartnerRepo.instance.loadSnapshot(
           childId: childDoc.id,

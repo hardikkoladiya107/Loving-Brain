@@ -237,7 +237,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
             ],
           ),
           8.spaceH,
-          'Your Clinic Care Pass already covers Vaccination timeline tracking, clinic booking, and partner short guides. Upgrading to LovingBrain Plus is completely optional.'
+          'Your Clinic Care Pass includes connected clinic reminders, Pre-OPD Summary, Vaccination schedule & records, and limited Brainy AI access. Plus adds Extended Brainy AI, Short programs, and Ask an Expert — upgrading is optional.'
               .appText(
                 fontSize: 13,
                 color: greyColor,
@@ -258,9 +258,10 @@ class _MembershipScreenState extends State<MembershipScreen> {
     required String renewalText,
   }) {
     final List<String> features = <String>[
+      'Extended Brainy AI access (${config.brainyDailyLimitPlus} messages/day)',
       'Full library of self-paced Short programs',
-      'Up to ${config.monthlyQuestionAllowance} private Ask an Expert questions per month',
-      'Save & export calm sleep and behaviour reflections',
+      'Vaccination tracking and reminders',
+      'Ask an Expert (${config.monthlyQuestionAllowance} private questions/month)',
     ];
 
     return Container(

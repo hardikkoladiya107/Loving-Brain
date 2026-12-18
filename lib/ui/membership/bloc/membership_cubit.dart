@@ -1,10 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/ui/membership/bloc/membership_state.dart';
 
 /// Cubit managing LovingBrain Plus membership status, one-time Rest Together
@@ -18,7 +18,7 @@ class MembershipCubit extends Cubit<MembershipState> {
     changeProps(
       membership: data,
       carePartnerSnapshot: snap,
-      config: ProgramsAndExpertContent.defaultConfig,
+      config: PilotConfigRepo.instance.activeConfig,
       loadStatus: const ApiResultStatus.data(data: true),
     );
   }

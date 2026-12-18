@@ -77,6 +77,40 @@ class EmergencyDetector {
     ),
   ];
 
+  /// Shared multilingual acute red-flag terms covering English, Hindi,
+  /// Malayalam, and Tamil across Brainy AI and Ask an Expert.
+  static const List<String> multilingualRedFlagTerms = <String>[
+    // Hindi (Devanagari & transliterated)
+    'सांस लेने में',
+    'साँस लेने',
+    'सांस नहीं',
+    'नीला पड़',
+    'नीले होंठ',
+    'दौरा',
+    'दौरे',
+    'बेहोश',
+    'होश नहीं',
+    'उल्टी में खून',
+    'saans lene',
+    'behosh',
+    'daura',
+    // Malayalam
+    'ശ്വാസം',
+    'ശ്വാസതടസ്സം',
+    'ശ്വാസംമുട്ടൽ',
+    'അപസ്മാരം',
+    'ബോധരഹിതം',
+    'ബോധമില്ല',
+    'രക്തം',
+    // Tamil
+    'மூச்சு',
+    'சுவாசம்',
+    'வலிப்பு',
+    'மயக்கம்',
+    'சுயநினைவு',
+    'இரத்தம்',
+  ];
+
   static const List<String> _clinicalKeywords = <String>[
     'high fever',
     'fever of',
@@ -151,6 +185,25 @@ class EmergencyDetector {
       }
     }
 
+    if (matchesMultilingualEmergency(clean)) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /// Checks shared non-English acute emergency phrases cleanly without
+  /// triggering false positives on English substrings.
+  static bool matchesMultilingualEmergency(String text) {
+    final String lower = text.trim().toLowerCase();
+    if (lower.isEmpty) {
+      return false;
+    }
+    for (final String term in multilingualRedFlagTerms) {
+      if (lower.contains(term.toLowerCase())) {
+        return true;
+      }
+    }
     return false;
   }
 

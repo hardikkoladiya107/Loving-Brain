@@ -855,6 +855,7 @@ async function updateCareVisitAndDoses(
       clinicConfirmedFollowupAt = null,
       clearFollowupDate = false,
       notes = "",
+      visitSource = "parent_reported",
     },
 ) {
   if (!stageId) {
@@ -976,6 +977,9 @@ async function updateCareVisitAndDoses(
     nextFollowupAt = null;
   }
 
+  const normalizedVisitSource =
+    visitSource === "clinic_confirmed" ? "clinic_confirmed" : "parent_reported";
+
   const writePayload = {
     child_id: childId,
     family_id: canonicalFamilyId,
@@ -1006,7 +1010,8 @@ async function updateCareVisitAndDoses(
           (nextFollowupAt ?
             admin.firestore.Timestamp.fromDate(nextFollowupAt) :
             null)),
-    confirmation_source: "parent",
+    confirmation_source: normalizedVisitSource === "clinic_confirmed" ? "clinic" : "parent",
+    visit_source: normalizedVisitSource,
     updated_at: admin.firestore.Timestamp.fromDate(now),
   };
 
@@ -1050,7 +1055,8 @@ async function updateCareVisitAndDoses(
             computedStage.stageStatus === "complete" ?
               "completed" :
               nextVisitStatus,
-          source: "parent",
+          source: normalizedVisitSource === "clinic_confirmed" ? "clinic" : "parent",
+          visit_source: normalizedVisitSource,
           notes: String(notes || ""),
           updated_at: admin.firestore.Timestamp.fromDate(now),
         },

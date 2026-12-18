@@ -196,6 +196,7 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
   }
 
   Widget _buildAllowanceBanner(BuildContext context, AskExpertState state) {
+    final String languages = state.config.supportedReplyLanguages.join(', ');
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(14.w),
@@ -204,11 +205,14 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
         borderRadius: BorderRadius.circular(18.r),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Icon(Icons.lock_outline_rounded, color: secondaryColor, size: 19.sp),
           10.spaceW,
           Expanded(
-            child:
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
                 '${state.remainingMonthlyQuestions} of ${state.config.monthlyQuestionAllowance} monthly questions remaining · private by default'
                     .appText(
                       fontSize: 12.5,
@@ -216,6 +220,14 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                       color: darkBlue,
                       textAlign: TextAlign.start,
                     ),
+                4.spaceH,
+                'Mentor replies supported in: $languages'.appText(
+                  fontSize: 11.5,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                ),
+              ],
+            ),
           ),
         ],
       ),

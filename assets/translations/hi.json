@@ -848,5 +848,13 @@
   "reviewYourPurchaseTitle": "अपनी ख़रीदारी की समीक्षा करें",
   "continueToPaymentBtn": "भुगतान के लिए आगे बढ़ें",
   "paymentSuccessfulTitle": "भुगतान सफल रहा",
-  "goToProgramBtn": "प्रोग्राम पर जाएँ"
+  "goToProgramBtn": "प्रोग्राम पर जाएँ",
+  "pilotFeedbackTitle": "पायलट फ़ीडबैक साझा करें",
+  "pilotFeedbackSubtitle": "आपकी दिनचर्या के लिए LovingBrain कितना मददगार रहा? केवल आपकी 1-5 रेटिंग सहेजी जाती है।",
+  "submitFeedbackBtn": "रेटिंग सबमिट करें",
+  "viewReceiptBtn": "रसीद देखें",
+  "supportedReplyLanguagesNote": "मेंटर उत्तर उपलब्ध भाषाएँ: English, മലയാളം, हिन्दी, தமிழ்",
+  "comingSoonLabel": "जल्द आ रहा है",
+  "vaccinationTrackingPlusNote": "टीकाकरण ट्रैकिंग और रिमाइंडर LovingBrain Plus या सक्रिय Clinic Care Pass में शामिल हैं — अपग्रेड में टीकों या क्लिनिक विज़िट का शुल्क शामिल नहीं है।",
+  "brainyLimitReachedNotice": "आज की Brainy AI सीमा पूरी हो गई है"
 }

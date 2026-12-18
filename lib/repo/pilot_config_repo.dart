@@ -29,8 +29,7 @@ class PilotConfigRepo {
       return;
     }
     try {
-      final Map<String, dynamic> map =
-          jsonDecode(raw) as Map<String, dynamic>;
+      final Map<String, dynamic> map = jsonDecode(raw) as Map<String, dynamic>;
       applyConfigMap(map, persist: false);
     } catch (_) {
       // Ignore malformed cache; defaults remain safe.
@@ -75,6 +74,13 @@ class PilotConfigRepo {
   @visibleForTesting
   void resetToDefaults() {
     _activeConfig = ProgramsAndExpertContent.defaultConfig;
-    PilotFeatureFlags.instance.resetToPilotDefaults();
+    PilotFeatureFlags.instance.configure(
+      programsTab: false,
+      restTogetherRecommendations: false,
+      shortPrograms: false,
+      askAnExpert: false,
+      paidSubscriptions: false,
+      oneOnOneExperts: false,
+    );
   }
 }

@@ -848,5 +848,13 @@
   "reviewYourPurchaseTitle": "Review your purchase",
   "continueToPaymentBtn": "Continue to payment",
   "paymentSuccessfulTitle": "Payment successful",
-  "goToProgramBtn": "Go to program"
+  "goToProgramBtn": "Go to program",
+  "pilotFeedbackTitle": "Share pilot feedback",
+  "pilotFeedbackSubtitle": "How helpful has LovingBrain been for your routine? Only your rating (1-5) is saved.",
+  "submitFeedbackBtn": "Submit rating",
+  "viewReceiptBtn": "View receipt",
+  "supportedReplyLanguagesNote": "Mentor replies supported in: English, Malayalam, Hindi, Tamil",
+  "comingSoonLabel": "Coming soon",
+  "vaccinationTrackingPlusNote": "Vaccination tracking and reminders are included with LovingBrain Plus or an active Clinic Care Pass — upgrading never covers vaccine doses or clinic visits.",
+  "brainyLimitReachedNotice": "Daily Brainy AI limit reached"
 }

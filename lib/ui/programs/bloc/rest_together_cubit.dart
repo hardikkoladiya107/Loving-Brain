@@ -1,8 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/ui/programs/bloc/rest_together_state.dart';
 
 /// Cubit managing Rest Together overview accordions, enrollment state,
@@ -12,9 +13,15 @@ class RestTogetherCubit extends Cubit<RestTogetherState> {
 
   void init() {
     final MembershipStateData loaded = MembershipRepo.instance.loadState();
+    final MembershipConfig activeConfig = PilotConfigRepo.instance.activeConfig;
+    if (!loaded.restTogetherEnrolled) {
+      CarePartnerAnalytics.instance.trackPaidProgramOffered(
+        programId: 'rest_together_21d',
+      );
+    }
     changeProps(
       membership: loaded,
-      config: ProgramsAndExpertContent.defaultConfig,
+      config: activeConfig,
       showEnrolledView: loaded.restTogetherEnrolled,
       loadStatus: const ApiResultStatus.data(data: true),
     );

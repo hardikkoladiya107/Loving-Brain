@@ -15,61 +15,17 @@ class AskExpertSafetyFilter {
   );
   static final RegExp _phonePattern = RegExp(r'(?:\+?\d[\s\-().]?){8,}');
 
-  /// Multilingual red-flag terms covering English, Malayalam, Hindi, and Tamil.
-  /// Keyword matching is a safety aid, not a guarantee of triage.
-  static const List<String> _redFlagTerms = <String>[
-    // English
-    'difficulty breathing',
-    'trouble breathing',
-    'not breathing',
-    'stopped breathing',
-    'turning blue',
-    'blue lips',
-    'seizure',
-    'convulsion',
-    'fits',
-    'unresponsive',
-    "won't wake",
-    'cannot wake',
+  /// Additional Ask an Expert specific safety phrases combined with the shared
+  /// multilingual emergency detector. Keyword matching is a safety aid only.
+  static const List<String> _extraAskExpertSafetyTerms = <String>[
     'blood in stool',
-    'vomiting blood',
-    'coughing blood',
     'poison',
-    'swallowed battery',
+    'fits',
     'hurt my child',
     'harm my baby',
-    // Hindi (Devanagari & transliterated)
-    'सांस लेने में',
-    'साँस लेने',
-    'सांस नहीं',
-    'नीला पड़',
-    'नीले होंठ',
-    'दौरा',
-    'दौरे',
-    'बेहोश',
-    'होश नहीं',
     'खून',
-    'उल्टी में खून',
-    'saans lene',
-    'behosh',
-    'daura',
-    // Malayalam
-    'ശ്വാസം',
-    'ശ്വാസതടസ്സം',
-    'ശ്വാസംമുട്ടൽ',
     'നീല',
-    'അപസ്മാരം',
-    'ബോധരഹിതം',
-    'ബോധമില്ല',
-    'രക്തം',
-    // Tamil
-    'மூச்சு',
-    'சுவாசம்',
     'நீலம்',
-    'வலிப்பு',
-    'மயக்கம்',
-    'சுயநினைவு',
-    'இரத்தம்',
   ];
 
   static AskExpertSafetyResult evaluate(String input) {
@@ -83,7 +39,7 @@ class AskExpertSafetyFilter {
     String reason = redFlag ? 'acute_emergency' : '';
 
     if (!redFlag) {
-      for (final String term in _redFlagTerms) {
+      for (final String term in _extraAskExpertSafetyTerms) {
         if (lower.contains(term.toLowerCase())) {
           redFlag = true;
           reason = term;

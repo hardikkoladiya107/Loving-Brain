@@ -1381,8 +1381,9 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
               color: greyColor6,
               textAlign: TextAlign.start,
             ),
-        if (!(cubit.state.snapshot?.carePass.hasFullProgramAccess() ?? false) &&
-            !MembershipRepo.instance.loadState().isPlusActive &&
+        if (!MembershipRepo.instance.hasVaccinationTrackingAccess(
+              cubit.state.snapshot,
+            ) &&
             PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
           14.spaceH,
           GestureDetector(
@@ -1404,13 +1405,16 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                   10.spaceW,
                   Expanded(
                     child:
-                        'Learn about LovingBrain Plus · extra self-paced parent guides'
-                            .appText(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: darkBlue,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.vaccinationTrackingPlusNote,
+                          'Vaccination tracking and reminders are included with LovingBrain Plus or an active Clinic Care Pass — upgrading never covers vaccine doses or clinic visits.',
+                        ).appText(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
                   Icon(
                     Icons.chevron_right_rounded,

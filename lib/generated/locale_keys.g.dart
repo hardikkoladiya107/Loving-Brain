@@ -920,4 +920,12 @@ abstract class LocaleKeys {
   static const continueToPaymentBtn = 'continueToPaymentBtn';
   static const paymentSuccessfulTitle = 'paymentSuccessfulTitle';
   static const goToProgramBtn = 'goToProgramBtn';
+  static const pilotFeedbackTitle = 'pilotFeedbackTitle';
+  static const pilotFeedbackSubtitle = 'pilotFeedbackSubtitle';
+  static const submitFeedbackBtn = 'submitFeedbackBtn';
+  static const viewReceiptBtn = 'viewReceiptBtn';
+  static const supportedReplyLanguagesNote = 'supportedReplyLanguagesNote';
+  static const comingSoonLabel = 'comingSoonLabel';
+  static const vaccinationTrackingPlusNote = 'vaccinationTrackingPlusNote';
+  static const brainyLimitReachedNotice = 'brainyLimitReachedNotice';
 }

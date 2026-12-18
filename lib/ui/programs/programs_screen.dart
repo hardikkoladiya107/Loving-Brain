@@ -19,6 +19,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_state.dart';
@@ -291,7 +292,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         final CarePartnerSnapshot? snapshot = state.snapshot;
         final bool hasCarePassAccess =
             snapshot != null && snapshot.carePass.hasFullProgramAccess();
-        final MembershipConfig config = ProgramsAndExpertContent.defaultConfig;
+        final MembershipConfig config = PilotConfigRepo.instance.activeConfig;
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -833,7 +834,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         .length;
     final Color accent = Color(item.accentColorHex);
     final Color tint = Color(item.cardTintHex);
-    final bool unlocked = _membership.isPlusActive || hasCarePassAccess;
+    final bool unlocked = _membership.isPlusActive;
 
     return GestureDetector(
       onTap: () =>

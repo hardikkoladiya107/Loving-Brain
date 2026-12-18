@@ -146,7 +146,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                     },
                   ),
                 ] else ...<Widget>[
-                  'This full lesson is included with LovingBrain Plus or an active Clinic Care Pass.'
+                  'This full lesson is included with LovingBrain Plus. Clinic Care Pass covers clinic care and vaccination; short programs are an optional Plus upgrade.'
                       .appText(
                         fontSize: 14,
                         color: greyColor6,
@@ -415,8 +415,8 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
               Expanded(
                 child:
                     (state.hasFullAccess
-                            ? 'Included with your membership or active Clinic Care Pass.'
-                            : 'Preview the first guide free · Full guides included with LovingBrain Plus or Clinic Care Pass.')
+                            ? 'Included with your LovingBrain Plus membership.'
+                            : 'Preview the first guide free · Full guides are included with LovingBrain Plus.')
                         .appText(
                           fontSize: 12.5,
                           color: greyColor,
@@ -730,7 +730,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                       ],
                     ),
                   ),
-                  if (lesson.isPreview && !modeData.hasFullAccess)
+                  if (lesson.isPreview && !modeData.hasFullAccess) ...<Widget>[
                     Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: 8.w,
@@ -746,6 +746,24 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                         color: secondaryColor,
                       ),
                     ),
+                  ] else if (!lesson.isPreview &&
+                      !modeData.hasFullAccess) ...<Widget>[
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 4.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF4E5),
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: 'Plus'.appText(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: primaryColor,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

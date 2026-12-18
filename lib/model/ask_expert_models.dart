@@ -13,6 +13,15 @@ class MembershipConfig {
     this.monthlyQuestionAllowance = 2,
     this.expectedReplyWindow = 'One working day',
     this.cohortStatusLabel = 'Schedule to be confirmed',
+    this.brainyDailyLimitFree = 5,
+    this.brainyDailyLimitCarePass = 10,
+    this.brainyDailyLimitPlus = 40,
+    this.supportedReplyLanguages = const <String>[
+      'English',
+      'Malayalam',
+      'Hindi',
+      'Tamil',
+    ],
   });
 
   final int plusMonthlyPriceInr;
@@ -20,6 +29,53 @@ class MembershipConfig {
   final int monthlyQuestionAllowance;
   final String expectedReplyWindow;
   final String cohortStatusLabel;
+  final int brainyDailyLimitFree;
+  final int brainyDailyLimitCarePass;
+  final int brainyDailyLimitPlus;
+  final List<String> supportedReplyLanguages;
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'plusMonthlyPriceInr': plusMonthlyPriceInr,
+    'restTogetherPriceInr': restTogetherPriceInr,
+    'monthlyQuestionAllowance': monthlyQuestionAllowance,
+    'expectedReplyWindow': expectedReplyWindow,
+    'cohortStatusLabel': cohortStatusLabel,
+    'brainyDailyLimitFree': brainyDailyLimitFree,
+    'brainyDailyLimitCarePass': brainyDailyLimitCarePass,
+    'brainyDailyLimitPlus': brainyDailyLimitPlus,
+    'supportedReplyLanguages': supportedReplyLanguages,
+  };
+
+  factory MembershipConfig.fromMap(Map<String, dynamic> map) {
+    final List<String>? langs =
+        (map['supportedReplyLanguages'] as List<dynamic>?)
+            ?.map((dynamic e) => e.toString().trim())
+            .where((String s) => s.isNotEmpty)
+            .toList();
+    return MembershipConfig(
+      plusMonthlyPriceInr: (map['plusMonthlyPriceInr'] as num?)?.toInt() ?? 499,
+      restTogetherPriceInr:
+          (map['restTogetherPriceInr'] as num?)?.toInt() ?? 5499,
+      monthlyQuestionAllowance:
+          (map['monthlyQuestionAllowance'] as num?)?.toInt() ?? 2,
+      expectedReplyWindow:
+          (map['expectedReplyWindow']?.toString().trim().isNotEmpty ?? false)
+          ? map['expectedReplyWindow'].toString().trim()
+          : 'One working day',
+      cohortStatusLabel:
+          (map['cohortStatusLabel']?.toString().trim().isNotEmpty ?? false)
+          ? map['cohortStatusLabel'].toString().trim()
+          : 'Schedule to be confirmed',
+      brainyDailyLimitFree: (map['brainyDailyLimitFree'] as num?)?.toInt() ?? 5,
+      brainyDailyLimitCarePass:
+          (map['brainyDailyLimitCarePass'] as num?)?.toInt() ?? 10,
+      brainyDailyLimitPlus:
+          (map['brainyDailyLimitPlus'] as num?)?.toInt() ?? 40,
+      supportedReplyLanguages: (langs != null && langs.isNotEmpty)
+          ? langs
+          : const <String>['English', 'Malayalam', 'Hindi', 'Tamil'],
+    );
+  }
 }
 
 class MembershipStateData {

@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/brain_ai_system_prompt.dart';
 import 'package:loving_brain/core/ai_data_tools.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
 import 'package:loving_brain/model/ai_response_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -20,6 +21,9 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 
 import 'brainy_conversation_state.dart';
 
@@ -889,6 +893,14 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
                 EmergencyDetector.isConcerningHealth(cleanText)));
 
     if (isAcuteEmergency || isClinicalConcern) {
+      unawaited(
+        CarePartnerAnalytics.instance.logSafetyOrPrivacyIncident(
+          category: isAcuteEmergency
+              ? 'brainy_emergency_intercepted'
+              : 'brainy_clinical_redirected',
+          surface: 'brainy_ai',
+        ),
+      );
       final BrainyMessage safetyMsg = isAcuteEmergency
           ? BrainyMessage(
               id: 'safety_${DateTime.now().millisecondsSinceEpoch}',
@@ -974,6 +986,39 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       );
       return;
     }
+
+    final int remainingQuota = MembershipRepo.instance
+        .remainingBrainyMessagesToday(
+          CarePartnerRepo.instance.cachedSnapshot,
+          config: PilotConfigRepo.instance.activeConfig,
+        );
+    if (remainingQuota <= 0) {
+      final int dailyCap = MembershipRepo.instance.dailyBrainyLimitFor(
+        CarePartnerRepo.instance.cachedSnapshot,
+        config: PilotConfigRepo.instance.activeConfig,
+      );
+      changeProps(
+        messages: <BrainyMessage>[
+          ..._withoutPlaceholders(state.messages),
+          optimisticUserMsg,
+          BrainyMessage(
+            id: 'quota_${DateTime.now().millisecondsSinceEpoch}',
+            type: MessageType.aiInfo,
+            chipTitle: 'Daily limit reached',
+            headline: 'Daily Brainy AI limit reached ($dailyCap/day)',
+            subtext:
+                'Your saved child logs and guidance remain available anytime. Daily allowance resets tomorrow, or explore LovingBrain Plus for extended Brainy AI access.',
+          ),
+        ],
+        isTyping: false,
+        clearSelectedImage: true,
+        clearSelectedImages: true,
+        clearAttachedAudio: true,
+        isAttachedAudioPlaying: false,
+      );
+      return;
+    }
+    unawaited(MembershipRepo.instance.recordBrainyMessageUsed());
 
     final List<ConnectivityResult> connectivity = await Connectivity()
         .checkConnectivity();

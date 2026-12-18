@@ -5,6 +5,7 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const admin = require("firebase-admin");
 const carePartnerService = require("../services/carePartnerService");
+const pilotConfigService = require("../services/pilotConfigService");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -96,7 +97,15 @@ exports.updateCareVisitAndDoses = onCall(async (request) => {
     clinicConfirmedFollowupAt: data.clinicConfirmedFollowupAt || null,
     clearFollowupDate: Boolean(data.clearFollowupDate),
     notes: typeof data.notes === "string" ? data.notes : "",
+    visitSource:
+      typeof data.visitSource === "string" ?
+        data.visitSource.trim() :
+        "parent_reported",
   });
+});
+
+exports.getPilotConfig = onCall(async () => {
+  return pilotConfigService.getPilotConfig(db);
 });
 
 exports.createExpertBooking = onCall(async (request) => {

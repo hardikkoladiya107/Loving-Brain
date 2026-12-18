@@ -31,6 +31,64 @@ class PaymentSuccessScreen extends StatefulWidget {
 }
 
 class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
+  void _showReceiptSheet(
+    BuildContext context, {
+    required bool isRestTogether,
+    required String receiptId,
+    required String billingText,
+    required MembershipConfig config,
+  }) {
+    final int paidAmount = isRestTogether
+        ? config.restTogetherPriceInr
+        : config.plusMonthlyPriceInr;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                'Payment receipt'.appText(
+                  fontSize: 22,
+                  fraunces: true,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                ),
+                12.spaceH,
+                _buildRow(
+                  'Item',
+                  isRestTogether
+                      ? 'Rest Together (21-day program)'
+                      : 'LovingBrain Plus (Monthly)',
+                ),
+                8.spaceH,
+                _buildRow('Receipt ID', receiptId),
+                8.spaceH,
+                _buildRow('Amount paid', '₹$paidAmount'),
+                8.spaceH,
+                _buildRow('Billing terms', billingText),
+                16.spaceH,
+                AppButton(
+                  height: 46.h,
+                  padding: EdgeInsets.zero,
+                  title: 'Close',
+                  onTap: () => Navigator.of(sheetContext).pop(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -166,6 +224,34 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     padding: EdgeInsets.zero,
                     title: 'Go to Today',
                     onTap: () => context.go(RoutePaths.base),
+                  ),
+                  10.spaceH,
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: Size(double.infinity, 48.h),
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFE7DFD7)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24.r),
+                      ),
+                    ),
+                    onPressed: () => _showReceiptSheet(
+                      context,
+                      isRestTogether: false,
+                      receiptId: receiptId,
+                      billingText: 'Renews monthly · $renewalText',
+                      config: state.config,
+                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.viewReceiptBtn,
+                          'View receipt',
+                        ).appText(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                        ),
                   ),
                   10.spaceH,
                   OutlinedButton(

@@ -63,6 +63,7 @@ const {
   createExpertBooking,
   completeExpertBooking,
   processCarePartnerNotifications,
+  getPilotConfig,
 } = require("./controllers/carePartnerController");
 
 exports.sendScheduledNotification = sendScheduledNotification;
@@ -100,4 +101,5 @@ exports.updateCareVisitAndDoses = updateCareVisitAndDoses;
 exports.createExpertBooking = createExpertBooking;
 exports.completeExpertBooking = completeExpertBooking;
 exports.processCarePartnerNotifications = processCarePartnerNotifications;
+exports.getPilotConfig = getPilotConfig;
 

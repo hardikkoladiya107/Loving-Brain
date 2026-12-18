@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -33,6 +35,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         .loadSnapshot(childId: childId, syncCareSchedule: syncSchedule);
     if (res is Data<CarePartnerSnapshot>) {
       changeProps(snapshot: res.data, loadStatus: res);
+      unawaited(
+        CarePartnerAnalytics.instance.trackFirstMeaningfulActionIfEligible(
+          actionType: 'care_plan_viewed',
+        ),
+      );
       if (res.data.isLinkedToClinic) {
         await CarePartnerAnalytics.instance.logEvent(
           CarePartnerAnalytics.carePartnerCardOpened,
@@ -123,6 +130,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
           visitAttendedAt: attendedAt ?? DateTime.now(),
         );
     if (res is Data<bool>) {
+      unawaited(
+        CarePartnerAnalytics.instance.trackFollowUpVisitCompleted(
+          source: 'parent_reported',
+        ),
+      );
       changeProps(snapshot: CarePartnerRepo.instance.cachedSnapshot);
     } else if (res is Error<bool>) {
       changeProps(actionStatus: res);
@@ -150,6 +162,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
           clearFollowupDate: result.clearFollowupDate,
         );
     if (res is Data<bool>) {
+      unawaited(
+        CarePartnerAnalytics.instance.trackFollowUpVisitCompleted(
+          source: 'parent_reported',
+        ),
+      );
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
         actionStatus: const ApiResultStatus.data(

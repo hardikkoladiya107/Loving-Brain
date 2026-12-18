@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
@@ -144,6 +145,8 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
       builder: (BuildContext context, MyExpertsState state) {
         final MyExpertsCubit cubit = context.read<MyExpertsCubit>();
         final List<GuideProfileModel> list = cubit.filteredSpecialists();
+        final bool comingSoonOnly =
+            !PilotFeatureFlags.instance.enableOneOnOneExperts;
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -191,201 +194,278 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                   ),
                 ),
                 Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 32.h),
-                    children: <Widget>[
-                      Container(
-                        padding: EdgeInsets.all(14.w),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3F2FF),
-                          borderRadius: BorderRadius.circular(18.r),
-                        ),
-                        child:
-                            'Book 1-on-1 non-medical specialists in Lactation, Sleep & Routine, or Parent Coaching. Your partner pediatrician remains your medical Care Partner.'
-                                .appText(
-                                  fontSize: 12,
-                                  color: darkBlue,
-                                  textAlign: TextAlign.start,
-                                  height: 1.4,
-                                ),
-                      ),
-                      14.spaceH,
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: MyExpertsCubit.categories.map((String cat) {
-                            final bool selected = state.selectedCategory == cat;
-                            return Padding(
-                              padding: EdgeInsets.only(right: 8.w),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(24.r),
-                                onTap: () => cubit.selectCategory(cat),
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 14.w,
-                                    vertical: 8.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? primaryColor
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(24.r),
-                                    border: Border.all(
-                                      color: selected
-                                          ? primaryColor
-                                          : const Color(0xFFE5DDD5),
-                                    ),
-                                  ),
-                                  child: cat.appText(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: selected ? Colors.white : darkBlue,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                      16.spaceH,
-                      ...list.map(
-                        (GuideProfileModel guide) => Padding(
-                          padding: EdgeInsets.only(bottom: 12.h),
-                          child: Container(
-                            padding: EdgeInsets.all(16.w),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(22.r),
-                              border: Border.all(
-                                color: const Color(0xFFF0E9E2),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: <Widget>[
-                                    Flexible(
-                                      child: InfoChip(
-                                        chipTitle: guide.supportAreas.isNotEmpty
-                                            ? guide.supportAreas.first
-                                            : 'Specialist',
-                                      ),
-                                    ),
-                                    8.spaceW,
-                                    '${guide.currency} ${guide.priceAmount.toStringAsFixed(0)} · ${guide.sessionDurationMinutes}m'
-                                        .appText(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: primaryColor,
-                                        ),
-                                  ],
-                                ),
-                                10.spaceH,
-                                guide.name.appText(
-                                  fontSize: 18,
-                                  fraunces: true,
-                                  color: darkBlue,
-                                  textAlign: TextAlign.start,
-                                ),
-                                4.spaceH,
-                                guide.title.appText(
-                                  fontSize: 13,
-                                  color: greyColor6,
-                                  textAlign: TextAlign.start,
-                                ),
-                                6.spaceH,
-                                'Languages: ${guide.languages.join(', ')}'
-                                    .appText(
-                                      fontSize: 12,
-                                      color: greyColor4,
-                                      textAlign: TextAlign.start,
-                                    ),
-                                12.spaceH,
-                                AppButton(
-                                  padding: EdgeInsets.zero,
-                                  height: 44.h,
-                                  fontSize: 13,
-                                  title: 'Select slot & book',
-                                  onTap: () =>
-                                      _openBookingSheet(context, cubit, guide),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (state.bookings.isNotEmpty) ...<Widget>[
-                        16.spaceH,
-                        'YOUR EXPERT BOOKINGS'.appText(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: secondaryColor,
-                          textAlign: TextAlign.start,
-                        ),
-                        10.spaceH,
-                        ...state.bookings.map(
-                          (ExpertBookingModel booking) => Padding(
-                            padding: EdgeInsets.only(bottom: 10.h),
-                            child: Container(
+                  child: comingSoonOnly
+                      ? _buildComingSoonView(context)
+                      : ListView(
+                          padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 32.h),
+                          children: <Widget>[
+                            Container(
                               padding: EdgeInsets.all(14.w),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: const Color(0xFFF3F2FF),
                                 borderRadius: BorderRadius.circular(18.r),
                               ),
+                              child:
+                                  'Book 1-on-1 non-medical specialists in Lactation, Sleep & Routine, or Parent Coaching. Your partner pediatrician remains your medical Care Partner.'
+                                      .appText(
+                                        fontSize: 12,
+                                        color: darkBlue,
+                                        textAlign: TextAlign.start,
+                                        height: 1.4,
+                                      ),
+                            ),
+                            14.spaceH,
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
                               child: Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                children: MyExpertsCubit.categories.map((
+                                  String cat,
+                                ) {
+                                  final bool selected =
+                                      state.selectedCategory == cat;
+                                  return Padding(
+                                    padding: EdgeInsets.only(right: 8.w),
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(24.r),
+                                      onTap: () => cubit.selectCategory(cat),
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 14.w,
+                                          vertical: 8.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? primaryColor
+                                              : Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            24.r,
+                                          ),
+                                          border: Border.all(
+                                            color: selected
+                                                ? primaryColor
+                                                : const Color(0xFFE5DDD5),
+                                          ),
+                                        ),
+                                        child: cat.appText(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: selected
+                                              ? Colors.white
+                                              : darkBlue,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                            16.spaceH,
+                            ...list.map(
+                              (GuideProfileModel guide) => Padding(
+                                padding: EdgeInsets.only(bottom: 12.h),
+                                child: Container(
+                                  padding: EdgeInsets.all(16.w),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(22.r),
+                                    border: Border.all(
+                                      color: const Color(0xFFF0E9E2),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: <Widget>[
+                                          Flexible(
+                                            child: InfoChip(
+                                              chipTitle:
+                                                  guide.supportAreas.isNotEmpty
+                                                  ? guide.supportAreas.first
+                                                  : 'Specialist',
+                                            ),
+                                          ),
+                                          8.spaceW,
+                                          '${guide.currency} ${guide.priceAmount.toStringAsFixed(0)} · ${guide.sessionDurationMinutes}m'
+                                              .appText(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                                color: primaryColor,
+                                              ),
+                                        ],
+                                      ),
+                                      10.spaceH,
+                                      guide.name.appText(
+                                        fontSize: 18,
+                                        fraunces: true,
+                                        color: darkBlue,
+                                        textAlign: TextAlign.start,
+                                      ),
+                                      4.spaceH,
+                                      guide.title.appText(
+                                        fontSize: 13,
+                                        color: greyColor6,
+                                        textAlign: TextAlign.start,
+                                      ),
+                                      6.spaceH,
+                                      'Languages: ${guide.languages.join(', ')}'
+                                          .appText(
+                                            fontSize: 12,
+                                            color: greyColor4,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                      12.spaceH,
+                                      AppButton(
+                                        padding: EdgeInsets.zero,
+                                        height: 44.h,
+                                        fontSize: 13,
+                                        title: 'Select slot & book',
+                                        onTap: () => _openBookingSheet(
+                                          context,
+                                          cubit,
+                                          guide,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (state.bookings.isNotEmpty) ...<Widget>[
+                              16.spaceH,
+                              'YOUR EXPERT BOOKINGS'.appText(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: secondaryColor,
+                                textAlign: TextAlign.start,
+                              ),
+                              10.spaceH,
+                              ...state.bookings.map(
+                                (ExpertBookingModel booking) => Padding(
+                                  padding: EdgeInsets.only(bottom: 10.h),
+                                  child: Container(
+                                    padding: EdgeInsets.all(14.w),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(18.r),
+                                    ),
+                                    child: Row(
                                       children: <Widget>[
-                                        '${booking.specialistName} (${booking.category})'
-                                            .appText(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: darkBlue,
-                                              textAlign: TextAlign.start,
-                                            ),
-                                        4.spaceH,
-                                        '${booking.slotLabel} · ${booking.status}'
-                                            .appText(
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              '${booking.specialistName} (${booking.category})'
+                                                  .appText(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: darkBlue,
+                                                    textAlign: TextAlign.start,
+                                                  ),
+                                              4.spaceH,
+                                              '${booking.slotLabel} · ${booking.status}'
+                                                  .appText(
+                                                    fontSize: 12,
+                                                    color: greyColor6,
+                                                    textAlign: TextAlign.start,
+                                                  ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (booking.status != 'completed')
+                                          TextButton(
+                                            onPressed: () =>
+                                                _openCompletePlanDialog(
+                                                  context,
+                                                  cubit,
+                                                  booking,
+                                                ),
+                                            child: 'Complete'.appText(
                                               fontSize: 12,
-                                              color: greyColor6,
-                                              textAlign: TextAlign.start,
+                                              fontWeight: FontWeight.w700,
+                                              color: secondaryColor,
                                             ),
+                                          ),
                                       ],
                                     ),
                                   ),
-                                  if (booking.status != 'completed')
-                                    TextButton(
-                                      onPressed: () => _openCompletePlanDialog(
-                                        context,
-                                        cubit,
-                                        booking,
-                                      ),
-                                      child: 'Complete'.appText(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: secondaryColor,
-                                      ),
-                                    ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ),
+                            ],
+                          ],
                         ),
-                      ],
-                    ],
-                  ),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildComingSoonView(BuildContext context) {
+    return ListView(
+      padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 32.h),
+      children: <Widget>[
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(20.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24.r),
+            border: Border.all(color: const Color(0xFFEBE4DC)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F2FF),
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+                child: 'Coming soon'.appText(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: secondaryColor,
+                ),
+              ),
+              12.spaceH,
+              '1:1 specialist consultations'.appText(
+                fontSize: 24,
+                fraunces: true,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
+              8.spaceH,
+              'Individual 1:1 bookings and specialist payments are not open during this pilot phase. Your partner clinic remains your primary clinical care contact.'
+                  .appText(
+                    fontSize: 13.5,
+                    color: greyColor6,
+                    height: 1.45,
+                    textAlign: TextAlign.start,
+                  ),
+              18.spaceH,
+              AppButton(
+                height: 48.h,
+                padding: EdgeInsets.zero,
+                title: 'Back to Journey',
+                onTap: () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).maybePop();
+                  } else {
+                    context.go(RoutePaths.base);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

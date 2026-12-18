@@ -3,6 +3,7 @@ import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/repo/ask_expert_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_state.dart';
 
 /// Cubit managing curated reviewed Q&A library, saved bookmarks,
@@ -11,12 +12,13 @@ class AskExpertCubit extends Cubit<AskExpertState> {
   AskExpertCubit() : super(const AskExpertState());
 
   void init() {
+    final MembershipConfig cfg = PilotConfigRepo.instance.activeConfig;
     final List<ExpertQuestionItem> questions = AskExpertRepo.instance
         .loadQuestions();
     final Set<String> saved = AskExpertRepo.instance.loadSavedAnswerIds();
     final Set<String> helpful = AskExpertRepo.instance.loadHelpfulVoteIds();
     final int remaining = AskExpertRepo.instance.remainingMonthlyAllowance(
-      config: ProgramsAndExpertContent.defaultConfig,
+      config: cfg,
     );
 
     changeProps(
@@ -25,7 +27,7 @@ class AskExpertCubit extends Cubit<AskExpertState> {
       savedAnswerIds: saved,
       helpfulAnswerIds: helpful,
       remainingMonthlyQuestions: remaining,
-      config: ProgramsAndExpertContent.defaultConfig,
+      config: cfg,
       loadStatus: const ApiResultStatus.data(data: true),
     );
   }

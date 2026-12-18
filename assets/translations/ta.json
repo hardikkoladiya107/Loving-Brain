@@ -848,5 +848,13 @@
   "reviewYourPurchaseTitle": "உங்கள் வாங்குதலைச் சரிபார்க்கவும்",
   "continueToPaymentBtn": "கட்டணத்திற்குத் தொடரவும்",
   "paymentSuccessfulTitle": "கட்டணம் வெற்றிகரமாக முடிந்தது",
-  "goToProgramBtn": "நிகழ்ச்சிக்குச் செல்லவும்"
+  "goToProgramBtn": "நிகழ்ச்சிக்குச் செல்லவும்",
+  "pilotFeedbackTitle": "பைலட் கருத்தைப் பகிரவும்",
+  "pilotFeedbackSubtitle": "உங்கள் அன்றாட வழக்கத்திற்கு LovingBrain எவ்வளவு உதவியாக இருந்தது? உங்கள் 1-5 மதிப்பீடு மட்டுமே சேமிக்கப்படும்.",
+  "submitFeedbackBtn": "மதிப்பீட்டைச் சமர்ப்பி",
+  "viewReceiptBtn": "ரசீதைப் பார்க்கவும்",
+  "supportedReplyLanguagesNote": "மென்டார் பதில்கள் கிடைக்கும் மொழிகள்: English, മലയാളം, हिन्दी, தமிழ்",
+  "comingSoonLabel": "விரைவில் வருகிறது",
+  "vaccinationTrackingPlusNote": "தடுப்பூசி கண்காணிப்பும் நினைவூட்டல்களும் LovingBrain Plus அல்லது செயலில் உள்ள Clinic Care Pass-ல் அடங்கும் — மேம்படுத்தல் தடுப்பூசி மருந்துகள் அல்லது கிளினிக் கட்டணத்தை உள்ளடக்காது.",
+  "brainyLimitReachedNotice": "இன்றைய Brainy AI வரம்பு முடிந்துவிட்டது"
 }

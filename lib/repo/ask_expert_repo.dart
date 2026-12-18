@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 
 /// Singleton managing asynchronous Ask an Expert questions, saved answers,
 /// and allowance enforcement without live chat or AI-generated answers.
@@ -82,15 +84,15 @@ class AskExpertRepo {
     return current;
   }
 
-  int remainingMonthlyAllowance({
-    MembershipConfig config = ProgramsAndExpertContent.defaultConfig,
-  }) {
+  int remainingMonthlyAllowance({MembershipConfig? config}) {
+    final MembershipConfig cfg =
+        config ?? PilotConfigRepo.instance.activeConfig;
     final DateTime now = DateTime.now();
     final List<ExpertQuestionItem> all = loadQuestions();
     final int usedThisMonth = all.where((ExpertQuestionItem q) {
       return q.submittedAt.year == now.year && q.submittedAt.month == now.month;
     }).length;
-    final int remaining = config.monthlyQuestionAllowance - usedThisMonth;
+    final int remaining = cfg.monthlyQuestionAllowance - usedThisMonth;
     return remaining < 0 ? 0 : remaining;
   }
 
@@ -102,8 +104,10 @@ class AskExpertRepo {
     bool includeChildAge = false,
     bool includeRoutineContext = false,
     bool allowAnonymisedLibrary = false,
-    MembershipConfig config = ProgramsAndExpertContent.defaultConfig,
+    MembershipConfig? config,
   }) async {
+    final MembershipConfig cfg =
+        config ?? PilotConfigRepo.instance.activeConfig;
     final String cleanText = questionText.trim();
     if (cleanText.length < 8) {
       return ApiResultStatus<ExpertQuestionItem>.error(
@@ -117,6 +121,10 @@ class AskExpertRepo {
       cleanText,
     );
     if (safety.isUrgentRedFlag) {
+      CarePartnerAnalytics.instance.logSafetyOrPrivacyIncident(
+        category: 'ask_expert_red_flag_blocked',
+        surface: 'ask_expert',
+      );
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
           'This question describes an urgent symptom and cannot enter the mentor queue. Please seek immediate medical care.',
@@ -124,6 +132,10 @@ class AskExpertRepo {
       );
     }
     if (safety.hasContactDetails) {
+      CarePartnerAnalytics.instance.logSafetyOrPrivacyIncident(
+        category: 'ask_expert_contact_stripped',
+        surface: 'ask_expert',
+      );
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
           'Please remove phone numbers, emails, or links before sending your question.',
@@ -131,7 +143,7 @@ class AskExpertRepo {
       );
     }
 
-    if (remainingMonthlyAllowance(config: config) <= 0) {
+    if (remainingMonthlyAllowance(config: cfg) <= 0) {
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
           'Your monthly question allowance has been reached. Explore reviewed answers anytime.',

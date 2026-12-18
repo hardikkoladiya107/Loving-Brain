@@ -510,6 +510,7 @@ class TodayCubit extends Cubit<TodayState> {
   }
 
   Future<void> init() async {
+    unawaited(CarePartnerAnalytics.instance.trackRetentionCheckpoint());
     final int hour = DateTime.now().hour;
     String greeting = 'GOOD MORNING';
     if (hour >= 12 && hour < 17) {

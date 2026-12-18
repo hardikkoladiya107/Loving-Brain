@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/payment_provider.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 
 /// Singleton managing LovingBrain Plus subscriptions, Rest Together one-time
 /// enrollment, and Short Program progress cleanly with duplicate-charge guards.
@@ -18,6 +20,7 @@ class MembershipRepo {
   static const String _membershipKey = 'lb_membership_state_v1';
   static const String _shortProgramProgressPrefix = 'lb_short_prog_done_';
   static const String _restTogetherChecklistPrefix = 'lb_rest_together_days_';
+  static const String _brainyDailyCountPrefix = 'lb_brainy_used_';
 
   PaymentProvider _paymentProvider = const StubExternalPaymentProvider();
   bool _checkoutInFlight = false;
@@ -79,8 +82,9 @@ class MembershipRepo {
     );
   }
 
-  /// True when the user holds either LovingBrain Plus OR an active Clinic Care Pass.
-  bool hasEligibleProgramAndTrackingAccess(CarePartnerSnapshot? snapshot) {
+  /// True when the family holds active Clinic Care Pass OR LovingBrain Plus,
+  /// unlocking Vaccination schedule, reminders, and records per the access matrix.
+  bool hasVaccinationTrackingAccess(CarePartnerSnapshot? snapshot) {
     final MembershipStateData membership = loadState();
     if (membership.isPlusActive) {
       return true;
@@ -89,6 +93,62 @@ class MembershipRepo {
       return true;
     }
     return false;
+  }
+
+  /// True ONLY when LovingBrain Plus is active (unlocks Short programs and Ask an
+  /// Expert monthly queue — paid upgrade for Clinic Care Pass users).
+  bool hasPlusContentAccess() {
+    return loadState().isPlusActive;
+  }
+
+  /// Preserved entry check reflecting LovingBrain Plus entitlement for Plus content.
+  bool hasEligibleProgramAndTrackingAccess(CarePartnerSnapshot? snapshot) {
+    return hasPlusContentAccess();
+  }
+
+  int dailyBrainyLimitFor(
+    CarePartnerSnapshot? snapshot, {
+    MembershipConfig? config,
+  }) {
+    final MembershipConfig cfg =
+        config ?? PilotConfigRepo.instance.activeConfig;
+    if (loadState().isPlusActive) {
+      return cfg.brainyDailyLimitPlus;
+    }
+    if (snapshot != null && snapshot.carePass.hasFullProgramAccess()) {
+      return cfg.brainyDailyLimitCarePass;
+    }
+    return cfg.brainyDailyLimitFree;
+  }
+
+  String _dayBucketKey(DateTime now) {
+    final String m = now.month.toString().padLeft(2, '0');
+    final String d = now.day.toString().padLeft(2, '0');
+    return '$_brainyDailyCountPrefix${now.year}-$m-$d';
+  }
+
+  int brainyUsedCountToday({DateTime? now}) {
+    final DateTime ref = now ?? DateTime.now();
+    return preferences.getInt(_dayBucketKey(ref)) ?? 0;
+  }
+
+  int remainingBrainyMessagesToday(
+    CarePartnerSnapshot? snapshot, {
+    MembershipConfig? config,
+    DateTime? now,
+  }) {
+    final int cap = dailyBrainyLimitFor(snapshot, config: config);
+    final int used = brainyUsedCountToday(now: now);
+    final int left = cap - used;
+    return left < 0 ? 0 : left;
+  }
+
+  Future<int> recordBrainyMessageUsed({DateTime? now}) async {
+    final DateTime ref = now ?? DateTime.now();
+    final String key = _dayBucketKey(ref);
+    final int next = (preferences.getInt(key) ?? 0) + 1;
+    await preferences.putInt(key, next);
+    return next;
   }
 
   Future<ApiResultStatus<MembershipStateData>> completePurchase({
@@ -153,6 +213,11 @@ class MembershipRepo {
       }
 
       await saveState(nextState);
+      if (kind == CheckoutItemKind.restTogetherProgram) {
+        await CarePartnerAnalytics.instance.trackPaidProgramEnrolled(
+          programId: 'rest_together_21d',
+        );
+      }
       return ApiResultStatus<MembershipStateData>.data(data: nextState);
     } catch (e) {
       return ApiResultStatus<MembershipStateData>.error(

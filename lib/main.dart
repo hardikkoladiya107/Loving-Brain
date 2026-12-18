@@ -24,6 +24,7 @@ import 'other/crash_reporting.dart';
 import 'other/notification_util.dart';
 import 'other/preferances.dart';
 import 'other/v2_notification_scheduler.dart';
+import 'repo/pilot_config_repo.dart';
 import 'repo/user_repo.dart';
 
 @pragma('vm:entry-point')
@@ -110,6 +111,7 @@ Future<void> main() async {
   ]);
   await EasyLocalization.ensureInitialized();
   await SharedPreference.init();
+  PilotConfigRepo.instance.loadCached();
   await GoogleSignInManager.instance.initialise();
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   configLoading();
@@ -144,6 +146,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       initNotification();
+      unawaited(PilotConfigRepo.instance.syncFromRemote());
       // Must run at startup so invitation links work on cold start (before BaseScreen).
       DeepLinkManager.instance.init();
     });
