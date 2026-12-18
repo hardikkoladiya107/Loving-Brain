@@ -1,0 +1,184 @@
+/**
+ * Pilot rollout configuration, telemetry sanitization, and measurement summary
+ * helpers per the LovingBrain MVP UI and flow handoff.
+ */
+
+const DEFAULT_PILOT_CONFIG = {
+  enableProgramsTab: false,
+  enableRestTogetherRecommendations: false,
+  enableShortPrograms: false,
+  enableAskAnExpert: false,
+  enablePaidSubscriptions: false,
+  enableOneOnOneExperts: false,
+  plusMonthlyPriceInr: 499,
+  restTogetherPriceInr: 5499,
+  monthlyQuestionAllowance: 2,
+  expectedReplyWindow: "One working day",
+  cohortStatusLabel: "Schedule to be confirmed",
+  brainyDailyLimitFree: 5,
+  brainyDailyLimitCarePass: 10,
+  brainyDailyLimitPlus: 40,
+  supportedReplyLanguages: ["English", "Malayalam", "Hindi", "Tamil"],
+};
+
+const FORBIDDEN_TELEMETRY_KEYS = [
+  "message",
+  "chat",
+  "prompt",
+  "symptom",
+  "temperature",
+  "temp",
+  "note",
+  "medication",
+  "allergy",
+  "question_text",
+  "questiontext",
+  "email",
+  "phone",
+  "child_name",
+  "childname",
+  "dob",
+  "diagnosis",
+  "raw_text",
+  "feedback_text",
+];
+
+/**
+ * Strips private chat content, symptom details, and PII before analytics writes.
+ * @param {object} params
+ * @return {object}
+ */
+function sanitizeTelemetryPayload(params) {
+  if (!params || typeof params !== "object") {
+    return {};
+  }
+  const clean = {};
+  for (const [key, value] of Object.entries(params)) {
+    const lowerKey = String(key).trim().toLowerCase();
+    const forbidden = FORBIDDEN_TELEMETRY_KEYS.some((term) =>
+      lowerKey.includes(term),
+    );
+    if (forbidden) {
+      continue;
+    }
+    if (typeof value === "string" && value.length > 64) {
+      continue;
+    }
+    if (
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
+      clean[key] = value;
+    }
+  }
+  return clean;
+}
+
+/**
+ * Computes pilot KPI summary while keeping counts alongside percentages
+ * and separating clinic_confirmed vs parent_reported follow-up visits.
+ * @param {object} metrics
+ * @return {object}
+ */
+function buildPilotSummary(metrics = {}) {
+  const safeRate = (num, den) => {
+    const n = Number(num) || 0;
+    const d = Number(den) || 0;
+    if (d <= 0) return 0;
+    return Number(((n / d) * 100).toFixed(1));
+  };
+
+  const invitedCount = Number(metrics.invitedCount) || 0;
+  const activatedCount = Number(metrics.activatedCount) || 0;
+  const firstActionWithin24hCount =
+    Number(metrics.firstActionWithin24hCount) || 0;
+  const d7Eligible = Number(metrics.d7Eligible) || 0;
+  const d7Retained = Number(metrics.d7Retained) || 0;
+  const d30Eligible = Number(metrics.d30Eligible) || 0;
+  const d30Retained = Number(metrics.d30Retained) || 0;
+  const followupsDue = Number(metrics.followupsDue) || 0;
+  const followupsClinicConfirmed = Number(metrics.followupsClinicConfirmed) || 0;
+  const followupsParentReported = Number(metrics.followupsParentReported) || 0;
+  const paidOffers = Number(metrics.paidOffers) || 0;
+  const paidEnrolled = Number(metrics.paidEnrolled) || 0;
+  const surveySum = Number(metrics.surveySum) || 0;
+  const surveyCount = Number(metrics.surveyCount) || 0;
+  const safetyIncidentCount = Number(metrics.safetyIncidentCount) || 0;
+
+  const totalFollowupsCompleted =
+    followupsClinicConfirmed + followupsParentReported;
+
+  return {
+    accountActivation: {
+      activatedCount,
+      invitedCount,
+      percent: safeRate(activatedCount, invitedCount),
+    },
+    firstMeaningfulAction24h: {
+      completedCount: firstActionWithin24hCount,
+      activatedCount,
+      percent: safeRate(firstActionWithin24hCount, activatedCount),
+    },
+    retention: {
+      day7: {
+        retained: d7Retained,
+        eligible: d7Eligible,
+        percent: safeRate(d7Retained, d7Eligible),
+      },
+      day30: {
+        retained: d30Retained,
+        eligible: d30Eligible,
+        percent: safeRate(d30Retained, d30Eligible),
+      },
+    },
+    followupCompletion: {
+      dueCount: followupsDue,
+      clinicConfirmedCount: followupsClinicConfirmed,
+      parentReportedCount: followupsParentReported,
+      totalCompletedCount: totalFollowupsCompleted,
+      clinicConfirmedPercent: safeRate(followupsClinicConfirmed, followupsDue),
+      overallPercent: safeRate(totalFollowupsCompleted, followupsDue),
+    },
+    paidProgramEnrolment: {
+      enrolledCount: paidEnrolled,
+      offeredCount: paidOffers,
+      percent: safeRate(paidEnrolled, paidOffers),
+    },
+    parentSatisfaction: {
+      average: surveyCount > 0 ? Number((surveySum / surveyCount).toFixed(2)) : 0,
+      responseCount: surveyCount,
+    },
+    safetyIncidentCount,
+  };
+}
+
+/**
+ * Fetches remotely configurable pilot flags & pricing merged over Priority 1 defaults.
+ * @param {object} db
+ * @return {Promise<object>}
+ */
+async function getPilotConfig(db) {
+  try {
+    const snap = await db.collection("app_config").doc("pilot").get();
+    if (!snap.exists) {
+      return {...DEFAULT_PILOT_CONFIG};
+    }
+    const raw = snap.data() || {};
+    return {
+      ...DEFAULT_PILOT_CONFIG,
+      ...Object.fromEntries(
+          Object.entries(raw).filter(([, val]) => val !== undefined),
+      ),
+    };
+  } catch (_) {
+    return {...DEFAULT_PILOT_CONFIG};
+  }
+}
+
+module.exports = {
+  DEFAULT_PILOT_CONFIG,
+  sanitizeTelemetryPayload,
+  buildPilotSummary,
+  getPilotConfig,
+};
