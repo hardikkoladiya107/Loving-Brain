@@ -55,7 +55,7 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
     final String childId =
         child?.reference?.id ??
         TodayLogRepo.instance.resolveActiveChildId() ??
-        '';
+        (child != null ? 'local_child' : '');
     final String childName = (child?.childName?.trim().isNotEmpty ?? false)
         ? child!.childName!.trim()
         : 'your child';
@@ -90,7 +90,7 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
         : <String, MilestoneObservationModel>{};
 
     List<MilestoneModel> memories = <MilestoneModel>[];
-    if (childId.isNotEmpty) {
+    if (childId.isNotEmpty && childId != 'local_child') {
       final ApiResultStatus<List<MilestoneModel>> memRes = await MilestoneRepo
           .instance
           .fetchMilestonesForChild(childId: childId);
@@ -132,9 +132,11 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
     required String milestoneKey,
     required MilestoneObservationStatus status,
   }) async {
+    final ChildModel? activeChild = preferences.getChildModel();
     final String cid = state.childId.isNotEmpty
         ? state.childId
-        : (TodayLogRepo.instance.resolveActiveChildId() ?? '');
+        : (TodayLogRepo.instance.resolveActiveChildId() ??
+              (activeChild != null ? 'local_child' : ''));
     if (cid.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(

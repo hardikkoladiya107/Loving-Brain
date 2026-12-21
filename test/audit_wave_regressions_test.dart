@@ -38,6 +38,7 @@ import 'package:loving_brain/ui/membership/checkout_screen.dart';
 import 'package:loving_brain/ui/membership/payment_success_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/widgets/noticed_row.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -90,7 +91,15 @@ void main() {
           isFalse,
         );
         expect(
-          EmergencyDetector.isEmergency('new spreading rash and pale lips'),
+          EmergencyDetector.isConcerningHealth(
+            'new spreading rash and pale lips',
+          ),
+          isTrue,
+        );
+        expect(
+          EmergencyDetector.isEmergency(
+            'baby has blue lips and trouble breathing',
+          ),
           isTrue,
         );
         expect(
@@ -284,7 +293,7 @@ void main() {
             );
         expect(emptyChildRes, isA<Error<MilestoneObservationModel>>());
 
-        final ApiResultStatus<MilestoneObservationModel> phantomChildRes =
+        final ApiResultStatus<MilestoneObservationModel> localChildRes =
             await MilestoneRepo.instance.saveObservation(
               childId: 'local_child',
               observation: MilestoneObservationModel(
@@ -292,7 +301,7 @@ void main() {
                 status: MilestoneObservationStatus.noticed,
               ),
             );
-        expect(phantomChildRes, isA<Error<MilestoneObservationModel>>());
+        expect(localChildRes, isA<Data<MilestoneObservationModel>>());
       },
     );
 
@@ -335,11 +344,14 @@ void main() {
         await tester.tap(find.text('Open sheet'));
         await tester.pumpAndSettle();
 
-        final RadioGroup<MilestoneObservationStatus> group = tester
-            .widget<RadioGroup<MilestoneObservationStatus>>(
-              find.byType(RadioGroup<MilestoneObservationStatus>),
-            );
-        expect(group.groupValue, isNull);
+        expect(
+          find.byIcon(Icons.radio_button_unchecked_rounded),
+          findsNWidgets(3),
+        );
+        expect(find.byIcon(Icons.radio_button_checked_rounded), findsNothing);
+        await tester.tap(find.text('Save observation'));
+        await tester.pumpAndSettle();
+        expect(find.text('Save observation'), findsOneWidget);
       },
     );
   });
@@ -524,7 +536,7 @@ void main() {
 
         await tester.tap(find.text('Continue to payment'));
         await tester.pump(const Duration(milliseconds: 20));
-        await tester.tap(find.text('Continue to payment'));
+        await tester.tap(find.byType(AppButton).last);
         await tester.pumpAndSettle();
 
         expect(slowProvider.calls, 1);

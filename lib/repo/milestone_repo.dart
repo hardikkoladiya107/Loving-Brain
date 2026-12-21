@@ -175,7 +175,7 @@ class MilestoneRepo {
     final Map<String, MilestoneObservationModel> local = loadLocalObservations(
       childId,
     );
-    if (childId.trim().isEmpty) {
+    if (childId.trim().isEmpty || childId.trim() == 'local_child') {
       return local;
     }
     try {
@@ -223,6 +223,12 @@ class MilestoneRepo {
     required String childId,
     required MilestoneObservationModel observation,
   }) async {
+    final String cleanChildId = childId.trim();
+    if (cleanChildId.isEmpty) {
+      return ApiResultStatus<MilestoneObservationModel>.error(
+        error: Exception('Please select a child profile first.'),
+      );
+    }
     final MilestoneObservationModel enriched = observation.copyWith(
       updatedAt: DateTime.now(),
       updatedByName: observation.updatedByName.trim().isNotEmpty
@@ -230,17 +236,17 @@ class MilestoneRepo {
           : TodayLogRepo.instance.resolveCaregiverLabel(),
     );
     final Map<String, MilestoneObservationModel> local = loadLocalObservations(
-      childId,
+      cleanChildId,
     );
     local[enriched.milestoneKey] = enriched;
-    await _saveLocalObservations(childId, local);
+    await _saveLocalObservations(cleanChildId, local);
 
-    if (childId.trim().isEmpty) {
+    if (cleanChildId == 'local_child') {
       return ApiResultStatus<MilestoneObservationModel>.data(data: enriched);
     }
     try {
       await ChildRepo.instance.childrenCollection
-          .doc(childId)
+          .doc(cleanChildId)
           .collection('milestone_observations')
           .doc(enriched.milestoneKey)
           .set(enriched.toMap(), SetOptions(merge: true))

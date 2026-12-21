@@ -24,6 +24,7 @@ class MembershipCubit extends Cubit<MembershipState> {
     final MembershipStateData data = MembershipRepo.instance.loadState();
     final String? childId = preferences.getChildModel()?.reference?.id;
     final CarePartnerSnapshot? cached =
+        state.carePartnerSnapshot ??
         CarePartnerRepo.instance.cachedSnapshotFor(childId: childId) ??
         CarePartnerRepo.instance.cachedSnapshot;
     changeProps(
