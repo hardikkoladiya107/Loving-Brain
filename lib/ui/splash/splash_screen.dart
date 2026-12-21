@@ -13,6 +13,7 @@ import 'package:loving_brain/manager/deep_link/deep_link_manager.dart';
 import 'package:loving_brain/other/fcm_token_service.dart';
 import 'package:loving_brain/other/notification_util.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 import '../../other/preferances.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -23,9 +24,12 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  int _deepLinkWaitAttempts = 0;
+
   @override
   void initState() {
     unawaited(OfflineSyncRepo.instance.loadPersistedQueue());
+    unawaited(PilotConfigRepo.instance.syncFromRemote());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       Future<void>.delayed(
         const Duration(milliseconds: 800),
@@ -49,7 +53,9 @@ class _SplashScreenState extends State<SplashScreen> {
     if (router.state.uri.path != RoutePaths.splash) {
       return;
     }
-    if (DeepLinkManager.instance.isHandlingInvitation) {
+    if (DeepLinkManager.instance.isHandlingInvitation &&
+        _deepLinkWaitAttempts < 15) {
+      _deepLinkWaitAttempts += 1;
       Future<void>.delayed(
         const Duration(milliseconds: 300),
         _continueFromSplash,

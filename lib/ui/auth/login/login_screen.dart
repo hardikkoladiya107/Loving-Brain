@@ -11,9 +11,12 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/pending_invitation_nav.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/auth/login/bloc/login_cubit.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
@@ -460,12 +463,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _loggedInSuccess(Map<String, dynamic> data) async {
     final UserModel userModel = UserModel.fromJson(data);
     await preferences.saveUserModel(userModel);
+    CarePartnerRepo.instance.clearCache();
+    MentorshipRepo.instance.clearSessionCaches();
     if (!mounted) return;
     await AppLocale.syncFromUserIfUnset(context, userModel.preferredLanguage);
     if (!mounted) return;
     final GoRouter router = GoRouter.of(context);
+    AppSessionManager.instance.resetAllCubits(context);
     context.read<LoginCubit>().clearFields();
-    context.read<OnboardingCubit>().reset();
     if (userModel.uid == null) return;
 
     await preferences.putBool(SharedPreference.isLogin, true);

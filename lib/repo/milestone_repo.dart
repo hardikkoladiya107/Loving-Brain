@@ -121,11 +121,17 @@ class MilestoneRepo {
 
   static const String _obsPrefsPrefix = 'milestone_observations_';
 
+  String _obsStorageKey(String childId) {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    final String scope = uid.isEmpty ? 'guest' : uid;
+    return '$_obsPrefsPrefix${scope}_$childId';
+  }
+
   Map<String, MilestoneObservationModel> loadLocalObservations(String childId) {
     if (childId.trim().isEmpty) {
       return <String, MilestoneObservationModel>{};
     }
-    final String raw = preferences.getString('$_obsPrefsPrefix$childId') ?? '';
+    final String raw = preferences.getString(_obsStorageKey(childId)) ?? '';
     if (raw.isEmpty) {
       return <String, MilestoneObservationModel>{};
     }
@@ -160,10 +166,7 @@ class MilestoneRepo {
           in map.entries)
         entry.key: entry.value.toMap(),
     };
-    await preferences.putString(
-      '$_obsPrefsPrefix$childId',
-      jsonEncode(encoded),
-    );
+    await preferences.putString(_obsStorageKey(childId), jsonEncode(encoded));
   }
 
   Future<Map<String, MilestoneObservationModel>> fetchObservations({

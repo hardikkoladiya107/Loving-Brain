@@ -11,6 +11,13 @@ import 'package:loving_brain/ui/programs/bloc/rest_together_state.dart';
 class RestTogetherCubit extends Cubit<RestTogetherState> {
   RestTogetherCubit() : super(const RestTogetherState());
 
+  void reset() {
+    if (isClosed) {
+      return;
+    }
+    emit(const RestTogetherState());
+  }
+
   void init() {
     final MembershipStateData loaded = MembershipRepo.instance.loadState();
     final MembershipConfig activeConfig = PilotConfigRepo.instance.activeConfig;
@@ -36,6 +43,9 @@ class RestTogetherCubit extends Cubit<RestTogetherState> {
     ApiResultStatus? loadStatus,
     ApiResultStatus? actionStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         membership: membership ?? state.membership,

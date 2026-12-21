@@ -5,6 +5,11 @@
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const familyAccess = require("../services/familyAccess");
+const {
+  normalizeEmail,
+  normalizePhone,
+  isEmailRecipient,
+} = require("../services/familyAccessHelpers");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -22,16 +27,26 @@ function requireAuth(request) {
 }
 
 /**
- * Extracts and normalizes the caller email from the auth token.
+ * Resolves caller normalized email and phone from auth token or user doc.
  * @param {object} request Callable request payload.
- * @return {string} Normalized email address or empty string.
+ * @param {string} uid Authenticated user UID.
+ * @return {Promise<{userEmail: string, userPhone: string}>}
  */
-function authEmail(request) {
-  const tokenEmail =
-    request.auth && request.auth.token && request.auth.token.email ?
-      String(request.auth.token.email) :
-      "";
-  return familyAccess.normalizeEmail(tokenEmail);
+async function resolveCallerIdentity(request, uid) {
+  const token = (request.auth && request.auth.token) || {};
+  let userEmail = normalizeEmail(token.email ? String(token.email) : "");
+  let userPhone = normalizePhone(
+      token.phone_number ? String(token.phone_number) : "",
+  );
+  if (!userEmail || !userPhone) {
+    const userSnap = await db.collection("users").doc(uid).get();
+    if (userSnap.exists) {
+      const data = userSnap.data() || {};
+      if (!userEmail) userEmail = normalizeEmail(data.email);
+      if (!userPhone) userPhone = normalizePhone(data.phone_number);
+    }
+  }
+  return {userEmail, userPhone};
 }
 
 exports.createCoParentInvitation = onCall(async (request) => {
@@ -41,6 +56,10 @@ exports.createCoParentInvitation = onCall(async (request) => {
   const role = typeof data.role === "string" ? data.role : "Co-Parent";
   const fromParentName =
     typeof data.fromParentName === "string" ? data.fromParentName : "";
+  const permissions =
+    data.permissions && typeof data.permissions === "object" ?
+      data.permissions :
+      null;
   let childIds = [];
   if (Array.isArray(data.childIds)) {
     childIds = data.childIds.map(String);
@@ -53,6 +72,7 @@ exports.createCoParentInvitation = onCall(async (request) => {
     role,
     childIds,
     fromParentName,
+    permissions,
   });
 });
 
@@ -70,17 +90,12 @@ exports.acceptInvitation = onCall(async (request) => {
   const data = request.data || {};
   const invitationId =
     typeof data.invitationId === "string" ? data.invitationId.trim() : "";
-  let userEmail = authEmail(request);
-  if (!userEmail) {
-    const userSnap = await db.collection("users").doc(uid).get();
-    if (userSnap.exists) {
-      userEmail = familyAccess.normalizeEmail((userSnap.data() || {}).email);
-    }
-  }
+  const {userEmail, userPhone} = await resolveCallerIdentity(request, uid);
   return familyAccess.acceptInvitation(db, {
     invitationId,
     uid,
     userEmail,
+    userPhone,
   });
 });
 
@@ -89,17 +104,12 @@ exports.rejectInvitation = onCall(async (request) => {
   const data = request.data || {};
   const invitationId =
     typeof data.invitationId === "string" ? data.invitationId.trim() : "";
-  let userEmail = authEmail(request);
-  if (!userEmail) {
-    const userSnap = await db.collection("users").doc(uid).get();
-    if (userSnap.exists) {
-      userEmail = familyAccess.normalizeEmail((userSnap.data() || {}).email);
-    }
-  }
+  const {userEmail, userPhone} = await resolveCallerIdentity(request, uid);
   return familyAccess.rejectInvitation(db, {
     invitationId,
     uid,
     userEmail,
+    userPhone,
   });
 });
 
@@ -167,6 +177,15 @@ exports.resendInvitationEmail = onCall(async (request) => {
   const expiresAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
   await inviteRef.update({expires_at: expiresAt});
 
+  if (invite.recipient_type === "phone" || !isEmailRecipient(invite.to_parent)) {
+    return {
+      success: true,
+      invitationId,
+      expiresAt,
+      deliveryChannel: "share_link",
+    };
+  }
+
   const fromSnap = await db.collection("users").doc(uid).get();
   const fromData = fromSnap.exists ? fromSnap.data() || {} : {};
   const fromParentName =
@@ -209,5 +228,5 @@ exports.resendInvitationEmail = onCall(async (request) => {
   if (!response.ok) {
     throw new HttpsError("internal", "Failed to resend invitation email.");
   }
-  return {success: true, invitationId, expiresAt};
+  return {success: true, invitationId, expiresAt, deliveryChannel: "email"};
 });

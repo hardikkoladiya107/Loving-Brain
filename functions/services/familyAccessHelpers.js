@@ -11,6 +11,36 @@ function normalizeEmail(email) {
 }
 
 /**
+ * Normalizes a phone number input into compact E.164 format when possible.
+ * @param {string|null|undefined} raw
+ * @return {string}
+ */
+function normalizePhone(raw) {
+  const trimmed = (raw || "").trim();
+  if (!trimmed) return "";
+  const cleaned = trimmed.replace(/[\s\-().]/g, "");
+  if (/^\+[1-9]\d{6,14}$/.test(cleaned)) {
+    return cleaned;
+  }
+  if (/^[6-9]\d{9}$/.test(cleaned)) {
+    return `+91${cleaned}`;
+  }
+  if (/^\d{8,15}$/.test(cleaned)) {
+    return `+${cleaned}`;
+  }
+  return "";
+}
+
+/**
+ * @param {string|null|undefined} raw
+ * @return {boolean}
+ */
+function isEmailRecipient(raw) {
+  const clean = normalizeEmail(raw);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean);
+}
+
+/**
  * @param {string} email
  * @return {string}
  */
@@ -19,6 +49,21 @@ function maskEmail(email) {
   const at = clean.indexOf("@");
   if (at <= 1) return "***";
   return `${clean[0]}***${clean.slice(at)}`;
+}
+
+/**
+ * @param {string|null|undefined} recipient
+ * @return {string}
+ */
+function maskRecipient(recipient) {
+  if (isEmailRecipient(recipient)) {
+    return maskEmail(recipient);
+  }
+  const phone = normalizePhone(recipient);
+  if (phone.length >= 4) {
+    return `***${phone.slice(-4)}`;
+  }
+  return "***";
 }
 
 /**
@@ -50,10 +95,70 @@ function permissionsForRole(role) {
   return {
     role: role || "Co-Parent",
     can_view_sleep: true,
+    can_view_feeding: !isGrandparent,
     can_view_behaviour: !isGrandparent,
     can_view_health_notes: false,
+    can_view_vaccination: false,
     can_view_plans: true,
+    can_view_child_essentials: false,
+    can_view_family_notes: true,
     can_view_mentor_summaries: false,
+  };
+}
+
+/**
+ * Merges requested pre-invite permissions with explicit role defaults.
+ * @param {string} role
+ * @param {object|null|undefined} requested
+ * @return {object}
+ */
+function resolvePermissionsForInvite(role, requested) {
+  const defaults = permissionsForRole(role);
+  if (!requested || typeof requested !== "object") {
+    return defaults;
+  }
+  const boolOr = (val, fallback) =>
+    typeof val === "boolean" ? val : fallback;
+  return {
+    role: defaults.role,
+    can_view_sleep: boolOr(
+        requested.can_view_sleep ?? requested.canViewSleep,
+        defaults.can_view_sleep,
+    ),
+    can_view_feeding: boolOr(
+        requested.can_view_feeding ?? requested.canViewFeeding,
+        defaults.can_view_feeding,
+    ),
+    can_view_behaviour: boolOr(
+        requested.can_view_behaviour ?? requested.canViewBehaviour,
+        defaults.can_view_behaviour,
+    ),
+    can_view_health_notes: boolOr(
+        requested.can_view_health_notes ?? requested.canViewHealthNotes,
+        defaults.can_view_health_notes,
+    ),
+    can_view_vaccination: boolOr(
+        requested.can_view_vaccination ?? requested.canViewVaccination,
+        defaults.can_view_vaccination,
+    ),
+    can_view_plans: boolOr(
+        requested.can_view_plans ?? requested.canViewPlans,
+        defaults.can_view_plans,
+    ),
+    can_view_child_essentials: boolOr(
+        requested.can_view_child_essentials ??
+        requested.canViewChildEssentials,
+        defaults.can_view_child_essentials,
+    ),
+    can_view_family_notes: boolOr(
+        requested.can_view_family_notes ?? requested.canViewFamilyNotes,
+        defaults.can_view_family_notes,
+    ),
+    can_view_mentor_summaries: boolOr(
+        requested.can_view_mentor_summaries ??
+        requested.canViewMentorSummaries,
+        defaults.can_view_mentor_summaries,
+    ),
   };
 }
 
@@ -92,17 +197,26 @@ function validateCreateInvite(input) {
   const {
     fromUid,
     fromEmail,
+    fromPhone,
     toEmail,
     childIds,
     childrenById,
     pendingInvites,
   } = input;
   if (!fromUid) return "unauthenticated";
-  const cleanEmail = normalizeEmail(toEmail);
-  if (!cleanEmail) return "invalid-argument";
+  const targetIsEmail = isEmailRecipient(toEmail);
+  const cleanRecipient = targetIsEmail ?
+    normalizeEmail(toEmail) :
+    normalizePhone(toEmail);
+  if (!cleanRecipient) return "invalid-argument";
   const uniqueChildIds = [...new Set((childIds || []).map(String).filter(Boolean))];
   if (uniqueChildIds.length === 0) return "invalid-argument";
-  if (normalizeEmail(fromEmail) === cleanEmail) return "self-invite";
+  if (targetIsEmail && normalizeEmail(fromEmail) === cleanRecipient) {
+    return "self-invite";
+  }
+  if (!targetIsEmail && fromPhone && normalizePhone(fromPhone) === cleanRecipient) {
+    return "self-invite";
+  }
 
   for (const childId of uniqueChildIds) {
     const childData = (childrenById && childrenById[childId]) || null;
@@ -120,7 +234,10 @@ function validateCreateInvite(input) {
   for (const invite of pendingInvites || []) {
     if ((invite.status || "") !== "REQUESTED") continue;
     if (invite.from_uid !== fromUid) continue;
-    if (normalizeEmail(invite.to_parent) !== cleanEmail) continue;
+    const existingTarget = isEmailRecipient(invite.to_parent) ?
+      normalizeEmail(invite.to_parent) :
+      normalizePhone(invite.to_parent);
+    if (existingTarget !== cleanRecipient) continue;
     const existingIds = Array.isArray(invite.child_ids) ?
       invite.child_ids.map(String) :
       String(invite.children || "")
@@ -160,7 +277,7 @@ function inviteOpenBlockReason(invite, nowMs) {
  * @return {string|null}
  */
 function validateAcceptInvite(invite, opts) {
-  const {uid, userEmail, nowMs} = opts;
+  const {uid, userEmail, userPhone, nowMs} = opts;
   if (!uid) return "unauthenticated";
   if (!invite) return "not-found";
   const status = invite.status || "";
@@ -180,11 +297,15 @@ function validateAcceptInvite(invite, opts) {
       return "expired";
     }
   }
-  const invitedEmail = normalizeEmail(invite.to_parent);
+  const inviteIsEmail = isEmailRecipient(invite.to_parent);
+  const invitedEmail = inviteIsEmail ? normalizeEmail(invite.to_parent) : "";
   const loggedEmail = normalizeEmail(userEmail);
+  const invitedPhone = !inviteIsEmail ? normalizePhone(invite.to_parent) : "";
+  const loggedPhone = normalizePhone(userPhone);
   const emailMatch = invitedEmail && loggedEmail && invitedEmail === loggedEmail;
+  const phoneMatch = invitedPhone && loggedPhone && invitedPhone === loggedPhone;
   const uidMatch = invite.to_uid && invite.to_uid === uid;
-  if (!emailMatch && !uidMatch) return "wrong-account";
+  if (!emailMatch && !phoneMatch && !uidMatch) return "wrong-account";
   return null;
 }
 
@@ -242,9 +363,13 @@ function shouldClearPartnerUserId(userData, removedUid) {
 
 module.exports = {
   normalizeEmail,
+  normalizePhone,
+  isEmailRecipient,
   maskEmail,
+  maskRecipient,
   resolvePrimaryParentUid,
   permissionsForRole,
+  resolvePermissionsForInvite,
   buildChildrenCsv,
   nextDefaultChild,
   validateCreateInvite,

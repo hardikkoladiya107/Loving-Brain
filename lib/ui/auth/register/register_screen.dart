@@ -10,10 +10,13 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/pending_invitation_nav.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -314,6 +317,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 (data['uid']?.toString().trim().isNotEmpty ?? false)) {
               final UserModel userModel = UserModel.fromJson(data);
               await preferences.saveUserModel(userModel);
+              CarePartnerRepo.instance.clearCache();
+              MentorshipRepo.instance.clearSessionCaches();
               if (!context.mounted) return;
               await AppLocale.syncFromUserIfUnset(
                 context,
@@ -321,9 +326,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               );
               if (!context.mounted) return;
               final GoRouter router = GoRouter.of(context);
-              context.read<RegisterCubit>().changeProps(
-                apiResultStatus: const ApiResultStatus.initial(),
-              );
+              AppSessionManager.instance.resetAllCubits(context);
 
               await preferences.putBool(SharedPreference.isLogin, true);
               if (!context.mounted) return;
@@ -335,7 +338,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               if (handledInvite) return;
 
               if (!context.mounted) return;
-              context.read<OnboardingCubit>().reset();
               if (userModel.isOnboardingCompleted) {
                 router.go(RoutePaths.base);
               } else {

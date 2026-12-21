@@ -25,12 +25,31 @@ class MembershipRepo {
   PaymentProvider _paymentProvider = const StubExternalPaymentProvider();
   bool _checkoutInFlight = false;
 
+  String _uidScope() {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    return uid.isEmpty ? 'guest' : uid;
+  }
+
+  String _scopedMembershipKey() => '${_membershipKey}_${_uidScope()}';
+
+  String _scopedShortProgKey(String programId) =>
+      '$_shortProgramProgressPrefix${_uidScope()}_$programId';
+
+  String _scopedRestDaysKey() => '${_restTogetherChecklistPrefix}_${_uidScope()}';
+
+  String _scopedBrainyDayKey(DateTime now) {
+    final String m = now.month.toString().padLeft(2, '0');
+    final String d = now.day.toString().padLeft(2, '0');
+    return '$_brainyDailyCountPrefix${_uidScope()}_${now.year}-$m-$d';
+  }
+
   void setPaymentProvider(PaymentProvider provider) {
     _paymentProvider = provider;
   }
 
   MembershipStateData loadState() {
-    final String raw = preferences.getString(_membershipKey) ?? '';
+    final String scopedKey = _scopedMembershipKey();
+    final String raw = preferences.getString(scopedKey) ?? '';
     if (raw.isEmpty) {
       return const MembershipStateData();
     }
@@ -67,7 +86,7 @@ class MembershipRepo {
 
   Future<void> saveState(MembershipStateData state) async {
     await preferences.putString(
-      _membershipKey,
+      _scopedMembershipKey(),
       jsonEncode(<String, dynamic>{
         'tier': state.tier.name,
         'nextRenewalAt': state.nextRenewalAt?.toIso8601String(),
@@ -129,7 +148,7 @@ class MembershipRepo {
 
   int brainyUsedCountToday({DateTime? now}) {
     final DateTime ref = now ?? DateTime.now();
-    return preferences.getInt(_dayBucketKey(ref)) ?? 0;
+    return preferences.getInt(_scopedBrainyDayKey(ref)) ?? 0;
   }
 
   int remainingBrainyMessagesToday(
@@ -145,7 +164,7 @@ class MembershipRepo {
 
   Future<int> recordBrainyMessageUsed({DateTime? now}) async {
     final DateTime ref = now ?? DateTime.now();
-    final String key = _dayBucketKey(ref);
+    final String key = _scopedBrainyDayKey(ref);
     final int next = (preferences.getInt(key) ?? 0) + 1;
     await preferences.putInt(key, next);
     return next;
@@ -238,9 +257,7 @@ class MembershipRepo {
   }
 
   List<String> loadCompletedLessons(String programId) {
-    return preferences.getStringList(
-          '$_shortProgramProgressPrefix$programId',
-        ) ??
+    return preferences.getStringList(_scopedShortProgKey(programId)) ??
         const <String>[];
   }
 
@@ -253,10 +270,7 @@ class MembershipRepo {
     );
     if (!current.contains(lessonId)) {
       current.add(lessonId);
-      await preferences.putStringList(
-        '$_shortProgramProgressPrefix$programId',
-        current,
-      );
+      await preferences.putStringList(_scopedShortProgKey(programId), current);
     }
     return current;
   }
@@ -266,9 +280,7 @@ class MembershipRepo {
     if (state.restTogetherCompletedDays.isNotEmpty) {
       return state.restTogetherCompletedDays;
     }
-    final List<String>? stored = preferences.getStringList(
-      _restTogetherChecklistPrefix,
-    );
+    final List<String>? stored = preferences.getStringList(_scopedRestDaysKey());
     return stored
             ?.map((String s) => int.tryParse(s) ?? 0)
             .where((int v) => v > 0)
@@ -289,7 +301,7 @@ class MembershipRepo {
     );
     await saveState(updated);
     await preferences.putStringList(
-      _restTogetherChecklistPrefix,
+      _scopedRestDaysKey(),
       next.map((int e) => e.toString()).toList(),
     );
     return updated;

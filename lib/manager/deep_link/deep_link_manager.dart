@@ -80,7 +80,8 @@ class DeepLinkManager {
   Future<void> _handleUri(Uri uri) async {
     final String pathLower = uri.path.toLowerCase();
     final String hostLower = uri.host.toLowerCase();
-    final String? partnerCode = uri.queryParameters['code'];
+    final String? partnerCode =
+        uri.queryParameters['code'] ?? uri.queryParameters['partnerCode'];
     if (pathLower.contains('care-pass') ||
         hostLower.contains('care-pass') ||
         (partnerCode != null && partnerCode.trim().isNotEmpty)) {
@@ -214,13 +215,16 @@ class DeepLinkManager {
       final String loggedEmail = CoParentInvitationHelpers.normalizeEmail(
         loggedUser.email ?? '',
       );
-      final String toEmail = CoParentInvitationHelpers.normalizeEmail(
-        invitedEmail,
-      );
-      if (toEmail.isNotEmpty &&
-          loggedEmail.isNotEmpty &&
-          loggedEmail != toEmail &&
-          !toEmail.contains('*')) {
+      final String loggedPhone = loggedUser.phoneNumber ?? '';
+      final String cleanInvited = invitedEmail.trim();
+      final bool isMaskedOnly = cleanInvited.contains('*');
+      if (cleanInvited.isNotEmpty &&
+          !isMaskedOnly &&
+          !CoParentInvitationHelpers.recipientsMatch(
+            invitedRecipient: cleanInvited,
+            loggedEmail: loggedEmail,
+            loggedPhone: loggedPhone,
+          )) {
         _showError(
           LocaleKeys.deepLinkWrongAccount.tr(
             namedArgs: <String, String>{'email': invitedEmail},
@@ -228,9 +232,14 @@ class DeepLinkManager {
         );
         return;
       }
+      final String resolvedTarget = cleanInvited.isNotEmpty
+          ? CoParentInvitationHelpers.normalizeRecipient(cleanInvited)
+          : (loggedEmail.isNotEmpty
+                ? loggedEmail
+                : CoParentInvitationHelpers.normalizePhone(loggedPhone));
       await PendingInvitationManager.save(
         invitationId: invitationId,
-        invitationEmail: loggedEmail.isNotEmpty ? loggedEmail : invitedEmail,
+        invitationEmail: resolvedTarget,
       );
       final BuildContext? ctx = navigatorKey.currentContext;
       if (ctx != null && ctx.mounted) {
@@ -244,7 +253,7 @@ class DeepLinkManager {
 
     await PendingInvitationManager.save(
       invitationId: invitationId,
-      invitationEmail: CoParentInvitationHelpers.normalizeEmail(invitedEmail),
+      invitationEmail: CoParentInvitationHelpers.normalizeRecipient(invitedEmail),
     );
 
     final BuildContext? ctx = navigatorKey.currentContext;

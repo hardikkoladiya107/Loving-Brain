@@ -217,6 +217,33 @@ class AppSessionManager {
       context.read<InviteCaregiverCubit>().reset();
     } catch (_) {}
     try {
+      context.read<FeedingCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<HealthCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<BehaviourCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<LittleMilestonesCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<FamilyHomeCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<RestTogetherCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<ShortProgramCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<AskExpertCubit>().reset();
+    } catch (_) {}
+    try {
+      context.read<MembershipCubit>().reset();
+    } catch (_) {}
+    try {
       context.read<InviteAcceptedCubit>().reset();
     } catch (_) {}
     try {

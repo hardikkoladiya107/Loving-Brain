@@ -102,6 +102,7 @@ function readPrefs(userData) {
     mentorshipUpdates: source.mentorshipUpdates === true,
     weeklyReview: source.weeklyReview !== false,
     carePartnerReminders: source.carePartnerReminders !== false,
+    quietHoursEnabled: source.quietHoursEnabled !== false,
     quietHoursStart: source.quietHoursStart ||
       DEFAULT_PREFS.quietHoursStart,
     quietHoursEnd: source.quietHoursEnd || DEFAULT_PREFS.quietHoursEnd,
@@ -166,6 +167,9 @@ function clockParts(date, userData) {
  * @return {boolean}
  */
 function isInsideQuietHours(prefs, hour, minute) {
+  if (prefs && prefs.quietHoursEnabled === false) {
+    return false;
+  }
   const start = parseClock(prefs.quietHoursStart, "21:00");
   const end = parseClock(prefs.quietHoursEnd, "07:00");
   const current = hour * 60 + minute;

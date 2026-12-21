@@ -131,20 +131,35 @@ function resolveSocialIdentityMerge(opts) {
   };
 }
 
+function normalizePhoneBasic(phone) {
+  const raw = String(phone || "").trim();
+  if (!raw) return "";
+  const cleaned = raw.replace(/[^+\d]/g, "");
+  const digits = cleaned.replace(/\D/g, "");
+  if (digits.length < 7) return "";
+  return cleaned.startsWith("+") ? `+${digits}` : `+${digits}`;
+}
+
 /**
  * Which pending invites should receive to_uid for this signed-in user.
  * @param {Array<object>} invites
- * @param {string} email
+ * @param {string} identifier Email or phone number
  * @param {string} uid
  * @return {Array<string>} invitation document ids
  */
-function invitesNeedingToUidBackfill(invites, email, uid) {
-  const clean = normalizeEmail(email);
-  if (!clean || !uid) return [];
+function invitesNeedingToUidBackfill(invites, identifier, uid) {
+  const raw = String(identifier || "").trim();
+  const cleanEmail = raw.includes("@") ? normalizeEmail(raw) : "";
+  const cleanPhone = !raw.includes("@") ? normalizePhoneBasic(raw) : "";
+  if ((!cleanEmail && !cleanPhone) || !uid) return [];
   return (invites || [])
       .filter((invite) => {
         if (!invite || (invite.status || "") !== "REQUESTED") return false;
-        if (normalizeEmail(invite.to_parent) !== clean) return false;
+        const toParent = String(invite.to_parent || "").trim();
+        const match = cleanEmail ?
+          normalizeEmail(toParent) === cleanEmail :
+          normalizePhoneBasic(toParent) === cleanPhone;
+        if (!match) return false;
         return invite.to_uid !== uid;
       })
       .map((invite) => String(invite.id || ""))

@@ -84,6 +84,32 @@ service cloud.firestore {
           caregiverPermDoc(childId).get('can_view_health_notes', false) == true);
     }
 
+    function canViewFeeding(childId) {
+      return isPrimaryParent(childId) ||
+        (isLinkedParent(childId) &&
+          (!hasCaregiverPerm(childId) || caregiverPermDoc(childId).get('can_view_feeding', true) == true));
+    }
+
+    function canViewVaccination(childId) {
+      return isPrimaryParent(childId) ||
+        (isLinkedParent(childId) &&
+          hasCaregiverPerm(childId) &&
+          caregiverPermDoc(childId).get('can_view_vaccination', false) == true);
+    }
+
+    function canViewEssentials(childId) {
+      return isPrimaryParent(childId) ||
+        (isLinkedParent(childId) &&
+          hasCaregiverPerm(childId) &&
+          caregiverPermDoc(childId).get('can_view_child_essentials', false) == true);
+    }
+
+    function canViewFamilyNotes(childId) {
+      return isPrimaryParent(childId) ||
+        (isLinkedParent(childId) &&
+          (!hasCaregiverPerm(childId) || caregiverPermDoc(childId).get('can_view_family_notes', true) == true));
+    }
+
     function canViewPlans(childId) {
       return isPrimaryParent(childId) ||
         (isLinkedParent(childId) &&
@@ -122,6 +148,13 @@ service cloud.firestore {
           : '';
     }
 
+    function authPhoneNumber() {
+      return isSignedIn() &&
+        request.auth.token.phone_number is string
+          ? request.auth.token.phone_number
+          : '';
+    }
+
     // Co-parent invitations: clients may read their own; writes via Admin SDK callables
     match /co-parent-invitation/{invitationId} {
       allow read: if isAdmin() || (isSignedIn() &&
@@ -129,7 +162,9 @@ service cloud.firestore {
         (fieldEq(resource.data, 'from_uid', request.auth.uid) ||
          fieldEq(resource.data, 'to_uid', request.auth.uid) ||
          (authEmailLower().size() > 0 &&
-          fieldEq(resource.data, 'to_parent', authEmailLower()))));
+          fieldEq(resource.data, 'to_parent', authEmailLower())) ||
+         (authPhoneNumber().size() > 0 &&
+          fieldEq(resource.data, 'to_parent', authPhoneNumber()))));
       allow write: if false;
     }
 
@@ -137,7 +172,14 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAdmin() || isSelf(userId) || isLinkedUserDoc(userId);
       allow create: if isSelf(userId);
-      allow update: if isSelf(userId);
+      allow update: if isSelf(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'care_pass_status',
+          'care_pass_type',
+          'care_pass_expires_at',
+          'clinic_partner_id',
+          'linked_user_ids'
+        ]);
       allow delete: if isAdmin() || isSelf(userId);
 
       match /notifications/{notificationId} {
@@ -210,8 +252,23 @@ service cloud.firestore {
       }
 
       match /quick_notes/{docId} {
-        allow read: if isAdmin() || canViewPlans(childId);
-        allow write: if isLinkedParent(childId) && canViewPlans(childId);
+        allow read: if isAdmin() ||
+          isPrimaryParent(childId) ||
+          (isLinkedParent(childId) &&
+            resource != null &&
+            (fieldEq(resource.data, 'userId', request.auth.uid) ||
+             (canViewFamilyNotes(childId) &&
+              fieldEq(resource.data, 'isSharedFamilyNote', true))));
+        allow write: if isLinkedParent(childId);
+      }
+
+      match /feeding_logs/{docId} {
+        allow read: if isAdmin() || canViewFeeding(childId);
+        allow write: if isLinkedParent(childId) && canViewFeeding(childId);
+      }
+
+      match /milestone_observations/{docId} {
+        allow read, write: if isAdmin() || isLinkedParent(childId);
       }
 
       match /events/{docId} {
@@ -367,10 +424,13 @@ service cloud.firestore {
     }
 
     match /clinic_visits/{visitId} {
-      allow read, update, delete: if isAdmin() ||
+      allow read, delete: if isAdmin() ||
         (isSignedIn() && resource != null && isFamilyOrChildLinked(resource.data));
-      allow create: if isAdmin() ||
-        (isSignedIn() && isFamilyOrChildLinked(request.resource.data));
+      allow create, update: if isAdmin() ||
+        (isSignedIn() &&
+         isFamilyOrChildLinked(request.resource.data) &&
+         (!('visit_source' in request.resource.data) ||
+          request.resource.data.visit_source != 'clinic_confirmed'));
     }
 
     match /vaccination_schedules/{scheduleId} {
@@ -422,6 +482,47 @@ service cloud.firestore {
         fieldEq(request.resource.data, 'user_id', request.auth.uid);
       allow read: if isAdmin();
       allow update, delete: if isAdmin();
+    }
+
+    match /app_config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /expert_questions/{questionId} {
+      allow create: if isSignedIn() &&
+        fieldEq(request.resource.data, 'uid', request.auth.uid) &&
+        request.resource.data.questionText is string &&
+        request.resource.data.questionText.size() >= 8 &&
+        request.resource.data.questionText.size() <= 600;
+      allow read: if isAdmin() ||
+        (isSignedIn() &&
+         resource != null &&
+         fieldEq(resource.data, 'uid', request.auth.uid));
+      allow update, delete: if isAdmin();
+    }
+
+    match /pilot_satisfaction_responses/{docId} {
+      allow create: if isSignedIn() &&
+        fieldEq(request.resource.data, 'family_id', request.auth.uid) &&
+        request.resource.data.rating is int &&
+        request.resource.data.rating >= 1 &&
+        request.resource.data.rating <= 5;
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /safety_privacy_incidents/{docId} {
+      allow create: if isSignedIn() &&
+        request.resource.data.category is string &&
+        request.resource.data.surface is string &&
+        !request.resource.data.keys().hasAny([
+          'message',
+          'symptom',
+          'raw_text',
+          'questionText',
+          'note'
+        ]);
+      allow read, update, delete: if isAdmin();
     }
   }
 }

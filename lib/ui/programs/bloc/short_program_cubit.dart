@@ -10,6 +10,13 @@ import 'package:loving_brain/ui/programs/bloc/short_program_state.dart';
 class ShortProgramCubit extends Cubit<ShortProgramState> {
   ShortProgramCubit() : super(const ShortProgramState());
 
+  void reset() {
+    if (isClosed) {
+      return;
+    }
+    emit(const ShortProgramState());
+  }
+
   void init(String programId) {
     final ShortProgramItem resolved =
         ProgramsAndExpertContent.shortProgramById(programId) ??
@@ -36,6 +43,9 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
     ApiResultStatus? loadStatus,
     ApiResultStatus? lessonStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         program: program ?? state.program,

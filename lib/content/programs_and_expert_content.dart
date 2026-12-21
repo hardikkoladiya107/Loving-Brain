@@ -9,17 +9,26 @@ class AskExpertSafetyFilter {
   static final RegExp _emailPattern = RegExp(
     r'[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}',
   );
-  static final RegExp _urlPattern = RegExp(
-    r'(https?:\/\/|www\.|[a-zA-Z0-9\-]+\.(com|in|org|net)\b)',
+  static final RegExp _explicitUrlPattern = RegExp(
+    r'(?:https?:\/\/|www\.)\S+',
     caseSensitive: false,
   );
-  static final RegExp _phonePattern = RegExp(r'(?:\+?\d[\s\-().]?){8,}');
+  static final RegExp _bareDomainPattern = RegExp(
+    r'\b[a-z0-9\-]{2,}\.(?:com|in|org|net|co\.in)\b',
+  );
+  static final RegExp _calendarDatePattern = RegExp(
+    r'\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\b',
+  );
+  static final RegExp _phonePattern = RegExp(
+    r'(?<!\d)(?:\+?\d[\s\-().]?){8,}(?!\d)',
+  );
 
   /// Additional Ask an Expert specific safety phrases combined with the shared
   /// multilingual emergency detector. Keyword matching is a safety aid only.
   static const List<String> _extraAskExpertSafetyTerms = <String>[
     'blood in stool',
     'poison',
+    'poisoning',
     'fits',
     'hurt my child',
     'harm my baby',
@@ -28,19 +37,30 @@ class AskExpertSafetyFilter {
     'நீலம்',
   ];
 
+  static bool _matchesSafetyTerm(String text, String term) {
+    final bool hasNonAscii = term.runes.any((int r) => r > 127);
+    if (hasNonAscii) {
+      return text.toLowerCase().contains(term.toLowerCase());
+    }
+    return RegExp(
+      '\\b${RegExp.escape(term)}\\b',
+      caseSensitive: false,
+    ).hasMatch(text);
+  }
+
   static AskExpertSafetyResult evaluate(String input) {
     final String trimmed = input.trim();
     if (trimmed.isEmpty) {
       return const AskExpertSafetyResult();
     }
 
-    final String lower = trimmed.toLowerCase();
+    final String activeText = EmergencyDetector.stripNegatedClauses(trimmed);
     bool redFlag = EmergencyDetector.isEmergency(trimmed);
     String reason = redFlag ? 'acute_emergency' : '';
 
     if (!redFlag) {
       for (final String term in _extraAskExpertSafetyTerms) {
-        if (lower.contains(term.toLowerCase())) {
+        if (_matchesSafetyTerm(activeText, term)) {
           redFlag = true;
           reason = term;
           break;
@@ -48,10 +68,12 @@ class AskExpertSafetyFilter {
       }
     }
 
+    final String textWithoutDates = trimmed.replaceAll(_calendarDatePattern, ' ');
     final bool hasContact =
         _emailPattern.hasMatch(trimmed) ||
-        _urlPattern.hasMatch(trimmed) ||
-        _phonePattern.hasMatch(trimmed);
+        _explicitUrlPattern.hasMatch(trimmed) ||
+        _bareDomainPattern.hasMatch(trimmed) ||
+        _phonePattern.hasMatch(textWithoutDates);
 
     return AskExpertSafetyResult(
       isUrgentRedFlag: redFlag,

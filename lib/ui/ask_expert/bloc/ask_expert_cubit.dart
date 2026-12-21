@@ -11,6 +11,13 @@ import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_state.dart';
 class AskExpertCubit extends Cubit<AskExpertState> {
   AskExpertCubit() : super(const AskExpertState());
 
+  void reset() {
+    if (isClosed) {
+      return;
+    }
+    emit(const AskExpertState());
+  }
+
   void init() {
     final MembershipConfig cfg = PilotConfigRepo.instance.activeConfig;
     final List<ExpertQuestionItem> questions = AskExpertRepo.instance
@@ -45,6 +52,9 @@ class AskExpertCubit extends Cubit<AskExpertState> {
     ApiResultStatus? loadStatus,
     ApiResultStatus? submitStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         selectedTabIndex: selectedTabIndex ?? state.selectedTabIndex,

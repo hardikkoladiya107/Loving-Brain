@@ -136,15 +136,17 @@ class AppRouter {
             if (location == RoutePaths.onboarding ||
                 location == RoutePaths.carePassEntry ||
                 location == RoutePaths.familySnapshot ||
+                location == RoutePaths.editChildConcerns ||
+                location == RoutePaths.notificationsPermission ||
+                location == RoutePaths.microphonePermission ||
+                location == RoutePaths.inviteRespond ||
+                location == RoutePaths.inviteAccepted ||
                 location == RoutePaths.terms ||
                 location == RoutePaths.privacy ||
                 location == RoutePaths.faq) {
               return null;
             }
-            if (unauthenticatedOnlyRoutes.contains(location) ||
-                location == RoutePaths.base) {
-              return RoutePaths.onboarding;
-            }
+            return RoutePaths.onboarding;
           } else {
             if (unauthenticatedOnlyRoutes.contains(location) ||
                 location == RoutePaths.onboarding) {
@@ -232,7 +234,7 @@ class AppRouter {
                 linkedPhone: extra['linkedPhone'] as String?,
               );
             }
-            final String? destination = extra as String?;
+            final String? destination = extra is String ? extra : null;
             return OtpScreen(destination: destination);
           },
         ),
@@ -244,7 +246,9 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.successScreen,
           builder: (BuildContext context, GoRouterState state) {
-            final String text = state.extra as String? ?? '';
+            final String text = state.extra is String
+                ? state.extra as String
+                : '';
             return SucessScreen(successText: text);
           },
         ),
@@ -392,8 +396,14 @@ class AppRouter {
               topic = extra['topic'] as String? ?? topic;
               attachedContext =
                   extra['attachedContext'] as String? ?? attachedContext;
-              initialAudioFile = extra['initialAudioFile'] as File?;
-              initialImagePaths = extra['initialImagePaths'] as List<String>?;
+              initialAudioFile = extra['initialAudioFile'] is File
+                  ? extra['initialAudioFile'] as File
+                  : null;
+              initialImagePaths = extra['initialImagePaths'] is List
+                  ? (extra['initialImagePaths'] as List<dynamic>)
+                        .map((dynamic e) => e.toString())
+                        .toList()
+                  : null;
             } else if (extra is String) {
               initialChat = extra;
             }
@@ -480,10 +490,16 @@ class AppRouter {
             String supportArea = state.uri.queryParameters['supportArea'] ?? '';
             List<GuideProfileModel>? guides;
             if (extra is Map<String, dynamic>) {
-              supportArea = extra['supportArea'] as String? ?? supportArea;
-              guides = extra['guides'] as List<GuideProfileModel>?;
-            } else if (extra is List<GuideProfileModel>) {
-              guides = extra;
+              supportArea = extra['supportArea'] is String
+                  ? extra['supportArea'] as String
+                  : supportArea;
+              guides = extra['guides'] is List
+                  ? (extra['guides'] as List<dynamic>)
+                        .whereType<GuideProfileModel>()
+                        .toList()
+                  : null;
+            } else if (extra is List) {
+              guides = extra.whereType<GuideProfileModel>().toList();
             } else if (extra is String) {
               supportArea = extra;
             }
@@ -511,7 +527,9 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.requestSession,
           builder: (BuildContext context, GoRouterState state) {
-            final GuideProfileModel? guide = state.extra as GuideProfileModel?;
+            final GuideProfileModel? guide = state.extra is GuideProfileModel
+                ? state.extra as GuideProfileModel
+                : null;
             return RequestSessionScreen(guide: guide);
           },
         ),

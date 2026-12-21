@@ -51,6 +51,56 @@ class CoParentInvitationHelpers {
   /// Normalizes emails for comparison (trim + lowercase).
   static String normalizeEmail(String email) => email.trim().toLowerCase();
 
+  /// Returns true when the input contains `@` and is handled as an email.
+  static bool isEmailRecipient(String input) => input.trim().contains('@');
+
+  /// Normalizes a mobile phone string (preserving leading `+` if valid >=7 digits).
+  static String normalizePhone(String phone) {
+    final String raw = phone.trim();
+    if (raw.isEmpty || isEmailRecipient(raw)) return '';
+    final String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length < 7) return '';
+    return '+$digits';
+  }
+
+  /// Normalizes either email or phone recipient string for matching.
+  static String normalizeRecipient(String recipient) {
+    if (isEmailRecipient(recipient)) {
+      return normalizeEmail(recipient);
+    }
+    final String normalizedPhone = normalizePhone(recipient);
+    return normalizedPhone.isNotEmpty
+        ? normalizedPhone
+        : normalizeEmail(recipient);
+  }
+
+  /// Returns true when an invited email/phone matches the signed-in account.
+  static bool recipientsMatch({
+    required String invitedRecipient,
+    String loggedEmail = '',
+    String loggedPhone = '',
+  }) {
+    final String cleanInvited = invitedRecipient.trim();
+    if (cleanInvited.isEmpty) return false;
+    if (isEmailRecipient(cleanInvited)) {
+      final String cleanLoggedEmail = normalizeEmail(loggedEmail);
+      return cleanLoggedEmail.isNotEmpty &&
+          cleanLoggedEmail == normalizeEmail(cleanInvited);
+    }
+    final String invitedDigits = cleanInvited.replaceAll(RegExp(r'[^0-9]'), '');
+    final String loggedDigits = loggedPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (invitedDigits.length < 7 || loggedDigits.length < 7) {
+      return false;
+    }
+    if (invitedDigits == loggedDigits) return true;
+    // Also match last-10-digits local phone formatting vs E.164 country code
+    if (invitedDigits.length >= 10 && loggedDigits.length >= 10) {
+      return invitedDigits.substring(invitedDigits.length - 10) ==
+          loggedDigits.substring(loggedDigits.length - 10);
+    }
+    return false;
+  }
+
   /// Returns true when both emails refer to the same account.
   static bool emailsMatch(String emailA, String emailB) {
     return normalizeEmail(emailA) == normalizeEmail(emailB);

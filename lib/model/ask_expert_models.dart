@@ -52,12 +52,35 @@ class MembershipConfig {
             ?.map((dynamic e) => e.toString().trim())
             .where((String s) => s.isNotEmpty)
             .toList();
+    int boundedInt(dynamic raw, int fallback, int min, int max) {
+      if (raw is! num || raw.isNaN || raw.isInfinite) {
+        return fallback;
+      }
+      final int val = raw.toInt();
+      if (val < min) return min;
+      if (val > max) return max;
+      return val;
+    }
+
     return MembershipConfig(
-      plusMonthlyPriceInr: (map['plusMonthlyPriceInr'] as num?)?.toInt() ?? 499,
-      restTogetherPriceInr:
-          (map['restTogetherPriceInr'] as num?)?.toInt() ?? 5499,
-      monthlyQuestionAllowance:
-          (map['monthlyQuestionAllowance'] as num?)?.toInt() ?? 2,
+      plusMonthlyPriceInr: boundedInt(
+        map['plusMonthlyPriceInr'],
+        499,
+        1,
+        100000,
+      ),
+      restTogetherPriceInr: boundedInt(
+        map['restTogetherPriceInr'],
+        5499,
+        1,
+        500000,
+      ),
+      monthlyQuestionAllowance: boundedInt(
+        map['monthlyQuestionAllowance'],
+        2,
+        0,
+        50,
+      ),
       expectedReplyWindow:
           (map['expectedReplyWindow']?.toString().trim().isNotEmpty ?? false)
           ? map['expectedReplyWindow'].toString().trim()
@@ -66,11 +89,14 @@ class MembershipConfig {
           (map['cohortStatusLabel']?.toString().trim().isNotEmpty ?? false)
           ? map['cohortStatusLabel'].toString().trim()
           : 'Schedule to be confirmed',
-      brainyDailyLimitFree: (map['brainyDailyLimitFree'] as num?)?.toInt() ?? 5,
-      brainyDailyLimitCarePass:
-          (map['brainyDailyLimitCarePass'] as num?)?.toInt() ?? 10,
-      brainyDailyLimitPlus:
-          (map['brainyDailyLimitPlus'] as num?)?.toInt() ?? 40,
+      brainyDailyLimitFree: boundedInt(map['brainyDailyLimitFree'], 5, 1, 500),
+      brainyDailyLimitCarePass: boundedInt(
+        map['brainyDailyLimitCarePass'],
+        10,
+        1,
+        500,
+      ),
+      brainyDailyLimitPlus: boundedInt(map['brainyDailyLimitPlus'], 40, 1, 500),
       supportedReplyLanguages: (langs != null && langs.isNotEmpty)
           ? langs
           : const <String>['English', 'Malayalam', 'Hindi', 'Tamil'],

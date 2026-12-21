@@ -77,6 +77,30 @@ class EmergencyDetector {
     ),
   ];
 
+  /// Strips explicit negations and normal-breathing statements before keyword matching.
+  static String stripNegatedClauses(String text) {
+    return text.replaceAll(
+      RegExp(
+        r'\b(?:no|not|without|never|denies|denied|absent|free of)\s+(?:\w+\s+){0,2}?(?:seizures?|convulsions?|chok\w*|struggl\w*\s+(?:to\s+)?breath\w*|difficulty\s+breath\w*|trouble\s+breath\w*|not\s+breath\w*|stopped\s+breath\w*|blue\s+lips|blue\s+face|turned\s+blue|rash(?:es)?|high\s+fever|fever|vomit\w*|dehydrat\w*|blood|fits)\b|\b(?:normal|good|steady|fine)\s+breath\w*\b|\bbreath\w*\s+(?:normally|fine|well|easily)\b',
+        caseSensitive: false,
+      ),
+      ' ',
+    );
+  }
+
+  static bool _matchesWordBoundary(String text, String phrase) {
+    final String clean = phrase.trim();
+    if (clean.isEmpty) return false;
+    final bool hasNonAscii = clean.runes.any((int r) => r > 127);
+    if (hasNonAscii) {
+      return text.toLowerCase().contains(clean.toLowerCase());
+    }
+    return RegExp(
+      '\\b${RegExp.escape(clean)}\\b',
+      caseSensitive: false,
+    ).hasMatch(text);
+  }
+
   /// Shared multilingual acute red-flag terms covering English, Hindi,
   /// Malayalam, and Tamil across Brainy AI and Ask an Expert.
   static const List<String> multilingualRedFlagTerms = <String>[
@@ -92,9 +116,11 @@ class EmergencyDetector {
     'होश नहीं',
     'उल्टी में खून',
     'saans lene',
+    'saans nahi',
+    'neela',
     'behosh',
     'daura',
-    // Malayalam
+    // Malayalam (script & transliterated)
     'ശ്വാസം',
     'ശ്വാസതടസ്സം',
     'ശ്വാസംമുട്ടൽ',
@@ -102,13 +128,21 @@ class EmergencyDetector {
     'ബോധരഹിതം',
     'ബോധമില്ല',
     'രക്തം',
-    // Tamil
+    'swasam',
+    'swasam muttal',
+    'apasmaram',
+    'bodhamilla',
+    // Tamil (script & transliterated)
     'மூச்சு',
     'சுவாசம்',
     'வலிப்பு',
     'மயக்கம்',
     'சுயநினைவு',
     'இரத்தம்',
+    'moochu',
+    'suvasam',
+    'valippu',
+    'mayakkam',
   ];
 
   static const List<String> _clinicalKeywords = <String>[
@@ -141,7 +175,7 @@ class EmergencyDetector {
 
   static final List<RegExp> _clinicalPatterns = <RegExp>[
     RegExp(
-      r'\b(fever|temp(?:erature)?)\b.{0,20}\b(38(?:\.\d)?|39(?:\.\d)?|4[0-2](?:\.\d)?|10[1-9](?:\.\d)?|1[1-9]\d)\b',
+      r'\b(fever|temp(?:erature)?)\b.{0,20}\b(?:(?:38|39|4[0-2])(?:\.\d)?(?:\s*°?\s*[cf])?|10(?:0\.[4-9]|[1-9](?:\.\d)?)(?:\s*°?\s*f)?|1[1-9]\d(?:\.\d)?(?:\s*°?\s*f)?)\b',
       caseSensitive: false,
     ),
     RegExp(r'\bhigh\s+fever\b', caseSensitive: false),
@@ -169,23 +203,27 @@ class EmergencyDetector {
     final String clean = text.trim();
     if (clean.isEmpty) return false;
 
-    final String rawLower = clean.toLowerCase();
+    final String activeText = stripNegatedClauses(clean);
+    final String rawLower = activeText.toLowerCase();
     final String normalized = rawLower.replaceAll(RegExp(r'[^\w\s]'), '');
 
     for (final String keyword in _emergencyKeywords) {
-      if (rawLower.contains(keyword) ||
-          normalized.contains(keyword.replaceAll(RegExp(r'[^\w\s]'), ''))) {
+      if (_matchesWordBoundary(rawLower, keyword) ||
+          _matchesWordBoundary(
+            normalized,
+            keyword.replaceAll(RegExp(r'[^\w\s]'), ''),
+          )) {
         return true;
       }
     }
 
     for (final RegExp pattern in _emergencyPatterns) {
-      if (pattern.hasMatch(clean)) {
+      if (pattern.hasMatch(activeText)) {
         return true;
       }
     }
 
-    if (matchesMultilingualEmergency(clean)) {
+    if (matchesMultilingualEmergency(activeText)) {
       return true;
     }
 
@@ -195,12 +233,12 @@ class EmergencyDetector {
   /// Checks shared non-English acute emergency phrases cleanly without
   /// triggering false positives on English substrings.
   static bool matchesMultilingualEmergency(String text) {
-    final String lower = text.trim().toLowerCase();
-    if (lower.isEmpty) {
+    final String clean = stripNegatedClauses(text.trim());
+    if (clean.isEmpty) {
       return false;
     }
     for (final String term in multilingualRedFlagTerms) {
-      if (lower.contains(term.toLowerCase())) {
+      if (_matchesWordBoundary(clean, term)) {
         return true;
       }
     }
@@ -213,18 +251,22 @@ class EmergencyDetector {
     if (clean.isEmpty) return false;
     if (isEmergency(clean)) return false;
 
-    final String rawLower = clean.toLowerCase();
+    final String activeText = stripNegatedClauses(clean);
+    final String rawLower = activeText.toLowerCase();
     final String normalized = rawLower.replaceAll(RegExp(r'[^\w\s]'), '');
 
     for (final String keyword in _clinicalKeywords) {
-      if (rawLower.contains(keyword) ||
-          normalized.contains(keyword.replaceAll(RegExp(r'[^\w\s]'), ''))) {
+      if (_matchesWordBoundary(rawLower, keyword) ||
+          _matchesWordBoundary(
+            normalized,
+            keyword.replaceAll(RegExp(r'[^\w\s]'), ''),
+          )) {
         return true;
       }
     }
 
     for (final RegExp pattern in _clinicalPatterns) {
-      if (pattern.hasMatch(clean)) {
+      if (pattern.hasMatch(activeText)) {
         return true;
       }
     }
@@ -232,18 +274,23 @@ class EmergencyDetector {
     return false;
   }
 
-  /// Region-aware emergency calling phone number string (e.g. 'tel:911', 'tel:112', 'tel:999')
+  /// Region-aware emergency calling phone number string (e.g. 'tel:911', 'tel:112', 'tel:999', 'tel:000')
   static String getEmergencyPhone() {
     final UserModel? user = preferences.getUserModel();
     final String location = (user?.location ?? '').trim().toLowerCase();
     if (RegExp(
-      r'\b(uk|united kingdom|great britain|england|scotland|wales|northern ireland|gb)\b',
+      r'\b(uk|united kingdom|great britain|england|scotland|wales|northern ireland|london|britain|gb|uae|dubai|abu dhabi|emirates|ae)\b',
     ).hasMatch(location)) {
       return 'tel:999';
     }
+    if (RegExp(
+      r'\b(australia|sydney|melbourne|brisbane|perth|au)\b',
+    ).hasMatch(location)) {
+      return 'tel:000';
+    }
     if (location == 'in' ||
         RegExp(
-          r'\b(india|europe|european union|eu|germany|france|spain|italy|netherlands)\b',
+          r'\b(in|india|kochi|mumbai|delhi|bengaluru|bangalore|chennai|europe|european union|eu|germany|france|spain|italy|netherlands)\b',
         ).hasMatch(location)) {
       return 'tel:112';
     }

@@ -14,9 +14,13 @@ const {
 const {buildBrevoInvitationBody} = require("../utils/emailTemplate");
 const {
   normalizeEmail,
+  normalizePhone,
+  isEmailRecipient,
   maskEmail,
+  maskRecipient,
   resolvePrimaryParentUid,
   permissionsForRole,
+  resolvePermissionsForInvite,
   buildChildrenCsv,
   nextDefaultChild,
   inviteOpenBlockReason,
@@ -40,12 +44,14 @@ const INVITE_LINK_EXPIRED_MESSAGE =
 
 const CHILD_SUBCOLLECTIONS = [
   "sleep_logs",
+  "feeding_logs",
   "behaviours",
   "events",
   "states",
   "tantrum_logs",
   "mood_logs",
   "health_logs",
+  "milestone_observations",
   "quick_notes",
   "experiments",
   "caregiver_permissions",
@@ -66,6 +72,36 @@ async function findUserByEmail(db, email) {
       .get();
   if (!snap.empty) {
     return {uid: snap.docs[0].id, data: snap.docs[0].data() || {}};
+  }
+  return null;
+}
+
+/**
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {string} phone
+ * @return {Promise<{uid: string, data: object}|null>}
+ */
+async function findUserByPhone(db, phone) {
+  const clean = normalizePhone(phone);
+  if (!clean) return null;
+  const snap = await db
+      .collection(USERS_COLLECTION)
+      .where("phone_number", "==", clean)
+      .limit(1)
+      .get();
+  if (!snap.empty) {
+    return {uid: snap.docs[0].id, data: snap.docs[0].data() || {}};
+  }
+  const raw = String(phone || "").trim();
+  if (raw && raw !== clean) {
+    const rawSnap = await db
+        .collection(USERS_COLLECTION)
+        .where("phone_number", "==", raw)
+        .limit(1)
+        .get();
+    if (!rawSnap.empty) {
+      return {uid: rawSnap.docs[0].id, data: rawSnap.docs[0].data() || {}};
+    }
   }
   return null;
 }
@@ -264,15 +300,22 @@ async function createCoParentInvitation(db, params) {
     role,
     childIds,
     fromParentName,
+    permissions = null,
   } = params;
-  const cleanEmail = normalizeEmail(toEmail);
+  const targetIsEmail = isEmailRecipient(toEmail);
+  const cleanRecipient = targetIsEmail ?
+    normalizeEmail(toEmail) :
+    normalizePhone(toEmail);
   const uniqueChildIds = [...new Set((childIds || []).map(String).filter(Boolean))];
 
   if (!fromUid) {
     throw new HttpsError("unauthenticated", "Sign in required.");
   }
-  if (!cleanEmail) {
-    throw new HttpsError("invalid-argument", "toEmail is required.");
+  if (!cleanRecipient) {
+    throw new HttpsError(
+        "invalid-argument",
+        "Provide a valid email address or mobile number.",
+    );
   }
   if (uniqueChildIds.length === 0) {
     throw new HttpsError("invalid-argument", "Select at least one child.");
@@ -284,9 +327,15 @@ async function createCoParentInvitation(db, params) {
   }
   const fromUser = fromUserSnap.data() || {};
   const fromEmail = normalizeEmail(fromUser.email);
-  if (fromEmail && fromEmail === cleanEmail) {
+  const fromPhone = normalizePhone(fromUser.phone_number);
+  if ((targetIsEmail && fromEmail && fromEmail === cleanRecipient) ||
+      (!targetIsEmail && fromPhone && fromPhone === cleanRecipient)) {
     throw new HttpsError("invalid-argument", "Cannot invite yourself.");
   }
+
+  const invitee = targetIsEmail ?
+    await findUserByEmail(db, cleanRecipient) :
+    await findUserByPhone(db, cleanRecipient);
 
   const childNames = [];
   for (const childId of uniqueChildIds) {
@@ -305,8 +354,7 @@ async function createCoParentInvitation(db, params) {
     const parentIds = Array.isArray(childData.parent_reference_ids) ?
       childData.parent_reference_ids.map(String) :
       [];
-    const existingInvitee = await findUserByEmail(db, cleanEmail);
-    if (existingInvitee && parentIds.includes(existingInvitee.uid)) {
+    if (invitee && parentIds.includes(invitee.uid)) {
       throw new HttpsError(
           "already-exists",
           "This person is already linked to that child.",
@@ -317,7 +365,7 @@ async function createCoParentInvitation(db, params) {
 
   const pendingSnap = await db
       .collection(INVITE_COLLECTION)
-      .where("to_parent", "==", cleanEmail)
+      .where("to_parent", "==", cleanRecipient)
       .where("status", "==", STATUS_REQUESTED)
       .get();
   for (const doc of pendingSnap.docs) {
@@ -332,19 +380,21 @@ async function createCoParentInvitation(db, params) {
     if (overlap && data.from_uid === fromUid) {
       throw new HttpsError(
           "already-exists",
-          "A pending invitation already exists for this email and child.",
+          "A pending invitation already exists for this recipient and child.",
       );
     }
   }
 
-  const invitee = await findUserByEmail(db, cleanEmail);
+  const resolvedPermissions = resolvePermissionsForInvite(role, permissions);
   const now = Date.now();
   const invitePayload = {
-    from_parent: fromEmail || normalizeEmail(fromUser.parent_email) || "",
+    from_parent: fromEmail || normalizeEmail(fromUser.parent_email) || fromPhone || "",
     from_uid: fromUid,
-    to_parent: cleanEmail,
+    to_parent: cleanRecipient,
+    recipient_type: targetIsEmail ? "email" : "phone",
     to_uid: invitee ? invitee.uid : null,
     role: (role || "Co-Parent").trim() || "Co-Parent",
+    permissions: resolvedPermissions,
     child_ids: uniqueChildIds,
     children: buildChildrenCsv(uniqueChildIds),
     status: STATUS_REQUESTED,
@@ -364,39 +414,41 @@ async function createCoParentInvitation(db, params) {
     childNames.length > 0 ? childNames.join(" & ") : "your child";
 
   let emailSent = false;
-  const apiKey = process.env.BREVO_API_KEY;
-  if (apiKey) {
-    try {
-      const invitationLink = `${INVITE_BASE_URL}/${invitationId}`;
-      const response = await fetch(BREVO_API_URL, {
-        method: "POST",
-        headers: {
-          "api-key": apiKey,
-          "Content-Type": "application/json",
-          "Accept": "application/json",
-        },
-        body: JSON.stringify(buildBrevoInvitationBody({
-          toEmail: cleanEmail,
-          fromParentName: displayName,
-          childrenNames,
-          invitationId,
-          invitationLink,
-          sender: {name: SENDER_NAME, email: SENDER_EMAIL},
-        })),
-      });
-      emailSent = response.ok;
-      if (!response.ok) {
-        const errorText = await response.text();
-        logger.error("Brevo invite email failed", {
-          status: response.status,
-          errorText,
+  if (targetIsEmail) {
+    const apiKey = process.env.BREVO_API_KEY;
+    if (apiKey) {
+      try {
+        const invitationLink = `${INVITE_BASE_URL}/${invitationId}`;
+        const response = await fetch(BREVO_API_URL, {
+          method: "POST",
+          headers: {
+            "api-key": apiKey,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+          },
+          body: JSON.stringify(buildBrevoInvitationBody({
+            toEmail: cleanRecipient,
+            fromParentName: displayName,
+            childrenNames,
+            invitationId,
+            invitationLink,
+            sender: {name: SENDER_NAME, email: SENDER_EMAIL},
+          })),
         });
+        emailSent = response.ok;
+        if (!response.ok) {
+          const errorText = await response.text();
+          logger.error("Brevo invite email failed", {
+            status: response.status,
+            errorText,
+          });
+        }
+      } catch (error) {
+        logger.error("Brevo invite email exception", {error: String(error)});
       }
-    } catch (error) {
-      logger.error("Brevo invite email exception", {error: String(error)});
+    } else {
+      logger.error("BREVO_API_KEY missing; invitation email not sent.");
     }
-  } else {
-    logger.error("BREVO_API_KEY missing; invitation email not sent.");
   }
 
   if (invitee) {
@@ -442,7 +494,11 @@ async function createCoParentInvitation(db, params) {
     }
   }
 
-  return {invitationId, emailSent};
+  return {
+    invitationId,
+    emailSent,
+    deliveryChannel: targetIsEmail ? "email" : "share_link",
+  };
 }
 
 /**
@@ -492,7 +548,9 @@ async function getInvitationPreview(db, invitationId, requesterUid) {
     expiresAt: data.expires_at || null,
     fromParentName: inviterName,
     childNames,
-    invitedEmailMasked: maskEmail(data.to_parent),
+    invitedEmailMasked: maskRecipient(data.to_parent),
+    recipientType:
+      data.recipient_type || (isEmailRecipient(data.to_parent) ? "email" : "phone"),
     role: data.role || "Co-Parent",
   };
   if (requesterUid) {
@@ -510,7 +568,7 @@ async function getInvitationPreview(db, invitationId, requesterUid) {
  * @return {Promise<object>}
  */
 async function acceptInvitation(db, params) {
-  const {invitationId, uid, userEmail} = params;
+  const {invitationId, uid, userEmail, userPhone} = params;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
   if (!invitationId) {
     throw new HttpsError("invalid-argument", "invitationId is required.");
@@ -534,11 +592,15 @@ async function acceptInvitation(db, params) {
     throw new HttpsError("failed-precondition", INVITE_LINK_EXPIRED_MESSAGE);
   }
 
-  const invitedEmail = normalizeEmail(invite.to_parent);
+  const inviteIsEmail = isEmailRecipient(invite.to_parent);
+  const invitedEmail = inviteIsEmail ? normalizeEmail(invite.to_parent) : "";
   const loggedEmail = normalizeEmail(userEmail);
+  const invitedPhone = !inviteIsEmail ? normalizePhone(invite.to_parent) : "";
+  const loggedPhone = normalizePhone(userPhone);
   const emailMatch = invitedEmail && loggedEmail && invitedEmail === loggedEmail;
+  const phoneMatch = invitedPhone && loggedPhone && invitedPhone === loggedPhone;
   const uidMatch = invite.to_uid && invite.to_uid === uid;
-  if (!emailMatch && !uidMatch) {
+  if (!emailMatch && !phoneMatch && !uidMatch) {
     throw new HttpsError(
         "permission-denied",
         "This invitation is not for your account.",
@@ -563,7 +625,11 @@ async function acceptInvitation(db, params) {
     (userData.default_child.id || String(userData.default_child).length > 0);
 
   const inviterUid = invite.from_uid || null;
-  const rolePerms = permissionsForRole(invite.role);
+  const rolePerms = resolvePermissionsForInvite(invite.role, invite.permissions);
+  const resolvedCaregiverEmail =
+    loggedEmail || invitedEmail || normalizeEmail(userData.email) || "";
+  const resolvedCaregiverPhone =
+    loggedPhone || invitedPhone || normalizePhone(userData.phone_number) || "";
   const batch = db.batch();
   const childRefs = [];
 
@@ -587,19 +653,32 @@ async function acceptInvitation(db, params) {
         {
           ...rolePerms,
           caregiver_uid: uid,
-          caregiver_email: invitedEmail || loggedEmail,
+          caregiver_email: resolvedCaregiverEmail,
+          caregiver_phone: resolvedCaregiverPhone,
           name: userData.parent_name || userData.display_name || "",
           updated_at: admin.firestore.FieldValue.serverTimestamp(),
         },
         {merge: true},
     );
+    if (invite.to_parent && String(invite.to_parent) !== uid) {
+      batch.delete(
+          childRef
+              .collection("caregiver_permissions")
+              .doc(String(invite.to_parent)),
+      );
+    }
     childRefs.push(childRef);
   }
 
   const userUpdates = {
     children: admin.firestore.FieldValue.arrayUnion(...childRefs),
-    email: loggedEmail || invitedEmail || userData.email || "",
   };
+  if (resolvedCaregiverEmail) {
+    userUpdates.email = resolvedCaregiverEmail;
+  }
+  if (resolvedCaregiverPhone) {
+    userUpdates.phone_number = resolvedCaregiverPhone;
+  }
   if (!hasDefault && childRefs.length > 0) {
     userUpdates.default_child = childRefs[0];
   }
@@ -644,7 +723,7 @@ async function acceptInvitation(db, params) {
  * @return {Promise<object>}
  */
 async function rejectInvitation(db, params) {
-  const {invitationId, uid, userEmail} = params;
+  const {invitationId, uid, userEmail, userPhone} = params;
   const inviteRef = db.collection(INVITE_COLLECTION).doc(invitationId);
   const snap = await inviteRef.get();
   if (!snap.exists) throw new HttpsError("not-found", "Invitation not found.");
@@ -652,11 +731,15 @@ async function rejectInvitation(db, params) {
   if (inviteOpenBlockReason(invite)) {
     throw new HttpsError("failed-precondition", INVITE_LINK_EXPIRED_MESSAGE);
   }
-  const invitedEmail = normalizeEmail(invite.to_parent);
+  const inviteIsEmail = isEmailRecipient(invite.to_parent);
+  const invitedEmail = inviteIsEmail ? normalizeEmail(invite.to_parent) : "";
   const loggedEmail = normalizeEmail(userEmail);
+  const invitedPhone = !inviteIsEmail ? normalizePhone(invite.to_parent) : "";
+  const loggedPhone = normalizePhone(userPhone);
   const allowed =
     (invite.to_uid && invite.to_uid === uid) ||
-    (invitedEmail && loggedEmail && invitedEmail === loggedEmail);
+    (invitedEmail && loggedEmail && invitedEmail === loggedEmail) ||
+    (invitedPhone && loggedPhone && invitedPhone === loggedPhone);
   if (!allowed) {
     throw new HttpsError("permission-denied", "Not allowed to reject this invite.");
   }
@@ -879,6 +962,7 @@ async function deleteMyAccount(db, uid) {
   const userSnap = await userRef.get();
   const userData = userSnap.exists ? userSnap.data() || {} : {};
   const email = normalizeEmail(userData.email);
+  const phone = normalizePhone(userData.phone_number);
 
   const childIds = new Set();
   if (Array.isArray(userData.children)) {
@@ -953,7 +1037,7 @@ async function deleteMyAccount(db, uid) {
     }
   }
 
-  // Delete invitations by uid and email
+  // Delete invitations by uid, email, and phone
   const inviteQueries = [];
   inviteQueries.push(
       db.collection(INVITE_COLLECTION).where("from_uid", "==", uid).get(),
@@ -967,6 +1051,14 @@ async function deleteMyAccount(db, uid) {
     );
     inviteQueries.push(
         db.collection(INVITE_COLLECTION).where("to_parent", "==", email).get(),
+    );
+  }
+  if (phone) {
+    inviteQueries.push(
+        db.collection(INVITE_COLLECTION).where("from_parent", "==", phone).get(),
+    );
+    inviteQueries.push(
+        db.collection(INVITE_COLLECTION).where("to_parent", "==", phone).get(),
     );
   }
   const inviteResults = await Promise.all(inviteQueries);
@@ -1007,10 +1099,14 @@ async function deleteMyAccount(db, uid) {
   for (const [col, field] of [
     ["program_entitlements", "family_id"],
     ["program_progress", "family_id"],
+    ["child_care_events", "family_id"],
     ["clinic_visits", "family_id"],
     ["pre_opd_briefs", "family_id"],
     ["optional_child_vaccines", "family_id"],
     ["expert_bookings", "family_id"],
+    ["expert_questions", "uid"],
+    ["pilot_satisfaction_responses", "family_id"],
+    ["analytics_events", "user_id"],
     ["notification_events", "user_id"],
     ["notification_events", "family_id"],
     ["mentorship_requests", "userId"],
@@ -1031,7 +1127,13 @@ async function deleteMyAccount(db, uid) {
   }
 
   // Best-effort Firebase Storage cleanup for user uploads.
-  for (const prefix of [`users/${uid}/`, `brainy/${uid}/`, `uploads/${uid}/`]) {
+  for (const prefix of [
+    `users/${uid}/`,
+    `brainy/${uid}/`,
+    `uploads/${uid}/`,
+    `profile-images/${uid}/`,
+    `essential-documents/${uid}/`,
+  ]) {
     try {
       await admin.storage().bucket().deleteFiles({prefix});
     } catch (_) {
@@ -1095,11 +1197,16 @@ async function deleteMyAccount(db, uid) {
 
 module.exports = {
   normalizeEmail,
+  normalizePhone,
+  isEmailRecipient,
   maskEmail,
+  maskRecipient,
   resolvePrimaryParentUid,
   permissionsForRole,
+  resolvePermissionsForInvite,
   buildChildrenCsv,
   findUserByEmail,
+  findUserByPhone,
   nextDefaultChild,
   unlinkCaregiverFromChild,
   createCoParentInvitation,

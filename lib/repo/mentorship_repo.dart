@@ -97,6 +97,15 @@ class MentorshipRepo {
 
   List<GuideProfileModel>? get cachedGuides => _cachedGuides;
 
+  /// Clears all user/child-specific in-memory mentorship caches on logout or account switch.
+  void clearSessionCaches() {
+    _localRequests.clear();
+    _localPlans.clear();
+    _localPrograms.clear();
+    _cachedGuides = null;
+    _guidesCachedAt = null;
+  }
+
   /// Seed payload / test catalogue. Screens load from Firestore after seed.
   static const List<GuideProfileModel> defaultGuides = <GuideProfileModel>[
     GuideProfileModel(

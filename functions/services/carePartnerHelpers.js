@@ -686,7 +686,9 @@ function computeStageAndDoseState({
 
   let stageStatus = "open";
   if (items.length === 0) {
-    stageStatus = legacyStatus === "completed" ? "complete" : "open";
+    stageStatus = (legacyStatus === "completed" || visitStatus === "attended") ?
+      "complete" :
+      "open";
   } else {
     const givenCount = items.filter(
         (it) => normalizedDoseMap[it.dose_id] === "given",

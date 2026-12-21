@@ -61,27 +61,54 @@ class CarePartnerAnalytics {
   static const String _satisfactionSumPrefKey = 'lb_pilot_sat_sum_v1';
   static const String _satisfactionCountPrefKey = 'lb_pilot_sat_cnt_v1';
 
-  static const List<String> _forbiddenKeySubstrings = <String>[
+  static String _scopedKey(String base) {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    return uid.isEmpty ? '${base}_guest' : '${base}_$uid';
+  }
+
+  static const Set<String> _forbiddenTokens = <String>{
     'message',
+    'messages',
     'chat',
     'prompt',
     'symptom',
+    'symptoms',
     'temperature',
     'temp',
     'note',
+    'notes',
     'medication',
+    'medications',
     'allergy',
-    'question_text',
+    'allergies',
+    'question',
     'questiontext',
     'email',
     'phone',
-    'child_name',
     'childname',
+    'parentname',
     'dob',
     'diagnosis',
-    'raw_text',
-    'feedback_text',
-  ];
+    'rawtext',
+    'feedbacktext',
+    'summary',
+    'body',
+    'content',
+    'advice',
+    'answer',
+    'comment',
+  };
+
+  static final RegExp _inlineEmailRegex = RegExp(
+    r'[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}',
+  );
+  static final RegExp _inlineUrlRegex = RegExp(
+    r'(?:https?:\/\/|www\.)\S+',
+    caseSensitive: false,
+  );
+  static final RegExp _inlinePhoneRegex = RegExp(
+    r'(?<!\d)(?:\+?\d[\s\-().]?){8,}(?!\d)',
+  );
 
   @visibleForTesting
   final List<String> recordedEventNames = <String>[];
@@ -92,6 +119,75 @@ class CarePartnerAnalytics {
   @visibleForTesting
   final List<Map<String, String>> recordedIncidents = <Map<String, String>>[];
 
+  static bool _isForbiddenKey(String rawKey) {
+    final String normalized = rawKey
+        .trim()
+        .replaceAllMapped(
+          RegExp(r'([a-z0-9])([A-Z])'),
+          (Match m) => '${m.group(1)}_${m.group(2)}',
+        )
+        .toLowerCase();
+    final List<String> tokens = normalized
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((String t) => t.isNotEmpty)
+        .toList();
+    final String compact = tokens.join('');
+    if (_forbiddenTokens.contains(compact)) {
+      return true;
+    }
+    return tokens.any(_forbiddenTokens.contains);
+  }
+
+  static Object? _sanitizeValue(Object? value, {int depth = 0}) {
+    if (value == null || depth > 3) {
+      return null;
+    }
+    if (value is bool) {
+      return value;
+    }
+    if (value is num) {
+      if (value is double && (!value.isFinite)) {
+        return null;
+      }
+      return value;
+    }
+    if (value is String) {
+      if (value.length > 64) {
+        return null;
+      }
+      return value
+          .replaceAll(_inlineEmailRegex, '[redacted]')
+          .replaceAll(_inlineUrlRegex, '[redacted]')
+          .replaceAll(_inlinePhoneRegex, '[redacted]');
+    }
+    if (value is Map) {
+      final Map<String, Object> nested = <String, Object>{};
+      value.forEach((dynamic k, dynamic v) {
+        final String keyStr = k?.toString() ?? '';
+        if (keyStr.isEmpty || _isForbiddenKey(keyStr)) {
+          return;
+        }
+        final Object? scrubbed = _sanitizeValue(v, depth: depth + 1);
+        if (scrubbed != null) {
+          nested[keyStr] = scrubbed;
+        }
+      });
+      return nested;
+    }
+    if (value is List) {
+      final List<Object> items = <Object>[];
+      for (final dynamic item in value) {
+        if (items.length >= 16) break;
+        final Object? scrubbed = _sanitizeValue(item, depth: depth + 1);
+        if (scrubbed != null) {
+          items.add(scrubbed);
+        }
+      }
+      return items;
+    }
+    return null;
+  }
+
   /// Strips sensitive child/health/chat fields so analytics holds statuses &
   /// counts only.
   static Map<String, Object> sanitizeParameters(Map<String, Object>? raw) {
@@ -100,19 +196,12 @@ class CarePartnerAnalytics {
     }
     final Map<String, Object> clean = <String, Object>{};
     for (final MapEntry<String, Object> entry in raw.entries) {
-      final String lowerKey = entry.key.trim().toLowerCase();
-      final bool isForbidden = _forbiddenKeySubstrings.any(
-        (String term) => lowerKey.contains(term),
-      );
-      if (isForbidden) {
+      if (_isForbiddenKey(entry.key)) {
         continue;
       }
-      final Object value = entry.value;
-      if (value is String && value.length > 64) {
-        continue;
-      }
-      if (value is String || value is num || value is bool) {
-        clean[entry.key] = value;
+      final Object? scrubbed = _sanitizeValue(entry.value, depth: 0);
+      if (scrubbed != null) {
+        clean[entry.key] = scrubbed;
       }
     }
     return clean;
@@ -137,12 +226,10 @@ class CarePartnerAnalytics {
 
   Future<void> markAccountActivated({required String entrySource}) async {
     try {
-      final String existing = preferences.getString(_activatedAtPrefKey) ?? '';
+      final String key = _scopedKey(_activatedAtPrefKey);
+      final String existing = preferences.getString(key) ?? '';
       if (existing.isEmpty) {
-        await preferences.putString(
-          _activatedAtPrefKey,
-          DateTime.now().toIso8601String(),
-        );
+        await preferences.putString(key, DateTime.now().toIso8601String());
       }
     } catch (_) {}
     await logEvent(
@@ -155,12 +242,13 @@ class CarePartnerAnalytics {
     required String actionType,
   }) async {
     try {
-      if (preferences.getBool(_firstActionDonePrefKey) == true) {
+      final String firstActionKey = _scopedKey(_firstActionDonePrefKey);
+      if (preferences.getBool(firstActionKey) == true) {
         return;
       }
-      await preferences.putBool(_firstActionDonePrefKey, true);
+      await preferences.putBool(firstActionKey, true);
       final String rawActivated =
-          preferences.getString(_activatedAtPrefKey) ?? '';
+          preferences.getString(_scopedKey(_activatedAtPrefKey)) ?? '';
       final DateTime? activatedAt = DateTime.tryParse(rawActivated);
       int hoursSince = 0;
       bool within24h = true;
@@ -185,7 +273,7 @@ class CarePartnerAnalytics {
   Future<void> trackRetentionCheckpoint({DateTime? now}) async {
     try {
       final String rawActivated =
-          preferences.getString(_activatedAtPrefKey) ?? '';
+          preferences.getString(_scopedKey(_activatedAtPrefKey)) ?? '';
       final DateTime? activatedAt = DateTime.tryParse(rawActivated);
       if (activatedAt == null) {
         return;
@@ -203,12 +291,13 @@ class CarePartnerAnalytics {
       if (bucket == null) {
         return;
       }
+      final String retentionKey = _scopedKey(_retentionBucketsPrefKey);
       final List<String> recorded =
-          preferences.getStringList(_retentionBucketsPrefKey) ?? <String>[];
+          preferences.getStringList(retentionKey) ?? <String>[];
       if (recorded.contains(bucket)) {
         return;
       }
-      await preferences.putStringList(_retentionBucketsPrefKey, <String>[
+      await preferences.putStringList(retentionKey, <String>[
         ...recorded,
         bucket,
       ]);
@@ -246,10 +335,12 @@ class CarePartnerAnalytics {
   Future<bool> submitParentSatisfaction({required int rating}) async {
     final int clamped = rating.clamp(1, 5);
     try {
-      final int prevSum = preferences.getInt(_satisfactionSumPrefKey) ?? 0;
-      final int prevCnt = preferences.getInt(_satisfactionCountPrefKey) ?? 0;
-      await preferences.putInt(_satisfactionSumPrefKey, prevSum + clamped);
-      await preferences.putInt(_satisfactionCountPrefKey, prevCnt + 1);
+      final String sumKey = _scopedKey(_satisfactionSumPrefKey);
+      final String cntKey = _scopedKey(_satisfactionCountPrefKey);
+      final int prevSum = preferences.getInt(sumKey) ?? 0;
+      final int prevCnt = preferences.getInt(cntKey) ?? 0;
+      await preferences.putInt(sumKey, prevSum + clamped);
+      await preferences.putInt(cntKey, prevCnt + 1);
     } catch (_) {}
 
     await logEvent(
@@ -275,8 +366,8 @@ class CarePartnerAnalytics {
   }
 
   ({int count, double average}) loadLocalSatisfactionStats() {
-    final int cnt = preferences.getInt(_satisfactionCountPrefKey) ?? 0;
-    final int sum = preferences.getInt(_satisfactionSumPrefKey) ?? 0;
+    final int cnt = preferences.getInt(_scopedKey(_satisfactionCountPrefKey)) ?? 0;
+    final int sum = preferences.getInt(_scopedKey(_satisfactionSumPrefKey)) ?? 0;
     final double avg = cnt > 0 ? sum / cnt : 0.0;
     return (count: cnt, average: avg);
   }

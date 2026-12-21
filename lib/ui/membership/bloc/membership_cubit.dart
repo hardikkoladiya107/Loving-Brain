@@ -12,6 +12,13 @@ import 'package:loving_brain/ui/membership/bloc/membership_state.dart';
 class MembershipCubit extends Cubit<MembershipState> {
   MembershipCubit() : super(const MembershipState());
 
+  void reset() {
+    if (isClosed) {
+      return;
+    }
+    emit(const MembershipState());
+  }
+
   void init() {
     final MembershipStateData data = MembershipRepo.instance.loadState();
     final CarePartnerSnapshot? snap = CarePartnerRepo.instance.cachedSnapshot;
@@ -31,6 +38,9 @@ class MembershipCubit extends Cubit<MembershipState> {
     ApiResultStatus? checkoutStatus,
     ApiResultStatus? manageStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         membership: membership ?? state.membership,

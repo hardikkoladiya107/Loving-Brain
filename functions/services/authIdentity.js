@@ -5,6 +5,7 @@ const admin = require("firebase-admin");
 const {HttpsError} = require("firebase-functions/v2/https");
 const logger = require("firebase-functions/logger");
 const helpers = require("./authIdentityHelpers");
+const {normalizePhone} = require("./familyAccessHelpers");
 
 const {
   OTP_MAX_ATTEMPTS,
@@ -360,27 +361,50 @@ async function mergeProfileOntoAuthUid(db, params) {
 }
 
 /**
- * Attach the signed-in uid to every pending invite for that email.
+ * Attach the signed-in uid to every pending invite for that email or phone.
  * Needed when the invite was created before the invitee had an account.
  * @param {FirebaseFirestore.Firestore} db
  * @param {object} params
  * @return {Promise<number>}
  */
 async function backfillInvitationToUid(db, params) {
-  const clean = normalizeEmail(params.email);
+  const cleanEmail = normalizeEmail(params.email);
+  const cleanPhone = normalizePhone(params.phone);
   const uid = params.uid || "";
-  if (!clean || !uid) return 0;
-  const snap = await db
-      .collection("co-parent-invitation")
-      .where("to_parent", "==", clean)
-      .where("status", "==", "REQUESTED")
-      .get();
+  if ((!cleanEmail && !cleanPhone) || !uid) return 0;
+
+  const queries = [];
+  if (cleanEmail) {
+    queries.push(
+        db
+            .collection("co-parent-invitation")
+            .where("to_parent", "==", cleanEmail)
+            .where("status", "==", "REQUESTED")
+            .get(),
+    );
+  }
+  if (cleanPhone) {
+    queries.push(
+        db
+            .collection("co-parent-invitation")
+            .where("to_parent", "==", cleanPhone)
+            .where("status", "==", "REQUESTED")
+            .get(),
+    );
+  }
+
+  const snaps = await Promise.all(queries);
+  const seen = new Set();
   let count = 0;
-  for (const doc of snap.docs) {
-    const data = doc.data() || {};
-    if (data.to_uid === uid) continue;
-    await doc.ref.update({to_uid: uid});
-    count += 1;
+  for (const snap of snaps) {
+    for (const doc of snap.docs) {
+      if (seen.has(doc.id)) continue;
+      seen.add(doc.id);
+      const data = doc.data() || {};
+      if (data.to_uid === uid) continue;
+      await doc.ref.update({to_uid: uid});
+      count += 1;
+    }
   }
   return count;
 }

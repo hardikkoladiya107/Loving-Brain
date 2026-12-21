@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
@@ -30,17 +31,25 @@ class PilotConfigRepo {
     }
     try {
       final Map<String, dynamic> map = jsonDecode(raw) as Map<String, dynamic>;
-      applyConfigMap(map, persist: false);
+      _applyMapSync(map);
     } catch (_) {
       // Ignore malformed cache; defaults remain safe.
     }
   }
 
-  void applyConfigMap(Map<String, dynamic> map, {bool persist = true}) {
+  void _applyMapSync(Map<String, dynamic> map) {
     _activeConfig = MembershipConfig.fromMap(map);
+    PilotFeatureFlags.instance.resetToPilotDefaults();
     PilotFeatureFlags.instance.configureFromMap(map);
+  }
+
+  Future<void> applyConfigMap(
+    Map<String, dynamic> map, {
+    bool persist = true,
+  }) async {
+    _applyMapSync(map);
     if (persist) {
-      preferences.putString(
+      await preferences.putString(
         _cacheKey,
         jsonEncode(<String, dynamic>{
           ..._activeConfig.toMap(),
@@ -63,10 +72,22 @@ class PilotConfigRepo {
           .get()
           .timeout(const Duration(seconds: 4));
       if (doc.exists && doc.data() != null) {
-        applyConfigMap(doc.data()!);
+        await applyConfigMap(doc.data()!);
+        return _activeConfig;
       }
     } catch (_) {
-      // Keep offline cached or safe default configuration on transient network failure.
+      // Fallback to callable below when direct Firestore read is blocked/empty.
+    }
+    try {
+      final HttpsCallableResult<dynamic> res = await FirebaseFunctions.instance
+          .httpsCallable('getPilotConfig')
+          .call()
+          .timeout(const Duration(seconds: 4));
+      if (res.data is Map) {
+        await applyConfigMap(Map<String, dynamic>.from(res.data as Map));
+      }
+    } catch (_) {
+      // Keep offline cached or safe default configuration on transient failure.
     }
     return _activeConfig;
   }

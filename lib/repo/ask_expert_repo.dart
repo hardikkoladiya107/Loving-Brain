@@ -20,8 +20,15 @@ class AskExpertRepo {
   static const String _savedAnswerIdsKey = 'ask_expert_saved_answer_ids_v1';
   static const String _helpfulVoteIdsKey = 'ask_expert_helpful_ids_v1';
 
+  String _uidScope() {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    return uid.isEmpty ? 'guest' : uid;
+  }
+
+  String _scopedKey(String base) => '${base}_${_uidScope()}';
+
   List<ExpertQuestionItem> loadQuestions() {
-    final String raw = preferences.getString(_questionsKey) ?? '';
+    final String raw = preferences.getString(_scopedKey(_questionsKey)) ?? '';
     if (raw.isEmpty) {
       return const <ExpertQuestionItem>[];
     }
@@ -45,14 +52,15 @@ class AskExpertRepo {
 
   Future<void> _saveQuestions(List<ExpertQuestionItem> items) async {
     await preferences.putString(
-      _questionsKey,
+      _scopedKey(_questionsKey),
       jsonEncode(items.map((ExpertQuestionItem q) => q.toMap()).toList()),
     );
   }
 
   Set<String> loadSavedAnswerIds() {
     final List<String> list =
-        preferences.getStringList(_savedAnswerIdsKey) ?? const <String>[];
+        preferences.getStringList(_scopedKey(_savedAnswerIdsKey)) ??
+        const <String>[];
     return list.toSet();
   }
 
@@ -63,13 +71,17 @@ class AskExpertRepo {
     } else {
       current.add(answerId);
     }
-    await preferences.putStringList(_savedAnswerIdsKey, current.toList());
+    await preferences.putStringList(
+      _scopedKey(_savedAnswerIdsKey),
+      current.toList(),
+    );
     return current;
   }
 
   Set<String> loadHelpfulVoteIds() {
     final List<String> list =
-        preferences.getStringList(_helpfulVoteIdsKey) ?? const <String>[];
+        preferences.getStringList(_scopedKey(_helpfulVoteIdsKey)) ??
+        const <String>[];
     return list.toSet();
   }
 
@@ -80,7 +92,10 @@ class AskExpertRepo {
     } else {
       current.add(answerId);
     }
-    await preferences.putStringList(_helpfulVoteIdsKey, current.toList());
+    await preferences.putStringList(
+      _scopedKey(_helpfulVoteIdsKey),
+      current.toList(),
+    );
     return current;
   }
 

@@ -70,12 +70,14 @@ exports.brainyChat = onCall(
         {role: "system", content: systemPrompt},
       ];
 
+      const historyLimit = 20;
       if (Array.isArray(data.history)) {
-        for (const item of data.history) {
+        const slicedHistory = data.history.slice(-historyLimit);
+        for (const item of slicedHistory) {
           if (!item || typeof item !== "object") continue;
           const role = item.role === "assistant" ? "assistant" : "user";
           const content =
-          typeof item.content === "string" ? item.content : "";
+          typeof item.content === "string" ? item.content.slice(0, 4000) : "";
           if (content.trim()) {
             messages.push({role, content});
           }
@@ -83,7 +85,14 @@ exports.brainyChat = onCall(
       }
 
       const imageUrls = Array.isArray(data.imageUrls) ?
-        data.imageUrls.filter((u) => typeof u === "string" && u.trim()) :
+        data.imageUrls
+            .filter(
+                (u) =>
+                  typeof u === "string" &&
+                  (u.startsWith("https://firebasestorage.googleapis.com/") ||
+                    u.startsWith("https://storage.googleapis.com/")),
+            )
+            .slice(0, 4) :
         [];
 
       if (imageUrls.length > 0) {
@@ -113,6 +122,8 @@ exports.brainyChat = onCall(
       }
 
       let response;
+      const controller = new AbortController();
+      const timeoutHandle = setTimeout(() => controller.abort(), 30000);
       try {
         response = await fetch(OPENAI_CHAT_URL, {
           method: "POST",
@@ -121,10 +132,13 @@ exports.brainyChat = onCall(
             "Authorization": `Bearer ${apiKey}`,
           },
           body: JSON.stringify(body),
+          signal: controller.signal,
         });
       } catch (err) {
         logger.error("OpenAI chat network error", err);
         throw new HttpsError("internal", "Failed to reach AI service.");
+      } finally {
+        clearTimeout(timeoutHandle);
       }
 
       if (!response.ok) {
@@ -201,11 +215,25 @@ function sanitizeTools(raw) {
  */
 function appendToolTail(messages, raw) {
   if (!Array.isArray(raw)) return;
+  const allowedTools = new Set([
+    "get_child_profile",
+    "get_today_summary",
+    "get_recent_sleep_logs",
+    "get_recent_tantrum_logs",
+    "get_recent_mood_and_notes",
+    "get_health_and_essentials",
+  ]);
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     if (item.role === "assistant" && Array.isArray(item.tool_calls)) {
       const calls = item.tool_calls
-          .filter((call) => call && call.id && call.function && call.function.name)
+          .filter(
+              (call) =>
+                call &&
+                call.id &&
+                call.function &&
+                allowedTools.has(call.function.name),
+          )
           .slice(0, 6)
           .map((call) => ({
             id: String(call.id),

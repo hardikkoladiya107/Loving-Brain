@@ -70,9 +70,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
             state.showHealthUpdateErrors && state.selectedHealthIssues.isEmpty;
         final bool isEmergency =
             state.selectedHealthIssues.contains("Breathing difficulty") ||
-            EmergencyDetector.isEmergency(state.healthNotes) ||
-            state.healthNotes.toLowerCase().contains("breath") ||
-            state.healthNotes.toLowerCase().contains("chok");
+            EmergencyDetector.isEmergency(state.healthNotes);
 
         return Padding(
           padding: EdgeInsets.only(

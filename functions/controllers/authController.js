@@ -238,9 +238,9 @@ exports.resolveAuthIdentity = onCall(async (request) => {
     phone,
   });
 
-  if (email) {
+  if (email || phone) {
     try {
-      await authIdentity.backfillInvitationToUid(db, {email, uid});
+      await authIdentity.backfillInvitationToUid(db, {email, phone, uid});
     } catch (error) {
       logger.warn("Invitation to_uid backfill skipped", {error: String(error)});
     }

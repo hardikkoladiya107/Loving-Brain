@@ -21,55 +21,106 @@ const DEFAULT_PILOT_CONFIG = {
   supportedReplyLanguages: ["English", "Malayalam", "Hindi", "Tamil"],
 };
 
-const FORBIDDEN_TELEMETRY_KEYS = [
+const FORBIDDEN_TELEMETRY_KEYS = new Set([
   "message",
   "chat",
   "prompt",
   "symptom",
+  "symptoms",
   "temperature",
   "temp",
   "note",
+  "notes",
   "medication",
+  "medications",
   "allergy",
-  "question_text",
+  "allergies",
   "questiontext",
   "email",
   "phone",
-  "child_name",
+  "phonenumber",
   "childname",
+  "parentname",
   "dob",
   "diagnosis",
-  "raw_text",
-  "feedback_text",
-];
+  "rawtext",
+  "feedbacktext",
+  "summary",
+  "body",
+  "content",
+  "advice",
+  "answer",
+  "comment",
+]);
+
+const EMAIL_VALUE_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+const PHONE_VALUE_RE = /(?:\+?\d[\s\-().–—]?){8,}/;
+const URL_VALUE_RE = /(https?:\/\/|www\.|wa\.me\/|bit\.ly\/|t\.me\/)/i;
+
+function _isForbiddenKey(key) {
+  const raw = String(key || "").trim();
+  if (!raw) return true;
+  const collapsed = raw.toLowerCase().replace(/[\s_.-]+/g, "");
+  if (FORBIDDEN_TELEMETRY_KEYS.has(collapsed)) {
+    return true;
+  }
+  const tokens = raw
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .toLowerCase()
+      .split(/[\s_.-]+/)
+      .filter(Boolean);
+  return tokens.some((tok) => FORBIDDEN_TELEMETRY_KEYS.has(tok));
+}
+
+function _sanitizeValue(value, depth = 0) {
+  if (depth > 3 || value == null) return undefined;
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : undefined;
+  }
+  if (typeof value === "string") {
+    if (value.length > 64) return undefined;
+    if (
+      EMAIL_VALUE_RE.test(value) ||
+      PHONE_VALUE_RE.test(value) ||
+      URL_VALUE_RE.test(value)
+    ) {
+      return undefined;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    const out = [];
+    for (const item of value.slice(0, 12)) {
+      const cleaned = _sanitizeValue(item, depth + 1);
+      if (cleaned !== undefined) out.push(cleaned);
+    }
+    return out;
+  }
+  if (typeof value === "object") {
+    return sanitizeTelemetryPayload(value, depth + 1);
+  }
+  return undefined;
+}
 
 /**
  * Strips private chat content, symptom details, and PII before analytics writes.
  * @param {object} params
+ * @param {number} depth
  * @return {object}
  */
-function sanitizeTelemetryPayload(params) {
-  if (!params || typeof params !== "object") {
+function sanitizeTelemetryPayload(params, depth = 0) {
+  if (!params || typeof params !== "object" || depth > 3) {
     return {};
   }
   const clean = {};
   for (const [key, value] of Object.entries(params)) {
-    const lowerKey = String(key).trim().toLowerCase();
-    const forbidden = FORBIDDEN_TELEMETRY_KEYS.some((term) =>
-      lowerKey.includes(term),
-    );
-    if (forbidden) {
+    if (_isForbiddenKey(key)) {
       continue;
     }
-    if (typeof value === "string" && value.length > 64) {
-      continue;
-    }
-    if (
-      typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-    ) {
-      clean[key] = value;
+    const safeVal = _sanitizeValue(value, depth);
+    if (safeVal !== undefined) {
+      clean[key] = safeVal;
     }
   }
   return clean;
