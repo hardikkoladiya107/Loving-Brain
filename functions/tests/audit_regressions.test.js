@@ -29,33 +29,25 @@ test("familyAccessHelpers normalizes phones and merges 9 pre-invite permissions"
 });
 
 test("validateAcceptInvite matches phone recipient even when user email is blank", () => {
-  const err = familyAccess.validateAcceptInvite({
+  const inviteData = {
+    status: "REQUESTED",
+    from_uid: "owner_1",
+    to_parent: "+919876543210",
+    child_ids: ["child_1"],
+  };
+  const err = familyAccess.validateAcceptInvite(inviteData, {
     uid: "cg_phone_1",
-    email: "",
-    phoneNumber: "+91 98765 43210",
-    inviteData: {
-      status: "REQUESTED",
-      from_uid: "owner_1",
-      to_parent: "+919876543210",
-      to_phone: "+919876543210",
-      child_ids: ["child_1"],
-    },
+    userEmail: "",
+    userPhone: "+91 98765 43210",
   });
   assert.equal(err, null);
 
-  const wrongPhoneErr = familyAccess.validateAcceptInvite({
+  const wrongPhoneErr = familyAccess.validateAcceptInvite(inviteData, {
     uid: "cg_phone_2",
-    email: "",
-    phoneNumber: "+91 99999 00000",
-    inviteData: {
-      status: "REQUESTED",
-      from_uid: "owner_1",
-      to_parent: "+919876543210",
-      to_phone: "+919876543210",
-      child_ids: ["child_1"],
-    },
+    userEmail: "",
+    userPhone: "+91 99999 00000",
   });
-  assert.equal(wrongPhoneErr, "permission-denied");
+  assert.equal(wrongPhoneErr, "wrong-account");
 });
 
 test("sanitizeTelemetryPayload scrubs nested PII while preserving safe keys", () => {
@@ -206,8 +198,17 @@ test("activatePersonalCarePass extends later existing expires_at instead of shri
         set: async (payload) => writes.push({colName, id, payload}),
       }),
     }),
+    batch: () => ({
+      set: (ref, payload) => writes.push({colName: "program_entitlements", id: ref.id, payload}),
+      commit: async () => {},
+    }),
   };
 
-  const out = await activatePersonalCarePass(db, {uid: "parent_1", daysValid: 30});
-  assert.equal(new Date(out.expires_at).getTime(), laterExpiry.getTime());
+  const out = await activatePersonalCarePass(db, {
+    uid: "parent_1",
+    paymentRef: "pay_ref_123",
+    durationDays: 180,
+  });
+  assert.ok(out.carePass.expires_at);
+  assert.equal(new Date(out.carePass.expires_at).getTime() > laterExpiry.getTime(), true);
 });

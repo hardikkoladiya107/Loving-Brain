@@ -379,18 +379,18 @@ async function activatePersonalCarePass(
   }
 
   const now = new Date();
-  const existingExpiresAt = existing.care_pass_expires_at && typeof existing.care_pass_expires_at.toDate === "function" ?
-    existing.care_pass_expires_at.toDate() :
-    (existing.care_pass_expires_at ? new Date(existing.care_pass_expires_at) : null);
+  const passRef = db.collection(CARE_PASSES_COL).doc(uid);
+  const userRef = db.collection(USERS_COL).doc(uid);
+  const existingSnap = await passRef.get();
+  const existing = existingSnap.exists ? existingSnap.data() || {} : {};
+  const rawExistingExpiry = existing.expires_at || existing.care_pass_expires_at;
+  const existingExpiresAt = rawExistingExpiry && typeof rawExistingExpiry.toDate === "function" ?
+    rawExistingExpiry.toDate() :
+    (rawExistingExpiry ? new Date(rawExistingExpiry) : null);
   const baseMs = (existingExpiresAt && !Number.isNaN(existingExpiresAt.getTime()) && existingExpiresAt > now) ?
     existingExpiresAt.getTime() :
     now.getTime();
   const expiresAt = new Date(baseMs + safeDurationDays * DAY_MS);
-  const passRef = db.collection(CARE_PASSES_COL).doc(uid);
-  const userRef = db.collection(USERS_COL).doc(uid);
-
-  const existingSnap = await passRef.get();
-  const existing = existingSnap.exists ? existingSnap.data() || {} : {};
   const preservedClinicId = existing.clinic_partner_id || null;
 
   const passPayload = {
