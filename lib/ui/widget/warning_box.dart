@@ -45,7 +45,7 @@ class WarningBox extends StatelessWidget {
                 ),
                 6.spaceW,
                 label.appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: const Color(0xFFD84315),
                   fontWeight: FontWeight.w500,
                 ),
@@ -55,14 +55,14 @@ class WarningBox extends StatelessWidget {
           if (title != null) 12.spaceH,
           if (title != null)
             title!.appText(
-              fontSize: 22.sp,
+              fontSize: 22,
               color: primaryColor,
               textAlign: TextAlign.start,
               fontWeight: FontWeight.w500,
             ),
           12.spaceH,
           body.appText(
-            fontSize: 14.sp,
+            fontSize: 14,
             color: const Color(0xFFD54B36),
             fontWeight: FontWeight.w500,
             textAlign: TextAlign.start,

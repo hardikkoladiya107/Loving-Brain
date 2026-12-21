@@ -56,7 +56,7 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
                 SleepHeader(
                   showBackButton: true,
                   titleWidget: "Sleep details".appText(
-                    fontSize: 24.sp,
+                    fontSize: 24,
                     color: Colors.white,
                     fraunces: true,
                     textAlign: TextAlign.start,
@@ -125,7 +125,7 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
         ],
         8.spaceW,
         "${state.confidenceLabel} confidence".appText(
-          fontSize: 14.sp,
+          fontSize: 14,
           fontWeight: FontWeight.w600,
           color: Colors.black87,
         ),
@@ -185,19 +185,19 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           title.appText(
-            fontSize: 10.sp,
+            fontSize: 10,
             fontWeight: FontWeight.w700,
             color: greyColor4,
             letterSpacing: 1.0,
           ),
           8.spaceH,
           time.appText(
-            fontSize: 15.sp,
+            fontSize: 15,
             fontWeight: FontWeight.w700,
             color: Colors.black,
           ),
           4.spaceH,
-          subtitle.appText(fontSize: 11.sp, color: greyColor4),
+          subtitle.appText(fontSize: 11, color: greyColor4),
         ],
       ),
     );
@@ -215,7 +215,7 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           "Last sleep information".appText(
-            fontSize: 20.sp,
+            fontSize: 20,
             color: Colors.white,
             fraunces: true,
           ),
@@ -273,13 +273,13 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               value.appText(
-                fontSize: 18.sp,
+                fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: Colors.white,
               ),
               4.spaceH,
               label.appText(
-                fontSize: 12.sp,
+                fontSize: 12,
                 color: Colors.white.withValues(alpha: 0.8),
               ),
             ],

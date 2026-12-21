@@ -82,7 +82,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                     ),
                     const Spacer(),
                     LocaleKeys.journeyNoPostSessionPlan.tr().appText(
-                      fontSize: 24.sp,
+                      fontSize: 24,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -176,7 +176,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                         children: [
                           16.spaceH,
                           "Your plan".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -267,7 +267,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 title.appText(
-                  fontSize: 16.sp,
+                  fontSize: 16,
                   color: greyColor9,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.start,
@@ -275,7 +275,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                 ),
                 4.spaceH,
                 subtitle.appText(
-                  fontSize: 12.sp,
+                  fontSize: 12,
                   color: greyColor,
                   textAlign: TextAlign.start,
                 ),
@@ -337,7 +337,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
               16.spaceH,
               BaseButton(
                 child: "View your request".appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.center,

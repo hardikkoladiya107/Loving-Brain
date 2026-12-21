@@ -7,7 +7,6 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
-import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -186,7 +185,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                               LocaleKeys.manageFamilyTitle,
                               'Manage family',
                             ).appText(
-                              fontSize: 30.sp,
+                              fontSize: 30,
                               color: greyColor9,
                               fraunces: true,
                               textAlign: TextAlign.start,
@@ -194,14 +193,14 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                             6.spaceH,
                             "Choose who can see ${state.childName}’s information."
                                 .appText(
-                                  fontSize: 14.sp,
+                                  fontSize: 14,
                                   color: greyColor6,
                                   textAlign: TextAlign.start,
                                 ),
                             20.spaceH,
                             if (state.linkedCaregivers.isNotEmpty) ...<Widget>[
                               'Connected'.appText(
-                                fontSize: 18.sp,
+                                fontSize: 18,
                                 fraunces: true,
                                 color: darkBlue,
                                 textAlign: TextAlign.start,
@@ -306,7 +305,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                             if (state.pendingInvites.isNotEmpty) ...<Widget>[
                               12.spaceH,
                               'Pending invitation'.appText(
-                                fontSize: 18.sp,
+                                fontSize: 18,
                                 fraunces: true,
                                 color: darkBlue,
                                 textAlign: TextAlign.start,
@@ -569,14 +568,14 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                 ),
                 16.spaceH,
                 "Leave family?".appText(
-                  fontSize: 20.sp,
+                  fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 8.spaceH,
                 "Are you sure you want to leave ${state.childName}'s profile? You will no longer see or log updates for this child."
                     .appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       textAlign: TextAlign.center,
                       height: 1.4,
@@ -654,14 +653,14 @@ void showPrimaryParentInfoDialog(BuildContext context, String parentName) {
                 ),
                 16.spaceH,
                 "Primary Parent".appText(
-                  fontSize: 20.sp,
+                  fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
                 "$parentName is the primary parent and creator of this profile. Their permissions cannot be modified."
                     .appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       textAlign: TextAlign.center,
                       height: 1.4,

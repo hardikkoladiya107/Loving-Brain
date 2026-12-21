@@ -113,7 +113,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                       ),
                       24.spaceH,
                       "How did it go?".appText(
-                        fontSize: 28.sp,
+                        fontSize: 28,
                         color: greyColor9,
                         fraunces: true,
                         textAlign: TextAlign.start,
@@ -121,7 +121,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                       8.spaceH,
                       "No wrong answers whatever you remember is enough."
                           .appText(
-                            fontSize: 14.sp,
+                            fontSize: 14,
                             color: greyColor,
                             height: 1.5,
                             textAlign: TextAlign.start,
@@ -157,8 +157,8 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          "Mild".appText(fontSize: 12.sp, color: greyColor),
-                          "Intense".appText(fontSize: 12.sp, color: greyColor),
+                          "Mild".appText(fontSize: 12, color: greyColor),
+                          "Intense".appText(fontSize: 12, color: greyColor),
                         ],
                       ),
                       24.spaceH,
@@ -281,7 +281,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                         context.pop();
                       },
                       child: "Skip".appText(
-                        fontSize: 16.sp,
+                        fontSize: 16,
                         color: greyColor,
                         fontWeight: FontWeight.w500,
                       ),
@@ -298,7 +298,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
 
   Widget _buildSectionTitle(String title) {
     return title.appText(
-      fontSize: 16.sp,
+      fontSize: 16,
       color: greyColor11,
       fontWeight: FontWeight.w600,
       textAlign: TextAlign.start,
@@ -326,7 +326,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 label.appText(
-                  fontSize: 12.sp,
+                  fontSize: 12,
                   color: greyColor11,
                   fontWeight: FontWeight.w600,
                   textAlign: TextAlign.start,
@@ -384,7 +384,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             child: label.appText(
               color: isSelected ? secondaryColor : greyColor,
-              fontSize: 14.sp,
+              fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
           ),

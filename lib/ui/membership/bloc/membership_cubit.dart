@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
@@ -19,15 +20,26 @@ class MembershipCubit extends Cubit<MembershipState> {
     emit(const MembershipState());
   }
 
-  void init() {
+  Future<void> init() async {
     final MembershipStateData data = MembershipRepo.instance.loadState();
-    final CarePartnerSnapshot? snap = CarePartnerRepo.instance.cachedSnapshot;
+    final String? childId = preferences.getChildModel()?.reference?.id;
+    final CarePartnerSnapshot? cached =
+        CarePartnerRepo.instance.cachedSnapshotFor(childId: childId) ??
+        CarePartnerRepo.instance.cachedSnapshot;
     changeProps(
       membership: data,
-      carePartnerSnapshot: snap,
+      carePartnerSnapshot: cached,
       config: PilotConfigRepo.instance.activeConfig,
       loadStatus: const ApiResultStatus.data(data: true),
     );
+    if (cached == null) {
+      final ApiResultStatus<CarePartnerSnapshot> res = await CarePartnerRepo
+          .instance
+          .loadSnapshot(childId: childId, syncCareSchedule: false);
+      if (!isClosed && res is Data<CarePartnerSnapshot>) {
+        changeProps(carePartnerSnapshot: res.data);
+      }
+    }
   }
 
   void changeProps({
@@ -93,6 +105,18 @@ class MembershipCubit extends Cubit<MembershipState> {
       membership: updated,
       manageStatus: const ApiResultStatus.data(
         data: 'Auto-renewal turned off. Plus stays active until period end.',
+      ),
+    );
+  }
+
+  Future<void> resumePlusRenewal() async {
+    changeProps(manageStatus: const ApiResultStatus.loading());
+    final MembershipStateData updated = await MembershipRepo.instance
+        .resumePlusRenewal();
+    changeProps(
+      membership: updated,
+      manageStatus: const ApiResultStatus.data(
+        data: 'Auto-renewal turned back on for your LovingBrain Plus plan.',
       ),
     );
   }

@@ -13,6 +13,9 @@ class ParentSuccessGuideCubit extends Cubit<ParentSuccessGuideState> {
   ParentSuccessGuideCubit() : super(const ParentSuccessGuideState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const ParentSuccessGuideState());
   }
 
@@ -65,6 +68,9 @@ class ParentSuccessGuideCubit extends Cubit<ParentSuccessGuideState> {
     List<MentorshipRequestModel>? pendingRequests,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

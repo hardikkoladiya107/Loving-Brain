@@ -62,7 +62,9 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                         borderRadius: BorderRadius.circular(24.r),
                         onTap: () {
                           if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).maybePop();
+                            Navigator.of(context).pop();
+                          } else {
+                            GoRouter.maybeOf(context)?.go(RoutePaths.base);
                           }
                         },
                         child: Container(

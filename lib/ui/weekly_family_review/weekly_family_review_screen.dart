@@ -133,14 +133,14 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
                         children: [
                           16.spaceH,
                           'This week'.appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
                           dateLabel.appText(
-                            fontSize: 14.sp,
+                            fontSize: 14,
                             color: greyColor9,
                             textAlign: TextAlign.start,
                           ),
@@ -207,7 +207,7 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     title.appText(
-                      fontSize: 20.sp,
+                      fontSize: 20,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -215,7 +215,7 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
                     ),
                     8.spaceH,
                     detail.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: greyColor,
                       textAlign: TextAlign.start,
                       height: 1.4,
@@ -307,7 +307,7 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
               ],
               BaseButton(
                 child: 'Ask Brainy about this week'.appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.center,

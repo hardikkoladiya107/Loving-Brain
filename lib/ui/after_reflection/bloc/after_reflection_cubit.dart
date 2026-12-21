@@ -12,10 +12,16 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
   AfterReflectionCubit() : super(const AfterReflectionState());
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(const AfterReflectionState());
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const AfterReflectionState());
   }
 
@@ -29,6 +35,9 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
     String? selectedFeeling,
     bool? showErrors,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

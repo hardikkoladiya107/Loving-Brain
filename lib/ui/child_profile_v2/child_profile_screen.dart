@@ -130,7 +130,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 ),
                 16.spaceH,
                 'Delete child profile?'.appText(
-                  fontSize: 20.sp,
+                  fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                   textAlign: TextAlign.center,
@@ -138,7 +138,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 10.spaceH,
                 'This permanently deletes $childName\'s profile, shared logs, and access for every linked parent. This cannot be undone.'
                     .appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       textAlign: TextAlign.center,
                       height: 1.4,
@@ -276,7 +276,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               child: Padding(
                                 padding: EdgeInsets.only(right: 40.w),
                                 child: "Child profile".appText(
-                                  fontSize: 24.sp,
+                                  fontSize: 24,
                                   color: greyColor9,
                                   fraunces: true,
                                 ),
@@ -418,7 +418,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         "CHILD ESSENTIALS".appText(
-                                          fontSize: 11.sp,
+                                          fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                           color: greyColor,
                                           textAlign: TextAlign.start,
@@ -426,7 +426,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                         2.spaceH,
                                         "Allergies, medications & care notes"
                                             .appText(
-                                              fontSize: 14.sp,
+                                              fontSize: 14,
                                               fontWeight: FontWeight.w500,
                                               color: darkBlue,
                                               textAlign: TextAlign.start,

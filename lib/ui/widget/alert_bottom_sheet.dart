@@ -94,7 +94,7 @@ class AlertBottomSheet extends StatelessWidget {
                         Flexible(
                           child: alertPillText.appText(
                             color: alertColor,
-                            fontSize: 13.sp,
+                            fontSize: 13,
                             fontWeight: FontWeight.w500,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -105,16 +105,12 @@ class AlertBottomSheet extends StatelessWidget {
                   ),
                   16.spaceH,
                   title.appText(
-                    fontSize: 24.sp,
+                    fontSize: 24,
                     color: alertColor,
                     fraunces: true,
                   ),
                   8.spaceH,
-                  message.appText(
-                    fontSize: 16.sp,
-                    color: alertColor,
-                    height: 1.4,
-                  ),
+                  message.appText(fontSize: 16, color: alertColor, height: 1.4),
                 ],
               ),
             ),
@@ -131,14 +127,14 @@ class AlertBottomSheet extends StatelessWidget {
                   children: [
                     if (cardTitle != null)
                       cardTitle!.appText(
-                        fontSize: 20.sp,
+                        fontSize: 20,
                         color: const Color(0xFF1E293B),
                         fraunces: true,
                       ),
                     if (cardTitle != null && cardMessage != null) 8.spaceH,
                     if (cardMessage != null)
                       cardMessage!.appText(
-                        fontSize: 16.sp,
+                        fontSize: 16,
                         color: const Color(0xFF64748B),
                         height: 1.4,
                       ),
@@ -166,7 +162,7 @@ class AlertBottomSheet extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.all(8.w),
                     child: tertiaryButtonText!.appText(
-                      fontSize: 16.sp,
+                      fontSize: 16,
                       color: const Color(0xFF64748B),
                       fontWeight: FontWeight.w500,
                     ),

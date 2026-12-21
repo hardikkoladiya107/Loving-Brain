@@ -117,7 +117,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                     ),
                     24.spaceH,
                     "Guided mentorship".appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -125,7 +125,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                     8.spaceH,
                     "Talk to our expert mentors who are deeply trained on Loving Brain methodologies and child psychology."
                         .appText(
-                          fontSize: 16.sp,
+                          fontSize: 16,
                           color: greyColor9,
                           textAlign: TextAlign.start,
                           height: 1.4,
@@ -152,7 +152,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                             Expanded(
                               child: '1-on-1 Lactation, Sleep & Parent Coach'
                                   .appText(
-                                    fontSize: 13.sp,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: darkBlue,
                                     textAlign: TextAlign.start,
@@ -169,7 +169,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                     ),
                     24.spaceH,
                     "MORE GUIDANCE OPTIONS".appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: secondaryColor,
                       fontWeight: FontWeight.w700,
                       textAlign: TextAlign.start,
@@ -298,7 +298,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                   ),
                   12.spaceH,
                   "Parenting Support & Troubleshooting".appText(
-                    fontSize: 22.sp,
+                    fontSize: 22,
                     color: darkBlue,
                     fraunces: true,
                     textAlign: TextAlign.start,
@@ -307,7 +307,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                   8.spaceH,
                   "A single session or short series to tackle a specific challenge like nap transitions, ongoing tantrums, or adjusting to childcare."
                       .appText(
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         color: greyColor,
                         textAlign: TextAlign.start,
                         height: 1.4,
@@ -368,7 +368,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
             ),
             16.spaceH,
             title.appText(
-              fontSize: 15.sp,
+              fontSize: 15,
               color: greyColor9,
               fontWeight: FontWeight.w600,
               textAlign: TextAlign.start,
@@ -376,7 +376,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
             ),
             8.spaceH,
             subtitle.appText(
-              fontSize: 12.sp,
+              fontSize: 12,
               color: greyColor,
               textAlign: TextAlign.start,
               maxLines: 3,
@@ -403,7 +403,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                 color: Colors.transparent,
                 child: "Tap here to toggle available".appText(
                   color: Colors.grey,
-                  fontSize: 10.sp,
+                  fontSize: 10,
                 ),
               ),
             ),

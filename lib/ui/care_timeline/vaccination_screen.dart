@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -7,16 +8,19 @@ import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'bloc/care_timeline_cubit.dart';
@@ -278,10 +282,13 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
       choice = _RecordModalChoice.appointmentScheduled;
     }
 
-    DateTime? selectedDate = stage.doseGivenAt[item.doseId] ?? DateTime.now();
-    final TextEditingController clinicCtrl = TextEditingController();
+    DateTime? selectedDate = choice == _RecordModalChoice.appointmentScheduled
+        ? (stage.doseFollowupDates[item.doseId] ??
+              stage.confirmedAppointmentAt ??
+              DateTime.now().add(const Duration(days: 7)))
+        : (stage.doseGivenAt[item.doseId] ?? DateTime.now());
 
-    final bool? confirmed = await showModalBottomSheet<bool>(
+    final String? confirmedClinicName = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,
@@ -289,305 +296,345 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
       builder: (BuildContext sheetContext) {
-        return StatefulBuilder(
-          builder:
-              (
-                BuildContext sbContext,
-                void Function(void Function()) setModalState,
-              ) {
-                final bool needsDate = choice != _RecordModalChoice.notSure;
-                return Padding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(sbContext).viewInsets.bottom,
-                  ),
-                  child: SafeArea(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Row(
+        return TextControllerScope(
+          initialTexts: <String>[stage.notes.trim()],
+          builder: (BuildContext scopeCtx, List<TextEditingController> controllers) {
+            final TextEditingController clinicCtrl = controllers.first;
+            return StatefulBuilder(
+              builder:
+                  (
+                    BuildContext sbContext,
+                    void Function(void Function()) setModalState,
+                  ) {
+                    final bool needsDate = choice != _RecordModalChoice.notSure;
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.of(sbContext).viewInsets.bottom,
+                      ),
+                      child: SafeArea(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Expanded(
-                                  child:
-                                      AppLocale.tr(
-                                        sbContext,
-                                        LocaleKeys.recordVaccinationBtn,
-                                        'Record vaccination',
-                                      ).appText(
-                                        fontSize: 22,
-                                        fraunces: true,
-                                        color: darkBlue,
-                                        textAlign: TextAlign.start,
-                                      ),
-                                ),
-                                IconButton(
-                                  onPressed: () =>
-                                      Navigator.of(sheetContext).pop(false),
-                                  icon: const Icon(Icons.close_rounded),
-                                ),
-                              ],
-                            ),
-                            10.spaceH,
-                            Container(
-                              width: double.infinity,
-                              padding: EdgeInsets.all(14.w),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFAF8F6),
-                                borderRadius: BorderRadius.circular(16.r),
-                                border: Border.all(
-                                  color: const Color(0xFFEBE4DD),
-                                ),
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  Icon(
-                                    Icons.vaccines_rounded,
-                                    size: 20.sp,
-                                    color: secondaryColor,
-                                  ),
-                                  10.spaceW,
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        item.displayName.appText(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color: darkBlue,
-                                          textAlign: TextAlign.start,
-                                        ),
-                                        stage.displayLabel.appText(
-                                          fontSize: 12.5,
-                                          color: greyColor6,
-                                          textAlign: TextAlign.start,
-                                        ),
-                                      ],
+                                Row(
+                                  children: <Widget>[
+                                    Expanded(
+                                      child:
+                                          AppLocale.tr(
+                                            sbContext,
+                                            LocaleKeys.recordVaccinationBtn,
+                                            'Record vaccination',
+                                          ).appText(
+                                            fontSize: 22,
+                                            fraunces: true,
+                                            color: darkBlue,
+                                            textAlign: TextAlign.start,
+                                          ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            16.spaceH,
-                            AppLocale.tr(
-                              sbContext,
-                              LocaleKeys.vaccinationStatusLabel,
-                              'Vaccination status',
-                            ).appText(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            8.spaceH,
-                            _StatusRadioTile(
-                              label: AppLocale.tr(
-                                sbContext,
-                                LocaleKeys.doseReceivedOption,
-                                'Dose received',
-                              ),
-                              selected:
-                                  choice == _RecordModalChoice.doseReceived,
-                              onTap: () => setModalState(() {
-                                choice = _RecordModalChoice.doseReceived;
-                                selectedDate ??= DateTime.now();
-                              }),
-                            ),
-                            8.spaceH,
-                            _StatusRadioTile(
-                              label: AppLocale.tr(
-                                sbContext,
-                                LocaleKeys.appointmentScheduledOption,
-                                'Appointment scheduled',
-                              ),
-                              selected:
-                                  choice ==
-                                  _RecordModalChoice.appointmentScheduled,
-                              onTap: () => setModalState(() {
-                                choice =
-                                    _RecordModalChoice.appointmentScheduled;
-                                selectedDate = DateTime.now().add(
-                                  const Duration(days: 7),
-                                );
-                              }),
-                            ),
-                            8.spaceH,
-                            _StatusRadioTile(
-                              label: AppLocale.tr(
-                                sbContext,
-                                LocaleKeys.notSureOption,
-                                'Not sure',
-                              ),
-                              selected: choice == _RecordModalChoice.notSure,
-                              onTap: () => setModalState(() {
-                                choice = _RecordModalChoice.notSure;
-                                selectedDate = null;
-                              }),
-                            ),
-                            if (needsDate) ...<Widget>[
-                              14.spaceH,
-                              (choice == _RecordModalChoice.doseReceived
-                                      ? AppLocale.tr(
-                                          sbContext,
-                                          LocaleKeys.dateReceivedLabel,
-                                          'Date received',
-                                        )
-                                      : 'Appointment date')
-                                  .appText(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: darkBlue,
-                                  ),
-                              8.spaceH,
-                              InkWell(
-                                borderRadius: BorderRadius.circular(14.r),
-                                onTap: () async {
-                                  final DateTime now = DateTime.now();
-                                  final DateTime? picked = await showDatePicker(
-                                    context: sbContext,
-                                    initialDate: selectedDate ?? now,
-                                    firstDate:
-                                        choice ==
-                                            _RecordModalChoice.doseReceived
-                                        ? now.subtract(
-                                            const Duration(days: 1825),
-                                          )
-                                        : now,
-                                    lastDate:
-                                        choice ==
-                                            _RecordModalChoice.doseReceived
-                                        ? now
-                                        : now.add(const Duration(days: 365)),
-                                  );
-                                  if (picked != null) {
-                                    setModalState(() => selectedDate = picked);
-                                  }
-                                },
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 14.w,
-                                    vertical: 13.h,
-                                  ),
+                                    IconButton(
+                                      onPressed: () =>
+                                          Navigator.of(sheetContext).pop(false),
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                                  ],
+                                ),
+                                10.spaceH,
+                                Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.all(14.w),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFFAF8F6),
-                                    borderRadius: BorderRadius.circular(14.r),
+                                    borderRadius: BorderRadius.circular(16.r),
                                     border: Border.all(
-                                      color: const Color(0xFFE6DFD8),
+                                      color: const Color(0xFFEBE4DD),
                                     ),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
                                     children: <Widget>[
-                                      (selectedDate != null
-                                              ? DateFormat(
-                                                  'd MMM yyyy',
-                                                ).format(selectedDate!)
-                                              : 'Select date')
-                                          .appText(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: darkBlue,
-                                          ),
                                       Icon(
-                                        Icons.calendar_today_outlined,
-                                        size: 18.sp,
+                                        Icons.vaccines_rounded,
+                                        size: 20.sp,
                                         color: secondaryColor,
+                                      ),
+                                      10.spaceW,
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            item.displayName.appText(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                              color: darkBlue,
+                                              textAlign: TextAlign.start,
+                                            ),
+                                            stage.displayLabel.appText(
+                                              fontSize: 12.5,
+                                              color: greyColor6,
+                                              textAlign: TextAlign.start,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ),
-                            ] else ...<Widget>[
-                              14.spaceH,
-                              Container(
-                                width: double.infinity,
-                                padding: EdgeInsets.all(12.w),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF4DC),
-                                  borderRadius: BorderRadius.circular(14.r),
+                                16.spaceH,
+                                AppLocale.tr(
+                                  sbContext,
+                                  LocaleKeys.vaccinationStatusLabel,
+                                  'Vaccination status',
+                                ).appText(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
                                 ),
-                                child:
-                                    'If doses or dates are uncertain, confirm the schedule with your pediatrician rather than catching up automatically.'
-                                        .appText(
-                                          fontSize: 12.5,
-                                          color: const Color(0xFF6B5325),
-                                          textAlign: TextAlign.start,
-                                          height: 1.35,
-                                        ),
-                              ),
-                            ],
-                            14.spaceH,
-                            AppLocale.tr(
-                              sbContext,
-                              LocaleKeys.clinicNameOptionalLabel,
-                              'Clinic name (optional)',
-                            ).appText(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            6.spaceH,
-                            TextField(
-                              controller: clinicCtrl,
-                              decoration: InputDecoration(
-                                hintText: 'Enter clinic name',
-                                filled: true,
-                                fillColor: const Color(0xFFFAF8F6),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14.r),
-                                  borderSide: const BorderSide(
-                                    color: Color(0xFFE6DFD8),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            12.spaceH,
-                            Container(
-                              width: double.infinity,
-                              padding: EdgeInsets.all(12.w),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF3F1FC),
-                                borderRadius: BorderRadius.circular(14.r),
-                              ),
-                              child:
-                                  AppLocale.tr(
+                                8.spaceH,
+                                _StatusRadioTile(
+                                  label: AppLocale.tr(
                                     sbContext,
-                                    LocaleKeys.vaccinationConfirmNote,
-                                    'Only mark a dose as received when confirmed by your vaccination card or clinician.',
-                                  ).appText(
-                                    fontSize: 12,
-                                    color: greyColor6,
-                                    textAlign: TextAlign.start,
+                                    LocaleKeys.doseReceivedOption,
+                                    'Dose received',
                                   ),
+                                  selected:
+                                      choice == _RecordModalChoice.doseReceived,
+                                  onTap: () => setModalState(() {
+                                    choice = _RecordModalChoice.doseReceived;
+                                    selectedDate ??= DateTime.now();
+                                  }),
+                                ),
+                                8.spaceH,
+                                _StatusRadioTile(
+                                  label: AppLocale.tr(
+                                    sbContext,
+                                    LocaleKeys.appointmentScheduledOption,
+                                    'Appointment scheduled',
+                                  ),
+                                  selected:
+                                      choice ==
+                                      _RecordModalChoice.appointmentScheduled,
+                                  onTap: () => setModalState(() {
+                                    choice =
+                                        _RecordModalChoice.appointmentScheduled;
+                                    selectedDate = DateTime.now().add(
+                                      const Duration(days: 7),
+                                    );
+                                  }),
+                                ),
+                                8.spaceH,
+                                _StatusRadioTile(
+                                  label: AppLocale.tr(
+                                    sbContext,
+                                    LocaleKeys.notSureOption,
+                                    'Not sure',
+                                  ),
+                                  selected:
+                                      choice == _RecordModalChoice.notSure,
+                                  onTap: () => setModalState(() {
+                                    choice = _RecordModalChoice.notSure;
+                                    selectedDate = null;
+                                  }),
+                                ),
+                                if (needsDate) ...<Widget>[
+                                  14.spaceH,
+                                  (choice == _RecordModalChoice.doseReceived
+                                          ? AppLocale.tr(
+                                              sbContext,
+                                              LocaleKeys.dateReceivedLabel,
+                                              'Date received',
+                                            )
+                                          : 'Appointment date')
+                                      .appText(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: darkBlue,
+                                      ),
+                                  8.spaceH,
+                                  InkWell(
+                                    borderRadius: BorderRadius.circular(14.r),
+                                    onTap: () async {
+                                      final DateTime now = DateTime.now();
+                                      final DateTime today = DateTime(
+                                        now.year,
+                                        now.month,
+                                        now.day,
+                                      );
+                                      final DateTime firstDate =
+                                          choice ==
+                                              _RecordModalChoice.doseReceived
+                                          ? today.subtract(
+                                              const Duration(days: 1825),
+                                            )
+                                          : today;
+                                      final DateTime lastDate =
+                                          choice ==
+                                              _RecordModalChoice.doseReceived
+                                          ? today
+                                          : today.add(
+                                              const Duration(days: 365),
+                                            );
+                                      final DateTime? picked =
+                                          await showDatePicker(
+                                            context: sbContext,
+                                            initialDate: clampPickerDate(
+                                              selectedDate ?? today,
+                                              firstDate,
+                                              lastDate,
+                                            ),
+                                            firstDate: firstDate,
+                                            lastDate: lastDate,
+                                          );
+                                      if (picked != null) {
+                                        setModalState(
+                                          () => selectedDate = picked,
+                                        );
+                                      }
+                                    },
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 14.w,
+                                        vertical: 13.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFAF8F6),
+                                        borderRadius: BorderRadius.circular(
+                                          14.r,
+                                        ),
+                                        border: Border.all(
+                                          color: const Color(0xFFE6DFD8),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: <Widget>[
+                                          (selectedDate != null
+                                                  ? DateFormat(
+                                                      'd MMM yyyy',
+                                                    ).format(selectedDate!)
+                                                  : 'Select date')
+                                              .appText(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w600,
+                                                color: darkBlue,
+                                              ),
+                                          Icon(
+                                            Icons.calendar_today_outlined,
+                                            size: 18.sp,
+                                            color: secondaryColor,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ] else ...<Widget>[
+                                  14.spaceH,
+                                  Container(
+                                    width: double.infinity,
+                                    padding: EdgeInsets.all(12.w),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF4DC),
+                                      borderRadius: BorderRadius.circular(14.r),
+                                    ),
+                                    child:
+                                        'If doses or dates are uncertain, confirm the schedule with your pediatrician rather than catching up automatically.'
+                                            .appText(
+                                              fontSize: 12.5,
+                                              color: const Color(0xFF6B5325),
+                                              textAlign: TextAlign.start,
+                                              height: 1.35,
+                                            ),
+                                  ),
+                                ],
+                                14.spaceH,
+                                AppLocale.tr(
+                                  sbContext,
+                                  LocaleKeys.clinicNameOptionalLabel,
+                                  'Clinic name (optional)',
+                                ).appText(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
+                                ),
+                                6.spaceH,
+                                TextField(
+                                  controller: clinicCtrl,
+                                  decoration: InputDecoration(
+                                    hintText: 'Enter clinic name',
+                                    filled: true,
+                                    fillColor: const Color(0xFFFAF8F6),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14.r),
+                                      borderSide: const BorderSide(
+                                        color: Color(0xFFE6DFD8),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                12.spaceH,
+                                Container(
+                                  width: double.infinity,
+                                  padding: EdgeInsets.all(12.w),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF3F1FC),
+                                    borderRadius: BorderRadius.circular(14.r),
+                                  ),
+                                  child:
+                                      AppLocale.tr(
+                                        sbContext,
+                                        LocaleKeys.vaccinationConfirmNote,
+                                        'Only mark a dose as received when confirmed by your vaccination card or clinician.',
+                                      ).appText(
+                                        fontSize: 12,
+                                        color: greyColor6,
+                                        textAlign: TextAlign.start,
+                                      ),
+                                ),
+                                18.spaceH,
+                                AppButton(
+                                  padding: EdgeInsets.zero,
+                                  height: 48.h,
+                                  backgroundColor: const Color(0xFFE06547),
+                                  borderColor: const Color(0xFFE06547),
+                                  title: AppLocale.tr(
+                                    sbContext,
+                                    LocaleKeys.saveRecordBtn,
+                                    'Save record',
+                                  ),
+                                  onTap: () {
+                                    if (choice ==
+                                            _RecordModalChoice.doseReceived &&
+                                        selectedDate != null &&
+                                        selectedDate!.isAfter(DateTime.now())) {
+                                      showSnackBar(
+                                        message:
+                                            'Received dose date cannot be in the future.',
+                                        type: SnackBarType.ERROR,
+                                      );
+                                      return;
+                                    }
+                                    Navigator.of(
+                                      sheetContext,
+                                    ).pop(clinicCtrl.text.trim());
+                                  },
+                                ),
+                              ],
                             ),
-                            18.spaceH,
-                            AppButton(
-                              padding: EdgeInsets.zero,
-                              height: 48.h,
-                              backgroundColor: const Color(0xFFE06547),
-                              borderColor: const Color(0xFFE06547),
-                              title: AppLocale.tr(
-                                sbContext,
-                                LocaleKeys.saveRecordBtn,
-                                'Save record',
-                              ),
-                              onTap: () => Navigator.of(sheetContext).pop(true),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              },
+                    );
+                  },
+            );
+          },
         );
       },
     );
 
-    if (confirmed == true && mounted) {
+    if (confirmedClinicName != null && mounted) {
       await cubit.recordSingleDose(
         stageId: stage.resolvedStageId,
         doseId: item.doseId,
@@ -600,10 +647,9 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
         appointmentDate: choice == _RecordModalChoice.appointmentScheduled
             ? selectedDate
             : null,
-        clinicName: clinicCtrl.text.trim(),
+        clinicName: confirmedClinicName,
       );
     }
-    clinicCtrl.dispose();
   }
 
   Future<void> _shareDigitalCard(
@@ -733,7 +779,25 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CareTimelineCubit, CareTimelineState>(
-      listener: (BuildContext context, CareTimelineState state) {},
+      listener: (BuildContext context, CareTimelineState state) {
+        state.actionStatus.whenOrNull(
+          loading: () => EasyLoading.show(),
+          data: (dynamic msg) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: msg?.toString() ?? 'Vaccination record updated',
+              type: SnackBarType.SUCCESS,
+            );
+          },
+          error: (Exception error) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+      },
       builder: (BuildContext context, CareTimelineState state) {
         final CareTimelineCubit cubit = context.read<CareTimelineCubit>();
         final CarePartnerSnapshot? snap = state.snapshot;
@@ -1588,18 +1652,70 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
             if (events.isNotEmpty)
               TextButton(
                 onPressed: () {
-                  final ChildCareEventModel targetStage =
-                      _nextOpenStage(events) ?? events.first;
-                  if (targetStage.items.isNotEmpty) {
-                    _openRecordDoseModal(
-                      context,
-                      cubit,
-                      stage: targetStage,
-                      item: targetStage.items.first,
-                    );
-                  } else {
-                    _openStageDosesSheet(context, cubit, targetStage);
+                  final List<ChildCareEventModel> withDoses = events
+                      .where((ChildCareEventModel e) => e.items.isNotEmpty)
+                      .toList();
+                  if (withDoses.length <= 1) {
+                    final ChildCareEventModel targetStage =
+                        _nextOpenStage(events) ?? events.first;
+                    if (targetStage.items.isNotEmpty) {
+                      _openRecordDoseModal(
+                        context,
+                        cubit,
+                        stage: targetStage,
+                        item: targetStage.items.first,
+                      );
+                    } else {
+                      _openStageDosesSheet(context, cubit, targetStage);
+                    }
+                    return;
                   }
+                  showModalBottomSheet<void>(
+                    context: context,
+                    backgroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(24.r),
+                      ),
+                    ),
+                    builder: (BuildContext pickerCtx) {
+                      return SafeArea(
+                        child: ListView(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.all(20.w),
+                          children: <Widget>[
+                            'Choose vaccination stage'.appText(
+                              fontSize: 19,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                            12.spaceH,
+                            ...withDoses.map(
+                              (ChildCareEventModel st) => ListTile(
+                                title: st.displayLabel.appText(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
+                                  textAlign: TextAlign.start,
+                                ),
+                                subtitle: '${st.items.length} vaccines'.appText(
+                                  fontSize: 12.5,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () {
+                                  Navigator.of(pickerCtx).pop();
+                                  _openStageDosesSheet(context, cubit, st);
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
                 },
                 child:
                     AppLocale.tr(

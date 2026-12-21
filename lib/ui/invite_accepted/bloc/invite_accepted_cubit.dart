@@ -7,6 +7,9 @@ class InviteAcceptedCubit extends Cubit<InviteAcceptedState> {
   void init() {}
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const InviteAcceptedState());
   }
 }

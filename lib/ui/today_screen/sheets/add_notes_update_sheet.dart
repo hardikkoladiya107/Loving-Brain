@@ -338,14 +338,14 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                 ),
                 18.spaceH,
                 "Delete voice note?".appText(
-                  fontSize: 22.sp,
+                  fontSize: 22,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
                 "Are you sure you want to delete this voice note? You will be able to record a new one."
                     .appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       height: 1.4,
                       textAlign: TextAlign.center,
@@ -466,7 +466,7 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                   Duration(seconds: _recordElapsedSeconds),
                 ).appText(
                   color: primaryColor,
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
               ],
@@ -474,13 +474,13 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
             4.spaceH,
             "Tap or release to finish".appText(
               color: primaryColor,
-              fontSize: 12.sp,
+              fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
           ] else ...[
             "Tap or hold to record voice note".appText(
               color: greyColor,
-              fontSize: 12.sp,
+              fontSize: 12,
               fontWeight: FontWeight.normal,
             ),
           ],
@@ -538,13 +538,13 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         "Voice note".appText(
-                          fontSize: 13.sp,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: darkBlue,
                         ),
                         "${_formatDuration(_playbackPosition)} / ${_formatDuration(_playbackDuration)}"
                             .appText(
-                              fontSize: 11.sp,
+                              fontSize: 11,
                               color: greyColor4,
                               fontWeight: FontWeight.w500,
                             ),
@@ -605,7 +605,7 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                 ),
                 8.spaceW,
                 "Transcribing audio to text...".appText(
-                  fontSize: 11.sp,
+                  fontSize: 11,
                   color: secondaryColor,
                   fontWeight: FontWeight.w500,
                 ),
@@ -680,7 +680,7 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                   children: [
                     Expanded(
                       child: "Quick note".appText(
-                        fontSize: 28.sp,
+                        fontSize: 28,
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
@@ -728,7 +728,7 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                 if (isError) ...[
                   6.spaceH,
                   "Please enter a note or record voice".appText(
-                    fontSize: 12.sp,
+                    fontSize: 12,
                     color: Colors.red,
                     fontWeight: FontWeight.w500,
                     textAlign: TextAlign.start,

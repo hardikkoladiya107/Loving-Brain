@@ -820,13 +820,11 @@ class TodayLogRepo {
           .limit(limit)
           .get();
 
-      final List<SleepLogModel> list = snap.docs
-          .map(SleepLogModel.fromDoc)
-          .toList()
-        ..sort(
-          (SleepLogModel a, SleepLogModel b) =>
-              b.bedTime.compareTo(a.bedTime),
-        );
+      final List<SleepLogModel> list =
+          snap.docs.map(SleepLogModel.fromDoc).toList()..sort(
+            (SleepLogModel a, SleepLogModel b) =>
+                b.bedTime.compareTo(a.bedTime),
+          );
       return ApiResultStatus.data(data: list);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -958,9 +956,7 @@ class TodayLogRepo {
     Map<String, dynamic>? saved;
     if (childId.isNotEmpty) {
       if (currentUid.isNotEmpty) {
-        saved ??= preferences.getCaregiverPermissions(
-          '${childId}_$currentUid',
-        );
+        saved ??= preferences.getCaregiverPermissions('${childId}_$currentUid');
       }
       if (saved == null && email.isNotEmpty) {
         saved = preferences.getCaregiverPermissions('${childId}_$email');
@@ -1265,7 +1261,7 @@ class TodayLogRepo {
       final bool isSecondaryCaregiver =
           resolveCurrentCaregiverPermissions() != null;
       if (isSecondaryCaregiver) {
-        return getSharedFamilyNotes(childId, limit: limit);
+        return await getSharedFamilyNotes(childId, limit: limit);
       }
       final QuerySnapshot<Map<String, dynamic>> snap = await _childrenCollection
           .doc(childId)

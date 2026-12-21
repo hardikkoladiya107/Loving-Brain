@@ -50,7 +50,8 @@ class FeedingCubit extends Cubit<FeedingState> {
     emit(const FeedingState());
   }
 
-  bool get canViewFeeding => TodayLogRepo.instance.canCurrentCaregiverViewFeeding();
+  bool get canViewFeeding =>
+      TodayLogRepo.instance.canCurrentCaregiverViewFeeding();
 
   Future<void> init() async {
     final ChildModel? child = preferences.getChildModel();

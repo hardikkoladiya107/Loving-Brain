@@ -11,10 +11,16 @@ class LoginCubit extends Cubit<LoginState> {
   LoginCubit() : super(LoginState());
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(LoginState());
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(LoginState());
   }
 
@@ -27,6 +33,9 @@ class LoginCubit extends Cubit<LoginState> {
     ApiResultStatus? apiResultStatus,
     LoginSubmitAction? submittingAction,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         emailAddress: emailAddress ?? state.emailAddress,

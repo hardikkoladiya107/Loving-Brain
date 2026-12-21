@@ -11,6 +11,9 @@ class SleepNoDataCubit extends Cubit<SleepNoDataState> {
   SleepNoDataCubit() : super(const SleepNoDataState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const SleepNoDataState());
   }
 
@@ -38,6 +41,9 @@ class SleepNoDataCubit extends Cubit<SleepNoDataState> {
   }
 
   void changeProps({String? childName, String? childAge, bool? isLoading}) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         childName: childName ?? state.childName,

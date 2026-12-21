@@ -256,8 +256,7 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                         obs?.status ?? MilestoneObservationStatus.notAnswered;
                     final bool isNoticed =
                         obsStatus == MilestoneObservationStatus.noticed;
-                    final String observerName =
-                        obs?.updatedByName.trim() ?? '';
+                    final String observerName = obs?.updatedByName.trim() ?? '';
                     return Container(
                       margin: EdgeInsets.only(bottom: 12.h),
                       decoration: BoxDecoration(

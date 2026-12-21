@@ -10,10 +10,12 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/ui/health/bloc/health_cubit.dart';
 import 'package:loving_brain/ui/safety_concern/safety_concern_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
 /// Quick Symptom Update / Edit modal matching Mockup 8 Screen 2.
 Future<bool> showRecordSymptomSheet(
@@ -131,55 +133,65 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
   }
 
   Future<void> _promptTemperature() async {
-    final TextEditingController ctrl = TextEditingController(
-      text: (_temperatureCelsius ?? 38.0).toStringAsFixed(1),
-    );
     final double? val = await showDialog<double>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: 'Temperature (°C)'.appText(
-            fontSize: 18,
-            fraunces: true,
-            color: darkBlue,
-          ),
-          content: TextField(
-            controller: ctrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            autofocus: true,
-            decoration: const InputDecoration(hintText: 'e.g. 38.2'),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, -1.0),
-              child: 'Clear'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: 'Cancel'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () {
-                final double? parsed = double.tryParse(ctrl.text.trim());
-                if (parsed == null || parsed < 34.0 || parsed > 43.0) {
-                  showSnackBar(
-                    message: 'Enter a temperature between 34.0°C and 43.0°C.',
-                    type: SnackBarType.ERROR,
-                  );
-                  return;
-                }
-                Navigator.pop(dialogContext, parsed);
-              },
-              child: 'Done'.appText(
-                color: secondaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+        return TextControllerScope(
+          initialTexts: <String>[
+            (_temperatureCelsius ?? 38.0).toStringAsFixed(1),
           ],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController ctrl = controllers.first;
+                return AlertDialog(
+                  title: 'Temperature (°C)'.appText(
+                    fontSize: 18,
+                    fraunces: true,
+                    color: darkBlue,
+                  ),
+                  content: TextField(
+                    controller: ctrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    autofocus: true,
+                    decoration: const InputDecoration(hintText: 'e.g. 38.2'),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, -1.0),
+                      child: 'Clear'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: 'Cancel'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        final double? parsed = double.tryParse(
+                          ctrl.text.trim(),
+                        );
+                        if (parsed == null || parsed < 34.0 || parsed > 43.0) {
+                          showSnackBar(
+                            message:
+                                'Enter a temperature between 34.0°C and 43.0°C.',
+                            type: SnackBarType.ERROR,
+                          );
+                          return;
+                        }
+                        Navigator.pop(dialogContext, parsed);
+                      },
+                      child: 'Done'.appText(
+                        color: secondaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                );
+              },
         );
       },
     );
-    ctrl.dispose();
     if (val != null && mounted) {
       setState(() => _temperatureCelsius = val < 0 ? null : val);
     }
@@ -253,11 +265,10 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
       Navigator.of(context).pop(true);
     } else {
       String errMsg = 'Unable to save health update.';
-      healthCubit.state.saveStatus.whenOrNull(
-        error: (Exception error) {
-          errMsg = error.toString().replaceAll('Exception: ', '');
-        },
-      );
+      final ApiResultStatus status = healthCubit.state.saveStatus;
+      if (status is Error<dynamic>) {
+        errMsg = status.error.toString().replaceAll('Exception: ', '');
+      }
       showSnackBar(message: errMsg, type: SnackBarType.ERROR);
     }
   }

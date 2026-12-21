@@ -12,10 +12,16 @@ class BehaviourPatternCubit extends Cubit<BehaviourPatternState> {
   BehaviourPatternCubit() : super(const BehaviourPatternState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const BehaviourPatternState());
   }
 
   void init({ChildModel? childModel}) {
+    if (isClosed) {
+      return;
+    }
     emit(const BehaviourPatternState());
     _loadPatternData(childModel);
   }
@@ -32,6 +38,9 @@ class BehaviourPatternCubit extends Cubit<BehaviourPatternState> {
     String? insightText,
     String? childName,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

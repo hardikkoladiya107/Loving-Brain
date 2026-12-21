@@ -153,7 +153,7 @@ class TodayHeader extends StatelessWidget {
                   "${AppLocale.tr(context, homeGreetingLocaleKey(DateTime.now()), state.timeOfDayGreeting)} ${state.parentName}!"
                       .appText(
                         fontWeight: FontWeight.w700,
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         color: greyColor,
                         letterSpacing: 1.2,
                         maxLines: 2,
@@ -166,7 +166,7 @@ class TodayHeader extends StatelessWidget {
         if (state.onboardingFocusLine.isNotEmpty) ...[
           8.spaceH,
           state.onboardingFocusLine.appText(
-            fontSize: 12.sp,
+            fontSize: 12,
             color: greyColor6,
             textAlign: TextAlign.start,
           ),

@@ -365,11 +365,19 @@ void main() {
 
   group('Phase C Programs, Rest Together & Short Programs', () {
     testWidgets(
-      'ProgramsScreen renders Rest Together ₹5499, Ask an Expert, and 4 editorial Short programs',
+      'ProgramsScreen renders Rest Together ₹5499, Ask an Expert, and 4 editorial Short programs when Priority 2 flags enabled',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+
+        PilotFeatureFlags.instance.configure(
+          programsTab: true,
+          restTogetherRecommendations: true,
+          shortPrograms: true,
+          askAnExpert: true,
+          paidSubscriptions: true,
+        );
 
         await tester.pumpWidget(buildApp(const ProgramsScreen()));
         await tester.pumpAndSettle();
@@ -396,11 +404,33 @@ void main() {
     );
 
     testWidgets(
+      'ProgramsScreen hides Priority 2 sections cleanly under Core Pilot defaults',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(buildApp(const ProgramsScreen()));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Programs'), findsOneWidget);
+        expect(find.text('Rest Together'), findsNothing);
+        expect(find.text('Ask an Expert'), findsNothing);
+        expect(find.text('Thyroid Health'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
+
+    testWidgets(
       'RestTogetherScreen shows Schedule to be confirmed overview then My program checklist after purchase',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+
+        PilotFeatureFlags.instance.configure(paidSubscriptions: true);
 
         await tester.pumpWidget(buildApp(const RestTogetherScreen()));
         await tester.pumpAndSettle();
@@ -419,6 +449,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('Day 1 of 21'), findsOneWidget);
+        expect(find.textContaining('0 of 9 steps completed'), findsOneWidget);
         expect(find.text('My plan'), findsOneWidget);
         expect(find.text('Sessions'), findsOneWidget);
         expect(find.text('Mentor Q&A'), findsOneWidget);
@@ -427,7 +458,8 @@ void main() {
           find.text('Understanding overtiredness (Video · 6 min)'),
         );
         await tester.pumpAndSettle();
-        expect(find.textContaining('Day 2 of 21'), findsOneWidget);
+        expect(find.textContaining('Day 1 of 21'), findsOneWidget);
+        expect(find.textContaining('1 of 9 steps completed'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();

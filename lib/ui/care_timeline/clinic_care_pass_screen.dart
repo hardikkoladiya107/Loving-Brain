@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
@@ -40,11 +43,14 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
   ) async {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
-    final DateTime initialDate =
-        existingBooked?.bookedAt ?? today.add(const Duration(days: 3));
+    final DateTime initialDate = clampPickerDate(
+      existingBooked?.bookedAt ?? today.add(const Duration(days: 3)),
+      today,
+      today.add(const Duration(days: 365)),
+    );
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: initialDate.isBefore(today) ? today : initialDate,
+      initialDate: initialDate,
       firstDate: today,
       lastDate: today.add(const Duration(days: 365)),
     );
@@ -84,11 +90,16 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
   ) async {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime lastDate = today.add(const Duration(days: 365));
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: currentDate ?? today.add(const Duration(days: 14)),
+      initialDate: clampPickerDate(
+        currentDate ?? today.add(const Duration(days: 14)),
+        today,
+        lastDate,
+      ),
       firstDate: today,
-      lastDate: today.add(const Duration(days: 365)),
+      lastDate: lastDate,
     );
     if (picked == null || !context.mounted) {
       return;
@@ -107,7 +118,25 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CareTimelineCubit, CareTimelineState>(
-      listener: (BuildContext context, CareTimelineState state) {},
+      listener: (BuildContext context, CareTimelineState state) {
+        state.actionStatus.whenOrNull(
+          loading: () => EasyLoading.show(),
+          data: (dynamic msg) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: msg?.toString() ?? 'Updated',
+              type: SnackBarType.SUCCESS,
+            );
+          },
+          error: (Exception error) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+      },
       builder: (BuildContext context, CareTimelineState state) {
         final CareTimelineCubit cubit = context.read<CareTimelineCubit>();
         final CarePartnerSnapshot? snap = state.snapshot;

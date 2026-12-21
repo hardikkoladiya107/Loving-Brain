@@ -366,8 +366,10 @@ class CarePartnerAnalytics {
   }
 
   ({int count, double average}) loadLocalSatisfactionStats() {
-    final int cnt = preferences.getInt(_scopedKey(_satisfactionCountPrefKey)) ?? 0;
-    final int sum = preferences.getInt(_scopedKey(_satisfactionSumPrefKey)) ?? 0;
+    final int cnt =
+        preferences.getInt(_scopedKey(_satisfactionCountPrefKey)) ?? 0;
+    final int sum =
+        preferences.getInt(_scopedKey(_satisfactionSumPrefKey)) ?? 0;
     final double avg = cnt > 0 ? sum / cnt : 0.0;
     return (count: cnt, average: avg);
   }

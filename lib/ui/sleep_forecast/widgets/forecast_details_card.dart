@@ -43,13 +43,13 @@ class ForecastDetailsCard extends StatelessWidget {
                 ),
                 16.spaceH,
                 "Why this window".appText(
-                  fontSize: 22.sp,
+                  fontSize: 22,
                   fontWeight: FontWeight.w400,
                   fraunces: true,
                 ),
                 12.spaceH,
                 state.reason.appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   textAlign: TextAlign.start,
                 ),
@@ -77,7 +77,7 @@ class ForecastDetailsCard extends StatelessWidget {
                           8.spaceW,
                           Expanded(
                             child: caveat.appText(
-                              fontSize: 12.sp,
+                              fontSize: 12,
                               color: primaryColor,
                               fontWeight: FontWeight.w500,
                               textAlign: TextAlign.start,
@@ -98,7 +98,7 @@ class ForecastDetailsCard extends StatelessWidget {
             child: "TONIGHT’S PLAN".appText(
               color: secondaryColor,
               fontWeight: FontWeight.w600,
-              fontSize: 16.sp,
+              fontSize: 16,
               letterSpacing: 1.0,
             ),
           ),
@@ -159,11 +159,11 @@ class ForecastDetailsCard extends StatelessWidget {
                 children: [
                   title.appText(
                     fontWeight: FontWeight.w600,
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: Colors.black87,
                   ),
                   4.spaceH,
-                  subtitle.appText(fontSize: 12.sp, color: Colors.grey),
+                  subtitle.appText(fontSize: 12, color: Colors.grey),
                 ],
               ),
             ),

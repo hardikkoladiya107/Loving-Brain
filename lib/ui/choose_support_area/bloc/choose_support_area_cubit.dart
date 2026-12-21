@@ -41,6 +41,9 @@ class ChooseSupportAreaCubit extends Cubit<ChooseSupportAreaState> {
   bool _matching = false;
 
   void init({String? initialArea}) {
+    if (isClosed) {
+      return;
+    }
     emit(const ChooseSupportAreaState());
     if (initialArea != null && initialArea.isNotEmpty) {
       changeProps(selectedIndex: indexForLabel(initialArea));
@@ -48,6 +51,9 @@ class ChooseSupportAreaCubit extends Cubit<ChooseSupportAreaState> {
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const ChooseSupportAreaState());
   }
 
@@ -57,6 +63,9 @@ class ChooseSupportAreaCubit extends Cubit<ChooseSupportAreaState> {
     List<GuideProfileModel>? matchedGuides,
     ApiResultStatus? matchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         selectedIndex: selectedIndex ?? state.selectedIndex,

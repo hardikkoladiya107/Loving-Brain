@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/content/programs_catalog.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
@@ -14,10 +16,12 @@ import 'package:loving_brain/ui/widget/common_info_card.dart';
 import 'bloc/programme_detail_cubit.dart';
 import 'bloc/programme_detail_state.dart';
 
-/// Screen 44: 6-Week Sleep Journey / Programme Detail.
-/// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
+/// Screen 44: Program Detail (dynamically resolves Care Pass catalog programs or
+/// 6-Week Sleep Journey).
 class ProgrammeDetailScreen extends StatefulWidget {
-  const ProgrammeDetailScreen({super.key});
+  const ProgrammeDetailScreen({super.key, this.programId = ''});
+
+  final String programId;
 
   @override
   State<ProgrammeDetailScreen> createState() => _ProgrammeDetailScreenState();
@@ -43,6 +47,20 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
     return BlocConsumer<ProgrammeDetailCubit, ProgrammeDetailState>(
       listener: (BuildContext context, ProgrammeDetailState state) {},
       builder: (BuildContext context, ProgrammeDetailState state) {
+        final ProgramCatalogItem? catalogItem =
+            widget.programId.trim().isNotEmpty
+            ? ProgramsCatalog.byId(widget.programId.trim())
+            : null;
+        final String headlineTitle =
+            catalogItem?.title ?? '6-Week Sleep Journey';
+        final String subtitleText =
+            catalogItem?.subtitle ??
+            'Structured support with a real person, over a few weeks.';
+        final bool hasCarePassAccess =
+            CarePartnerRepo.instance.cachedSnapshot?.carePass
+                .hasFullProgramAccess() ==
+            true;
+
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
           body: Stack(
@@ -124,61 +142,67 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "6-Week Sleep Journey".appText(
-                            fontSize: 28.sp,
+                          headlineTitle.appText(
+                            fontSize: 28,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "Structured support with a real person, over a few weeks."
-                              .appText(
-                                fontSize: 16.sp,
-                                color: greyColor9,
-                                textAlign: TextAlign.start,
-                              ),
+                          subtitleText.appText(
+                            fontSize: 16,
+                            color: greyColor9,
+                            textAlign: TextAlign.start,
+                          ),
                           24.spaceH,
+                          if (catalogItem != null) ...<Widget>[
+                            CommonInfoCard(
+                              chipTitle: 'Age focus',
+                              title: catalogItem.ageBand,
+                              subtitle:
+                                  '${catalogItem.modules.length} structured modules · ${catalogItem.freePreviewCount} free previews',
+                            ),
+                            16.spaceH,
+                            for (final ProgramModuleItem mod
+                                in catalogItem.modules) ...<Widget>[
+                              CommonInfoCard(
+                                chipTitle: mod.durationLabel,
+                                title: mod.title,
+                                subtitle: mod.summary,
+                              ),
+                              12.spaceH,
+                            ],
+                          ] else ...<Widget>[
+                            CommonInfoCard(
+                              chipTitle: "Who it's for",
+                              title:
+                                  "Parents facing two or more weeks of inconsistent sleep",
+                              subtitle:
+                                  "If things have only been off for a few nights, the app alone is usually enough.",
+                            ),
+                            16.spaceH,
+                            CommonInfoCard(
+                              chipTitle: "Expected outcome",
+                              title:
+                                  "Designed to support a more predictable bedtime routine over six weeks",
+                              subtitle:
+                                  "Every family is different, so we can't promise a specific result.",
+                            ),
+                            16.spaceH,
+                            CommonInfoCard(
+                              chipTitle: "Duration & sessions",
+                              title:
+                                  "6 weeks of guidance with up to 3 video sessions",
+                              subtitle:
+                                  "Weekly check-ins and direct messaging included.",
+                            ),
+                            16.spaceH,
+                          ],
                           CommonInfoCard(
-                            chipTitle: "Who it's for",
-                            title:
-                                "Parents facing two or more weeks of inconsistent sleep",
-                            subtitle:
-                                "If things have only been off for a few nights, the app alone is usually enough.",
-                          ),
-                          16.spaceH,
-                          CommonInfoCard(
-                            chipTitle: "Expected outcome",
-                            title:
-                                "Designed to support a more predictable bedtime routine over six weeks",
-                            subtitle:
-                                "Every family is different, so we can't promise a specific result.",
-                          ),
-                          16.spaceH,
-                          CommonInfoCard(
-                            chipTitle: "Duration & sessions",
-                            title:
-                                "6 weeks of guidance with up to 3 video sessions",
-                            subtitle:
-                                "Weekly check-ins and direct messaging included.",
-                          ),
-                          16.spaceH,
-                          CommonInfoCard(
-                            chipTitle:
-                                (CarePartnerRepo
-                                        .instance
-                                        .cachedSnapshot
-                                        ?.carePass
-                                        .hasFullProgramAccess() ==
-                                    true)
+                            chipTitle: hasCarePassAccess
                                 ? "Care Pass Access"
                                 : "Program Access",
-                            title:
-                                (CarePartnerRepo
-                                        .instance
-                                        .cachedSnapshot
-                                        ?.carePass
-                                        .hasFullProgramAccess() ==
-                                    true)
+                            title: hasCarePassAccess
                                 ? "Included with your active Care Pass"
                                 : "Included with Clinic Care Pass or Personal Pass",
                             subtitle:
@@ -191,7 +215,7 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
                   ],
                 ),
               ),
-              _buildBottomActions(context),
+              _buildBottomActions(context, headlineTitle, catalogItem),
             ],
           ),
         );
@@ -199,7 +223,11 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
     );
   }
 
-  Widget _buildBottomActions(BuildContext context) {
+  Widget _buildBottomActions(
+    BuildContext context,
+    String headlineTitle,
+    ProgramCatalogItem? catalogItem,
+  ) {
     return Positioned(
       bottom: 0,
       left: 0,
@@ -218,18 +246,27 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                title: "View available guides",
+                title: catalogItem != null
+                    ? "Open program guides"
+                    : "View available guides",
                 onTap: () {
-                  context.push(
-                    RoutePaths.chooseSupportArea,
-                    extra: "Sleep guidance",
-                  );
+                  if (catalogItem != null) {
+                    context.push(
+                      RoutePaths.enrolledJourney,
+                      extra: catalogItem.programId,
+                    );
+                  } else {
+                    context.push(
+                      RoutePaths.chooseSupportArea,
+                      extra: "Sleep guidance",
+                    );
+                  }
                 },
               ),
               16.spaceH,
               BaseButton(
                 child: "Ask Brainy whether this fits".appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.center,
@@ -238,7 +275,7 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
                   context.push(
                     RoutePaths.brainyConversation,
                     extra: BrainyEntryContext.fromProgrammeDetail(
-                      programmeName: '6-Week Sleep Journey',
+                      programmeName: headlineTitle,
                     ),
                   );
                 },

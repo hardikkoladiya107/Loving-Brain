@@ -220,7 +220,7 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                 LocaleKeys.sleepThisWeekTitle,
                 'Sleep this week',
               ).appText(
-                fontSize: 28.sp,
+                fontSize: 28,
                 color: Colors.white,
                 fraunces: true,
                 textAlign: TextAlign.start,

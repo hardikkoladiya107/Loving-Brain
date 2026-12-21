@@ -69,7 +69,7 @@ class ViewSupportSheet extends StatelessWidget {
                 child: Column(
                   children: [
                     'A guided sleep journey may help'.appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
@@ -78,7 +78,7 @@ class ViewSupportSheet extends StatelessWidget {
                             ? 'Sleep has been inconsistent for $daysCount days · a guided sleep journey may help you build a more consistent routine.'
                             : 'A guided sleep journey can help support your child\'s emerging sleep rhythm and build a calm, consistent routine.')
                         .appText(
-                          fontSize: 12.sp,
+                          fontSize: 12,
                           color: greyColor6,
                           height: 1.4,
                           textAlign: TextAlign.start,

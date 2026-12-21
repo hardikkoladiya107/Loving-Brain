@@ -84,7 +84,7 @@ class _ProgramRecommendationScreenState
                     padding: EdgeInsets.symmetric(vertical: 32.h),
                     child: "No programs available in this category.".appText(
                       color: greyColor,
-                      fontSize: 14.sp,
+                      fontSize: 14,
                     ),
                   )
                 else
@@ -122,7 +122,7 @@ class _ProgramRecommendationScreenState
                 TextButton(
                   onPressed: () => context.pop(),
                   child: "Not now".appText(
-                    fontSize: 16.sp,
+                    fontSize: 16,
                     color: greyColor,
                     fontWeight: FontWeight.w500,
                   ),
@@ -194,14 +194,14 @@ class _ProgramRecommendationScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     "Would some guided support help?".appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: Colors.white,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     16.spaceH,
                     "Bedtime has been unsettled for two weeks now.".appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: Colors.white.withValues(alpha: 0.8),
                       textAlign: TextAlign.start,
                     ),
@@ -247,7 +247,7 @@ class _ProgramRecommendationScreenState
               ),
               child: cat.appText(
                 color: primaryColor,
-                fontSize: 14.sp,
+                fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -292,14 +292,14 @@ class _ProgramRecommendationScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   title.appText(
-                    fontSize: 16.sp,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: Colors.black,
                     textAlign: TextAlign.start,
                   ),
                   4.spaceH,
                   subtitle.appText(
-                    fontSize: 12.sp,
+                    fontSize: 12,
                     color: greyColor,
                     textAlign: TextAlign.start,
                   ),
@@ -309,7 +309,7 @@ class _ProgramRecommendationScreenState
                     children: [
                       Expanded(
                         child: duration.appText(
-                          fontSize: 13.sp,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: primaryColor,
                         ),
@@ -326,7 +326,7 @@ class _ProgramRecommendationScreenState
                         ),
                         child: "View program".appText(
                           color: Colors.white,
-                          fontSize: 10.sp,
+                          fontSize: 10,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -357,7 +357,7 @@ class _ProgramRecommendationScreenState
               Icon(Icons.info, color: primaryColor, size: 16.sp),
               8.spaceW,
               title.appText(
-                fontSize: 10.sp,
+                fontSize: 10,
                 fontWeight: FontWeight.w800,
                 color: primaryColor,
                 letterSpacing: 1.2,
@@ -366,7 +366,7 @@ class _ProgramRecommendationScreenState
           ),
           12.spaceH,
           description.appText(
-            fontSize: 12.sp,
+            fontSize: 12,
             color: greyColor,
             textAlign: TextAlign.start,
             height: 1.5,

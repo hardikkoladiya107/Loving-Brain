@@ -90,7 +90,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                   ),
                   16.spaceH,
                   "Attach Photos".appText(
-                    fontSize: 20.sp,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: darkBlue,
                     fraunces: true,
@@ -98,7 +98,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                   ),
                   4.spaceH,
                   "Take a new photo or choose from your gallery".appText(
-                    fontSize: 13.sp,
+                    fontSize: 13,
                     color: greyColor6,
                     textAlign: TextAlign.start,
                   ),
@@ -154,14 +154,14 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 "Camera".appText(
-                                  fontSize: 15.sp,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: darkBlue,
                                   textAlign: TextAlign.start,
                                 ),
                                 2.spaceH,
                                 "Take a new photo using your camera".appText(
-                                  fontSize: 12.sp,
+                                  fontSize: 12,
                                   color: greyColor6,
                                   textAlign: TextAlign.start,
                                 ),
@@ -230,7 +230,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 "Gallery".appText(
-                                  fontSize: 15.sp,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: darkBlue,
                                   textAlign: TextAlign.start,
@@ -238,7 +238,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                 2.spaceH,
                                 "Select one or multiple photos from gallery"
                                     .appText(
-                                      fontSize: 12.sp,
+                                      fontSize: 12,
                                       color: greyColor6,
                                       textAlign: TextAlign.start,
                                     ),
@@ -332,7 +332,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                   children: [
                                     "Hi ${state.parentName}, I'm Brainy"
                                         .appText(
-                                          fontSize: 24.sp,
+                                          fontSize: 24,
                                           fraunces: true,
                                           color: darkBlue,
                                           textAlign: TextAlign.start,
@@ -341,7 +341,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                     12.spaceH,
                                     "I know ${state.childName}'s age, recent sleep and what you're working on."
                                         .appText(
-                                          fontSize: 14.sp,
+                                          fontSize: 14,
                                           color: greyColor,
                                           textAlign: TextAlign.start,
                                           height: 1.4,
@@ -353,7 +353,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           ),
                           32.spaceH,
                           "TOPICS".appText(
-                            fontSize: 12.sp,
+                            fontSize: 12,
                             color: secondaryColor,
                             fontWeight: FontWeight.w700,
                             textAlign: TextAlign.start,
@@ -372,7 +372,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           ),
                           32.spaceH,
                           "SUGGESTED FOR TODAY".appText(
-                            fontSize: 12.sp,
+                            fontSize: 12,
                             color: greyColor4,
                             fontWeight: FontWeight.w700,
                             textAlign: TextAlign.start,
@@ -476,7 +476,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
             child: title.appText(
-              fontSize: 14.sp,
+              fontSize: 14,
               color: isSelected ? secondaryColor : greyColor9,
               fontWeight: FontWeight.w500,
             ),
@@ -510,7 +510,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               child: text.appText(
-                fontSize: 14.sp,
+                fontSize: 14,
                 color: greyColor9,
                 fontWeight: FontWeight.w500,
                 textAlign: TextAlign.start,

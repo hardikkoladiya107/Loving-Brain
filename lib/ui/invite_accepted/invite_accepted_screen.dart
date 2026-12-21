@@ -133,7 +133,7 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                         children: [
                           16.spaceH,
                           "Invite status".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -152,14 +152,14 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                                 StatusPill.accepted(),
                                 16.spaceH,
                                 "$name has joined".appText(
-                                  fontSize: 20.sp,
+                                  fontSize: 20,
                                   color: greyColor9,
                                   fraunces: true,
                                 ),
                                 8.spaceH,
                                 "They can now see what you've shared sleep updates and today's plan."
                                     .appText(
-                                      fontSize: 14.sp,
+                                      fontSize: 14,
                                       color: greyColor,
                                       textAlign: TextAlign.start,
                                     ),
@@ -255,7 +255,7 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                 context.go(RoutePaths.familyMenu);
               },
               child: "Back to Family".appText(
-                fontSize: 16.sp,
+                fontSize: 16,
                 color: greyColor,
                 fontWeight: FontWeight.w500,
               ),

@@ -63,7 +63,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                       child: state.isLoading
                           ? const AppLoadingIndicator()
                           : "This guide is no longer available.".appText(
-                              fontSize: 16.sp,
+                              fontSize: 16,
                               color: greyColor,
                               textAlign: TextAlign.center,
                             ),
@@ -159,7 +159,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                           children: [
                             16.spaceH,
                             "Your Parent Success Guide".appText(
-                              fontSize: 32.sp,
+                              fontSize: 32,
                               color: greyColor9,
                               fraunces: true,
                               textAlign: TextAlign.start,
@@ -181,7 +181,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                                   child:
                                       "${guide.name} is your dedicated guide who stays with you across everything here so you never have to explain your family from scratch."
                                           .appText(
-                                            fontSize: 14.sp,
+                                            fontSize: 14,
                                             color: greyColor,
                                             textAlign: TextAlign.start,
                                             height: 1.4,
@@ -264,7 +264,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
           ),
           12.spaceH,
           "Session with ${guide.name}".appText(
-            fontSize: 18.sp,
+            fontSize: 18,
             color: darkBlue,
             fontWeight: FontWeight.bold,
             textAlign: TextAlign.start,
@@ -272,7 +272,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
           6.spaceH,
           "Concern: ${request.mainConcern}\nPreferred: ${request.preferredDays}"
               .appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 color: greyColor,
                 textAlign: TextAlign.start,
                 height: 1.4,
@@ -280,7 +280,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
           12.spaceH,
           "We'll notify you as soon as ${guide.name} confirms your time."
               .appText(
-                fontSize: 12.sp,
+                fontSize: 12,
                 color: greyColor6,
                 textAlign: TextAlign.start,
               ),
@@ -309,7 +309,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
           ),
           12.spaceH,
           "Connect with ${guide.name}".appText(
-            fontSize: 18.sp,
+            fontSize: 18,
             color: darkBlue,
             fontWeight: FontWeight.bold,
             textAlign: TextAlign.start,
@@ -317,7 +317,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
           6.spaceH,
           "Once you schedule a 1-on-1 check-in, your personalized goals, agreed routine shifts, and recommended journey steps will appear here."
               .appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 color: greyColor,
                 textAlign: TextAlign.start,
                 height: 1.4,
@@ -357,7 +357,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
           }),
           8.spaceH,
           "Agreed with ${guide.name}. You can change these any time.".appText(
-            fontSize: 14.sp,
+            fontSize: 14,
             color: greyColor6,
             textAlign: TextAlign.start,
           ),
@@ -380,7 +380,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
         12.spaceW,
         Expanded(
           child: goalText.appText(
-            fontSize: 16.sp,
+            fontSize: 16,
             color: greyColor9,
             fontWeight: FontWeight.w600,
             textAlign: TextAlign.start,
@@ -424,7 +424,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
               16.spaceH,
               BaseButton(
                 child: "Cancel active request".appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.center,

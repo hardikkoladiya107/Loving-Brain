@@ -35,7 +35,8 @@ class MembershipRepo {
   String _scopedShortProgKey(String programId) =>
       '$_shortProgramProgressPrefix${_uidScope()}_$programId';
 
-  String _scopedRestDaysKey() => '${_restTogetherChecklistPrefix}_${_uidScope()}';
+  String _scopedRestDaysKey() =>
+      '${_restTogetherChecklistPrefix}_${_uidScope()}';
 
   String _scopedBrainyDayKey(DateTime now) {
     final String m = now.month.toString().padLeft(2, '0');
@@ -56,28 +57,41 @@ class MembershipRepo {
     try {
       final Map<String, dynamic> map = jsonDecode(raw) as Map<String, dynamic>;
       final String tierRaw = map['tier']?.toString() ?? 'free';
-      final SubscriptionTier tier = SubscriptionTier.values.firstWhere(
+      final SubscriptionTier parsedTier = SubscriptionTier.values.firstWhere(
         (SubscriptionTier e) => e.name == tierRaw,
         orElse: () => SubscriptionTier.free,
       );
+      final DateTime? parsedRenewal = DateTime.tryParse(
+        map['nextRenewalAt']?.toString() ?? '',
+      );
+      final bool isExpired =
+          parsedTier == SubscriptionTier.lovingBrainPlus &&
+          parsedRenewal != null &&
+          DateTime.now().isAfter(parsedRenewal);
+      final SubscriptionTier effectiveTier = isExpired
+          ? SubscriptionTier.free
+          : parsedTier;
       final List<int> days =
           (map['restTogetherCompletedDays'] as List<dynamic>?)
               ?.map((dynamic e) => (e as num).toInt())
               .toList() ??
           const <int>[];
       return MembershipStateData(
-        tier: tier,
-        nextRenewalAt: DateTime.tryParse(
-          map['nextRenewalAt']?.toString() ?? '',
-        ),
-        willCancelAtPeriodEnd: map['willCancelAtPeriodEnd'] == true,
+        tier: effectiveTier,
+        nextRenewalAt: isExpired ? null : parsedRenewal,
+        willCancelAtPeriodEnd: isExpired
+            ? false
+            : (map['willCancelAtPeriodEnd'] == true),
         lastReceiptId: map['lastReceiptId']?.toString() ?? '',
+        plusPaidAmountInr: (map['plusPaidAmountInr'] as num?)?.toInt() ?? 0,
         restTogetherEnrolled: map['restTogetherEnrolled'] == true,
         restTogetherEnrolledAt: DateTime.tryParse(
           map['restTogetherEnrolledAt']?.toString() ?? '',
         ),
         restTogetherCompletedDays: days,
         restTogetherReceiptId: map['restTogetherReceiptId']?.toString() ?? '',
+        restTogetherPaidAmountInr:
+            (map['restTogetherPaidAmountInr'] as num?)?.toInt() ?? 0,
       );
     } catch (_) {
       return const MembershipStateData();
@@ -92,11 +106,13 @@ class MembershipRepo {
         'nextRenewalAt': state.nextRenewalAt?.toIso8601String(),
         'willCancelAtPeriodEnd': state.willCancelAtPeriodEnd,
         'lastReceiptId': state.lastReceiptId,
+        'plusPaidAmountInr': state.plusPaidAmountInr,
         'restTogetherEnrolled': state.restTogetherEnrolled,
         'restTogetherEnrolledAt': state.restTogetherEnrolledAt
             ?.toIso8601String(),
         'restTogetherCompletedDays': state.restTogetherCompletedDays,
         'restTogetherReceiptId': state.restTogetherReceiptId,
+        'restTogetherPaidAmountInr': state.restTogetherPaidAmountInr,
       }),
     );
   }
@@ -140,12 +156,6 @@ class MembershipRepo {
     return cfg.brainyDailyLimitFree;
   }
 
-  String _dayBucketKey(DateTime now) {
-    final String m = now.month.toString().padLeft(2, '0');
-    final String d = now.day.toString().padLeft(2, '0');
-    return '$_brainyDailyCountPrefix${now.year}-$m-$d';
-  }
-
   int brainyUsedCountToday({DateTime? now}) {
     final DateTime ref = now ?? DateTime.now();
     return preferences.getInt(_scopedBrainyDayKey(ref)) ?? 0;
@@ -168,6 +178,14 @@ class MembershipRepo {
     final int next = (preferences.getInt(key) ?? 0) + 1;
     await preferences.putInt(key, next);
     return next;
+  }
+
+  DateTime _addOneMonthClamped(DateTime from) {
+    final int nextMonth = from.month == 12 ? 1 : from.month + 1;
+    final int nextYear = from.month == 12 ? from.year + 1 : from.year;
+    final int maxDay = DateTime(nextYear, nextMonth + 1, 0).day;
+    final int safeDay = from.day > maxDay ? maxDay : from.day;
+    return DateTime(nextYear, nextMonth, safeDay, from.hour, from.minute);
   }
 
   Future<ApiResultStatus<MembershipStateData>> completePurchase({
@@ -219,15 +237,17 @@ class MembershipRepo {
       if (kind == CheckoutItemKind.plusSubscription) {
         nextState = current.copyWith(
           tier: SubscriptionTier.lovingBrainPlus,
-          nextRenewalAt: DateTime(now.year, now.month + 1, now.day),
+          nextRenewalAt: _addOneMonthClamped(now),
           willCancelAtPeriodEnd: false,
           lastReceiptId: result.referenceId,
+          plusPaidAmountInr: config.plusMonthlyPriceInr,
         );
       } else {
         nextState = current.copyWith(
           restTogetherEnrolled: true,
           restTogetherEnrolledAt: now,
           restTogetherReceiptId: result.referenceId,
+          restTogetherPaidAmountInr: config.restTogetherPriceInr,
         );
       }
 
@@ -251,6 +271,15 @@ class MembershipRepo {
     final MembershipStateData current = loadState();
     final MembershipStateData updated = current.copyWith(
       willCancelAtPeriodEnd: true,
+    );
+    await saveState(updated);
+    return updated;
+  }
+
+  Future<MembershipStateData> resumePlusRenewal() async {
+    final MembershipStateData current = loadState();
+    final MembershipStateData updated = current.copyWith(
+      willCancelAtPeriodEnd: false,
     );
     await saveState(updated);
     return updated;
@@ -280,7 +309,9 @@ class MembershipRepo {
     if (state.restTogetherCompletedDays.isNotEmpty) {
       return state.restTogetherCompletedDays;
     }
-    final List<String>? stored = preferences.getStringList(_scopedRestDaysKey());
+    final List<String>? stored = preferences.getStringList(
+      _scopedRestDaysKey(),
+    );
     return stored
             ?.map((String s) => int.tryParse(s) ?? 0)
             .where((int v) => v > 0)

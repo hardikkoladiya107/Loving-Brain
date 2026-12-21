@@ -33,6 +33,7 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   bool _termsExpanded = false;
+  bool _submitting = false;
   String _errorMessage = '';
 
   @override
@@ -43,17 +44,35 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     });
   }
 
+  @override
+  void dispose() {
+    EasyLoading.dismiss();
+    super.dispose();
+  }
+
   Future<void> _onContinueToPayment(MembershipCubit cubit) async {
-    setState(() => _errorMessage = '');
-    final bool ok = await cubit.completeCheckout(widget.itemKind);
-    if (!mounted) {
+    if (_submitting) {
       return;
     }
-    if (ok) {
-      context.pushReplacement(
-        RoutePaths.paymentSuccess,
-        extra: widget.itemKind,
-      );
+    setState(() {
+      _submitting = true;
+      _errorMessage = '';
+    });
+    try {
+      final bool ok = await cubit.completeCheckout(widget.itemKind);
+      if (!mounted) {
+        return;
+      }
+      if (ok) {
+        context.pushReplacement(
+          RoutePaths.paymentSuccess,
+          extra: widget.itemKind,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
     }
   }
 
@@ -95,12 +114,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: AppButton(
                 height: 50.h,
                 padding: EdgeInsets.zero,
+                isLoading: _submitting,
                 title: AppLocale.tr(
                   context,
                   LocaleKeys.continueToPaymentBtn,
                   'Continue to payment',
                 ),
-                onTap: () => _onContinueToPayment(cubit),
+                onTap: _submitting ? () {} : () => _onContinueToPayment(cubit),
               ),
             ),
           ),
@@ -116,7 +136,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         borderRadius: BorderRadius.circular(24.r),
                         onTap: () {
                           if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).maybePop();
+                            Navigator.of(context).pop();
+                          } else {
+                            GoRouter.maybeOf(context)?.go(RoutePaths.base);
                           }
                         },
                         child: Container(

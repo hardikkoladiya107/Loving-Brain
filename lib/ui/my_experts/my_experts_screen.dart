@@ -456,7 +456,7 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                 title: 'Back to Journey',
                 onTap: () {
                   if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).maybePop();
+                    Navigator.of(context).pop();
                   } else {
                     context.go(RoutePaths.base);
                   }
@@ -495,6 +495,7 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
   late String _selectedSlot;
   late String _selectedLanguage;
   late final TextEditingController _notesCtrl;
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -602,14 +603,27 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
               16.spaceH,
               AppButton(
                 padding: EdgeInsets.zero,
+                isLoading: _submitting,
                 title:
                     'Book & Pay · ${widget.guide.currency} ${widget.guide.priceAmount.toStringAsFixed(0)}',
-                onTap: () => widget.onSubmit(
-                  category: category,
-                  language: _selectedLanguage,
-                  slotLabel: _selectedSlot,
-                  notes: _notesCtrl.text.trim(),
-                ),
+                onTap: () async {
+                  if (_submitting) {
+                    return;
+                  }
+                  setState(() => _submitting = true);
+                  try {
+                    await widget.onSubmit(
+                      category: category,
+                      language: _selectedLanguage,
+                      slotLabel: _selectedSlot,
+                      notes: _notesCtrl.text.trim(),
+                    );
+                  } finally {
+                    if (mounted) {
+                      setState(() => _submitting = false);
+                    }
+                  }
+                },
               ),
             ],
           ),
@@ -630,6 +644,8 @@ class _CompleteSessionDialog extends StatefulWidget {
 
 class _CompleteSessionDialogState extends State<_CompleteSessionDialog> {
   late final TextEditingController _planCtrl;
+  bool _submitting = false;
+  String? _errorText;
 
   @override
   void initState() {
@@ -672,14 +688,48 @@ class _CompleteSessionDialogState extends State<_CompleteSessionDialog> {
               controller: _planCtrl,
               hint: 'e.g. Shift bedtime 15 mins earlier for 5 nights',
               maxLines: 2,
+              onChanged: (_) {
+                if (_errorText != null) {
+                  setState(() => _errorText = null);
+                }
+              },
               border: Border.all(color: const Color(0xFFE5DDD5)),
               borderRadius: BorderRadius.circular(16.r),
             ),
+            if (_errorText != null) ...<Widget>[
+              6.spaceH,
+              _errorText!.appText(
+                fontSize: 12,
+                color: Colors.red,
+                textAlign: TextAlign.start,
+              ),
+            ],
             16.spaceH,
             AppButton(
               padding: EdgeInsets.zero,
+              isLoading: _submitting,
               title: 'Save & Complete',
-              onTap: () => widget.onSubmit(_planCtrl.text.trim()),
+              onTap: () async {
+                if (_submitting) {
+                  return;
+                }
+                final String plan = _planCtrl.text.trim();
+                if (plan.length < 5) {
+                  setState(
+                    () => _errorText =
+                        'Please enter at least 5 characters for the agreed step.',
+                  );
+                  return;
+                }
+                setState(() => _submitting = true);
+                try {
+                  await widget.onSubmit(plan);
+                } finally {
+                  if (mounted) {
+                    setState(() => _submitting = false);
+                  }
+                }
+              },
             ),
           ],
         ),

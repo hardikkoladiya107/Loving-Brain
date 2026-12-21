@@ -714,7 +714,9 @@ class TodayCubit extends Cubit<TodayState> {
                   changeProps(
                     activeChildId: nextId,
                     childName: preferences.getChildModel()?.childName ?? '',
-                    mode: nextId.isEmpty ? TodayMode.newParent : TodayMode.normal,
+                    mode: nextId.isEmpty
+                        ? TodayMode.newParent
+                        : TodayMode.normal,
                   );
                   if (nextId.isNotEmpty) {
                     init();
@@ -736,7 +738,9 @@ class TodayCubit extends Cubit<TodayState> {
                   changeProps(
                     activeChildId: nextId,
                     childName: preferences.getChildModel()?.childName ?? '',
-                    mode: nextId.isEmpty ? TodayMode.newParent : TodayMode.normal,
+                    mode: nextId.isEmpty
+                        ? TodayMode.newParent
+                        : TodayMode.normal,
                   );
                   if (nextId.isNotEmpty) {
                     init();
@@ -1491,11 +1495,12 @@ class TodayCubit extends Cubit<TodayState> {
     }
 
     for (final NapDraft draft in napsToSave) {
-      final ResolvedSleepInterval napInterval = TodayLogRepo.resolveSleepInterval(
-        bedTimeText: draft.start!,
-        wakeTimeText: draft.end!,
-        now: now,
-      );
+      final ResolvedSleepInterval napInterval =
+          TodayLogRepo.resolveSleepInterval(
+            bedTimeText: draft.start!,
+            wakeTimeText: draft.end!,
+            now: now,
+          );
       final DateTime napBed = napInterval.bedTime;
       final DateTime napWake = napInterval.wakeTime;
       final int napDurationMins = napWake.difference(napBed).inMinutes;

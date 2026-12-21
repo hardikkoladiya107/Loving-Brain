@@ -115,7 +115,7 @@ class MainCard extends StatelessWidget {
                     14.spaceH,
                     "${state.sleepForecastStart} – ${state.sleepForecastEnd}"
                         .appText(
-                          fontSize: 26.sp,
+                          fontSize: 26,
                           fraunces: true,
                           color: darkBlue,
                           textAlign: TextAlign.start,
@@ -125,7 +125,7 @@ class MainCard extends StatelessWidget {
                             ? state.forecastSubtitle
                             : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime: {time}', namedArgs: <String, String>{'time': state.bedtimeEstimate})}. ${state.forecastSubtitle}")
                         .appText(
-                          fontSize: 12.sp,
+                          fontSize: 12,
                           color: greyColor6,
                           height: 1.4,
                           textAlign: TextAlign.start,
@@ -160,7 +160,7 @@ class MainCard extends StatelessWidget {
               ],
               8.spaceW,
               "Confidence: $confidenceText".appText(
-                fontSize: 12.sp,
+                fontSize: 12,
                 color: greyColor6,
               ),
             ],
@@ -285,7 +285,7 @@ class MainCard extends StatelessWidget {
                     4.spaceW,
                     _labelForMinutes(
                       mins,
-                    ).appText(color: greyColor4, fontSize: 14.sp),
+                    ).appText(color: greyColor4, fontSize: 14),
                     4.spaceW,
                   ],
                 ],

@@ -30,6 +30,9 @@ class BaseCubit extends Cubit<BaseState> {
   String? _routedIncomingInvitationId;
 
   void changeProps({int? bottomNavigationIndex}) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         bottomNavigationIndex:
@@ -39,6 +42,9 @@ class BaseCubit extends Cubit<BaseState> {
   }
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(BaseState());
     _listenAuth();
     updateFCMToken();
@@ -119,6 +125,9 @@ class BaseCubit extends Cubit<BaseState> {
     _authSubscription?.cancel();
     _authSubscription = null;
     _routedIncomingInvitationId = null;
+    if (isClosed) {
+      return;
+    }
     emit(BaseState());
   }
 

@@ -11,6 +11,9 @@ class GuideProfileCubit extends Cubit<GuideProfileState> {
   GuideProfileCubit() : super(const GuideProfileState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const GuideProfileState());
   }
 
@@ -76,6 +79,9 @@ class GuideProfileCubit extends Cubit<GuideProfileState> {
     bool updateGuide = false,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

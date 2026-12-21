@@ -115,7 +115,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
                         borderRadius: BorderRadius.circular(24.r),
                         onTap: () {
                           if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).maybePop();
+                            Navigator.of(context).pop();
+                          } else {
+                            GoRouter.maybeOf(context)?.go(RoutePaths.base);
                           }
                         },
                         child: Container(
@@ -342,8 +344,8 @@ class _MembershipScreenState extends State<MembershipScreen> {
                         textAlign: TextAlign.start,
                       ),
             ),
-            if (!membership.willCancelAtPeriodEnd) ...<Widget>[
-              12.spaceH,
+            12.spaceH,
+            if (!membership.willCancelAtPeriodEnd)
               OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   minimumSize: Size(double.infinity, 46.h),
@@ -358,8 +360,25 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   fontWeight: FontWeight.w700,
                   color: darkBlue,
                 ),
+              )
+            else
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 46.h),
+                  side: BorderSide(
+                    color: secondaryColor.withValues(alpha: 0.45),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22.r),
+                  ),
+                ),
+                onPressed: () => cubit.resumePlusRenewal(),
+                child: 'Resume future renewal'.appText(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: secondaryColor,
+                ),
               ),
-            ],
           ] else ...<Widget>[
             10.spaceH,
             AppButton(

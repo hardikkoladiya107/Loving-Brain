@@ -36,6 +36,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     _skipChildSetup = false;
     _editConcerns = false;
     _locationData = null;
+    if (isClosed) {
+      return;
+    }
     emit(const OnboardingState());
   }
 
@@ -49,6 +52,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         .map((String concern) => concern.trim())
         .where((String concern) => concern.isNotEmpty)
         .toList();
+    if (isClosed) {
+      return;
+    }
     emit(
       OnboardingState(
         currentPage: 1,
@@ -75,6 +81,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     final UserModel? user = preferences.getUserModel();
     _locationData =
         user?.locationData ?? LocationDataModel.tryParse(user?.location);
+    if (isClosed) {
+      return;
+    }
     emit(
       OnboardingState(
         currentPage: 1,
@@ -137,6 +146,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       final String draftLanguage =
           (draft['preferredLanguage'] as String?)?.trim() ?? '';
 
+      if (isClosed) {
+        return;
+      }
       emit(
         OnboardingState(
           currentPage: savedPage,
@@ -174,6 +186,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       return;
     }
 
+    if (isClosed) {
+      return;
+    }
     emit(
       OnboardingState(
         totalPages: _skipChildSetup ? 1 : 2,
@@ -227,6 +242,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     String? activeTimeField,
     ApiResultStatus? completeStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         currentPage: currentPage ?? state.currentPage,
@@ -572,6 +590,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         return;
       }
 
+      if (isClosed) {
+        return;
+      }
       emit(
         const OnboardingState(completeStatus: ApiResultStatus.data(data: true)),
       );
@@ -653,6 +674,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     await preferences.clearOnboardingDraft(uid: user.uid);
     _locationData = null;
     _skipChildSetup = false;
+    if (isClosed) {
+      return;
+    }
     emit(
       const OnboardingState(completeStatus: ApiResultStatus.data(data: true)),
     );
@@ -773,6 +797,9 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       );
 
       _locationData = null;
+      if (isClosed) {
+        return;
+      }
       emit(
         const OnboardingState(completeStatus: ApiResultStatus.data(data: true)),
       );

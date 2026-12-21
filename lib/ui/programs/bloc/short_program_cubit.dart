@@ -72,6 +72,24 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
     if (program == null) {
       return;
     }
+    ShortProgramLessonItem? targetLesson;
+    for (final ShortProgramLessonItem item in program.lessons) {
+      if (item.lessonId == lessonId) {
+        targetLesson = item;
+        break;
+      }
+    }
+    final bool unlocked =
+        (targetLesson?.isPreview ?? false) ||
+        MembershipRepo.instance.hasPlusContentAccess();
+    if (!unlocked) {
+      changeProps(
+        lessonStatus: ApiResultStatus.error(
+          error: Exception('Unlock full lessons with LovingBrain Plus.'),
+        ),
+      );
+      return;
+    }
     final List<String> updated = await MembershipRepo.instance
         .markShortLessonCompleted(
           programId: program.programId,

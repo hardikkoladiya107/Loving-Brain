@@ -22,10 +22,10 @@ class NoticedRow extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    return SizedBox(
-      height: 330.h,
+    return IntrinsicHeight(
       child: Row(
-        spacing: 12,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12.w,
         children: [
           if (showHeadsUp)
             Expanded(
@@ -47,23 +47,25 @@ class NoticedRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Container(
-                            height: 160.h,
-                            width: 160.w,
+                            height: 140.h,
+                            width: double.infinity,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                fit: BoxFit.cover,
+                                fit: BoxFit.contain,
                                 image: AssetImage(
                                   Assets.v2.images.imgHeadsUp.path,
                                 ),
                               ),
                             ),
                           ),
-                          20.spaceH,
+                          14.spaceH,
                           const InfoChip(chipTitle: 'Heads-up'),
-                          20.spaceH,
+                          12.spaceH,
                           state.headsUpHeadline.appText(
-                            fontSize: 14.sp,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.start,
                           ),
                         ],
@@ -99,21 +101,24 @@ class NoticedRow extends StatelessWidget {
                         children: [
                           const InfoChip(chipTitle: 'Noticed'),
                           10.spaceH,
-                          SizedBox(width: 12.h),
                           state.noticedTitle.appText(
-                            fontSize: 14.sp,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.start,
                           ),
-                          6.spaceH,
-                          Container(
-                            height: 150.w,
-                            width: 150.w,
-                            decoration: BoxDecoration(
-                              image: DecorationImage(
-                                fit: BoxFit.cover,
-                                image: AssetImage(
-                                  Assets.v2.images.imgNoticed.path,
+                          12.spaceH,
+                          Expanded(
+                            child: Container(
+                              constraints: BoxConstraints(minHeight: 120.h),
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                image: DecorationImage(
+                                  fit: BoxFit.contain,
+                                  image: AssetImage(
+                                    Assets.v2.images.imgNoticed.path,
+                                  ),
                                 ),
                               ),
                             ),

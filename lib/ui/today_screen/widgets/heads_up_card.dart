@@ -55,13 +55,13 @@ class HeadsUpCard extends StatelessWidget {
                     children: [
                       SizedBox(height: 16.h),
                       resolvedTitle.appText(
-                        fontSize: 24.sp,
+                        fontSize: 24,
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
                       SizedBox(height: 8.h),
                       resolvedSubtitle.appText(
-                        fontSize: 12.sp,
+                        fontSize: 12,
                         color: greyColor6,
                         height: 1.4,
                         textAlign: TextAlign.start,

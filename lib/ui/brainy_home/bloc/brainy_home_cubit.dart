@@ -49,6 +49,9 @@ class BrainyHomeCubit extends Cubit<BrainyHomeState> {
     String? childName,
     List<String>? suggestedQuestions,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         selectedTopic: selectedTopic ?? state.selectedTopic,
@@ -61,6 +64,9 @@ class BrainyHomeCubit extends Cubit<BrainyHomeState> {
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const BrainyHomeState());
   }
 

@@ -8,6 +8,9 @@ class FamilySnapshotCubit extends Cubit<FamilySnapshotState> {
   FamilySnapshotCubit() : super(const FamilySnapshotState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const FamilySnapshotState());
   }
 
@@ -38,6 +41,9 @@ class FamilySnapshotCubit extends Cubit<FamilySnapshotState> {
       tryFirst = successGoal;
     }
 
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         childName: cName,

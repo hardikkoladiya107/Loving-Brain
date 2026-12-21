@@ -11,6 +11,9 @@ class EnrolledJourneyHomeCubit extends Cubit<EnrolledJourneyHomeState> {
   EnrolledJourneyHomeCubit() : super(const EnrolledJourneyHomeState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const EnrolledJourneyHomeState());
   }
 
@@ -61,6 +64,9 @@ class EnrolledJourneyHomeCubit extends Cubit<EnrolledJourneyHomeState> {
     bool? isEnrolled,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

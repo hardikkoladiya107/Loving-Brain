@@ -82,14 +82,14 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                     ),
                     const Spacer(),
                     LocaleKeys.journeyNotEnrolledTitle.tr().appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     12.spaceH,
                     LocaleKeys.journeyNotEnrolledBody.tr().appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       textAlign: TextAlign.start,
                       height: 1.4,
@@ -190,7 +190,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                         children: [
                           16.spaceH,
                           program.title.appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -272,7 +272,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
           ),
           16.spaceH,
           program.currentFocus.appText(
-            fontSize: 20.sp,
+            fontSize: 20,
             color: greyColor9,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -288,7 +288,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
           ),
           8.spaceH,
           "Week ${program.currentWeek} of ${program.totalWeeks}".appText(
-            fontSize: 12.sp,
+            fontSize: 12,
             color: greyColor,
             textAlign: TextAlign.start,
           ),
@@ -341,14 +341,14 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   title.appText(
-                    fontSize: 16.sp,
+                    fontSize: 16,
                     color: greyColor9,
                     fontWeight: FontWeight.w500,
                     textAlign: TextAlign.start,
                   ),
                   4.spaceH,
                   subtitle.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor11,
                     textAlign: TextAlign.start,
                   ),
@@ -375,7 +375,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           "\"${program.recentQuote}\"".appText(
-            fontSize: 18.sp,
+            fontSize: 18,
             color: greyColor9,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -397,7 +397,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
               ),
               8.spaceW,
               program.quoteAuthorAndTime.appText(
-                fontSize: 14.sp,
+                fontSize: 14,
                 color: greyColor,
               ),
             ],

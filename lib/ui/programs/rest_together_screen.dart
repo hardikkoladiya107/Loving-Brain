@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
@@ -91,7 +92,9 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             borderRadius: BorderRadius.circular(24.r),
             onTap: () {
               if (Navigator.of(context).canPop()) {
-                Navigator.of(context).maybePop();
+                Navigator.of(context).pop();
+              } else {
+                GoRouter.maybeOf(context)?.go(RoutePaths.base);
               }
             },
             child: Container(
@@ -560,8 +563,20 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
     RestTogetherCubit cubit,
   ) {
     final List<int> done = state.membership.restTogetherCompletedDays;
-    final int currentDay = (done.length + 1).clamp(1, 21);
-    final double ratio = (done.length / 21).clamp(0.0, 1.0);
+    final int totalSteps = ProgramsAndExpertContent.restTogetherWeeks.fold<int>(
+      0,
+      (
+        int sum,
+        ({int week, String title, String focus, List<String> tasks}) w,
+      ) => sum + w.tasks.length,
+    );
+    final DateTime? enrolledAt = state.membership.restTogetherEnrolledAt;
+    final int currentDay = enrolledAt != null
+        ? (DateTime.now().difference(enrolledAt).inDays + 1).clamp(1, 21)
+        : 1;
+    final double ratio = totalSteps > 0
+        ? (done.length / totalSteps).clamp(0.0, 1.0)
+        : 0.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -584,12 +599,13 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                 textAlign: TextAlign.start,
               ),
               4.spaceH,
-              'Day $currentDay of 21 · ${done.length} steps completed'.appText(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: primaryColor,
-                textAlign: TextAlign.start,
-              ),
+              'Day $currentDay of 21 · ${done.length} of $totalSteps steps completed'
+                  .appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: primaryColor,
+                    textAlign: TextAlign.start,
+                  ),
               12.spaceH,
               ClipRRect(
                 borderRadius: BorderRadius.circular(8.r),
@@ -799,17 +815,19 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                 height: 1.4,
                 textAlign: TextAlign.start,
               ),
-          14.spaceH,
-          AppButton(
-            height: 46.h,
-            padding: EdgeInsets.zero,
-            title: AppLocale.tr(
-              context,
-              LocaleKeys.askAQuestionBtn,
-              'Ask a question',
+          if (PilotFeatureFlags.instance.enableAskAnExpert) ...<Widget>[
+            14.spaceH,
+            AppButton(
+              height: 46.h,
+              padding: EdgeInsets.zero,
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.askAQuestionBtn,
+                'Ask a question',
+              ),
+              onTap: () => context.push(RoutePaths.askExpert),
             ),
-            onTap: () => context.push(RoutePaths.askExpert),
-          ),
+          ],
         ],
       ),
     );
@@ -836,6 +854,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
     RestTogetherCubit cubit,
     bool isEnrolled,
   ) {
+    final DateTime? enrolledAt = state.membership.restTogetherEnrolledAt;
+    final int currentDay = enrolledAt != null
+        ? (DateTime.now().difference(enrolledAt).inDays + 1).clamp(1, 21)
+        : 1;
+    final bool canPurchase = PilotFeatureFlags.instance.enablePaidSubscriptions;
     return SafeArea(
       top: false,
       child: Container(
@@ -848,16 +871,25 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             ? AppButton(
                 height: 48.h,
                 padding: EdgeInsets.zero,
-                title:
-                    'Go to Day ${(state.membership.restTogetherCompletedDays.length + 1).clamp(1, 21)} of 21',
+                title: 'Go to Day $currentDay of 21',
                 onTap: () => cubit.setEnrolledView(true),
               )
-            : AppButton(
+            : canPurchase
+            ? AppButton(
                 height: 48.h,
                 padding: EdgeInsets.zero,
                 title:
                     '${AppLocale.tr(context, LocaleKeys.joinProgramAction, 'Join program')} · ₹${state.config.restTogetherPriceInr}',
                 onTap: () => _openCheckout(context),
+              )
+            : Opacity(
+                opacity: 0.65,
+                child: AppButton(
+                  height: 48.h,
+                  padding: EdgeInsets.zero,
+                  title: state.config.cohortStatusLabel,
+                  onTap: () {},
+                ),
               ),
       ),
     );

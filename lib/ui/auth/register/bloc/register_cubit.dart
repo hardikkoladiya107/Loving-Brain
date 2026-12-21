@@ -17,11 +17,17 @@ class RegisterCubit extends Cubit<RegisterState> {
 
   void init() {
     _submittingMethod = '';
+    if (isClosed) {
+      return;
+    }
     emit(RegisterState());
   }
 
   void reset() {
     _submittingMethod = '';
+    if (isClosed) {
+      return;
+    }
     emit(RegisterState());
   }
 
@@ -52,6 +58,9 @@ class RegisterCubit extends Cubit<RegisterState> {
       _submittingMethod = submittingMethod;
     } else if (isAuthSubmitting == false) {
       _submittingMethod = '';
+    }
+    if (isClosed) {
+      return;
     }
     emit(
       state.copyWith(

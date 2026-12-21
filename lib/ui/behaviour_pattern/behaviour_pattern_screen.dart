@@ -108,7 +108,7 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                     ),
                     24.spaceH,
                     "Behaviour pattern".appText(
-                      fontSize: 32.sp,
+                      fontSize: 32,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -163,7 +163,7 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                             context.push(RoutePaths.mentorshipLanding);
                           },
                           child: "View mentorship".appText(
-                            fontSize: 16.sp,
+                            fontSize: 16,
                             color: greyColor,
                             fontWeight: FontWeight.w500,
                           ),
@@ -214,7 +214,7 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                 ),
                 16.spaceH,
                 "Most often around ${state.mostCommonTimeWindow}".appText(
-                  fontSize: 22.sp,
+                  fontSize: 22,
                   fraunces: true,
                   textAlign: TextAlign.start,
                   color: greyColor9,
@@ -222,7 +222,7 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                 12.spaceH,
                 "${state.totalTantrums} logged moments analyzed for ${state.childName}."
                     .appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: greyColor6,
                       textAlign: TextAlign.start,
                       height: 1.4,
@@ -259,14 +259,14 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
           ),
           16.spaceH,
           title.appText(
-            fontSize: 22.sp,
+            fontSize: 22,
             fraunces: true,
             textAlign: TextAlign.start,
             color: greyColor9,
           ),
           8.spaceH,
           subtitle.appText(
-            fontSize: 14.sp,
+            fontSize: 14,
             color: greyColor6,
             textAlign: TextAlign.start,
           ),

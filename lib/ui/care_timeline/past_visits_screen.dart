@@ -9,6 +9,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
 import 'bloc/care_timeline_cubit.dart';
 import 'bloc/care_timeline_state.dart';
@@ -41,14 +42,9 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
     DateTime visitDate =
         existingVisit?.completedAt ?? existingVisit?.bookedAt ?? now;
     DateTime? suggestedNextDate = existingVisit?.suggestedNextVisitAt;
-    final TextEditingController titleCtrl = TextEditingController(
-      text: existingVisit?.title ?? 'Follow-up visit',
-    );
-    final TextEditingController adviceCtrl = TextEditingController(
-      text: existingVisit?.doctorAdvice ?? '',
-    );
 
-    final bool? saved = await showModalBottomSheet<bool>(
+    final ({String title, String advice})?
+    savedResult = await showModalBottomSheet<({String title, String advice})>(
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,
@@ -56,181 +52,206 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
       ),
       builder: (BuildContext sheetContext) {
-        return StatefulBuilder(
-          builder:
-              (
-                BuildContext sbContext,
-                void Function(void Function()) setModalState,
-              ) {
-                return Padding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(sbContext).viewInsets.bottom,
-                  ),
-                  child: SafeArea(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Row(
+        return TextControllerScope(
+          initialTexts: <String>[
+            existingVisit?.title ?? 'Follow-up visit',
+            existingVisit?.doctorAdvice ?? '',
+          ],
+          builder: (BuildContext scopeCtx, List<TextEditingController> controllers) {
+            final TextEditingController titleCtrl = controllers[0];
+            final TextEditingController adviceCtrl = controllers[1];
+            return StatefulBuilder(
+              builder:
+                  (
+                    BuildContext sbContext,
+                    void Function(void Function()) setModalState,
+                  ) {
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.of(sbContext).viewInsets.bottom,
+                      ),
+                      child: SafeArea(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Expanded(
-                                  child:
-                                      (existingVisit != null
-                                              ? 'Edit visit notes'
-                                              : 'Add a past visit')
-                                          .appText(
-                                            fontSize: 22,
-                                            fraunces: true,
-                                            color: darkBlue,
-                                            textAlign: TextAlign.start,
-                                          ),
+                                Row(
+                                  children: <Widget>[
+                                    Expanded(
+                                      child:
+                                          (existingVisit != null
+                                                  ? 'Edit visit notes'
+                                                  : 'Add a past visit')
+                                              .appText(
+                                                fontSize: 22,
+                                                fraunces: true,
+                                                color: darkBlue,
+                                                textAlign: TextAlign.start,
+                                              ),
+                                    ),
+                                    IconButton(
+                                      onPressed: () =>
+                                          Navigator.of(sheetContext).pop(),
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                                  ],
                                 ),
-                                IconButton(
-                                  onPressed: () =>
-                                      Navigator.of(sheetContext).pop(false),
-                                  icon: const Icon(Icons.close_rounded),
+                                12.spaceH,
+                                'Visit type or reason'.appText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
                                 ),
-                              ],
-                            ),
-                            12.spaceH,
-                            'Visit type or reason'.appText(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            6.spaceH,
-                            TextField(
-                              controller: titleCtrl,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                hintText:
-                                    'e.g. Follow-up visit, Routine check-up',
-                              ),
-                            ),
-                            12.spaceH,
-                            'Visit date'.appText(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            6.spaceH,
-                            OutlinedButton.icon(
-                              onPressed: () async {
-                                final DateTime? picked = await showDatePicker(
-                                  context: sbContext,
-                                  initialDate: visitDate.isAfter(now)
-                                      ? now
-                                      : visitDate,
-                                  firstDate: now.subtract(
-                                    const Duration(days: 1095),
+                                6.spaceH,
+                                TextField(
+                                  controller: titleCtrl,
+                                  decoration: const InputDecoration(
+                                    border: OutlineInputBorder(),
+                                    hintText:
+                                        'e.g. Follow-up visit, Routine check-up',
                                   ),
-                                  lastDate: now,
-                                );
-                                if (picked != null) {
-                                  setModalState(() => visitDate = picked);
-                                }
-                              },
-                              icon: const Icon(Icons.calendar_today_outlined),
-                              label: Text(
-                                DateFormat('d MMM yyyy').format(visitDate),
-                              ),
-                            ),
-                            12.spaceH,
-                            'Next visit suggested by doctor (optional)'.appText(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            6.spaceH,
-                            Row(
-                              children: <Widget>[
+                                ),
+                                12.spaceH,
+                                'Visit date'.appText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
+                                ),
+                                6.spaceH,
                                 OutlinedButton.icon(
                                   onPressed: () async {
+                                    final DateTime firstDate = now.subtract(
+                                      const Duration(days: 1095),
+                                    );
                                     final DateTime? picked =
                                         await showDatePicker(
                                           context: sbContext,
-                                          initialDate:
-                                              suggestedNextDate ??
-                                              now.add(const Duration(days: 14)),
-                                          firstDate: now,
-                                          lastDate: now.add(
-                                            const Duration(days: 365),
+                                          initialDate: clampPickerDate(
+                                            visitDate,
+                                            firstDate,
+                                            now,
                                           ),
+                                          firstDate: firstDate,
+                                          lastDate: now,
                                         );
                                     if (picked != null) {
-                                      setModalState(
-                                        () => suggestedNextDate = picked,
-                                      );
+                                      setModalState(() => visitDate = picked);
                                     }
                                   },
-                                  icon: const Icon(Icons.event_rounded),
+                                  icon: const Icon(
+                                    Icons.calendar_today_outlined,
+                                  ),
                                   label: Text(
-                                    suggestedNextDate != null
-                                        ? DateFormat(
-                                            'd MMM yyyy',
-                                          ).format(suggestedNextDate!)
-                                        : 'Add suggested date',
+                                    DateFormat('d MMM yyyy').format(visitDate),
                                   ),
                                 ),
-                                if (suggestedNextDate != null)
-                                  TextButton(
-                                    onPressed: () => setModalState(
-                                      () => suggestedNextDate = null,
+                                12.spaceH,
+                                'Next visit suggested by doctor (optional)'
+                                    .appText(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: darkBlue,
                                     ),
-                                    child: 'Clear'.appText(color: greyColor6),
+                                6.spaceH,
+                                Row(
+                                  children: <Widget>[
+                                    OutlinedButton.icon(
+                                      onPressed: () async {
+                                        final DateTime lastDate = now.add(
+                                          const Duration(days: 365),
+                                        );
+                                        final DateTime? picked =
+                                            await showDatePicker(
+                                              context: sbContext,
+                                              initialDate: clampPickerDate(
+                                                suggestedNextDate ??
+                                                    now.add(
+                                                      const Duration(days: 14),
+                                                    ),
+                                                now,
+                                                lastDate,
+                                              ),
+                                              firstDate: now,
+                                              lastDate: lastDate,
+                                            );
+                                        if (picked != null) {
+                                          setModalState(
+                                            () => suggestedNextDate = picked,
+                                          );
+                                        }
+                                      },
+                                      icon: const Icon(Icons.event_rounded),
+                                      label: Text(
+                                        suggestedNextDate != null
+                                            ? DateFormat(
+                                                'd MMM yyyy',
+                                              ).format(suggestedNextDate!)
+                                            : 'Add suggested date',
+                                      ),
+                                    ),
+                                    if (suggestedNextDate != null)
+                                      TextButton(
+                                        onPressed: () => setModalState(
+                                          () => suggestedNextDate = null,
+                                        ),
+                                        child: 'Clear'.appText(
+                                          color: greyColor6,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                12.spaceH,
+                                'Doctor’s advice (your note)'.appText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
+                                ),
+                                6.spaceH,
+                                TextField(
+                                  controller: adviceCtrl,
+                                  maxLines: 3,
+                                  decoration: const InputDecoration(
+                                    border: OutlineInputBorder(),
+                                    hintText:
+                                        'e.g. Bring sleep notes to the next visit.',
                                   ),
+                                ),
+                                18.spaceH,
+                                AppButton(
+                                  padding: EdgeInsets.zero,
+                                  title: 'Save visit note',
+                                  onTap: () => Navigator.of(sheetContext).pop((
+                                    title: titleCtrl.text.trim(),
+                                    advice: adviceCtrl.text.trim(),
+                                  )),
+                                ),
                               ],
                             ),
-                            12.spaceH,
-                            'Doctor’s advice (your note)'.appText(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            6.spaceH,
-                            TextField(
-                              controller: adviceCtrl,
-                              maxLines: 3,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                hintText:
-                                    'e.g. Bring sleep notes to the next visit.',
-                              ),
-                            ),
-                            18.spaceH,
-                            AppButton(
-                              padding: EdgeInsets.zero,
-                              title: 'Save visit note',
-                              onTap: () => Navigator.of(sheetContext).pop(true),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                );
-              },
+                    );
+                  },
+            );
+          },
         );
       },
     );
 
-    if (saved == true && context.mounted) {
+    if (savedResult != null && context.mounted) {
       await cubit.saveParentClinicVisit(
         visitId: existingVisit?.visitId ?? '',
-        title: titleCtrl.text.trim(),
+        title: savedResult.title,
         status: 'completed',
         completedAt: visitDate,
         suggestedNextVisitAt: suggestedNextDate,
         clearSuggestedNextVisitAt: suggestedNextDate == null,
-        doctorAdvice: adviceCtrl.text.trim(),
+        doctorAdvice: savedResult.advice,
       );
     }
-
-    titleCtrl.dispose();
-    adviceCtrl.dispose();
   }
 
   @override

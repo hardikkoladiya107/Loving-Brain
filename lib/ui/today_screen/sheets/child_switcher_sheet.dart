@@ -136,7 +136,7 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
 
               // Header
               "Switch child profile".appText(
-                fontSize: 20.sp,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 fraunces: true,
                 color: greyColor9,
@@ -144,7 +144,7 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
               ),
               4.spaceH,
               "Choose which profile to view or log updates for.".appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 color: greyColor,
                 textAlign: TextAlign.start,
               ),
@@ -170,7 +170,7 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                       ),
                       12.spaceH,
                       "No children added yet".appText(
-                        fontSize: 15.sp,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: greyColor9,
                       ),
@@ -259,7 +259,7 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   childName.appText(
-                                    fontSize: 16.sp,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                     color: greyColor9,
                                     textAlign: TextAlign.start,
@@ -267,7 +267,7 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                                   4.spaceH,
                                   "${child.childAge ?? 'Age not set'} · ${isPrimary ? 'Primary child' : 'Shared with you'}"
                                       .appText(
-                                        fontSize: 12.sp,
+                                        fontSize: 12,
                                         color: greyColor,
                                         textAlign: TextAlign.start,
                                       ),
@@ -315,7 +315,7 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                     8.spaceW,
                     Flexible(
                       child: "+ Add another child".appText(
-                        fontSize: 15.sp,
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: greyColor9,
                         maxLines: 1,
@@ -358,7 +358,7 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                       8.spaceW,
                       Flexible(
                         child: "Edit active child profile".appText(
-                          fontSize: 15.sp,
+                          fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: primaryColor,
                           maxLines: 1,

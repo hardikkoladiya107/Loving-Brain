@@ -2,10 +2,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/ui/add_child/add_child_screen.dart';
 import 'package:loving_brain/ui/after_reflection/after_reflection_screen.dart';
 import 'package:loving_brain/ui/ask_expert/ask_expert_screen.dart';
@@ -150,6 +152,30 @@ class AppRouter {
           } else {
             if (unauthenticatedOnlyRoutes.contains(location) ||
                 location == RoutePaths.onboarding) {
+              return RoutePaths.base;
+            }
+            final PilotFeatureFlags flags = PilotFeatureFlags.instance;
+            if (location == RoutePaths.programs && !flags.enableProgramsTab) {
+              return RoutePaths.base;
+            }
+            if (location == RoutePaths.shortProgramDetail &&
+                !flags.enableShortPrograms) {
+              return RoutePaths.base;
+            }
+            if (location == RoutePaths.restTogether &&
+                !flags.enableRestTogetherRecommendations &&
+                !MembershipRepo.instance.loadState().restTogetherEnrolled) {
+              return RoutePaths.base;
+            }
+            if ((location == RoutePaths.askExpert ||
+                    location == RoutePaths.askExpertDetail) &&
+                !flags.enableAskAnExpert) {
+              return RoutePaths.base;
+            }
+            if ((location == RoutePaths.membership ||
+                    location == RoutePaths.subscriptionCheckout ||
+                    location == RoutePaths.paymentSuccess) &&
+                !flags.enablePaidSubscriptions) {
               return RoutePaths.base;
             }
           }
@@ -549,8 +575,16 @@ class AppRouter {
         ),
         GoRoute(
           path: RoutePaths.programmeDetail,
-          builder: (BuildContext context, GoRouterState state) =>
-              const ProgrammeDetailScreen(),
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            String programId = state.uri.queryParameters['programId'] ?? '';
+            if (extra is String && extra.trim().isNotEmpty) {
+              programId = extra.trim();
+            } else if (extra is Map<String, dynamic>) {
+              programId = extra['programId']?.toString() ?? programId;
+            }
+            return ProgrammeDetailScreen(programId: programId);
+          },
         ),
         GoRoute(
           path: RoutePaths.enrolledJourney,

@@ -111,7 +111,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                     ),
                     24.spaceH,
                     'Family timeline'.appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -150,7 +150,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                                 padding: EdgeInsets.symmetric(vertical: 32.h),
                                 child: LocaleKeys.journeyTimelineLoading
                                     .tr()
-                                    .appText(fontSize: 14.sp, color: greyColor),
+                                    .appText(fontSize: 14, color: greyColor),
                               ),
                             )
                           : state.fetchStatus is Error
@@ -159,7 +159,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                                 padding: EdgeInsets.symmetric(vertical: 32.h),
                                 child: LocaleKeys.journeyTimelineError
                                     .tr()
-                                    .appText(fontSize: 14.sp, color: greyColor),
+                                    .appText(fontSize: 14, color: greyColor),
                               ),
                             )
                           : state.filteredEvents.isEmpty
@@ -168,7 +168,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                                 padding: EdgeInsets.symmetric(vertical: 32.h),
                                 child: LocaleKeys.journeyTimelineEmpty
                                     .tr()
-                                    .appText(fontSize: 14.sp, color: greyColor),
+                                    .appText(fontSize: 14, color: greyColor),
                               ),
                             )
                           : Column(
@@ -217,7 +217,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
     if (!state.hasEnoughBedtimeHistory ||
         state.averageBedtimeShiftMinutes == 0) {
       return LocaleKeys.journeyTimelineKeepLogging.tr().appText(
-        fontSize: 14.sp,
+        fontSize: 14,
         color: greyColor9,
         textAlign: TextAlign.start,
         height: 1.4,
@@ -238,7 +238,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
             },
           );
     return text.appText(
-      fontSize: 14.sp,
+      fontSize: 14,
       color: greyColor9,
       textAlign: TextAlign.start,
       height: 1.4,
@@ -260,7 +260,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
           ),
         ),
         child: title.appText(
-          fontSize: 16.sp,
+          fontSize: 16,
           color: isSelected ? secondaryColor : greyColor9,
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
         ),
@@ -350,7 +350,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             event.title.appText(
-                              fontSize: 16.sp,
+                              fontSize: 16,
                               color: greyColor9,
                               fontWeight: FontWeight.w600,
                               textAlign: TextAlign.start,
@@ -359,7 +359,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                                 event.authorName!.trim().isNotEmpty) ...[
                               2.spaceH,
                               "by ${event.authorName!.trim()}".appText(
-                                fontSize: 12.sp,
+                                fontSize: 12,
                                 color: greyColor,
                                 fontWeight: FontWeight.w400,
                                 textAlign: TextAlign.start,
@@ -372,7 +372,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                       DateFormat('MMM d · h:mm a')
                           .format(event.timestamp.toLocal())
                           .appText(
-                            fontSize: 11.sp,
+                            fontSize: 11,
                             color: greyColor6,
                             fontWeight: FontWeight.w500,
                             textAlign: TextAlign.end,
@@ -397,7 +397,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                           ),
                         ),
                         child: event.subtitle.appText(
-                          fontSize: 14.sp,
+                          fontSize: 14,
                           color: darkBlue,
                           height: 1.45,
                           textAlign: TextAlign.start,
@@ -413,7 +413,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                     else if (!hasCustomText) ...[
                       4.spaceH,
                       event.subtitle.appText(
-                        fontSize: 12.sp,
+                        fontSize: 12,
                         color: greyColor,
                         textAlign: TextAlign.start,
                       ),
@@ -421,7 +421,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                   ] else ...[
                     4.spaceH,
                     event.subtitle.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: greyColor,
                       textAlign: TextAlign.start,
                     ),
@@ -572,12 +572,12 @@ class _TimelineAudioPlayerState extends State<TimelineAudioPlayer> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     "Voice note".appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: darkBlue,
                     ),
                     "${_format(_position)} / ${_format(_duration)}".appText(
-                      fontSize: 10.sp,
+                      fontSize: 10,
                       color: greyColor4,
                       fontWeight: FontWeight.w500,
                     ),

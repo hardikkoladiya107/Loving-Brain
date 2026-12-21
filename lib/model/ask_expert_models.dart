@@ -110,22 +110,34 @@ class MembershipStateData {
     this.nextRenewalAt,
     this.willCancelAtPeriodEnd = false,
     this.lastReceiptId = '',
+    this.plusPaidAmountInr = 0,
     this.restTogetherEnrolled = false,
     this.restTogetherEnrolledAt,
     this.restTogetherCompletedDays = const <int>[],
     this.restTogetherReceiptId = '',
+    this.restTogetherPaidAmountInr = 0,
   });
 
   final SubscriptionTier tier;
   final DateTime? nextRenewalAt;
   final bool willCancelAtPeriodEnd;
   final String lastReceiptId;
+  final int plusPaidAmountInr;
   final bool restTogetherEnrolled;
   final DateTime? restTogetherEnrolledAt;
   final List<int> restTogetherCompletedDays;
   final String restTogetherReceiptId;
+  final int restTogetherPaidAmountInr;
 
-  bool get isPlusActive => tier == SubscriptionTier.lovingBrainPlus;
+  bool get isPlusActive {
+    if (tier != SubscriptionTier.lovingBrainPlus) {
+      return false;
+    }
+    if (nextRenewalAt != null && DateTime.now().isAfter(nextRenewalAt!)) {
+      return false;
+    }
+    return true;
+  }
 
   MembershipStateData copyWith({
     SubscriptionTier? tier,
@@ -133,10 +145,12 @@ class MembershipStateData {
     bool clearNextRenewalAt = false,
     bool? willCancelAtPeriodEnd,
     String? lastReceiptId,
+    int? plusPaidAmountInr,
     bool? restTogetherEnrolled,
     DateTime? restTogetherEnrolledAt,
     List<int>? restTogetherCompletedDays,
     String? restTogetherReceiptId,
+    int? restTogetherPaidAmountInr,
   }) {
     return MembershipStateData(
       tier: tier ?? this.tier,
@@ -146,6 +160,7 @@ class MembershipStateData {
       willCancelAtPeriodEnd:
           willCancelAtPeriodEnd ?? this.willCancelAtPeriodEnd,
       lastReceiptId: lastReceiptId ?? this.lastReceiptId,
+      plusPaidAmountInr: plusPaidAmountInr ?? this.plusPaidAmountInr,
       restTogetherEnrolled: restTogetherEnrolled ?? this.restTogetherEnrolled,
       restTogetherEnrolledAt:
           restTogetherEnrolledAt ?? this.restTogetherEnrolledAt,
@@ -153,6 +168,8 @@ class MembershipStateData {
           restTogetherCompletedDays ?? this.restTogetherCompletedDays,
       restTogetherReceiptId:
           restTogetherReceiptId ?? this.restTogetherReceiptId,
+      restTogetherPaidAmountInr:
+          restTogetherPaidAmountInr ?? this.restTogetherPaidAmountInr,
     );
   }
 }

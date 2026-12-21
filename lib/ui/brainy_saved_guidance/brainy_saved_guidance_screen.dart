@@ -85,7 +85,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     ),
                     32.spaceH,
                     "Saved Guidance".appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -102,7 +102,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                         child: Column(
                           children: [
                             'Could not load saved guidance'.appText(
-                              fontSize: 16.sp,
+                              fontSize: 16,
                               color: darkBlue,
                               fontWeight: FontWeight.w700,
                             ),
@@ -141,14 +141,14 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                             ),
                             16.spaceH,
                             "No saved guidance yet".appText(
-                              fontSize: 18.sp,
+                              fontSize: 18,
                               color: darkBlue,
                               fontWeight: FontWeight.bold,
                             ),
                             8.spaceH,
                             "Tap the bookmark icon on any Brainy answer to save it here for quick reference."
                                 .appText(
-                                  fontSize: 13.sp,
+                                  fontSize: 13,
                                   color: greyColor,
                                   textAlign: TextAlign.center,
                                   height: 1.4,
@@ -203,7 +203,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
 
   Widget _buildSectionTitle(String title, {Color color = secondaryColor}) {
     return title.appText(
-      fontSize: 12.sp,
+      fontSize: 12,
       color: color,
       fontWeight: FontWeight.w700,
       textAlign: TextAlign.start,
@@ -262,14 +262,14 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       item.title.appText(
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         color: greyColor9,
                         fontWeight: FontWeight.w500,
                         textAlign: TextAlign.start,
                       ),
                       4.spaceH,
                       item.subtitle.appText(
-                        fontSize: 12.sp,
+                        fontSize: 12,
                         color: greyColor4,
                         textAlign: TextAlign.start,
                       ),
@@ -304,27 +304,27 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   'Saved answer'.appText(
-                    fontSize: 20.sp,
+                    fontSize: 20,
                     fraunces: true,
                     color: darkBlue,
                   ),
                   16.spaceH,
                   if ((item.whatMayBeHappeningHeadline ?? '').isNotEmpty) ...[
                     'What may be happening'.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: primaryColor,
                       fontWeight: FontWeight.w700,
                     ),
                     6.spaceH,
                     item.whatMayBeHappeningHeadline!.appText(
-                      fontSize: 16.sp,
+                      fontSize: 16,
                       color: darkBlue,
                       fontWeight: FontWeight.w600,
                     ),
                     if ((item.whatMayBeHappeningSubtext ?? '').isNotEmpty) ...[
                       6.spaceH,
                       item.whatMayBeHappeningSubtext!.appText(
-                        fontSize: 13.sp,
+                        fontSize: 13,
                         color: greyColor,
                       ),
                     ],
@@ -332,20 +332,20 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                   ],
                   if ((item.whatToTryNowHeadline ?? '').isNotEmpty) ...[
                     'What to try now'.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: secondaryColor,
                       fontWeight: FontWeight.w700,
                     ),
                     6.spaceH,
                     item.whatToTryNowHeadline!.appText(
-                      fontSize: 16.sp,
+                      fontSize: 16,
                       color: darkBlue,
                       fontWeight: FontWeight.w600,
                     ),
                     if ((item.whatToTryNowSubtext ?? '').isNotEmpty) ...[
                       6.spaceH,
                       item.whatToTryNowSubtext!.appText(
-                        fontSize: 13.sp,
+                        fontSize: 13,
                         color: greyColor,
                       ),
                     ],
@@ -353,20 +353,20 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                   ],
                   if ((item.whenToGetHelpHeadline ?? '').isNotEmpty) ...[
                     'When to get help'.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: secondaryColor,
                       fontWeight: FontWeight.w700,
                     ),
                     6.spaceH,
                     item.whenToGetHelpHeadline!.appText(
-                      fontSize: 16.sp,
+                      fontSize: 16,
                       color: darkBlue,
                       fontWeight: FontWeight.w600,
                     ),
                     if ((item.whenToGetHelpSubtext ?? '').isNotEmpty) ...[
                       6.spaceH,
                       item.whenToGetHelpSubtext!.appText(
-                        fontSize: 13.sp,
+                        fontSize: 13,
                         color: greyColor,
                       ),
                     ],

@@ -167,7 +167,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                       ),
                       12.spaceH,
                       "Tantrum update".appText(
-                        fontSize: 28.sp,
+                        fontSize: 28,
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
@@ -192,7 +192,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                       "INTENSITY".appText(
                         color: secondaryColor,
                         fontWeight: FontWeight.bold,
-                        fontSize: 13.sp,
+                        fontSize: 13,
                         letterSpacing: 1.2,
                         textAlign: TextAlign.start,
                       ),
@@ -215,15 +215,15 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          "Mild".appText(color: greyColor, fontSize: 12.sp),
-                          "Intense".appText(color: greyColor, fontSize: 12.sp),
+                          "Mild".appText(color: greyColor, fontSize: 12),
+                          "Intense".appText(color: greyColor, fontSize: 12),
                         ],
                       ),
                       24.spaceH,
                       "POSSIBLE TRIGGER (OPTIONAL)".appText(
                         color: secondaryColor,
                         fontWeight: FontWeight.bold,
-                        fontSize: 13.sp,
+                        fontSize: 13,
                         letterSpacing: 1.2,
                         textAlign: TextAlign.start,
                       ),
@@ -314,7 +314,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: label.appText(
-                      fontSize: 10.sp,
+                      fontSize: 10,
                       fontWeight: FontWeight.bold,
                       color: isError ? Colors.red : greyColor,
                       letterSpacing: 1.2,
@@ -360,7 +360,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
         if (isError) ...[
           4.spaceH,
           (errorText ?? "This field is required").appText(
-            fontSize: 12.sp,
+            fontSize: 12,
             color: Colors.red,
             fontWeight: FontWeight.w500,
             textAlign: TextAlign.start,
@@ -398,7 +398,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                   children: [
                     Expanded(
                       child: label.appText(
-                        fontSize: 10.sp,
+                        fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: isError ? Colors.red : greyColor,
                         letterSpacing: 1.2,
@@ -415,7 +415,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                   children: [
                     Expanded(
                       child: (time ?? "Select approximate time").appText(
-                        fontSize: 16.sp,
+                        fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: time == null ? greyColor4 : greyColor9,
                         textAlign: TextAlign.start,
@@ -436,7 +436,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
         if (isError) ...[
           4.spaceH,
           (errorText ?? "Please select an approximate time").appText(
-            fontSize: 12.sp,
+            fontSize: 12,
             color: Colors.red,
             fontWeight: FontWeight.w500,
             textAlign: TextAlign.start,

@@ -7,14 +7,23 @@ class ProgrammeDetailCubit extends Cubit<ProgrammeDetailState> {
   ProgrammeDetailCubit() : super(const ProgrammeDetailState());
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(const ProgrammeDetailState());
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const ProgrammeDetailState());
   }
 
   void changeProps() {
+    if (isClosed) {
+      return;
+    }
     emit(const ProgrammeDetailState());
   }
 }

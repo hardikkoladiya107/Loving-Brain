@@ -71,7 +71,7 @@ class _MentorshipUnavailableScreenState
               children: [
                 16.spaceH,
                 "Available guides".appText(
-                  fontSize: 32.sp,
+                  fontSize: 32,
                   color: const Color(0xFF1E293B),
                   fraunces: true,
                 ),
@@ -96,7 +96,7 @@ class _MentorshipUnavailableScreenState
                       ),
                       24.spaceH,
                       "No suitable times right now".appText(
-                        fontSize: 20.sp,
+                        fontSize: 20,
                         color: const Color(0xFF1E293B),
                         fraunces: true,
                         height: 1.2,
@@ -105,7 +105,7 @@ class _MentorshipUnavailableScreenState
                       (widget.detail ??
                               "Our sleep guides are booked for the next two weeks. We'll let you know as soon as something opens up.")
                           .appText(
-                            fontSize: 16.sp,
+                            fontSize: 16,
                             color: const Color(0xFF64748B),
                             height: 1.4,
                           ),
@@ -132,14 +132,14 @@ class _MentorshipUnavailableScreenState
                       24.spaceH,
                       "Two guides cover behaviour and general parenting"
                           .appText(
-                            fontSize: 20.sp,
+                            fontSize: 20,
                             color: const Color(0xFF1E293B),
                             fraunces: true,
                             height: 1.2,
                           ),
                       12.spaceH,
                       "They can still help with evening routines.".appText(
-                        fontSize: 16.sp,
+                        fontSize: 16,
                         color: const Color(0xFF64748B),
                         height: 1.4,
                       ),
@@ -156,7 +156,7 @@ class _MentorshipUnavailableScreenState
                   child:
                       "Nothing has been charged, and joining the waitlist doesn't commit you to anything."
                           .appText(
-                            fontSize: 16.sp,
+                            fontSize: 16,
                             color: const Color(0xFF1E293B),
                             height: 1.4,
                           ),
@@ -204,7 +204,7 @@ class _MentorshipUnavailableScreenState
                     child: Padding(
                       padding: EdgeInsets.all(8.w),
                       child: "Ask Brainy instead".appText(
-                        fontSize: 16.sp,
+                        fontSize: 16,
                         color: const Color(0xFF64748B),
                         fontWeight: FontWeight.w500,
                       ),

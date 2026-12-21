@@ -158,7 +158,7 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                         children: [
                           16.spaceH,
                           "Invite pending".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -178,7 +178,7 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                                 16.spaceH,
                                 "Invite sent to ${state.role.isNotEmpty ? state.role : 'Caregiver'}"
                                     .appText(
-                                      fontSize: 20.sp,
+                                      fontSize: 20,
                                       color: greyColor9,
                                       fraunces: true,
                                     ),
@@ -187,7 +187,7 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                                         ? "Sent to ${state.recipientEmail}. We'll let you know as soon as they accept."
                                         : "We'll let you know as soon as they accept.")
                                     .appText(
-                                      fontSize: 14.sp,
+                                      fontSize: 14,
                                       color: greyColor6,
                                       textAlign: TextAlign.start,
                                     ),
@@ -218,7 +218,7 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                                         ),
                                         6.spaceW,
                                         "Copy invite link".appText(
-                                          fontSize: 13.sp,
+                                          fontSize: 13,
                                           color: primaryColor,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -325,7 +325,7 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
             BaseButton(
               onTap: () => _showCancelInviteDialog(context, cubit),
               child: "Cancel invite".appText(
-                fontSize: 16.sp,
+                fontSize: 16,
                 color: greyColor,
                 fontWeight: FontWeight.w500,
               ),
@@ -368,14 +368,14 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                 ),
                 16.spaceH,
                 "Cancel invite?".appText(
-                  fontSize: 20.sp,
+                  fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 8.spaceH,
                 "Are you sure you want to cancel this pending invitation? The invite link will no longer work."
                     .appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       textAlign: TextAlign.center,
                       height: 1.4,

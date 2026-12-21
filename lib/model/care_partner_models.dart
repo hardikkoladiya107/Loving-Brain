@@ -1207,4 +1207,28 @@ class CarePartnerSnapshot {
     }
     return null;
   }
+
+  CarePartnerSnapshot copyWith({
+    CarePassModel? carePass,
+    ClinicPartnerModel? clinicPartner,
+    List<ChildCareEventModel>? careEvents,
+    List<ClinicVisitModel>? visits,
+    Map<String, ProgramEntitlementModel>? entitlements,
+    Map<String, ProgramProgressModel>? programProgress,
+    List<PreOpdBriefModel>? preOpdBriefs,
+    List<ExpertBookingModel>? expertBookings,
+    List<OptionalChildVaccineModel>? optionalVaccines,
+  }) {
+    return CarePartnerSnapshot(
+      carePass: carePass ?? this.carePass,
+      clinicPartner: clinicPartner ?? this.clinicPartner,
+      careEvents: careEvents ?? this.careEvents,
+      visits: visits ?? this.visits,
+      entitlements: entitlements ?? this.entitlements,
+      programProgress: programProgress ?? this.programProgress,
+      preOpdBriefs: preOpdBriefs ?? this.preOpdBriefs,
+      expertBookings: expertBookings ?? this.expertBookings,
+      optionalVaccines: optionalVaccines ?? this.optionalVaccines,
+    );
+  }
 }

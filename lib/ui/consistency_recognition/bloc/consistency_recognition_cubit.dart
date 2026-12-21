@@ -19,10 +19,16 @@ class ConsistencyRecognitionCubit extends Cubit<ConsistencyRecognitionState> {
   static const int _twoWeekLogLimit = 40;
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const ConsistencyRecognitionState());
   }
 
   void init({int? initialDays}) {
+    if (isClosed) {
+      return;
+    }
     emit(const ConsistencyRecognitionState());
     _loadConsistency(preferredDays: initialDays);
   }
@@ -35,6 +41,9 @@ class ConsistencyRecognitionCubit extends Cubit<ConsistencyRecognitionState> {
     ChildModel? child,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         daysCheckedIn: daysCheckedIn ?? state.daysCheckedIn,

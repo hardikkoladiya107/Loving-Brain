@@ -22,6 +22,9 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   InviteCaregiverCubit() : super(const InviteCaregiverState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const InviteCaregiverState());
   }
 
@@ -67,6 +70,9 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     String? createdInvitationId,
     ApiResultStatus? sendStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         selectedRole: selectedRole ?? state.selectedRole,

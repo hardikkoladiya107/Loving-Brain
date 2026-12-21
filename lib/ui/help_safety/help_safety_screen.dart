@@ -133,7 +133,7 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                           children: [
                             16.spaceH,
                             "Help & safety".appText(
-                              fontSize: 32.sp,
+                              fontSize: 32,
                               color: greyColor9,
                               fraunces: true,
                               textAlign: TextAlign.start,
@@ -214,7 +214,7 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                       8.spaceW,
                                       "Call emergency services (${state.emergencyPhone.replaceAll('tel:', '').trim()})"
                                           .appText(
-                                            fontSize: 14.sp,
+                                            fontSize: 14,
                                             color: Colors.white,
                                             fontWeight: FontWeight.bold,
                                           ),

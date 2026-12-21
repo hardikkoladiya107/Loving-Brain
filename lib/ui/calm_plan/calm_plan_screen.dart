@@ -115,7 +115,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                     ),
                     24.spaceH,
                     "Calm Heads-Up".appText(
-                      fontSize: 32.sp,
+                      fontSize: 32,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -163,7 +163,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                           );
                         },
                         child: "Ask Brainy".appText(
-                          fontSize: 16.sp,
+                          fontSize: 16,
                           color: greyColor,
                           fontWeight: FontWeight.w500,
                         ),
@@ -225,7 +225,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
           alignment: Alignment.center,
           child: number.appText(
             color: secondaryColor,
-            fontSize: 14.sp,
+            fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -235,14 +235,14 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               title.appText(
-                fontSize: 18.sp,
+                fontSize: 18,
                 fontWeight: FontWeight.w500,
                 textAlign: TextAlign.start,
                 color: greyColor9,
               ),
               4.spaceH,
               subtitle.appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 color: greyColor10,
                 textAlign: TextAlign.start,
                 height: 1.3,
@@ -273,14 +273,14 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
           ),
           16.spaceH,
           state.avoidInstructionTitle.appText(
-            fontSize: 24.sp,
+            fontSize: 24,
             fraunces: true,
             textAlign: TextAlign.start,
             height: 1.2,
           ),
           12.spaceH,
           state.avoidInstructionSubtitle.appText(
-            fontSize: 14.sp,
+            fontSize: 14,
             color: greyColor,
             height: 1.5,
             textAlign: TextAlign.start,
@@ -337,7 +337,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           "Calm audio guide".appText(
-                            fontSize: 16.sp,
+                            fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
                           4.spaceH,
@@ -345,7 +345,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                                   ? "Playing · $timeStr / 3:00"
                                   : "3 min · a voice to follow along with")
                               .appText(
-                                fontSize: 13.sp,
+                                fontSize: 13,
                                 color: state.isAudioPlaying
                                     ? secondaryColor
                                     : greyColor4,

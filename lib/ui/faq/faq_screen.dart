@@ -218,7 +218,7 @@ class _FaqScreenState extends State<FaqScreen> {
                       padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 40.h),
                       children: <Widget>[
                         'Frequently asked questions'.appText(
-                          fontSize: 28.sp,
+                          fontSize: 28,
                           color: greyColor9,
                           fraunces: true,
                           textAlign: TextAlign.start,
@@ -226,7 +226,7 @@ class _FaqScreenState extends State<FaqScreen> {
                         6.spaceH,
                         'Find clear answers to common questions about sleep forecasting, tantrums, family sharing, and billing.'
                             .appText(
-                              fontSize: 13.sp,
+                              fontSize: 13,
                               color: greyColor6,
                               textAlign: TextAlign.start,
                             ),
@@ -291,7 +291,7 @@ class _FaqScreenState extends State<FaqScreen> {
                                       ),
                                     ),
                                     child: cat.appText(
-                                      fontSize: 12.sp,
+                                      fontSize: 12,
                                       fontWeight: isSelected
                                           ? FontWeight.w700
                                           : FontWeight.w500,
@@ -325,14 +325,14 @@ class _FaqScreenState extends State<FaqScreen> {
                                 ),
                                 12.spaceH,
                                 'No matching questions found'.appText(
-                                  fontSize: 16.sp,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: greyColor9,
                                 ),
                                 6.spaceH,
                                 'Try another search term or select "All" categories.'
                                     .appText(
-                                      fontSize: 13.sp,
+                                      fontSize: 13,
                                       color: greyColor6,
                                       textAlign: TextAlign.center,
                                     ),
@@ -396,14 +396,14 @@ class _FaqScreenState extends State<FaqScreen> {
                                                         ),
                                                   ),
                                                   child: item.category.appText(
-                                                    fontSize: 10.sp,
+                                                    fontSize: 10,
                                                     fontWeight: FontWeight.w700,
                                                     color: primaryColor,
                                                   ),
                                                 ),
                                                 8.spaceH,
                                                 item.question.appText(
-                                                  fontSize: 15.sp,
+                                                  fontSize: 15,
                                                   fontWeight: FontWeight.w700,
                                                   color: greyColor9,
                                                   textAlign: TextAlign.start,
@@ -441,7 +441,7 @@ class _FaqScreenState extends State<FaqScreen> {
                                             ),
                                           ),
                                           child: item.answer.appText(
-                                            fontSize: 13.sp,
+                                            fontSize: 13,
                                             color: greyColor,
                                             textAlign: TextAlign.start,
                                             height: 1.45,
@@ -478,7 +478,7 @@ class _FaqScreenState extends State<FaqScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               'Still have questions?'.appText(
-                                fontSize: 16.sp,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: darkBlue,
                                 fraunces: true,
@@ -486,7 +486,7 @@ class _FaqScreenState extends State<FaqScreen> {
                               6.spaceH,
                               'Our team is here to support you and your family. Reach out directly anytime.'
                                   .appText(
-                                    fontSize: 12.sp,
+                                    fontSize: 12,
                                     color: greyColor,
                                     textAlign: TextAlign.start,
                                   ),

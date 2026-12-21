@@ -10,6 +10,9 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
   InvitePendingCubit() : super(const InvitePendingState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const InvitePendingState());
   }
 
@@ -43,6 +46,9 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
     bool? isCancelled,
     ApiResultStatus? actionStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         recipientEmail: recipientEmail ?? state.recipientEmail,

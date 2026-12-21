@@ -115,16 +115,15 @@ class MilestoneContent {
     if (filtered.isNotEmpty) {
       return filtered;
     }
-    final List<MilestoneDefinition> closest = List<MilestoneDefinition>.from(
-      all,
-    )..sort(
-        (MilestoneDefinition a, MilestoneDefinition b) =>
-            (ageInMonths - _parseRangeMidpoint(a.ageRangeMonths))
-                .abs()
-                .compareTo(
-                  (ageInMonths - _parseRangeMidpoint(b.ageRangeMonths)).abs(),
-                ),
-      );
+    final List<MilestoneDefinition> closest =
+        List<MilestoneDefinition>.from(all)..sort(
+          (MilestoneDefinition a, MilestoneDefinition b) =>
+              (ageInMonths - _parseRangeMidpoint(a.ageRangeMonths))
+                  .abs()
+                  .compareTo(
+                    (ageInMonths - _parseRangeMidpoint(b.ageRangeMonths)).abs(),
+                  ),
+        );
     return closest.take(4).toList();
   }
 

@@ -17,6 +17,9 @@ class OtpCubit extends Cubit<OtpState> {
     _resendTimer = null;
     _lockoutTimer?.cancel();
     _lockoutTimer = null;
+    if (isClosed) {
+      return;
+    }
     emit(const OtpState());
   }
 
@@ -28,6 +31,9 @@ class OtpCubit extends Cubit<OtpState> {
     String? linkedEmail,
     String? linkedPhone,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(const OtpState());
     changeProps(
       destination: destination ?? '',
@@ -97,6 +103,9 @@ class OtpCubit extends Cubit<OtpState> {
     String? linkedEmail,
     String? linkedPhone,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         otpCode: otpCode ?? state.otpCode,

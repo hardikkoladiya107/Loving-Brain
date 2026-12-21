@@ -133,7 +133,7 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
                         children: [
                           16.spaceH,
                           "What kind of support?".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -141,7 +141,7 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
                           8.spaceH,
                           "Pick the one closest to what you need right now."
                               .appText(
-                                fontSize: 14.sp,
+                                fontSize: 14,
                                 color: greyColor9,
                                 textAlign: TextAlign.start,
                               ),
@@ -223,14 +223,14 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   title.appText(
-                    fontSize: 16.sp,
+                    fontSize: 16,
                     color: darkBlue,
                     fontWeight: FontWeight.w600,
                     textAlign: TextAlign.start,
                   ),
                   4.spaceH,
                   subtitle.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     textAlign: TextAlign.start,
                   ),

@@ -154,7 +154,8 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       });
       return;
     }
-    if (!_isStillSleeping && _wokeUpAt.isAfter(now.add(const Duration(minutes: 1)))) {
+    if (!_isStillSleeping &&
+        _wokeUpAt.isAfter(now.add(const Duration(minutes: 1)))) {
       setState(() {
         _errorText = 'Wake time cannot be in the future.';
       });

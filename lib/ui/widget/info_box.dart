@@ -76,7 +76,7 @@ class InfoBox extends StatelessWidget {
                 if (title != null)
                   Expanded(
                     child: title!.appText(
-                      fontSize: 16.sp,
+                      fontSize: 16,
                       color: textColor,
                       fontWeight: FontWeight.w600,
                       textAlign: TextAlign.start,
@@ -86,7 +86,7 @@ class InfoBox extends StatelessWidget {
             ),
           if (title != null || iconData != null) 8.spaceH,
           body.appText(
-            fontSize: 14.sp,
+            fontSize: 14,
             color: textColor,
             textAlign: TextAlign.start,
             height: 1.4,

@@ -118,7 +118,8 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
           .catchError((_) {}),
     ]);
 
-    final bool allowSleep = TodayLogRepo.instance.canCurrentCaregiverViewSleep();
+    final bool allowSleep = TodayLogRepo.instance
+        .canCurrentCaregiverViewSleep();
     final bool allowFeeding = TodayLogRepo.instance
         .canCurrentCaregiverViewFeeding();
     final bool allowBehaviour = TodayLogRepo.instance
@@ -143,10 +144,10 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
         if (pType == 'note') {
           if (!allowNotes) continue;
           final bool shared = p.payload['isSharedFamilyNote'] == true;
-          final String authorUid = (p.payload['userId'] ?? '').toString().trim();
-          if (isSecondaryCaregiver &&
-              !shared &&
-              authorUid != currentUid) {
+          final String authorUid = (p.payload['userId'] ?? '')
+              .toString()
+              .trim();
+          if (isSecondaryCaregiver && !shared && authorUid != currentUid) {
             continue;
           }
         }

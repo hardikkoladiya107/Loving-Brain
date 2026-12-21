@@ -130,14 +130,14 @@ class _SuccessScreenState extends State<SuccessScreen> {
           ),
           16.spaceH,
           LocaleKeys.successMessage.tr().appText(
-            fontSize: 26.sp,
+            fontSize: 26,
             fontWeight: FontWeight.bold,
             color: darkBlue,
             fraunces: true,
           ),
           12.spaceH,
           widget.successText.appText(
-            fontSize: 15.sp,
+            fontSize: 15,
             color: greyColor,
             fontWeight: FontWeight.w500,
             height: 1.5,

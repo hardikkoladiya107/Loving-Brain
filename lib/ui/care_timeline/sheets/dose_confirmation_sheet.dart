@@ -90,10 +90,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
 
   Future<void> _pickVisitDate() async {
     final DateTime now = DateTime.now();
+    final DateTime firstDate = DateTime(now.year - 4);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _visitAttendedAt.isAfter(now) ? now : _visitAttendedAt,
-      firstDate: DateTime(now.year - 4),
+      initialDate: clampPickerDate(_visitAttendedAt, firstDate, now),
+      firstDate: firstDate,
       lastDate: now,
     );
     if (picked != null && mounted) {
@@ -105,11 +106,12 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
 
   Future<void> _pickDoseGivenDate(String doseId) async {
     final DateTime now = DateTime.now();
+    final DateTime firstDate = DateTime(now.year - 4);
     final DateTime current = _doseGivenDates[doseId] ?? _visitAttendedAt;
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: current.isAfter(now) ? now : current,
-      firstDate: DateTime(now.year - 4),
+      initialDate: clampPickerDate(current, firstDate, now),
+      firstDate: firstDate,
       lastDate: now,
     );
     if (picked != null && mounted) {
@@ -122,11 +124,16 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
   Future<void> _pickFollowupDate() async {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime lastDate = today.add(const Duration(days: 365));
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _clinicFollowupAt ?? today.add(const Duration(days: 14)),
+      initialDate: clampPickerDate(
+        _clinicFollowupAt ?? today.add(const Duration(days: 14)),
+        today,
+        lastDate,
+      ),
       firstDate: today,
-      lastDate: today.add(const Duration(days: 365)),
+      lastDate: lastDate,
     );
     if (picked != null && mounted) {
       setState(() {

@@ -155,14 +155,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         children: [
                           16.spaceH,
                           "What ${state.caregiverName} can see".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
                           "Change any of this at any time.".appText(
-                            fontSize: 14.sp,
+                            fontSize: 14,
                             color: greyColor,
                             textAlign: TextAlign.start,
                           ),
@@ -249,7 +249,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                                   child:
                                       "Parent reflections and private notes are never shared with co-parents or caregivers under any circumstances."
                                           .appText(
-                                            fontSize: 13.sp,
+                                            fontSize: 13,
                                             color: greyColor9,
                                             textAlign: TextAlign.start,
                                             height: 1.4,
@@ -291,14 +291,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 title.appText(
-                  fontSize: 16.sp,
+                  fontSize: 16,
                   color: greyColor9,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.start,
                 ),
                 4.spaceH,
                 subtitle.appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   textAlign: TextAlign.start,
                 ),
@@ -360,7 +360,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                       );
                     },
               child: "Remove ${state.caregiverName}'s access".appText(
-                fontSize: 16.sp,
+                fontSize: 16,
                 color: greyColor,
                 fontWeight: FontWeight.w500,
               ),
@@ -407,14 +407,14 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 ),
                 16.spaceH,
                 "Remove access?".appText(
-                  fontSize: 20.sp,
+                  fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 8.spaceH,
                 "Are you sure you want to remove access for $caregiverName? They will no longer see your family logs."
                     .appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       textAlign: TextAlign.center,
                       height: 1.4,

@@ -69,13 +69,13 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                 ),
                 18.spaceH,
                 "Delete account?".appText(
-                  fontSize: 22.sp,
+                  fontSize: 22,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
                 "Are you sure you want to permanently delete your account and all associated data? This action cannot be undone."
-                    .appText(fontSize: 14.sp, color: greyColor, height: 1.4),
+                    .appText(fontSize: 14, color: greyColor, height: 1.4),
                 24.spaceH,
                 Row(
                   children: [
@@ -147,13 +147,13 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                 ),
                 16.spaceH,
                 "Sign-in required".appText(
-                  fontSize: 20.sp,
+                  fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
                 message.appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   height: 1.4,
                   textAlign: TextAlign.center,
@@ -246,7 +246,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                         ),
                         20.spaceH,
                         "Offline sync".appText(
-                          fontSize: 22.sp,
+                          fontSize: 22,
                           fontWeight: FontWeight.bold,
                           fraunces: true,
                           color: greyColor9,
@@ -254,7 +254,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                         ),
                         6.spaceH,
                         "Cloud synchronization & offline storage".appText(
-                          fontSize: 14.sp,
+                          fontSize: 14,
                           color: greyColor,
                           textAlign: TextAlign.start,
                         ),
@@ -301,7 +301,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                             ? "${state.pendingOfflineUpdatesCount} ${state.pendingOfflineUpdatesCount == 1 ? 'update' : 'updates'} waiting to sync"
                                             : "All data is up to date")
                                         .appText(
-                                          fontSize: 16.sp,
+                                          fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                           color: greyColor9,
                                         ),
@@ -310,7 +310,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                             ? "Syncing in progress..."
                                             : "Last synced: ${state.lastSyncedTime.isNotEmpty ? state.lastSyncedTime : 'Just now'}")
                                         .appText(
-                                          fontSize: 13.sp,
+                                          fontSize: 13,
                                           color: greyColor,
                                         ),
                                   ],
@@ -342,7 +342,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                   Expanded(
                                     child: "Offline Resilience Guarantee"
                                         .appText(
-                                          fontSize: 15.sp,
+                                          fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: greyColor9,
                                         ),
@@ -352,7 +352,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                               8.spaceH,
                               "Loving Brain automatically saves all logs, sleep forecasts, and parent notes locally on your device. When your phone reconnects to the internet, pending logs are seamlessly uploaded so nothing typed is ever lost."
                                   .appText(
-                                    fontSize: 13.sp,
+                                    fontSize: 13,
                                     color: greyColor,
                                     height: 1.4,
                                     textAlign: TextAlign.start,
@@ -439,14 +439,14 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         "Export your data".appText(
-                          fontSize: 20.sp,
+                          fontSize: 20,
                           color: greyColor9,
                           fraunces: true,
                           textAlign: TextAlign.start,
                         ),
                         4.spaceH,
                         "GDPR & CCPA Data Portability".appText(
-                          fontSize: 12.sp,
+                          fontSize: 12,
                           color: greyColor,
                           fontWeight: FontWeight.w600,
                           textAlign: TextAlign.start,
@@ -459,7 +459,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               18.spaceH,
               "Download a complete, machine-readable backup of your family's records. You can save this anywhere on your device file manager, Google Drive, or iCloud."
                   .appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     height: 1.45,
                     textAlign: TextAlign.start,
@@ -511,7 +511,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                     ),
                     8.spaceW,
                     "Save to File Manager".appText(
-                      fontSize: 15.sp,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -533,7 +533,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                     Icon(Icons.share_outlined, size: 20.sp, color: greyColor9),
                     8.spaceW,
                     "Share / Send File".appText(
-                      fontSize: 15.sp,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: greyColor9,
                     ),
@@ -549,7 +549,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                 child: TextButton(
                   onPressed: () => Navigator.pop(sheetContext),
                   child: "Cancel".appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     fontWeight: FontWeight.w600,
                   ),
@@ -611,14 +611,14 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         "Import backup data".appText(
-                          fontSize: 20.sp,
+                          fontSize: 20,
                           color: greyColor9,
                           fraunces: true,
                           textAlign: TextAlign.start,
                         ),
                         4.spaceH,
                         "Restore from Loving Brain JSON".appText(
-                          fontSize: 12.sp,
+                          fontSize: 12,
                           color: greyColor,
                           fontWeight: FontWeight.w600,
                           textAlign: TextAlign.start,
@@ -631,7 +631,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               18.spaceH,
               "Select a previously exported Loving Brain (.json) backup file from your device or cloud folder to restore child routines and logs."
                   .appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     height: 1.45,
                     textAlign: TextAlign.start,
@@ -678,7 +678,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                     ),
                     8.spaceW,
                     "Select Backup File".appText(
-                      fontSize: 15.sp,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
                     ),
@@ -694,7 +694,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                 child: TextButton(
                   onPressed: () => Navigator.pop(sheetContext),
                   child: "Cancel".appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     fontWeight: FontWeight.w600,
                   ),
@@ -722,14 +722,14 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               title.appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: greyColor9,
                 textAlign: TextAlign.start,
               ),
               3.spaceH,
               value.appText(
-                fontSize: 12.sp,
+                fontSize: 12,
                 color: greyColor,
                 height: 1.35,
                 textAlign: TextAlign.start,
@@ -934,7 +934,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                         children: [
                           16.spaceH,
                           "Privacy & data".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -962,7 +962,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                 ),
                                 16.spaceH,
                                 "Your data stays protected".appText(
-                                  fontSize: 20.sp,
+                                  fontSize: 20,
                                   color: greyColor9,
                                   fraunces: true,
                                   textAlign: TextAlign.start,
@@ -970,7 +970,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                 8.spaceH,
                                 "Loving Brain keeps ${state.childName}'s reflections, health notes, and family logs private and secure."
                                     .appText(
-                                      fontSize: 14.sp,
+                                      fontSize: 14,
                                       color: greyColor,
                                       textAlign: TextAlign.start,
                                     ),
@@ -1037,7 +1037,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                 ),
                                 8.spaceW,
                                 "Export my data".appText(
-                                  fontSize: 16.sp,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: greyColor9,
                                 ),
@@ -1061,7 +1061,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                 ),
                                 8.spaceW,
                                 "Import data".appText(
-                                  fontSize: 16.sp,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: greyColor9,
                                 ),

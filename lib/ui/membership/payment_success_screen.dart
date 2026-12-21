@@ -35,21 +35,19 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
     BuildContext context, {
     required bool isRestTogether,
     required String receiptId,
+    required int paidAmount,
     required String billingText,
-    required MembershipConfig config,
   }) {
-    final int paidAmount = isRestTogether
-        ? config.restTogetherPriceInr
-        : config.plusMonthlyPriceInr;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       builder: (BuildContext sheetContext) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -113,9 +111,19 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
             : (membership.lastReceiptId.isNotEmpty
                   ? membership.lastReceiptId
                   : 'LB-RECEIPT');
+        final int paidAmount = isRestTogether
+            ? (membership.restTogetherPaidAmountInr > 0
+                  ? membership.restTogetherPaidAmountInr
+                  : state.config.restTogetherPriceInr)
+            : (membership.plusPaidAmountInr > 0
+                  ? membership.plusPaidAmountInr
+                  : state.config.plusMonthlyPriceInr);
         final String renewalText = membership.nextRenewalAt != null
             ? DateFormat('d MMM yyyy').format(membership.nextRenewalAt!)
             : 'Monthly cycle';
+        final String plusBillingText = membership.willCancelAtPeriodEnd
+            ? 'Access until $renewalText · Cancellation scheduled'
+            : 'Renews monthly · $renewalText';
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -184,7 +192,14 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                           'One-time purchase · No monthly renewal',
                         )
                       else
-                        _buildRow('Next renewal', renewalText),
+                        _buildRow(
+                          membership.willCancelAtPeriodEnd
+                              ? 'Access until'
+                              : 'Next renewal',
+                          membership.willCancelAtPeriodEnd
+                              ? '$renewalText (cancellation scheduled)'
+                              : renewalText,
+                        ),
                     ],
                   ),
                 ),
@@ -200,6 +215,34 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     ),
                     onTap: () =>
                         context.pushReplacement(RoutePaths.restTogether),
+                  ),
+                  10.spaceH,
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: Size(double.infinity, 48.h),
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFFE7DFD7)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24.r),
+                      ),
+                    ),
+                    onPressed: () => _showReceiptSheet(
+                      context,
+                      isRestTogether: true,
+                      receiptId: receiptId,
+                      paidAmount: paidAmount,
+                      billingText: 'One-time purchase · No monthly renewal',
+                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.viewReceiptBtn,
+                          'View receipt',
+                        ).appText(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                        ),
                   ),
                   10.spaceH,
                   OutlinedButton(
@@ -239,8 +282,8 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       context,
                       isRestTogether: false,
                       receiptId: receiptId,
-                      billingText: 'Renews monthly · $renewalText',
-                      config: state.config,
+                      paidAmount: paidAmount,
+                      billingText: plusBillingText,
                     ),
                     child:
                         AppLocale.tr(

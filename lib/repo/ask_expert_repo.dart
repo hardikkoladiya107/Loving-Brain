@@ -1,11 +1,14 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 
 /// Singleton managing asynchronous Ask an Expert questions, saved answers,
@@ -111,6 +114,48 @@ class AskExpertRepo {
     return remaining < 0 ? 0 : remaining;
   }
 
+  Future<List<ExpertQuestionItem>> syncQuestionsFromRemote() async {
+    final List<ExpertQuestionItem> local = loadQuestions();
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
+      return local;
+    }
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snap = await FirebaseFirestore
+          .instance
+          .collection('expert_questions')
+          .where('uid', isEqualTo: uid)
+          .get()
+          .timeout(const Duration(seconds: 5));
+      if (snap.docs.isEmpty) {
+        return local;
+      }
+      final Map<String, ExpertQuestionItem> byId = <String, ExpertQuestionItem>{
+        for (final ExpertQuestionItem item in local) item.questionId: item,
+      };
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
+        final Map<String, dynamic> data = Map<String, dynamic>.from(doc.data());
+        data['questionId'] = data['questionId'] ?? doc.id;
+        final ExpertQuestionItem remoteItem = ExpertQuestionItem.fromMap(data);
+        final ExpertQuestionItem? existing = byId[remoteItem.questionId];
+        if (existing == null ||
+            remoteItem.status != existing.status ||
+            remoteItem.answerSummary.trim().isNotEmpty) {
+          byId[remoteItem.questionId] = remoteItem;
+        }
+      }
+      final List<ExpertQuestionItem> merged = byId.values.toList()
+        ..sort(
+          (ExpertQuestionItem a, ExpertQuestionItem b) =>
+              b.submittedAt.compareTo(a.submittedAt),
+        );
+      await _saveQuestions(merged);
+      return merged;
+    } catch (_) {
+      return local;
+    }
+  }
+
   /// Submits a private human-mentor question after passing client-side red-flag
   /// and sensitive contact filters. Never sends to AI or live chat.
   Future<ApiResultStatus<ExpertQuestionItem>> submitQuestion({
@@ -123,12 +168,28 @@ class AskExpertRepo {
   }) async {
     final MembershipConfig cfg =
         config ?? PilotConfigRepo.instance.activeConfig;
+    if (PilotFeatureFlags.instance.enablePaidSubscriptions &&
+        !MembershipRepo.instance.hasPlusContentAccess()) {
+      return ApiResultStatus<ExpertQuestionItem>.error(
+        error: Exception(
+          'Ask an Expert private queue requires LovingBrain Plus.',
+        ),
+      );
+    }
     final String cleanText = questionText.trim();
-    if (cleanText.length < 8) {
+    final int meaningfulChars = RegExp(
+      r'[a-zA-Z0-9\u0900-\u0D7F]',
+    ).allMatches(cleanText).length;
+    if (cleanText.length < 8 || meaningfulChars < 8) {
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
           'Please share a little more detail about your question.',
         ),
+      );
+    }
+    if (cleanText.length > 600) {
+      return ApiResultStatus<ExpertQuestionItem>.error(
+        error: Exception('Please keep your question within 600 characters.'),
       );
     }
 

@@ -6,6 +6,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
 import 'bloc/child_essentials_cubit.dart';
 import 'bloc/child_essentials_state.dart';
@@ -21,131 +22,140 @@ class AllergiesScreen extends StatefulWidget {
 
 class _AllergiesScreenState extends State<AllergiesScreen> {
   Future<void> _showAddAllergyDialog(BuildContext context) async {
-    final TextEditingController textController = TextEditingController();
     String? localError;
 
     await showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (BuildContext dialogContext) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setState) {
-            return Dialog(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.transparent,
-              insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24.r),
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 20.h),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          "Add allergy".appText(
-                            fontSize: 20.sp,
-                            fraunces: true,
-                            color: greyColor9,
-                          ),
-                          GestureDetector(
-                            onTap: () => Navigator.pop(dialogContext),
-                            child: Icon(
-                              Icons.close_rounded,
-                              color: greyColor,
-                              size: 24.sp,
-                            ),
-                          ),
-                        ],
+        return TextControllerScope(
+          initialTexts: const <String>[''],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController textController = controllers.first;
+                return StatefulBuilder(
+                  builder: (BuildContext ctx, StateSetter setState) {
+                    return Dialog(
+                      backgroundColor: Colors.white,
+                      surfaceTintColor: Colors.transparent,
+                      insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24.r),
                       ),
-                      8.spaceH,
-                      "Record any allergy, sensitivity, or reaction to avoid."
-                          .appText(
-                            fontSize: 13.sp,
-                            color: greyColor,
-                            textAlign: TextAlign.start,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 20.h),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  "Add allergy".appText(
+                                    fontSize: 20,
+                                    fraunces: true,
+                                    color: greyColor9,
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => Navigator.pop(dialogContext),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      color: greyColor,
+                                      size: 24.sp,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              8.spaceH,
+                              "Record any allergy, sensitivity, or reaction to avoid."
+                                  .appText(
+                                    fontSize: 13,
+                                    color: greyColor,
+                                    textAlign: TextAlign.start,
+                                  ),
+                              20.spaceH,
+                              AppTextField(
+                                controller: textController,
+                                hint: "e.g., Peanuts, Dairy, Penicillin...",
+                                onChanged: (_) {
+                                  if (localError != null) {
+                                    setState(() => localError = null);
+                                  }
+                                },
+                                onSubmitted: (String val) {
+                                  if (val.trim().isNotEmpty) {
+                                    context
+                                        .read<ChildEssentialsCubit>()
+                                        .addAllergy(val.trim());
+                                    Navigator.pop(dialogContext);
+                                  } else {
+                                    setState(
+                                      () => localError =
+                                          "Please enter an allergy name",
+                                    );
+                                  }
+                                },
+                              ),
+                              if (localError != null) ...[
+                                6.spaceH,
+                                localError!.appText(
+                                  fontSize: 12,
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ],
+                              24.spaceH,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: AppButton(
+                                      height: 48.h,
+                                      padding: EdgeInsets.zero,
+                                      title: 'Cancel',
+                                      backgroundColor: const Color(0xFFF8F5F2),
+                                      borderColor: const Color(0xFFE9E2DC),
+                                      textColor: greyColor9,
+                                      onTap: () => Navigator.pop(dialogContext),
+                                    ),
+                                  ),
+                                  12.spaceW,
+                                  Expanded(
+                                    child: AppButton(
+                                      height: 48.h,
+                                      padding: EdgeInsets.zero,
+                                      title: 'Add',
+                                      backgroundColor: primaryColor,
+                                      borderColor: primaryColor,
+                                      textColor: Colors.white,
+                                      onTap: () {
+                                        final String val = textController.text
+                                            .trim();
+                                        if (val.isNotEmpty) {
+                                          context
+                                              .read<ChildEssentialsCubit>()
+                                              .addAllergy(val);
+                                          Navigator.pop(dialogContext);
+                                        } else {
+                                          setState(
+                                            () => localError =
+                                                "Please enter an allergy name",
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                      20.spaceH,
-                      AppTextField(
-                        controller: textController,
-                        hint: "e.g., Peanuts, Dairy, Penicillin...",
-                        onChanged: (_) {
-                          if (localError != null) {
-                            setState(() => localError = null);
-                          }
-                        },
-                        onSubmitted: (String val) {
-                          if (val.trim().isNotEmpty) {
-                            context.read<ChildEssentialsCubit>().addAllergy(
-                              val.trim(),
-                            );
-                            Navigator.pop(dialogContext);
-                          } else {
-                            setState(
-                              () => localError = "Please enter an allergy name",
-                            );
-                          }
-                        },
-                      ),
-                      if (localError != null) ...[
-                        6.spaceH,
-                        localError!.appText(
-                          fontSize: 12.sp,
-                          color: Colors.red,
-                          fontWeight: FontWeight.w500,
                         ),
-                      ],
-                      24.spaceH,
-                      Row(
-                        children: [
-                          Expanded(
-                            child: AppButton(
-                              height: 48.h,
-                              padding: EdgeInsets.zero,
-                              title: 'Cancel',
-                              backgroundColor: const Color(0xFFF8F5F2),
-                              borderColor: const Color(0xFFE9E2DC),
-                              textColor: greyColor9,
-                              onTap: () => Navigator.pop(dialogContext),
-                            ),
-                          ),
-                          12.spaceW,
-                          Expanded(
-                            child: AppButton(
-                              height: 48.h,
-                              padding: EdgeInsets.zero,
-                              title: 'Add',
-                              backgroundColor: primaryColor,
-                              borderColor: primaryColor,
-                              textColor: Colors.white,
-                              onTap: () {
-                                final String val = textController.text.trim();
-                                if (val.isNotEmpty) {
-                                  context
-                                      .read<ChildEssentialsCubit>()
-                                      .addAllergy(val);
-                                  Navigator.pop(dialogContext);
-                                } else {
-                                  setState(
-                                    () => localError =
-                                        "Please enter an allergy name",
-                                  );
-                                }
-                              },
-                            ),
-                          ),
-                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
+                    );
+                  },
+                );
+              },
         );
       },
     );
@@ -156,133 +166,139 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
     int index,
     String currentName,
   ) async {
-    final TextEditingController textController = TextEditingController(
-      text: currentName,
-    );
     String? localError;
 
     await showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (BuildContext dialogContext) {
-        return StatefulBuilder(
-          builder: (BuildContext ctx, StateSetter setState) {
-            return Dialog(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.transparent,
-              insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24.r),
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 20.h),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          "Edit allergy".appText(
-                            fontSize: 20.sp,
-                            fraunces: true,
-                            color: greyColor9,
+        return TextControllerScope(
+          initialTexts: <String>[currentName],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController textController = controllers.first;
+                return StatefulBuilder(
+                  builder: (BuildContext ctx, StateSetter setState) {
+                    return Dialog(
+                      backgroundColor: Colors.white,
+                      surfaceTintColor: Colors.transparent,
+                      insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24.r),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 20.h),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  "Edit allergy".appText(
+                                    fontSize: 20,
+                                    fraunces: true,
+                                    color: greyColor9,
+                                  ),
+                                  GestureDetector(
+                                    onTap: () => Navigator.pop(dialogContext),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      color: greyColor,
+                                      size: 24.sp,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              8.spaceH,
+                              "Update allergy or sensitivity detail.".appText(
+                                fontSize: 13,
+                                color: greyColor,
+                                textAlign: TextAlign.start,
+                              ),
+                              20.spaceH,
+                              AppTextField(
+                                controller: textController,
+                                hint: "e.g., Peanuts, Dairy, Penicillin...",
+                                onChanged: (_) {
+                                  if (localError != null) {
+                                    setState(() => localError = null);
+                                  }
+                                },
+                                onSubmitted: (String val) {
+                                  if (val.trim().isNotEmpty) {
+                                    context
+                                        .read<ChildEssentialsCubit>()
+                                        .updateAllergy(index, val.trim());
+                                    Navigator.pop(dialogContext);
+                                  } else {
+                                    setState(
+                                      () => localError =
+                                          "Please enter an allergy name",
+                                    );
+                                  }
+                                },
+                              ),
+                              if (localError != null) ...[
+                                6.spaceH,
+                                localError!.appText(
+                                  fontSize: 12,
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ],
+                              24.spaceH,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: AppButton(
+                                      height: 48.h,
+                                      padding: EdgeInsets.zero,
+                                      title: 'Cancel',
+                                      backgroundColor: const Color(0xFFF8F5F2),
+                                      borderColor: const Color(0xFFE9E2DC),
+                                      textColor: greyColor9,
+                                      onTap: () => Navigator.pop(dialogContext),
+                                    ),
+                                  ),
+                                  12.spaceW,
+                                  Expanded(
+                                    child: AppButton(
+                                      height: 48.h,
+                                      padding: EdgeInsets.zero,
+                                      title: 'Save',
+                                      backgroundColor: primaryColor,
+                                      borderColor: primaryColor,
+                                      textColor: Colors.white,
+                                      onTap: () {
+                                        final String val = textController.text
+                                            .trim();
+                                        if (val.isNotEmpty) {
+                                          context
+                                              .read<ChildEssentialsCubit>()
+                                              .updateAllergy(index, val);
+                                          Navigator.pop(dialogContext);
+                                        } else {
+                                          setState(
+                                            () => localError =
+                                                "Please enter an allergy name",
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
-                          GestureDetector(
-                            onTap: () => Navigator.pop(dialogContext),
-                            child: Icon(
-                              Icons.close_rounded,
-                              color: greyColor,
-                              size: 24.sp,
-                            ),
-                          ),
-                        ],
-                      ),
-                      8.spaceH,
-                      "Update allergy or sensitivity detail.".appText(
-                        fontSize: 13.sp,
-                        color: greyColor,
-                        textAlign: TextAlign.start,
-                      ),
-                      20.spaceH,
-                      AppTextField(
-                        controller: textController,
-                        hint: "e.g., Peanuts, Dairy, Penicillin...",
-                        onChanged: (_) {
-                          if (localError != null) {
-                            setState(() => localError = null);
-                          }
-                        },
-                        onSubmitted: (String val) {
-                          if (val.trim().isNotEmpty) {
-                            context.read<ChildEssentialsCubit>().updateAllergy(
-                              index,
-                              val.trim(),
-                            );
-                            Navigator.pop(dialogContext);
-                          } else {
-                            setState(
-                              () => localError = "Please enter an allergy name",
-                            );
-                          }
-                        },
-                      ),
-                      if (localError != null) ...[
-                        6.spaceH,
-                        localError!.appText(
-                          fontSize: 12.sp,
-                          color: Colors.red,
-                          fontWeight: FontWeight.w500,
                         ),
-                      ],
-                      24.spaceH,
-                      Row(
-                        children: [
-                          Expanded(
-                            child: AppButton(
-                              height: 48.h,
-                              padding: EdgeInsets.zero,
-                              title: 'Cancel',
-                              backgroundColor: const Color(0xFFF8F5F2),
-                              borderColor: const Color(0xFFE9E2DC),
-                              textColor: greyColor9,
-                              onTap: () => Navigator.pop(dialogContext),
-                            ),
-                          ),
-                          12.spaceW,
-                          Expanded(
-                            child: AppButton(
-                              height: 48.h,
-                              padding: EdgeInsets.zero,
-                              title: 'Save',
-                              backgroundColor: primaryColor,
-                              borderColor: primaryColor,
-                              textColor: Colors.white,
-                              onTap: () {
-                                final String val = textController.text.trim();
-                                if (val.isNotEmpty) {
-                                  context
-                                      .read<ChildEssentialsCubit>()
-                                      .updateAllergy(index, val);
-                                  Navigator.pop(dialogContext);
-                                } else {
-                                  setState(
-                                    () => localError =
-                                        "Please enter an allergy name",
-                                  );
-                                }
-                              },
-                            ),
-                          ),
-                        ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
+                    );
+                  },
+                );
+              },
         );
       },
     );
@@ -325,14 +341,14 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                   ),
                   18.spaceH,
                   "Remove allergy?".appText(
-                    fontSize: 22.sp,
+                    fontSize: 22,
                     color: greyColor9,
                     fraunces: true,
                   ),
                   10.spaceH,
                   "Are you sure you want to remove \"$allergy\" from your child's allergies list?"
                       .appText(
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         color: greyColor,
                         height: 1.4,
                         textAlign: TextAlign.center,
@@ -458,7 +474,7 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                         children: [
                           16.spaceH,
                           "Allergies".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -466,7 +482,7 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                           8.spaceH,
                           "The few allergies someone would need to know in a hurry."
                               .appText(
-                                fontSize: 14.sp,
+                                fontSize: 14,
                                 color: greyColor,
                                 textAlign: TextAlign.start,
                               ),
@@ -498,14 +514,14 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                   ),
                                   16.spaceH,
                                   "No allergies recorded yet".appText(
-                                    fontSize: 16.sp,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     color: greyColor9,
                                   ),
                                   8.spaceH,
                                   "Add any food, medicine, or environmental allergies to keep carers and family informed."
                                       .appText(
-                                        fontSize: 13.sp,
+                                        fontSize: 13,
                                         color: greyColor,
                                         textAlign: TextAlign.center,
                                         height: 1.4,
@@ -559,7 +575,7 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                       14.spaceW,
                                       Expanded(
                                         child: allergy.appText(
-                                          fontSize: 16.sp,
+                                          fontSize: 16,
                                           color: greyColor9,
                                           fontWeight: FontWeight.w500,
                                           textAlign: TextAlign.start,
@@ -619,7 +635,7 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                 ),
                                 8.spaceW,
                                 "Add allergy".appText(
-                                  fontSize: 16.sp,
+                                  fontSize: 16,
                                   color: greyColor14,
                                   fontWeight: FontWeight.w500,
                                 ),

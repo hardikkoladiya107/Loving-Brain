@@ -56,7 +56,7 @@ class CommonInfoCard extends StatelessWidget {
           if (subtitle != null) ...[
             12.spaceH,
             subtitle!.appText(
-              fontSize: 14.sp,
+              fontSize: 14,
               color: greyColor6,
               textAlign: TextAlign.start,
             ),

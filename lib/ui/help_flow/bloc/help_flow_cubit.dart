@@ -24,11 +24,17 @@ class HelpFlowCubit extends Cubit<HelpFlowState> {
     _childSubscription?.cancel();
     _childSubscription = null;
     _currentSuggestions = <HelpGuidanceSuggestion>[];
+    if (isClosed) {
+      return;
+    }
     emit(const HelpFlowState());
   }
 
   void init() {
     final UserModel? userModel = preferences.getUserModel();
+    if (isClosed) {
+      return;
+    }
     emit(HelpFlowState(userModel: userModel));
     _listenToChild(userModel?.defaultChild);
   }
@@ -47,6 +53,9 @@ class HelpFlowCubit extends Cubit<HelpFlowState> {
     bool? showEscalationHint,
     ApiResultStatus? saveApiResultStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         userModel: userModel ?? state.userModel,

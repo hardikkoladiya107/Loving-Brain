@@ -100,7 +100,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                   children: [
                     Expanded(
                       child: "Health update".appText(
-                        fontSize: 28.sp,
+                        fontSize: 28,
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
@@ -112,7 +112,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                 12.spaceH,
                 "Anything that might affect sleep or mood today.".appText(
                   color: greyColor,
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   textAlign: TextAlign.start,
                 ),
                 24.spaceH,
@@ -136,7 +136,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                 if (isError) ...[
                   8.spaceH,
                   "Please select at least one health observation".appText(
-                    fontSize: 12.sp,
+                    fontSize: 12,
                     color: Colors.red,
                     fontWeight: FontWeight.w500,
                     textAlign: TextAlign.start,
@@ -157,7 +157,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       "NOTES".appText(
-                        fontSize: 10.sp,
+                        fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: greyColor,
                         letterSpacing: 1.2,
@@ -223,7 +223,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                             "Urgent safety concern".appText(
                               color: const Color(0xFFD32F2F),
                               fontWeight: FontWeight.bold,
-                              fontSize: 14.sp,
+                              fontSize: 14,
                             ),
                           ],
                         ),
@@ -231,7 +231,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                         "Breathing difficulties, chest retractions, or unresponsiveness require immediate medical evaluation. Loving Brain cannot assess clinical emergencies."
                             .appText(
                               color: const Color(0xFFB71C1C),
-                              fontSize: 12.sp,
+                              fontSize: 12,
                               textAlign: TextAlign.start,
                             ),
                         12.spaceH,
@@ -263,7 +263,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                                     .appText(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 12.sp,
+                                      fontSize: 12,
                                     ),
                               ],
                             ),
@@ -283,7 +283,7 @@ class AddHealthUpdateSheet extends StatelessWidget {
                             "This doesn't look like an emergency, but contact a health professional if you're worried."
                                 .appText(
                                   color: greyColor,
-                                  fontSize: 12.sp,
+                                  fontSize: 12,
                                   textAlign: TextAlign.start,
                                 ),
                       ),

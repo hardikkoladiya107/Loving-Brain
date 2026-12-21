@@ -120,7 +120,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
                               child: "Manage access".appText(
-                                fontSize: 14.sp,
+                                fontSize: 14,
                                 color: greyColor9,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -135,7 +135,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                         children: [
                           16.spaceH,
                           "Shared with ${state.partnerName}".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -143,7 +143,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                           8.spaceH,
                           "You're both seeing the same picture of ${state.childName}'s week."
                               .appText(
-                                fontSize: 14.sp,
+                                fontSize: 14,
                                 color: greyColor,
                                 textAlign: TextAlign.start,
                               ),
@@ -151,7 +151,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                           _buildTodaysPlanCard(state),
                           24.spaceH,
                           "RECENT UPDATES".appText(
-                            fontSize: 16.sp,
+                            fontSize: 16,
                             color: greyColor11,
                             fontWeight: FontWeight.w700,
                             textAlign: TextAlign.start,
@@ -202,7 +202,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             "No updates yet today".appText(
-              fontSize: 22.sp,
+              fontSize: 22,
               color: greyColor9,
               fraunces: true,
               textAlign: TextAlign.start,
@@ -210,7 +210,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
             8.spaceH,
             "When either parent logs sleep or bedtime, updates will appear here."
                 .appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   textAlign: TextAlign.start,
                 ),
@@ -235,7 +235,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           updateTitle.appText(
-            fontSize: 22.sp,
+            fontSize: 22,
             color: greyColor9,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -326,7 +326,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
           ),
           16.spaceH,
           state.activeWeeklyFocus.appText(
-            fontSize: 18.sp,
+            fontSize: 18,
             color: greyColor9,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -346,7 +346,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: state.handoverNote.appText(
-        fontSize: 14.sp,
+        fontSize: 14,
         color: greyColor9,
         textAlign: TextAlign.start,
         height: 1.4,

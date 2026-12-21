@@ -67,6 +67,9 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     bool? isEdited,
     ApiResultStatus? saveStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         childModel: childModel ?? state.childModel,
@@ -125,6 +128,9 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
 
   void reset() {
     _locationData = null;
+    if (isClosed) {
+      return;
+    }
     emit(const ChildProfileV2State());
   }
 

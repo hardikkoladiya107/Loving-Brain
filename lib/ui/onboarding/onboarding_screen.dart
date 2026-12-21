@@ -18,6 +18,7 @@ import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
 import 'bloc/onboarding_cubit.dart';
 import 'bloc/onboarding_state.dart';
@@ -252,105 +253,118 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _showEnterInviteCodeDialog(BuildContext context) {
-    final TextEditingController codeController = TextEditingController();
     showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.4),
       builder: (BuildContext dialogContext) {
-        return Dialog(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24.r),
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 20.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Container(
-                  width: 52.w,
-                  height: 52.w,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF3F2FE),
-                    shape: BoxShape.circle,
+        return TextControllerScope(
+          initialTexts: const <String>[''],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController codeController = controllers.first;
+                return Dialog(
+                  backgroundColor: Colors.white,
+                  surfaceTintColor: Colors.transparent,
+                  insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24.r),
                   ),
-                  child: Icon(
-                    Icons.diversity_1_rounded,
-                    color: _accentPurple,
-                    size: 26.sp,
-                  ),
-                ),
-                16.spaceH,
-                'Enter Invitation Code'.appText(
-                  fontSize: 20.sp,
-                  color: greyColor9,
-                  fraunces: true,
-                  textAlign: TextAlign.center,
-                ),
-                10.spaceH,
-                'If another parent invited you to care for their child, paste the invite code or link from your email.'
-                    .appText(
-                      fontSize: 14.sp,
-                      color: greyColor,
-                      textAlign: TextAlign.center,
-                      height: 1.4,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 20.h),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: 52.w,
+                          height: 52.w,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF3F2FE),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.diversity_1_rounded,
+                            color: _accentPurple,
+                            size: 26.sp,
+                          ),
+                        ),
+                        16.spaceH,
+                        'Enter Invitation Code'.appText(
+                          fontSize: 20,
+                          color: greyColor9,
+                          fraunces: true,
+                          textAlign: TextAlign.center,
+                        ),
+                        10.spaceH,
+                        'If another parent invited you to care for their child, paste the invite code or link from your email.'
+                            .appText(
+                              fontSize: 14,
+                              color: greyColor,
+                              textAlign: TextAlign.center,
+                              height: 1.4,
+                            ),
+                        20.spaceH,
+                        AppTextField(
+                          controller: codeController,
+                          hint: 'e.g. inv_abc123 or invite link',
+                          border: Border.all(color: const Color(0xFFE9E2DC)),
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
+                        20.spaceH,
+                        AppButton(
+                          height: 48.h,
+                          padding: EdgeInsets.zero,
+                          title: 'Join Family',
+                          backgroundColor: _accentTerracotta,
+                          borderColor: _accentTerracotta,
+                          textColor: Colors.white,
+                          onTap: () async {
+                            final String rawInput = codeController.text.trim();
+                            if (rawInput.isEmpty) {
+                              return;
+                            }
+                            String inviteId = rawInput;
+                            if (rawInput.contains('/')) {
+                              inviteId = rawInput.split('/').last.trim();
+                            }
+                            Navigator.pop(dialogContext);
+                            await PendingInvitationManager.save(
+                              invitationId: inviteId,
+                              invitationEmail:
+                                  preferences.getUserModel()?.email ?? '',
+                            );
+                            if (!context.mounted) {
+                              return;
+                            }
+                            context.push(
+                              RoutePaths.inviteRespond,
+                              extra: <String, dynamic>{
+                                'invitationId': inviteId,
+                              },
+                            );
+                          },
+                        ),
+                        12.spaceH,
+                        AppButton(
+                          height: 48.h,
+                          padding: EdgeInsets.zero,
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ),
+                          backgroundColor: const Color(0xFFF8F5F2),
+                          borderColor: const Color(0xFFE9E2DC),
+                          textColor: greyColor9,
+                          onTap: () => Navigator.pop(dialogContext),
+                        ),
+                      ],
                     ),
-                20.spaceH,
-                AppTextField(
-                  controller: codeController,
-                  hint: 'e.g. inv_abc123 or invite link',
-                  border: Border.all(color: const Color(0xFFE9E2DC)),
-                  borderRadius: BorderRadius.circular(16.r),
-                ),
-                20.spaceH,
-                AppButton(
-                  height: 48.h,
-                  padding: EdgeInsets.zero,
-                  title: 'Join Family',
-                  backgroundColor: _accentTerracotta,
-                  borderColor: _accentTerracotta,
-                  textColor: Colors.white,
-                  onTap: () async {
-                    final String rawInput = codeController.text.trim();
-                    if (rawInput.isEmpty) {
-                      return;
-                    }
-                    String inviteId = rawInput;
-                    if (rawInput.contains('/')) {
-                      inviteId = rawInput.split('/').last.trim();
-                    }
-                    Navigator.pop(dialogContext);
-                    await PendingInvitationManager.save(
-                      invitationId: inviteId,
-                      invitationEmail: preferences.getUserModel()?.email ?? '',
-                    );
-                    if (!context.mounted) {
-                      return;
-                    }
-                    context.push(
-                      RoutePaths.inviteRespond,
-                      extra: <String, dynamic>{'invitationId': inviteId},
-                    );
-                  },
-                ),
-                12.spaceH,
-                AppButton(
-                  height: 48.h,
-                  padding: EdgeInsets.zero,
-                  title: AppLocale.tr(context, LocaleKeys.cancel, 'Cancel'),
-                  backgroundColor: const Color(0xFFF8F5F2),
-                  borderColor: const Color(0xFFE9E2DC),
-                  textColor: greyColor9,
-                  onTap: () => Navigator.pop(dialogContext),
-                ),
-              ],
-            ),
-          ),
+                  ),
+                );
+              },
         );
       },
-    ).whenComplete(codeController.dispose);
+    );
   }
 
   Widget _buildStepHeader(OnboardingState state) {

@@ -27,14 +27,14 @@ class StillLearningPatternsCard extends StatelessWidget {
           ),
           12.spaceH,
           "Still learning your child's rhythm".appText(
-            fontSize: 16.sp,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
           "Keep adding sleep and behaviour updates. Multi-day patterns and bedtime consistency insights will unlock after 3 logged days."
               .appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 color: greyColor6,
                 textAlign: TextAlign.start,
                 height: 1.4,

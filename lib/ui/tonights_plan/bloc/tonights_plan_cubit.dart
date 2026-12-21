@@ -26,6 +26,9 @@ class TonightsPlanCubit extends Cubit<TonightsPlanState> {
     List<TonightPlanStep>? planSteps,
     String? reason,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,
@@ -43,6 +46,9 @@ class TonightsPlanCubit extends Cubit<TonightsPlanState> {
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const TonightsPlanState());
   }
 

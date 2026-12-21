@@ -350,41 +350,52 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   ),
                   16.spaceH,
                   _buildDoctorReviewedDisclosureCard(),
-                  16.spaceH,
-                  _buildRestTogetherFeaturedCard(config),
-                  16.spaceH,
-                  _buildAskAnExpertCard(),
-                  22.spaceH,
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            AppLocale.tr(
-                              context,
-                              LocaleKeys.shortProgramsTitle,
-                              'Short programs',
-                            ).appText(
-                              fontSize: 22,
-                              fraunces: true,
-                              color: darkBlue,
-                              textAlign: TextAlign.start,
-                            ),
-                            2.spaceH,
-                            'Calm, self-paced parent guides · preview first'
-                                .appText(
-                                  fontSize: 12.5,
-                                  color: greyColor6,
-                                  textAlign: TextAlign.start,
-                                ),
-                          ],
+                  if (PilotFeatureFlags
+                          .instance
+                          .enableRestTogetherRecommendations ||
+                      _membership.restTogetherEnrolled) ...<Widget>[
+                    16.spaceH,
+                    _buildRestTogetherFeaturedCard(config),
+                  ],
+                  if (PilotFeatureFlags.instance.enableAskAnExpert) ...<Widget>[
+                    16.spaceH,
+                    _buildAskAnExpertCard(),
+                  ],
+                  if (PilotFeatureFlags
+                      .instance
+                      .enableShortPrograms) ...<Widget>[
+                    22.spaceH,
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.shortProgramsTitle,
+                                'Short programs',
+                              ).appText(
+                                fontSize: 22,
+                                fraunces: true,
+                                color: darkBlue,
+                                textAlign: TextAlign.start,
+                              ),
+                              2.spaceH,
+                              'Calm, self-paced parent guides · preview first'
+                                  .appText(
+                                    fontSize: 12.5,
+                                    color: greyColor6,
+                                    textAlign: TextAlign.start,
+                                  ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  12.spaceH,
-                  _buildShortProgramsGrid(hasCarePassAccess),
+                      ],
+                    ),
+                    12.spaceH,
+                    _buildShortProgramsGrid(hasCarePassAccess),
+                  ],
                   if (hasCarePassAccess) ...<Widget>[
                     20.spaceH,
                     _buildCarePassCatalogSection(snapshot),
@@ -416,7 +427,13 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(24.r),
-              onTap: () => Navigator.of(context).maybePop(),
+              onTap: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else {
+                  GoRouter.maybeOf(context)?.go(RoutePaths.base);
+                }
+              },
               child: Container(
                 width: 40.w,
                 height: 40.w,

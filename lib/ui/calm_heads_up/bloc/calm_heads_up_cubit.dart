@@ -16,10 +16,16 @@ class CalmHeadsUpCubit extends Cubit<CalmHeadsUpState> {
   CalmHeadsUpCubit() : super(const CalmHeadsUpState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const CalmHeadsUpState());
   }
 
   void init({ChildModel? childModel}) {
+    if (isClosed) {
+      return;
+    }
     emit(const CalmHeadsUpState());
     final ChildModel? child = childModel ?? preferences.getChildModel();
     final String childId =
@@ -46,6 +52,9 @@ class CalmHeadsUpCubit extends Cubit<CalmHeadsUpState> {
     List<String>? contributingSignals,
     String? healthCaveat,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

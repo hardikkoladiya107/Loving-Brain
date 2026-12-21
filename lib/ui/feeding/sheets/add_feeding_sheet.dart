@@ -8,8 +8,10 @@ import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
 /// Single Add / Edit / Repeat Feeding popup matching Mockups 6 & 7:
 /// `Breastfeed`, `Bottle`, `Food`.
@@ -128,149 +130,164 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
   }
 
   Future<void> _promptCustomDuration() async {
-    final TextEditingController ctrl = TextEditingController(
-      text: (_durationMinutes ?? 15).toString(),
-    );
     final int? value = await showDialog<int>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: 'Duration (minutes)'.appText(
-            fontSize: 18,
-            fraunces: true,
-            color: darkBlue,
-          ),
-          content: TextField(
-            controller: ctrl,
-            keyboardType: TextInputType.number,
-            autofocus: true,
-            decoration: const InputDecoration(hintText: 'e.g. 25'),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, -1),
-              child: 'Clear'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: 'Cancel'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () {
-                final int? parsed = int.tryParse(ctrl.text.trim());
-                if (parsed == null || parsed < 1 || parsed > 180) {
-                  showSnackBar(
-                    message: 'Enter a duration between 1 and 180 minutes.',
-                    type: SnackBarType.ERROR,
-                  );
-                  return;
-                }
-                Navigator.pop(dialogContext, parsed);
+        return TextControllerScope(
+          initialTexts: <String>[(_durationMinutes ?? 15).toString()],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController ctrl = controllers.first;
+                return AlertDialog(
+                  title: 'Duration (minutes)'.appText(
+                    fontSize: 18,
+                    fraunces: true,
+                    color: darkBlue,
+                  ),
+                  content: TextField(
+                    controller: ctrl,
+                    keyboardType: TextInputType.number,
+                    autofocus: true,
+                    decoration: const InputDecoration(hintText: 'e.g. 25'),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, -1),
+                      child: 'Clear'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: 'Cancel'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        final int? parsed = int.tryParse(ctrl.text.trim());
+                        if (parsed == null || parsed < 1 || parsed > 180) {
+                          showSnackBar(
+                            message:
+                                'Enter a duration between 1 and 180 minutes.',
+                            type: SnackBarType.ERROR,
+                          );
+                          return;
+                        }
+                        Navigator.pop(dialogContext, parsed);
+                      },
+                      child: 'Done'.appText(
+                        color: secondaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                );
               },
-              child: 'Done'.appText(
-                color: secondaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
         );
       },
     );
-    ctrl.dispose();
     if (value != null && mounted) {
       setState(() => _durationMinutes = value < 0 ? null : value);
     }
   }
 
   Future<void> _promptCustomAmount() async {
-    final TextEditingController ctrl = TextEditingController(
-      text: (_bottleAmountMl ?? 120).toString(),
-    );
     final int? value = await showDialog<int>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: 'Amount (ml)'.appText(
-            fontSize: 18,
-            fraunces: true,
-            color: darkBlue,
-          ),
-          content: TextField(
-            controller: ctrl,
-            keyboardType: TextInputType.number,
-            autofocus: true,
-            decoration: const InputDecoration(hintText: 'e.g. 120'),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, -1),
-              child: 'Clear'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: 'Cancel'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () {
-                final int? parsed = int.tryParse(ctrl.text.trim());
-                if (parsed == null || parsed < 1 || parsed > 1000) {
-                  showSnackBar(
-                    message: 'Enter an amount between 1 and 1000 ml.',
-                    type: SnackBarType.ERROR,
-                  );
-                  return;
-                }
-                Navigator.pop(dialogContext, parsed);
+        return TextControllerScope(
+          initialTexts: <String>[(_bottleAmountMl ?? 120).toString()],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController ctrl = controllers.first;
+                return AlertDialog(
+                  title: 'Amount (ml)'.appText(
+                    fontSize: 18,
+                    fraunces: true,
+                    color: darkBlue,
+                  ),
+                  content: TextField(
+                    controller: ctrl,
+                    keyboardType: TextInputType.number,
+                    autofocus: true,
+                    decoration: const InputDecoration(hintText: 'e.g. 120'),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, -1),
+                      child: 'Clear'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: 'Cancel'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        final int? parsed = int.tryParse(ctrl.text.trim());
+                        if (parsed == null || parsed < 1 || parsed > 1000) {
+                          showSnackBar(
+                            message: 'Enter an amount between 1 and 1000 ml.',
+                            type: SnackBarType.ERROR,
+                          );
+                          return;
+                        }
+                        Navigator.pop(dialogContext, parsed);
+                      },
+                      child: 'Done'.appText(
+                        color: secondaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                );
               },
-              child: 'Done'.appText(
-                color: secondaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
         );
       },
     );
-    ctrl.dispose();
     if (value != null && mounted) {
       setState(() => _bottleAmountMl = value < 0 ? null : value);
     }
   }
 
   Future<void> _promptCustomFood() async {
-    final TextEditingController ctrl = TextEditingController();
     final String? foodName = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: 'Add food item'.appText(
-            fontSize: 18,
-            fraunces: true,
-            color: darkBlue,
-          ),
-          content: TextField(
-            controller: ctrl,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(hintText: 'e.g. Ragi porridge'),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: 'Cancel'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, ctrl.text.trim()),
-              child: 'Add'.appText(
-                color: secondaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        return TextControllerScope(
+          initialTexts: const <String>[''],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController ctrl = controllers.first;
+                return AlertDialog(
+                  title: 'Add food item'.appText(
+                    fontSize: 18,
+                    fraunces: true,
+                    color: darkBlue,
+                  ),
+                  content: TextField(
+                    controller: ctrl,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. Ragi porridge',
+                    ),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: 'Cancel'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.pop(dialogContext, ctrl.text.trim()),
+                      child: 'Add'.appText(
+                        color: secondaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                );
+              },
         );
       },
     );
-    ctrl.dispose();
     if (foodName != null && foodName.isNotEmpty && mounted) {
       setState(() {
         if (!_availableFoods.contains(foodName)) {
@@ -342,11 +359,10 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
       Navigator.of(context).pop(true);
     } else {
       String errMsg = 'Unable to save feeding update.';
-      cubit.state.saveStatus.whenOrNull(
-        error: (Exception error) {
-          errMsg = error.toString().replaceAll('Exception: ', '');
-        },
-      );
+      final ApiResultStatus status = cubit.state.saveStatus;
+      if (status is Error<dynamic>) {
+        errMsg = status.error.toString().replaceAll('Exception: ', '');
+      }
       showSnackBar(message: errMsg, type: SnackBarType.ERROR);
     }
   }

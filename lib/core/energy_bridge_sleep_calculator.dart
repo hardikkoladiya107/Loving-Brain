@@ -245,12 +245,11 @@ class EnergyBridgeSleepCalculator {
     final DateTime todayMidnight = DateTime(now.year, now.month, now.day);
 
     // Sort logs descending by wakeTime
-    final List<SleepLogModel> sortedLogs = List<SleepLogModel>.from(
-      completedLogs,
-    )
-      ..sort(
-        (SleepLogModel a, SleepLogModel b) => b.wakeTime.compareTo(a.wakeTime),
-      );
+    final List<SleepLogModel> sortedLogs =
+        List<SleepLogModel>.from(completedLogs)..sort(
+          (SleepLogModel a, SleepLogModel b) =>
+              b.wakeTime.compareTo(a.wakeTime),
+        );
 
     final SleepLogModel latestLog = sortedLogs.first;
 

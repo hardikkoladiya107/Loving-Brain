@@ -87,7 +87,7 @@ class _GuideListScreenState extends State<GuideListScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: "Available guides".appText(
-                    fontSize: 32.sp,
+                    fontSize: 32,
                     color: greyColor9,
                     fraunces: true,
                   ),
@@ -96,7 +96,7 @@ class _GuideListScreenState extends State<GuideListScreen> {
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: widget.supportArea.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                   ),
                 ),
@@ -105,7 +105,7 @@ class _GuideListScreenState extends State<GuideListScreen> {
                   child: state.guides.isEmpty
                       ? Center(
                           child: "No guides available right now.".appText(
-                            fontSize: 16.sp,
+                            fontSize: 16,
                             color: greyColor,
                             textAlign: TextAlign.center,
                           ),
@@ -166,7 +166,7 @@ class _GuideCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: guide.name.appText(
-                    fontSize: 18.sp,
+                    fontSize: 18,
                     color: greyColor9,
                     fraunces: true,
                     fontWeight: FontWeight.w600,
@@ -192,7 +192,7 @@ class _GuideCard extends StatelessWidget {
                         ),
                         4.spaceW,
                         "Verified".appText(
-                          fontSize: 11.sp,
+                          fontSize: 11,
                           color: const Color(0xFF43A047),
                           fontWeight: FontWeight.w600,
                         ),
@@ -202,7 +202,7 @@ class _GuideCard extends StatelessWidget {
               ],
             ),
             8.spaceH,
-            guide.title.appText(fontSize: 13.sp, color: greyColor),
+            guide.title.appText(fontSize: 13, color: greyColor),
             12.spaceH,
             Wrap(
               spacing: 8.w,
@@ -226,7 +226,7 @@ class _GuideCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: greyColor.withValues(alpha: 0.15)),
       ),
-      child: text.appText(fontSize: 12.sp, color: greyColor9),
+      child: text.appText(fontSize: 12, color: greyColor9),
     );
   }
 }

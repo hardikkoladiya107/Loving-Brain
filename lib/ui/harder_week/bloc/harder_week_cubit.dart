@@ -19,11 +19,17 @@ class HarderWeekCubit extends Cubit<HarderWeekState> {
   static const int _twoWeekLogLimit = 40;
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(const HarderWeekState());
     _loadHarderWeekData();
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const HarderWeekState());
   }
 
@@ -32,6 +38,9 @@ class HarderWeekCubit extends Cubit<HarderWeekState> {
     WeeklyInsightsResult? insights,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         child: child ?? state.child,

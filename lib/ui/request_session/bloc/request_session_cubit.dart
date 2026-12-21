@@ -14,6 +14,9 @@ class RequestSessionCubit extends Cubit<RequestSessionState> {
   RequestSessionCubit() : super(const RequestSessionState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const RequestSessionState());
   }
 
@@ -53,6 +56,9 @@ class RequestSessionCubit extends Cubit<RequestSessionState> {
     bool? isSubmitting,
     ApiResultStatus? saveStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         guide: updateGuide ? guide : state.guide,

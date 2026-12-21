@@ -192,15 +192,23 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
                     Map<String, dynamic>.from(
                       OfflineSyncRepo.sanitizeForJson(pDoc.data()) as Map,
                     );
-                await preferences.saveCaregiverPermissions(sanitizedData);
-              if (childId.isNotEmpty)
-                'caregiver_permissions_${childId}_${pDoc.id}',
-            ]) {
-              await preferences.putString(cacheKey, json.encode(sanitizedData));
-            }
-          }
-        })
-        .catchError((_) {}),
+                if (pDoc.id == (user?.uid ?? '')) {
+                  await preferences.saveCaregiverPermissions(sanitizedData);
+                }
+                final List<String> cacheKeys = <String>[
+                  'caregiver_permissions_${pDoc.id}',
+                  if (childId.isNotEmpty)
+                    'caregiver_permissions_${childId}_${pDoc.id}',
+                ];
+                for (final String cacheKey in cacheKeys) {
+                  await preferences.putString(
+                    cacheKey,
+                    json.encode(sanitizedData),
+                  );
+                }
+              }
+            })
+            .catchError((_) {}),
       CoParentRepo.instance
           .getPendingInvitations(fromEmail: userEmail ?? '')
           .then((ApiResultStatus<List<Map<String, dynamic>>> pendingRes) {

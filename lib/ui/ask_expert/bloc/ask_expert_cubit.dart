@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/repo/ask_expert_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_state.dart';
 
@@ -11,6 +13,12 @@ import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_state.dart';
 class AskExpertCubit extends Cubit<AskExpertState> {
   AskExpertCubit() : super(const AskExpertState());
 
+  bool _submitInFlight = false;
+
+  bool get canSubmitQuestions =>
+      !PilotFeatureFlags.instance.enablePaidSubscriptions ||
+      MembershipRepo.instance.hasPlusContentAccess();
+
   void reset() {
     if (isClosed) {
       return;
@@ -18,7 +26,7 @@ class AskExpertCubit extends Cubit<AskExpertState> {
     emit(const AskExpertState());
   }
 
-  void init() {
+  Future<void> init() async {
     final MembershipConfig cfg = PilotConfigRepo.instance.activeConfig;
     final List<ExpertQuestionItem> questions = AskExpertRepo.instance
         .loadQuestions();
@@ -36,6 +44,18 @@ class AskExpertCubit extends Cubit<AskExpertState> {
       remainingMonthlyQuestions: remaining,
       config: cfg,
       loadStatus: const ApiResultStatus.data(data: true),
+    );
+
+    final List<ExpertQuestionItem> synced = await AskExpertRepo.instance
+        .syncQuestionsFromRemote();
+    if (isClosed) {
+      return;
+    }
+    final int syncedRemaining = AskExpertRepo.instance
+        .remainingMonthlyAllowance(config: cfg);
+    changeProps(
+      myQuestions: synced,
+      remainingMonthlyQuestions: syncedRemaining,
     );
   }
 
@@ -126,38 +146,46 @@ class AskExpertCubit extends Cubit<AskExpertState> {
     bool includeRoutineContext = false,
     bool allowAnonymisedLibrary = false,
   }) async {
+    if (_submitInFlight) {
+      return false;
+    }
+    _submitInFlight = true;
     changeProps(submitStatus: const ApiResultStatus.loading());
-    final ApiResultStatus<ExpertQuestionItem> result = await AskExpertRepo
-        .instance
-        .submitQuestion(
-          topicLabel: topicLabel,
-          questionText: questionText,
-          includeChildAge: includeChildAge,
-          includeRoutineContext: includeRoutineContext,
-          allowAnonymisedLibrary: allowAnonymisedLibrary,
+    try {
+      final ApiResultStatus<ExpertQuestionItem> result = await AskExpertRepo
+          .instance
+          .submitQuestion(
+            topicLabel: topicLabel,
+            questionText: questionText,
+            includeChildAge: includeChildAge,
+            includeRoutineContext: includeRoutineContext,
+            allowAnonymisedLibrary: allowAnonymisedLibrary,
+            config: state.config,
+          );
+
+      if (result is Data<ExpertQuestionItem>) {
+        final List<ExpertQuestionItem> updatedQuestions = AskExpertRepo.instance
+            .loadQuestions();
+        final int remaining = AskExpertRepo.instance.remainingMonthlyAllowance(
           config: state.config,
         );
+        changeProps(
+          myQuestions: updatedQuestions,
+          remainingMonthlyQuestions: remaining,
+          selectedTabIndex: 1,
+          submitStatus: const ApiResultStatus.data(
+            data: 'Question added to review queue.',
+          ),
+        );
+        return true;
+      }
 
-    if (result is Data<ExpertQuestionItem>) {
-      final List<ExpertQuestionItem> updatedQuestions = AskExpertRepo.instance
-          .loadQuestions();
-      final int remaining = AskExpertRepo.instance.remainingMonthlyAllowance(
-        config: state.config,
-      );
-      changeProps(
-        myQuestions: updatedQuestions,
-        remainingMonthlyQuestions: remaining,
-        selectedTabIndex: 1,
-        submitStatus: const ApiResultStatus.data(
-          data: 'Question added to review queue.',
-        ),
-      );
-      return true;
+      if (result is Error<ExpertQuestionItem>) {
+        changeProps(submitStatus: result);
+      }
+      return false;
+    } finally {
+      _submitInFlight = false;
     }
-
-    if (result is Error<ExpertQuestionItem>) {
-      changeProps(submitStatus: result);
-    }
-    return false;
   }
 }

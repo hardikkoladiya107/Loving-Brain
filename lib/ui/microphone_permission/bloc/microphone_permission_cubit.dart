@@ -9,14 +9,23 @@ class MicrophonePermissionCubit extends Cubit<MicrophonePermissionState> {
   MicrophonePermissionCubit() : super(const MicrophonePermissionState());
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(const MicrophonePermissionState());
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const MicrophonePermissionState());
   }
 
   void changeProps({bool? isGranted}) {
+    if (isClosed) {
+      return;
+    }
     emit(state.copyWith(isGranted: isGranted ?? state.isGranted));
   }
 

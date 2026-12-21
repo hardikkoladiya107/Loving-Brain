@@ -73,31 +73,49 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
   }
 
   Future<void> _submit() async {
-    if (_submitting || _safety.blocksQueue) {
+    final AskExpertSafetyResult latestSafety = AskExpertSafetyFilter.evaluate(
+      _controller.text,
+    );
+    if (_submitting || latestSafety.blocksQueue) {
+      if (mounted) {
+        setState(() => _safety = latestSafety);
+      }
       return;
     }
     setState(() => _submitting = true);
-    final bool ok = await context.read<AskExpertCubit>().submitQuestion(
-      topicLabel: _selectedTopic,
-      questionText: _controller.text,
-      includeChildAge: _includeChildAge,
-      includeRoutineContext: _includeRoutineContext,
-      allowAnonymisedLibrary: _allowAnonymisedLibrary,
-    );
-    if (!mounted) {
-      return;
-    }
-    setState(() => _submitting = false);
-    if (ok) {
-      Navigator.of(context).pop();
+    try {
+      final bool ok = await context.read<AskExpertCubit>().submitQuestion(
+        topicLabel: _selectedTopic,
+        questionText: _controller.text,
+        includeChildAge: _includeChildAge,
+        includeRoutineContext: _includeRoutineContext,
+        allowAnonymisedLibrary: _allowAnonymisedLibrary,
+      );
+      if (!mounted) {
+        return;
+      }
+      if (ok) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final String text = _controller.text;
+    final String trimmed = text.trim();
+    final int meaningfulChars = RegExp(
+      r'[a-zA-Z0-9\u0900-\u0D7F]',
+    ).allMatches(trimmed).length;
     final bool canSubmit =
-        !_submitting && text.trim().length >= 8 && !_safety.blocksQueue;
+        !_submitting &&
+        trimmed.length <= 600 &&
+        meaningfulChars >= 8 &&
+        !_safety.blocksQueue;
 
     return SafeArea(
       child: SingleChildScrollView(

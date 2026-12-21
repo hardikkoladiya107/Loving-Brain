@@ -35,6 +35,9 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
     List<SleepLogModel>? recentSleepLogs,
     String? healthCaveat,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,
@@ -60,6 +63,9 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const SleepForecastState());
   }
 

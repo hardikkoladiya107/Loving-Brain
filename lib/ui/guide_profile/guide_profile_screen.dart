@@ -136,7 +136,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                                 padding: EdgeInsets.symmetric(horizontal: 24.w),
                                 child: "This guide is no longer available."
                                     .appText(
-                                      fontSize: 16.sp,
+                                      fontSize: 16,
                                       color: greyColor,
                                       textAlign: TextAlign.center,
                                     ),
@@ -147,7 +147,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                               children: [
                                 16.spaceH,
                                 "Guide profile".appText(
-                                  fontSize: 32.sp,
+                                  fontSize: 32,
                                   color: greyColor9,
                                   fraunces: true,
                                   textAlign: TextAlign.center,
@@ -172,7 +172,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                                 ),
                                 16.spaceH,
                                 guide.name.appText(
-                                  fontSize: 24.sp,
+                                  fontSize: 24,
                                   color: greyColor9,
                                   fraunces: true,
                                   textAlign: TextAlign.center,
@@ -201,7 +201,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                                           ),
                                           6.spaceW,
                                           "Verified guide".appText(
-                                            fontSize: 12.sp,
+                                            fontSize: 12,
                                             color: const Color(0xFF43A047),
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -251,7 +251,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: greyColor.withValues(alpha: 0.2)),
       ),
-      child: text.appText(fontSize: 14.sp, color: greyColor9),
+      child: text.appText(fontSize: 14, color: greyColor9),
     );
   }
 
@@ -305,7 +305,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                 16.spaceH,
                 BaseButton(
                   child: "View the Sleep Reset programme".appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     fontWeight: FontWeight.w500,
                     textAlign: TextAlign.center,

@@ -15,11 +15,17 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
   TryingThisWeekCubit() : super(const TryingThisWeekState());
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(const TryingThisWeekState());
     _loadExperiment();
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const TryingThisWeekState());
   }
 
@@ -33,6 +39,9 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
     ApiResultStatus? fetchStatus,
     ApiResultStatus? finishStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         experiment: clearExperiment ? null : (experiment ?? state.experiment),

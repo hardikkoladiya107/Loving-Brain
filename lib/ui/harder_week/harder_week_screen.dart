@@ -95,14 +95,14 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                         children: [
                           16.spaceH,
                           'This week'.appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
                           dateLabel.appText(
-                            fontSize: 14.sp,
+                            fontSize: 14,
                             color: greyColor9,
                             textAlign: TextAlign.start,
                           ),
@@ -166,7 +166,7 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     'This week\nwas harder'.appText(
-                      fontSize: 20.sp,
+                      fontSize: 20,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -174,7 +174,7 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                     ),
                     8.spaceH,
                     explanation.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: greyColor,
                       textAlign: TextAlign.start,
                       height: 1.4,
@@ -231,7 +231,7 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
           ),
           16.spaceH,
           suggestion.appText(
-            fontSize: 20.sp,
+            fontSize: 20,
             color: greyColor9,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -240,7 +240,7 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
           8.spaceH,
           "A small daily shift to help reset sleep timing naturally without pressure."
               .appText(
-                fontSize: 14.sp,
+                fontSize: 14,
                 color: greyColor,
                 textAlign: TextAlign.start,
                 height: 1.4,
@@ -300,7 +300,7 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
               16.spaceH,
               BaseButton(
                 child: 'Back to Journey'.appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.center,

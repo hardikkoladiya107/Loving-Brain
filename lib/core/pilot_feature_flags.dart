@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Feature flags separating Priority 1 (Core Pilot) from Priority 2
 /// (controlled rollout) and post-pilot features per the MVP UI handoff.
 ///
@@ -81,7 +79,6 @@ class PilotFeatureFlags {
   };
 
   /// Resets all flags back to the Priority 1 Core Pilot defaults.
-  @visibleForTesting
   void resetToPilotDefaults() {
     enableProgramsTab = false;
     enableRestTogetherRecommendations = false;

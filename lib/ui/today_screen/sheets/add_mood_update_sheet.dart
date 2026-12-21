@@ -98,7 +98,7 @@ class AddMoodUpdateSheet extends StatelessWidget {
                       child:
                           "How is ${state.childName.isNotEmpty ? state.childName : 'your child'} feeling?"
                               .appText(
-                                fontSize: 28.sp,
+                                fontSize: 28,
                                 fraunces: true,
                                 textAlign: TextAlign.start,
                               ),
@@ -113,7 +113,7 @@ class AddMoodUpdateSheet extends StatelessWidget {
                   6.spaceH,
                   "Please select how your child is feeling".appText(
                     color: Colors.red,
-                    fontSize: 13.sp,
+                    fontSize: 13,
                     fontWeight: FontWeight.w500,
                     textAlign: TextAlign.start,
                   ),
@@ -183,7 +183,7 @@ class AddMoodUpdateSheet extends StatelessWidget {
                 "AND HOW ARE YOU DOING? OPTIONAL".appText(
                   color: secondaryColor,
                   fontWeight: FontWeight.w800,
-                  fontSize: 12.sp,
+                  fontSize: 12,
                   letterSpacing: 1.2,
                 ),
                 12.spaceH,

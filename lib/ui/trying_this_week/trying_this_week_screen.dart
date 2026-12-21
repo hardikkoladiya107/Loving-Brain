@@ -101,14 +101,14 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                     ),
                     const Spacer(),
                     LocaleKeys.journeyNoActiveExperimentTitle.tr().appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     12.spaceH,
                     LocaleKeys.journeyNoActiveExperimentBody.tr().appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       textAlign: TextAlign.start,
                       height: 1.4,
@@ -195,7 +195,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                         children: [
                           16.spaceH,
                           "What we're trying this week".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -251,7 +251,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
           ),
           16.spaceH,
           changeTitle.appText(
-            fontSize: 20.sp,
+            fontSize: 20,
             color: greyColor9,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -266,7 +266,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                 ? 'Started 1 day ago'
                 : 'Started $daysAgo days ago';
             return '$startLabel · day $currentDay of $totalDays'.appText(
-              fontSize: 12.sp,
+              fontSize: 12,
               color: greyColor,
               textAlign: TextAlign.start,
             );
@@ -305,7 +305,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
           ),
           16.spaceH,
           observeTarget.appText(
-            fontSize: 20.sp,
+            fontSize: 20,
             color: greyColor9,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -314,7 +314,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
           12.spaceH,
           "You don't need to log anything extra your usual check-ins are enough."
               .appText(
-                fontSize: 12.sp,
+                fontSize: 12,
                 color: greyColor,
                 textAlign: TextAlign.start,
                 height: 1.4,
@@ -409,14 +409,14 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                               ),
                               18.spaceH,
                               'Finish early?'.appText(
-                                fontSize: 22.sp,
+                                fontSize: 22,
                                 color: greyColor9,
                                 fraunces: true,
                               ),
                               10.spaceH,
                               'Are you sure you want to end this recommendation early?'
                                   .appText(
-                                    fontSize: 14.sp,
+                                    fontSize: 14,
                                     color: greyColor,
                                     height: 1.4,
                                   ),
@@ -470,7 +470,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                     borderRadius: BorderRadius.circular(30.r),
                   ),
                   child: 'Finish early'.appText(
-                    fontSize: 16.sp,
+                    fontSize: 16,
                     color: greyColor9,
                     fontWeight: FontWeight.w600,
                     textAlign: TextAlign.center,

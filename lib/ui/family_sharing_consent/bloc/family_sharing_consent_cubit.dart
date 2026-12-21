@@ -11,6 +11,9 @@ class FamilySharingConsentCubit extends Cubit<FamilySharingConsentState> {
   FamilySharingConsentCubit() : super(const FamilySharingConsentState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const FamilySharingConsentState());
   }
 
@@ -29,6 +32,9 @@ class FamilySharingConsentCubit extends Cubit<FamilySharingConsentState> {
   }
 
   void changeProps({String? childName, bool? isConsentGiven}) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         childName: childName ?? state.childName,

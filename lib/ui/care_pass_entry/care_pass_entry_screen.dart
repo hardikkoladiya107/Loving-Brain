@@ -655,11 +655,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                 'Child: {childName}',
                 namedArgs: <String, String>{'childName': childDisplayName},
               ).appText(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: darkBlue,
-                    textAlign: TextAlign.start,
-                  ),
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
               if (state.children.length > 1) ...<Widget>[
                 10.spaceH,
                 Wrap(

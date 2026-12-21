@@ -30,6 +30,9 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
     String? bedtimeSpreadSummary,
     bool? offerRestTogether,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,
@@ -54,6 +57,9 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const SleepPatternState());
   }
 

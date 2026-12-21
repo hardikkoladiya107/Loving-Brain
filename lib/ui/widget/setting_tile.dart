@@ -49,7 +49,7 @@ class SettingTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     title.appText(
-                      fontSize: 16.sp,
+                      fontSize: 16,
                       color: greyColor9,
                       fontWeight: FontWeight.w600,
                       textAlign: TextAlign.start,
@@ -57,7 +57,7 @@ class SettingTile extends StatelessWidget {
                     if (subtitle != null) ...[
                       4.spaceH,
                       subtitle!.appText(
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         color: greyColor,
                         textAlign: TextAlign.start,
                       ),

@@ -79,12 +79,12 @@ class AddSleepUpdateSheet extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16.r),
               ),
               title: 'Overlapping sleep entry'.appText(
-                fontSize: 18.sp,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
               content:
                   'An existing sleep entry was already logged around ${dup.fellAsleepTime ?? 'this time'} \u2013 ${dup.wokeUpTime ?? ''}. Do you want to add a separate entry anyway?'
-                      .appText(fontSize: 14.sp),
+                      .appText(fontSize: 14),
               actions: [
                 TextButton(
                   onPressed: () {
@@ -208,14 +208,14 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     ),
                     12.spaceH,
                     'Sleep update'.appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     12.spaceH,
                     'Takes about twenty seconds'.appText(
                       color: greyColor,
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       textAlign: TextAlign.start,
                     ),
                     24.spaceH,
@@ -265,7 +265,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     ),
                     8.spaceH,
                     'Night sleep is enough on its own.'.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: greyColor6,
                       textAlign: TextAlign.start,
                     ),
@@ -278,12 +278,12 @@ class AddSleepUpdateSheet extends StatelessWidget {
                             children: [
                               'Add a nap'.appText(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 16.sp,
+                                fontSize: 16,
                                 textAlign: TextAlign.start,
                               ),
                               4.spaceH,
                               'Daytime nap for today'.appText(
-                                fontSize: 12.sp,
+                                fontSize: 12,
                                 color: greyColor6,
                                 textAlign: TextAlign.start,
                               ),
@@ -326,7 +326,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                       children: [
                         'Night waking'.appText(
                           fontWeight: FontWeight.w700,
-                          fontSize: 16.sp,
+                          fontSize: 16,
                         ),
                         CupertinoSwitch(
                           value: state.isNightWaking,
@@ -341,7 +341,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     'SLEEP QUALITY'.appText(
                       color: secondaryColor,
                       fontWeight: FontWeight.w800,
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       letterSpacing: 1.2,
                     ),
                     12.spaceH,
@@ -408,7 +408,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
               children: [
                 Expanded(
                   child: 'Nap ${index + 1}'.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
                     textAlign: TextAlign.start,
                   ),
@@ -471,7 +471,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
           if (showError) ...[
             4.spaceH,
             draft.error.appText(
-              fontSize: 12.sp,
+              fontSize: 12,
               color: Colors.red,
               fontWeight: FontWeight.w500,
               textAlign: TextAlign.start,
@@ -511,7 +511,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                   children: [
                     Expanded(
                       child: label.appText(
-                        fontSize: 10.sp,
+                        fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: isError ? Colors.red : greyColor,
                         letterSpacing: 1.2,
@@ -524,7 +524,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                 ),
                 4.spaceH,
                 (time ?? dummyText).appText(
-                  fontSize: 16.sp,
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: time == null ? greyColor4 : blackTextColor,
                   textAlign: TextAlign.start,
@@ -536,7 +536,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
         if (isError && showErrorText) ...[
           4.spaceH,
           (errorText ?? 'Please select time').appText(
-            fontSize: 12.sp,
+            fontSize: 12,
             color: Colors.red,
             fontWeight: FontWeight.w500,
             textAlign: TextAlign.start,

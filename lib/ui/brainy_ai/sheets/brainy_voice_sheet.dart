@@ -133,7 +133,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 32.w),
                 child: _headline(state).appText(
-                  fontSize: 24.sp,
+                  fontSize: 24,
                   fraunces: true,
                   textAlign: TextAlign.center,
                 ),
@@ -142,7 +142,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 32.w),
                 child: _subtitle(state).appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor6,
                   textAlign: TextAlign.center,
                   height: 1.4,
@@ -301,7 +301,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
             Icon(Icons.graphic_eq_rounded, color: secondaryColor, size: 18.sp),
             8.spaceW,
             _clock(state.elapsedSeconds).appText(
-              fontSize: 16.sp,
+              fontSize: 16,
               fontWeight: FontWeight.w700,
               color: secondaryColor,
               letterSpacing: 0.2,

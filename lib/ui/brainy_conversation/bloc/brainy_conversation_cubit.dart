@@ -1022,7 +1022,6 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       );
       return;
     }
-    unawaited(MembershipRepo.instance.recordBrainyMessageUsed());
 
     final List<ConnectivityResult> connectivity = await Connectivity()
         .checkConnectivity();
@@ -1241,6 +1240,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       aiCards,
       hasPersonalData: contextSummary.hasPersonalData,
     );
+    unawaited(MembershipRepo.instance.recordBrainyMessageUsed());
 
     changeProps(
       messages: <BrainyMessage>[...state.messages, ...aiCards],
@@ -1289,6 +1289,33 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     final List<BrainyMessage> cleaned = state.messages
         .where((BrainyMessage m) => m.type != MessageType.error)
         .toList();
+
+    final int remainingQuota = MembershipRepo.instance
+        .remainingBrainyMessagesToday(
+          CarePartnerRepo.instance.cachedSnapshot,
+          config: PilotConfigRepo.instance.activeConfig,
+        );
+    if (remainingQuota <= 0) {
+      final int dailyCap = MembershipRepo.instance.dailyBrainyLimitFor(
+        CarePartnerRepo.instance.cachedSnapshot,
+        config: PilotConfigRepo.instance.activeConfig,
+      );
+      changeProps(
+        messages: <BrainyMessage>[
+          ...cleaned,
+          BrainyMessage(
+            id: 'quota_${DateTime.now().millisecondsSinceEpoch}',
+            type: MessageType.aiInfo,
+            chipTitle: 'Daily limit reached',
+            headline: 'Daily Brainy AI limit reached ($dailyCap/day)',
+            subtext:
+                'Your saved child logs and guidance remain available anytime. Daily allowance resets tomorrow, or explore LovingBrain Plus for extended Brainy AI access.',
+          ),
+        ],
+        isTyping: false,
+      );
+      return;
+    }
 
     if (await _isOffline()) {
       if (isClosed) return;

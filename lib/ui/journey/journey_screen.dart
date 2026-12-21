@@ -313,10 +313,9 @@ class _JourneyScreenState extends State<JourneyScreen> {
                         12.spaceH,
                         _buildConsistencyCard(context, state),
                         if (state.isRestTogetherEnrolled ||
-                            flags.enableProgramsTab) ...<Widget>[
-                          12.spaceH,
-                          _buildRestTogetherCard(context, state),
-                        ],
+                            flags.enableRestTogetherRecommendations) ...<
+                          Widget
+                        >[12.spaceH, _buildRestTogetherCard(context, state)],
                         if (state.isSleepJourneyEnrolled) ...<Widget>[
                           12.spaceH,
                           _buildSleepJourneyCard(context, state),

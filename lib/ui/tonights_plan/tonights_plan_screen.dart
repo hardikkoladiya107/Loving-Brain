@@ -148,7 +148,7 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
           bottom: 20.h,
           left: 20.w,
           child: "Tonight's plan".appText(
-            fontSize: 28.sp,
+            fontSize: 28,
             color: Colors.white,
             fraunces: true,
             textAlign: TextAlign.start,
@@ -254,13 +254,13 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
                   Row(
                     children: [
                       "$time — ".appText(
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: Colors.black,
                       ),
                       Expanded(
                         child: title.appText(
-                          fontSize: 14.sp,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: Colors.black,
                           textAlign: TextAlign.start,
@@ -272,7 +272,7 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
                   subtitle
                       .replaceAll('$time - ', '')
                       .appText(
-                        fontSize: 12.sp,
+                        fontSize: 12,
                         color: greyColor4,
                         textAlign: TextAlign.start,
                       ),
@@ -304,14 +304,14 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
           ),
           16.spaceH,
           "Wait five minutes before responding".appText(
-            fontSize: 20.sp,
+            fontSize: 20,
             fraunces: true,
             textAlign: TextAlign.start,
           ),
           12.spaceH,
           "Keep the room dark and your voice low. Resistance at the start of a schedule is normal."
               .appText(
-                fontSize: 14.sp,
+                fontSize: 14,
                 color: greyColor,
                 textAlign: TextAlign.start,
               ),

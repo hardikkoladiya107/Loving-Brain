@@ -225,7 +225,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                         children: [
                           16.spaceH,
                           "Notifications".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -233,7 +233,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           8.spaceH,
                           "We'd rather send less. Turn off anything you don't need."
                               .appText(
-                                fontSize: 14.sp,
+                                fontSize: 14,
                                 color: greyColor,
                                 textAlign: TextAlign.start,
                               ),
@@ -262,7 +262,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                       child:
                                           "Notifications are turned off in your system settings. Reminders will not be delivered until enabled."
                                               .appText(
-                                                fontSize: 13.sp,
+                                                fontSize: 13,
                                                 color: const Color(0xFF856404),
                                                 fontWeight: FontWeight.w500,
                                                 textAlign: TextAlign.start,
@@ -446,7 +446,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                             CrossAxisAlignment.start,
                                         children: [
                                           "Quiet Hours Active".appText(
-                                            fontSize: 14.sp,
+                                            fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: darkBlue,
                                             textAlign: TextAlign.start,
@@ -454,7 +454,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                           2.spaceH,
                                           "${_formatDisplayTime(state.quietHoursStart)} – ${_formatDisplayTime(state.quietHoursEnd)} local time. Only confirmed sessions break through."
                                               .appText(
-                                                fontSize: 12.sp,
+                                                fontSize: 12,
                                                 color: greyColor,
                                                 textAlign: TextAlign.start,
                                               ),
@@ -501,7 +501,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                             6.spaceW,
                                             "Start: ${_formatDisplayTime(state.quietHoursStart)}"
                                                 .appText(
-                                                  fontSize: 12.sp,
+                                                  fontSize: 12,
                                                   color: const Color(
                                                     0xFF673AB7,
                                                   ),
@@ -550,7 +550,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                             6.spaceW,
                                             "End: ${_formatDisplayTime(state.quietHoursEnd)}"
                                                 .appText(
-                                                  fontSize: 12.sp,
+                                                  fontSize: 12,
                                                   color: const Color(
                                                     0xFF673AB7,
                                                   ),
@@ -581,7 +581,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                             child:
                                 "We never send streak reminders or messages about missed days."
                                     .appText(
-                                      fontSize: 14.sp,
+                                      fontSize: 14,
                                       color: greyColor9,
                                       textAlign: TextAlign.start,
                                     ),
@@ -628,14 +628,14 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       title.appText(
-                        fontSize: 16.sp,
+                        fontSize: 16,
                         color: greyColor9,
                         fontWeight: FontWeight.w500,
                         textAlign: TextAlign.start,
                       ),
                       4.spaceH,
                       subtitle.appText(
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         color: greyColor,
                         textAlign: TextAlign.start,
                       ),
@@ -663,7 +663,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                 ),
                                 6.spaceW,
                                 timePill.appText(
-                                  fontSize: 12.sp,
+                                  fontSize: 12,
                                   color: const Color(0xFF673AB7),
                                   fontWeight: FontWeight.w500,
                                 ),

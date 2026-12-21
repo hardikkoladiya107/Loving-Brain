@@ -19,8 +19,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
   bool get canViewVaccination =>
       TodayLogRepo.instance.canCurrentCaregiverViewVaccination();
 
-  bool get canViewPlans =>
-      TodayLogRepo.instance.canCurrentCaregiverViewPlans();
+  bool get canViewPlans => TodayLogRepo.instance.canCurrentCaregiverViewPlans();
 
   Future<void> init({bool syncSchedule = true}) async {
     final ChildModel? child = preferences.getChildModel();

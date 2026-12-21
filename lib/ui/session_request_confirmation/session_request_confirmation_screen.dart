@@ -135,7 +135,7 @@ class _SessionRequestConfirmationScreenState
                             child:
                                 "Nothing has been charged. Any fee is agreed with you before a session is confirmed."
                                     .appText(
-                                      fontSize: 14.sp,
+                                      fontSize: 14,
                                       color: greyColor9,
                                       textAlign: TextAlign.start,
                                     ),
@@ -213,7 +213,7 @@ class _SessionRequestConfirmationScreenState
             16.spaceH,
             BaseButton(
               child: "View your request".appText(
-                fontSize: 14.sp,
+                fontSize: 14,
                 color: greyColor,
                 fontWeight: FontWeight.w500,
                 textAlign: TextAlign.center,

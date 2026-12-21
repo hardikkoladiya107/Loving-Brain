@@ -100,7 +100,7 @@ class SleepHeader extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     timeText.appText(
-                      fontSize: 24.sp,
+                      fontSize: 24,
                       fontWeight: FontWeight.w400,
                       color: Colors.white,
                       fraunces: true,
@@ -108,7 +108,7 @@ class SleepHeader extends StatelessWidget {
                     ),
                     4.spaceH,
                     estimateText.appText(
-                      fontSize: 13.sp,
+                      fontSize: 13,
                       color: greyColor2,
                       textAlign: TextAlign.start,
                     ),

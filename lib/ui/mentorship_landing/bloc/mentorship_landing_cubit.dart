@@ -22,6 +22,9 @@ class MentorshipLandingCubit extends Cubit<MentorshipLandingState> {
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const MentorshipLandingState());
   }
 
@@ -31,6 +34,9 @@ class MentorshipLandingCubit extends Cubit<MentorshipLandingState> {
     List<String>? supportAreas,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

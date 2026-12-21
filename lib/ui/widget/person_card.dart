@@ -41,15 +41,20 @@ class PersonCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   name.appText(
-                    fontSize: 16.sp,
+                    fontSize: 16,
                     color: greyColor9,
                     fontWeight: FontWeight.w600,
+                    textAlign: TextAlign.start,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   4.spaceH,
                   subtitle.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     textAlign: TextAlign.start,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   if (statusPill != null) ...[8.spaceH, statusPill!],
                 ],

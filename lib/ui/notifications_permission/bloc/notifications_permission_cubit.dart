@@ -12,6 +12,9 @@ class NotificationsPermissionCubit extends Cubit<NotificationsPermissionState> {
   NotificationsPermissionCubit() : super(const NotificationsPermissionState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const NotificationsPermissionState());
   }
 
@@ -29,6 +32,9 @@ class NotificationsPermissionCubit extends Cubit<NotificationsPermissionState> {
   }
 
   void changeProps({String? childName, bool? isGranted}) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         childName: childName ?? state.childName,

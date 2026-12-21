@@ -109,7 +109,7 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                       ),
                       24.spaceH,
                       "Calm Heads-Up".appText(
-                        fontSize: 32.sp,
+                        fontSize: 32,
                         color: darkBlue,
                         fraunces: true,
                         textAlign: TextAlign.start,
@@ -198,7 +198,7 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
           8.spaceW,
           state.confidenceLabel.appText(
             color: greyColor4,
-            fontSize: 12.sp,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ],
@@ -240,13 +240,13 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                   children: [
                     16.spaceH,
                     state.headline.appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     12.spaceH,
                     state.reason.appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor6,
                       textAlign: TextAlign.start,
                     ),
@@ -288,7 +288,7 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
         Expanded(
           child: state.reason.appText(
             color: primaryColor,
-            fontSize: 12.sp,
+            fontSize: 12,
             fontWeight: FontWeight.w500,
             textAlign: TextAlign.start,
             height: 1.4,
@@ -316,7 +316,7 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
           8.spaceW,
           Expanded(
             child: caveat.appText(
-              fontSize: 12.sp,
+              fontSize: 12,
               color: const Color(0xFF856404),
               textAlign: TextAlign.start,
             ),

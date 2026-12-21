@@ -42,8 +42,7 @@ class PermissionsCubit extends Cubit<PermissionsState> {
               : '${name.toLowerCase().replaceAll(' ', '')}@lovingbrain.test');
 
     Map<String, dynamic>? saved;
-    final String childId =
-        preferences.getChildModel()?.reference?.id ?? '';
+    final String childId = preferences.getChildModel()?.reference?.id ?? '';
     if (childId.isNotEmpty) {
       if (caregiverId != null && caregiverId.isNotEmpty) {
         saved ??= preferences.getCaregiverPermissions(
@@ -102,8 +101,6 @@ class PermissionsCubit extends Cubit<PermissionsState> {
       );
     }
 
-    final ChildModel? child = preferences.getChildModel();
-    final String childId = child?.reference?.id ?? '';
     if (childId.isNotEmpty) {
       _loadRemotePermissions(
         childId: childId,

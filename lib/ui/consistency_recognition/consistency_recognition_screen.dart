@@ -125,7 +125,7 @@ class _ConsistencyRecognitionScreenState
                           ),
                           24.spaceH,
                           headline.appText(
-                            fontSize: 28.sp,
+                            fontSize: 28,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.center,
@@ -133,7 +133,7 @@ class _ConsistencyRecognitionScreenState
                           ),
                           16.spaceH,
                           subtitle.appText(
-                            fontSize: 14.sp,
+                            fontSize: 14,
                             color: greyColor,
                             textAlign: TextAlign.center,
                           ),
@@ -149,7 +149,7 @@ class _ConsistencyRecognitionScreenState
                               borderRadius: BorderRadius.circular(16.r),
                             ),
                             child: detail.appText(
-                              fontSize: 14.sp,
+                              fontSize: 14,
                               color: greyColor9,
                               textAlign: TextAlign.start,
                             ),

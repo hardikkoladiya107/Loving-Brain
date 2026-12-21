@@ -66,11 +66,16 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
   Future<void> _pickReminderDate() async {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime lastDate = today.add(const Duration(days: 730));
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _reminderDate ?? today.add(const Duration(days: 7)),
+      initialDate: clampPickerDate(
+        _reminderDate ?? today.add(const Duration(days: 7)),
+        today,
+        lastDate,
+      ),
       firstDate: today,
-      lastDate: today.add(const Duration(days: 730)),
+      lastDate: lastDate,
     );
     if (picked != null && mounted) {
       setState(() {

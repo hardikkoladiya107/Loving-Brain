@@ -11,10 +11,16 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
   InviteRespondCubit() : super(const InviteRespondState());
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const InviteRespondState());
   }
 
   void init({required String invitationId}) {
+    if (isClosed) {
+      return;
+    }
     emit(InviteRespondState(invitationId: invitationId.trim()));
     loadPreview();
   }
@@ -30,6 +36,9 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
     ApiResultStatus? previewStatus,
     ApiResultStatus? actionStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         invitationId: invitationId ?? state.invitationId,

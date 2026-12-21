@@ -121,7 +121,12 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
     );
   }
 
+  bool _actionInFlight = false;
+
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const MyExpertsState());
   }
 
@@ -186,35 +191,43 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
     DateTime? slotAt,
     String notes = '',
   }) async {
+    if (_actionInFlight) {
+      return;
+    }
+    _actionInFlight = true;
     changeProps(bookingStatus: const ApiResultStatus.loading());
-    final String childId = preferences.getChildModel()?.reference?.id ?? '';
-    final ApiResultStatus<ExpertBookingModel> res = await CarePartnerRepo
-        .instance
-        .createExpertBooking(
-          childId: childId,
-          specialistId: guide.id,
-          specialistName: guide.name,
-          category: category,
-          language: language,
-          durationMinutes: guide.sessionDurationMinutes,
-          slotLabel: slotLabel,
-          slotAt: slotAt,
-          bookingUrl: guide.calendarUrl ?? '',
-          amount: guide.priceAmount,
-          currency: guide.currency,
-          notes: notes,
+    try {
+      final String childId = preferences.getChildModel()?.reference?.id ?? '';
+      final ApiResultStatus<ExpertBookingModel> res = await CarePartnerRepo
+          .instance
+          .createExpertBooking(
+            childId: childId,
+            specialistId: guide.id,
+            specialistName: guide.name,
+            category: category,
+            language: language,
+            durationMinutes: guide.sessionDurationMinutes,
+            slotLabel: slotLabel,
+            slotAt: slotAt,
+            bookingUrl: guide.calendarUrl ?? '',
+            amount: guide.priceAmount,
+            currency: guide.currency,
+            notes: notes,
+          );
+      if (res is Data<ExpertBookingModel>) {
+        changeProps(
+          bookings:
+              CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
+              <ExpertBookingModel>[res.data, ...state.bookings],
+          bookingStatus: const ApiResultStatus.data(
+            data: '1-on-1 specialist booking saved.',
+          ),
         );
-    if (res is Data<ExpertBookingModel>) {
-      changeProps(
-        bookings:
-            CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
-            <ExpertBookingModel>[res.data, ...state.bookings],
-        bookingStatus: const ApiResultStatus.data(
-          data: '1-on-1 specialist booking saved.',
-        ),
-      );
-    } else if (res is Error<ExpertBookingModel>) {
-      changeProps(bookingStatus: res);
+      } else if (res is Error<ExpertBookingModel>) {
+        changeProps(bookingStatus: res);
+      }
+    } finally {
+      _actionInFlight = false;
     }
   }
 
@@ -222,23 +235,42 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
     required String bookingId,
     required String agreedPlan,
   }) async {
-    changeProps(bookingStatus: const ApiResultStatus.loading());
-    final ApiResultStatus<bool> res = await CarePartnerRepo.instance
-        .completeExpertBooking(
-          bookingId: bookingId,
-          agreedNonMedicalPlan: agreedPlan,
-        );
-    if (res is Data<bool>) {
+    if (_actionInFlight) {
+      return;
+    }
+    final String cleanPlan = agreedPlan.trim();
+    if (cleanPlan.length < 5) {
       changeProps(
-        bookings:
-            CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
-            state.bookings,
-        bookingStatus: const ApiResultStatus.data(
-          data: 'Session marked completed and plan synced to Journey.',
+        bookingStatus: ApiResultStatus.error(
+          error: Exception(
+            'Please enter the agreed non-medical routine step before saving.',
+          ),
         ),
       );
-    } else if (res is Error<bool>) {
-      changeProps(bookingStatus: res);
+      return;
+    }
+    _actionInFlight = true;
+    changeProps(bookingStatus: const ApiResultStatus.loading());
+    try {
+      final ApiResultStatus<bool> res = await CarePartnerRepo.instance
+          .completeExpertBooking(
+            bookingId: bookingId,
+            agreedNonMedicalPlan: cleanPlan,
+          );
+      if (res is Data<bool>) {
+        changeProps(
+          bookings:
+              CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
+              state.bookings,
+          bookingStatus: const ApiResultStatus.data(
+            data: 'Session marked completed and plan synced to Journey.',
+          ),
+        );
+      } else if (res is Error<bool>) {
+        changeProps(bookingStatus: res);
+      }
+    } finally {
+      _actionInFlight = false;
     }
   }
 }

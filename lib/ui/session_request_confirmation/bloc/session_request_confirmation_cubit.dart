@@ -9,6 +9,9 @@ class SessionRequestConfirmationCubit
   void init() {}
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const SessionRequestConfirmationState());
   }
 }

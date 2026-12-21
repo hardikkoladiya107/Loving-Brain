@@ -44,8 +44,17 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       listener: (context, state) {
         state.saveStatus.whenOrNull(
           loading: () => EasyLoading.show(status: 'Saving...'),
-          data: (dynamic message) {
+          data: (dynamic message) async {
             EasyLoading.dismiss();
+            if (state.language.isNotEmpty) {
+              await AppLocale.apply(
+                context,
+                AppLocale.optionFor(state.language).code,
+              );
+            }
+            if (!context.mounted) {
+              return;
+            }
             showSnackBar(
               message: message?.toString() ?? 'Profile saved successfully',
               type: SnackBarType.SUCCESS,
@@ -196,7 +205,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           Expanded(
                             child: Center(
                               child: "Your profile".appText(
-                                fontSize: 24.sp,
+                                fontSize: 24,
                                 color: greyColor9,
                                 fraunces: true,
                               ),
@@ -250,7 +259,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                         ),
                                         12.spaceW,
                                         "Log out".appText(
-                                          fontSize: 15.sp,
+                                          fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: greyColor9,
                                           textAlign: TextAlign.start,
@@ -284,7 +293,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                         ),
                                         12.spaceW,
                                         "Delete account".appText(
-                                          fontSize: 15.sp,
+                                          fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: const Color(0xFFD84315),
                                           textAlign: TextAlign.start,
@@ -389,7 +398,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           ),
                           32.spaceH,
                           "SETTINGS & FAMILY".appText(
-                            fontSize: 12.sp,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: greyColor,
                             letterSpacing: 1.2,
@@ -602,7 +611,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
               ),
               16.spaceH,
               "Select preferred language".appText(
-                fontSize: 20.sp,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: darkBlue,
               ),
@@ -619,7 +628,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                     return ListTile(
                       contentPadding: EdgeInsets.symmetric(horizontal: 4.w),
                       title: option.nativeLabel.appText(
-                        fontSize: 16.sp,
+                        fontSize: 16,
                         color: isSelected ? secondaryColor : darkBlue,
                         fontWeight: isSelected
                             ? FontWeight.bold
@@ -628,7 +637,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       ),
                       subtitle: option.englishSubtitle.isNotEmpty
                           ? option.englishSubtitle.appText(
-                              fontSize: 12.sp,
+                              fontSize: 12,
                               color: greyColor6,
                               textAlign: TextAlign.start,
                             )
@@ -641,7 +650,6 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             .read<ParentProfileV2Cubit>();
                         cubit.updateField(language: option.canonicalName);
                         Navigator.pop(sheetContext);
-                        await AppLocale.apply(context, option.code);
                       },
                     );
                   },
@@ -718,13 +726,13 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                 ),
                 16.spaceH,
                 "Sign-in required".appText(
-                  fontSize: 20.sp,
+                  fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
                 message.appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor,
                   height: 1.4,
                   textAlign: TextAlign.center,
@@ -807,16 +815,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                   ),
                   18.spaceH,
                   title.appText(
-                    fontSize: 22.sp,
+                    fontSize: 22,
                     color: greyColor9,
                     fraunces: true,
                   ),
                   10.spaceH,
-                  message.appText(
-                    fontSize: 14.sp,
-                    color: greyColor,
-                    height: 1.4,
-                  ),
+                  message.appText(fontSize: 14, color: greyColor, height: 1.4),
                   24.spaceH,
                   Row(
                     children: [

@@ -8,10 +8,16 @@ class SleepLowConfidenceCubit extends Cubit<SleepLowConfidenceState> {
   SleepLowConfidenceCubit() : super(const SleepLowConfidenceState());
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(const SleepLowConfidenceState());
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const SleepLowConfidenceState());
   }
 
@@ -22,6 +28,9 @@ class SleepLowConfidenceCubit extends Cubit<SleepLowConfidenceState> {
     String? explanation,
     bool? isLoading,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         windowTimeRange: windowTimeRange ?? state.windowTimeRange,

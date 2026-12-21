@@ -14,6 +14,9 @@ class PostSessionPlanCubit extends Cubit<PostSessionPlanState> {
 
   void reset() {
     _resolvedChildId = '';
+    if (isClosed) {
+      return;
+    }
     emit(const PostSessionPlanState());
   }
 
@@ -56,6 +59,9 @@ class PostSessionPlanCubit extends Cubit<PostSessionPlanState> {
     bool clearPlan = false,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

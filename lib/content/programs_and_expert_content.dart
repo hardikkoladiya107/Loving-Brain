@@ -68,7 +68,10 @@ class AskExpertSafetyFilter {
       }
     }
 
-    final String textWithoutDates = trimmed.replaceAll(_calendarDatePattern, ' ');
+    final String textWithoutDates = trimmed.replaceAll(
+      _calendarDatePattern,
+      ' ',
+    );
     final bool hasContact =
         _emailPattern.hasMatch(trimmed) ||
         _explicitUrlPattern.hasMatch(trimmed) ||

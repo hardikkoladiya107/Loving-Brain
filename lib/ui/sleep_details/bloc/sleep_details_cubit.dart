@@ -135,8 +135,9 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
       final List<SleepLogModel> completed = sleepLogs
           .where((SleepLogModel l) => !l.isStillSleeping)
           .toList();
-      final SleepLogModel latest =
-          completed.isNotEmpty ? completed.first : sleepLogs.first;
+      final SleepLogModel latest = completed.isNotEmpty
+          ? completed.first
+          : sleepLogs.first;
       final DateFormat fmt = DateFormat('hh:mm a');
       if (latest.isStillSleeping) {
         calcTimeInSleep = 'In progress';

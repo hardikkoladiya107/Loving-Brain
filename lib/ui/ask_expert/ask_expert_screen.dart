@@ -68,6 +68,15 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
       },
       builder: (BuildContext context, AskExpertState state) {
         final AskExpertCubit cubit = context.read<AskExpertCubit>();
+        if (state.searchQuery.isEmpty && _searchController.text.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted &&
+                context.read<AskExpertCubit>().state.searchQuery.isEmpty &&
+                _searchController.text.isNotEmpty) {
+              _searchController.clear();
+            }
+          });
+        }
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -79,16 +88,29 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                 color: Colors.white,
                 border: Border(top: BorderSide(color: Color(0xFFF0E9E2))),
               ),
-              child: AppButton(
-                height: 48.h,
-                padding: EdgeInsets.zero,
-                title: AppLocale.tr(
-                  context,
-                  LocaleKeys.askAQuestionBtn,
-                  'Ask a question',
-                ),
-                onTap: () => showAskQuestionSheet(context),
-              ),
+              child: cubit.canSubmitQuestions
+                  ? AppButton(
+                      height: 48.h,
+                      padding: EdgeInsets.zero,
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.askAQuestionBtn,
+                        'Ask a question',
+                      ),
+                      onTap: () => showAskQuestionSheet(context),
+                    )
+                  : AppButton(
+                      height: 48.h,
+                      padding: EdgeInsets.zero,
+                      title:
+                          'Unlock with LovingBrain Plus · ₹${state.config.plusMonthlyPriceInr}/mo',
+                      onTap: () async {
+                        await context.push(RoutePaths.membership);
+                        if (context.mounted) {
+                          cubit.init();
+                        }
+                      },
+                    ),
             ),
           ),
           body: SafeArea(
@@ -144,7 +166,9 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
             borderRadius: BorderRadius.circular(24.r),
             onTap: () {
               if (Navigator.of(context).canPop()) {
-                Navigator.of(context).maybePop();
+                Navigator.of(context).pop();
+              } else {
+                GoRouter.maybeOf(context)?.go(RoutePaths.base);
               }
             },
             child: Container(
@@ -316,6 +340,15 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
           decoration: InputDecoration(
             hintText: 'Search common parenting questions...',
             prefixIcon: Icon(Icons.search_rounded, size: 20.sp),
+            suffixIcon: state.searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: Icon(Icons.close_rounded, size: 18.sp),
+                    onPressed: () {
+                      _searchController.clear();
+                      cubit.setSearchQuery('');
+                    },
+                  )
+                : null,
             filled: true,
             fillColor: Colors.white,
             contentPadding: EdgeInsets.symmetric(
@@ -424,6 +457,35 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                   color: darkBlue,
                   textAlign: TextAlign.start,
                 ),
+                if (q.answerSummary.trim().isNotEmpty) ...<Widget>[
+                  10.spaceH,
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(12.w),
+                    decoration: BoxDecoration(
+                      color: lightGreenColor,
+                      borderRadius: BorderRadius.circular(14.r),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        'Mentor response'.appText(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: greenColor,
+                          textAlign: TextAlign.start,
+                        ),
+                        4.spaceH,
+                        q.answerSummary.appText(
+                          fontSize: 13,
+                          color: darkBlue,
+                          height: 1.4,
+                          textAlign: TextAlign.start,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 8.spaceH,
                 'Expected reply: ${q.expectedReplyWindow}'.appText(
                   fontSize: 12,

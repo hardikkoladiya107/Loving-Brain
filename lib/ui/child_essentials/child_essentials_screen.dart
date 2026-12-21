@@ -159,7 +159,7 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                         children: [
                           16.spaceH,
                           "Child essentials".appText(
-                            fontSize: 32.sp,
+                            fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
@@ -167,7 +167,7 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                           8.spaceH,
                           "The few things someone would need in a hurry."
                               .appText(
-                                fontSize: 14.sp,
+                                fontSize: 14,
                                 color: greyColor,
                                 textAlign: TextAlign.start,
                               ),
@@ -209,7 +209,7 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                                 ),
                                 8.spaceW,
                                 "Add another item".appText(
-                                  fontSize: 18.sp,
+                                  fontSize: 18,
                                   color: greyColor14,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -235,7 +235,7 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                                     ),
                                     8.spaceW,
                                     "Who can see this".appText(
-                                      fontSize: 14.sp,
+                                      fontSize: 14,
                                       color: greyColor9,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -247,7 +247,7 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                                         ? "$_coParentName, and anyone else you give access to. Keep it to what a carer or clinician would need quickly not a full medical record."
                                         : "Your linked co-parents, and anyone else you give access to. Keep it to what a carer or clinician would need quickly not a full medical record.")
                                     .appText(
-                                      fontSize: 14.sp,
+                                      fontSize: 14,
                                       color: greyColor9,
                                       textAlign: TextAlign.start,
                                       height: 1.4,
@@ -313,14 +313,14 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   title.appText(
-                    fontSize: 16.sp,
+                    fontSize: 16,
                     color: greyColor9,
                     fontWeight: FontWeight.w500,
                     textAlign: TextAlign.start,
                   ),
                   4.spaceH,
                   subtitle.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: greyColor,
                     textAlign: TextAlign.start,
                   ),
@@ -367,7 +367,7 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
       backgroundColor: const Color(0xFFFEF8F4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
       title: "Add Essential Item".appText(
-        fontSize: 20.sp,
+        fontSize: 20,
         fontWeight: FontWeight.bold,
         color: darkBlue,
         textAlign: TextAlign.start,
@@ -378,7 +378,7 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             "Select category:".appText(
-              fontSize: 14.sp,
+              fontSize: 14,
               color: greyColor,
               textAlign: TextAlign.start,
             ),
@@ -442,7 +442,7 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: "Cancel".appText(fontSize: 14.sp, color: greyColor),
+          child: "Cancel".appText(fontSize: 14, color: greyColor),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -459,7 +459,7 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
             Navigator.pop(context);
           },
           child: "Add".appText(
-            fontSize: 14.sp,
+            fontSize: 14,
             color: Colors.white,
             fontWeight: FontWeight.bold,
           ),

@@ -46,13 +46,13 @@ class AddBehaviourSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 "What would you like to update?".appText(
-                  fontSize: 28.sp,
+                  fontSize: 28,
                   fraunces: true,
                   textAlign: TextAlign.start,
                 ),
                 8.spaceH,
                 "Takes about twenty seconds.".appText(
-                  fontSize: 14.sp,
+                  fontSize: 14,
                   color: greyColor6,
                   height: 1.4,
                   textAlign: TextAlign.start,

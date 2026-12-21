@@ -96,7 +96,7 @@ class ActionConsentScreen extends StatelessWidget {
                           20.spaceH,
                           title.appText(
                             fraunces: true,
-                            fontSize: 28.sp,
+                            fontSize: 28,
                             fontWeight: FontWeight.bold,
                             color: darkBlue,
                             textAlign: TextAlign.center,
@@ -105,7 +105,7 @@ class ActionConsentScreen extends StatelessWidget {
                           if (subtitle != null) ...[
                             10.spaceH,
                             subtitle!.appText(
-                              fontSize: 13.5.sp,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w400,
                               color: const Color(0xFF64748B),
                               textAlign: TextAlign.center,
@@ -158,7 +158,7 @@ class ActionConsentScreen extends StatelessWidget {
                                       12.spaceW,
                                       Expanded(
                                         child: item.appText(
-                                          fontSize: 14.sp,
+                                          fontSize: 14,
                                           fontWeight: FontWeight.w500,
                                           color: darkBlue,
                                           textAlign: TextAlign.start,
@@ -183,7 +183,7 @@ class ActionConsentScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(12.r),
                             ),
                             child: footerNote.appText(
-                              fontSize: 12.5.sp,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w500,
                               color: const Color(0xFF64748B),
                               textAlign: TextAlign.start,
@@ -213,7 +213,7 @@ class ActionConsentScreen extends StatelessWidget {
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 8.h),
                               child: secondaryButtonText!.appText(
-                                fontSize: 15.sp,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: const Color(0xFF64748B),
                                 textAlign: TextAlign.center,

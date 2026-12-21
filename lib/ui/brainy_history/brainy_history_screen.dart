@@ -84,7 +84,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     ),
                     32.spaceH,
                     "History".appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -101,7 +101,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                         child: Column(
                           children: [
                             'Could not load history'.appText(
-                              fontSize: 16.sp,
+                              fontSize: 16,
                               color: darkBlue,
                               fontWeight: FontWeight.w700,
                             ),
@@ -165,7 +165,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                             child:
                                 "History is kept for 30 days to help provide better insights."
                                     .appText(
-                                      fontSize: 12.sp,
+                                      fontSize: 12,
                                       color: greyColor,
                                       textAlign: TextAlign.start,
                                       height: 1.4,
@@ -226,14 +226,14 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     "No conversations yet".appText(
-                      fontSize: 16.sp,
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
                       textAlign: TextAlign.start,
                     ),
                     2.spaceH,
                     "Start a chat with Brainy to see your history here".appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: greyColor,
                       textAlign: TextAlign.start,
                     ),
@@ -244,7 +244,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
           ),
           20.spaceH,
           "SUGGESTED QUESTIONS".appText(
-            fontSize: 11.sp,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
             color: secondaryColor,
             letterSpacing: 1.2,
@@ -278,7 +278,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                       children: [
                         Expanded(
                           child: (s['title'] ?? '').appText(
-                            fontSize: 13.sp,
+                            fontSize: 13,
                             color: greyColor9,
                             fontWeight: FontWeight.w500,
                             textAlign: TextAlign.start,
@@ -303,7 +303,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
 
   Widget _buildSectionTitle(String title, {Color color = secondaryColor}) {
     return title.appText(
-      fontSize: 12.sp,
+      fontSize: 12,
       color: color,
       fontWeight: FontWeight.w700,
       textAlign: TextAlign.start,
@@ -344,14 +344,14 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       item.title.appText(
-                        fontSize: 14.sp,
+                        fontSize: 14,
                         color: greyColor9,
                         fontWeight: FontWeight.w500,
                         textAlign: TextAlign.start,
                       ),
                       4.spaceH,
                       item.subtitle.appText(
-                        fontSize: 12.sp,
+                        fontSize: 12,
                         color: greyColor4,
                         textAlign: TextAlign.start,
                       ),
@@ -410,13 +410,13 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                   ),
                   18.spaceH,
                   "Delete conversation?".appText(
-                    fontSize: 22.sp,
+                    fontSize: 22,
                     color: greyColor9,
                     fraunces: true,
                   ),
                   10.spaceH,
                   "Are you sure you want to delete this conversation? This action cannot be undone."
-                      .appText(fontSize: 14.sp, color: greyColor, height: 1.4),
+                      .appText(fontSize: 14, color: greyColor, height: 1.4),
                   24.spaceH,
                   Row(
                     children: [

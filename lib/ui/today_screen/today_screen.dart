@@ -261,14 +261,14 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           16.spaceH,
           'No child profile linked'.appText(
-            fontSize: 22.sp,
+            fontSize: 22,
             color: greyColor9,
             fraunces: true,
           ),
           10.spaceH,
           'You are not currently linked to a child. You can create a new child profile to start tracking routines, or ask your partner to send an invite.'
               .appText(
-                fontSize: 14.sp,
+                fontSize: 14,
                 color: greyColor,
                 textAlign: TextAlign.center,
                 height: 1.4,

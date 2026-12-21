@@ -186,7 +186,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   ),
                   16.spaceH,
                   "Attach Photos".appText(
-                    fontSize: 20.sp,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: darkBlue,
                     fraunces: true,
@@ -194,7 +194,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   ),
                   4.spaceH,
                   "Take a new photo or choose from your gallery".appText(
-                    fontSize: 13.sp,
+                    fontSize: 13,
                     color: greyColor6,
                     textAlign: TextAlign.start,
                   ),
@@ -244,14 +244,14 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 "Camera".appText(
-                                  fontSize: 15.sp,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: darkBlue,
                                   textAlign: TextAlign.start,
                                 ),
                                 2.spaceH,
                                 "Take a new photo using your camera".appText(
-                                  fontSize: 12.sp,
+                                  fontSize: 12,
                                   color: greyColor6,
                                   textAlign: TextAlign.start,
                                 ),
@@ -314,7 +314,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 "Gallery".appText(
-                                  fontSize: 15.sp,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: darkBlue,
                                   textAlign: TextAlign.start,
@@ -322,7 +322,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                 2.spaceH,
                                 "Select one or multiple photos from gallery"
                                     .appText(
-                                      fontSize: 12.sp,
+                                      fontSize: 12,
                                       color: greyColor6,
                                       textAlign: TextAlign.start,
                                     ),
@@ -408,14 +408,14 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                 ),
                 18.spaceH,
                 "Delete voice note?".appText(
-                  fontSize: 22.sp,
+                  fontSize: 22,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
                 "Are you sure you want to delete this voice note? You will be able to record a new one."
                     .appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       color: greyColor,
                       height: 1.4,
                       textAlign: TextAlign.center,
@@ -706,7 +706,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         "Voice note".appText(
-                                          fontSize: 13.sp,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                           color: darkBlue,
                                         ),
@@ -714,7 +714,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                           state.attachedAudioPosition,
                                           state.attachedAudioDuration,
                                         ).appText(
-                                          fontSize: 12.sp,
+                                          fontSize: 12,
                                           color: darkBlue,
                                           fontWeight: FontWeight.w600,
                                           letterSpacing: 0.2,
@@ -1227,7 +1227,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                             ? "Playing voice note..."
                             : "Play voice note")
                         .appText(
-                          fontSize: 12.sp,
+                          fontSize: 12,
                           color: primaryColor,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1238,7 +1238,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             12.spaceH,
           ],
           headline.appText(
-            fontSize: 22.sp,
+            fontSize: 22,
             fraunces: true,
             textAlign: TextAlign.start,
             height: 1.2,
@@ -1246,7 +1246,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
           if (subtext != null && subtext.isNotEmpty) ...[
             12.spaceH,
             subtext.appText(
-              fontSize: 14.sp,
+              fontSize: 14,
               color: greyColor,
               textAlign: TextAlign.start,
               height: 1.4,
@@ -1270,7 +1270,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                 label:
                     "Call emergency services (${EmergencyDetector.getEmergencyDisplayNumber()})"
                         .appText(
-                          fontSize: 14.sp,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
@@ -1296,7 +1296,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   ),
                 ),
                 child: "Read safety information".appText(
-                  fontSize: 13.sp,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFFD32F2F),
                 ),
@@ -1313,7 +1313,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                 }
               },
               child: "Not now — stay in chat".appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: greyColor9,
               ),
@@ -1332,7 +1332,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   ),
                 ),
                 child: "Read safety information".appText(
-                  fontSize: 13.sp,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFFB45309),
                 ),
@@ -1349,7 +1349,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                 }
               },
               child: "Not now — stay in chat".appText(
-                fontSize: 13.sp,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: greyColor9,
               ),
@@ -1508,7 +1508,7 @@ class _BrainyThinkingIndicatorState extends State<_BrainyThinkingIndicator>
                       children: <Widget>[
                         Flexible(
                           child: "Looking at the last two weeks…".appText(
-                            fontSize: 15.sp,
+                            fontSize: 15,
                             color: greyColor9,
                             fontWeight: FontWeight.w600,
                             textAlign: TextAlign.start,
@@ -1524,7 +1524,7 @@ class _BrainyThinkingIndicatorState extends State<_BrainyThinkingIndicator>
                     ),
                     3.spaceH,
                     "Crafting a thoughtful response for you".appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: greyColor,
                       textAlign: TextAlign.start,
                     ),

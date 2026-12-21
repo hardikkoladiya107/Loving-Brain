@@ -70,7 +70,7 @@ class InstantResultSheet extends StatelessWidget {
             ),
             12.spaceH,
             title.appText(
-              fontSize: 28.sp,
+              fontSize: 28,
               fraunces: true,
               textAlign: TextAlign.start,
             ),
@@ -95,7 +95,7 @@ class InstantResultSheet extends StatelessWidget {
                   10.spaceH,
                   SizedBox(width: 12.h),
                   reason.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     textAlign: TextAlign.start,
                     color: greyColor6,
@@ -146,13 +146,13 @@ class InstantResultSheet extends StatelessWidget {
                     ),
                     10.spaceH,
                     action.appText(
-                      fontSize: 22.sp,
+                      fontSize: 22,
                       fontWeight: FontWeight.w600,
                       textAlign: TextAlign.start,
                     ),
                     6.spaceH,
                     actionSubtitle.appText(
-                      fontSize: 14.sp,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       textAlign: TextAlign.start,
                       color: greyColor6,

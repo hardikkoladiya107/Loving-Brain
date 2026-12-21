@@ -118,7 +118,7 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                     ),
                     24.spaceH,
                     "Request a session".appText(
-                      fontSize: 28.sp,
+                      fontSize: 28,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
@@ -126,7 +126,7 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                     8.spaceH,
                     "$guideName will confirm availability and come back to you."
                         .appText(
-                          fontSize: 14.sp,
+                          fontSize: 14,
                           color: greyColor9,
                           textAlign: TextAlign.start,
                           height: 1.4,
@@ -173,7 +173,7 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                               child:
                                   "We'll share your recent Loving Brain summary with $guideName so you don't have to explain from scratch. You can turn this off."
                                       .appText(
-                                        fontSize: 14.sp,
+                                        fontSize: 14,
                                         color: greyColor9,
                                         textAlign: TextAlign.start,
                                         height: 1.4,
@@ -255,7 +255,7 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
               },
               child: "Or schedule directly via your guide's calendar link"
                   .appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color: primaryColor,
                     fontWeight: FontWeight.w600,
                     textDecoration: TextDecoration.underline,
@@ -360,7 +360,7 @@ class _SessionFieldState extends State<SessionField> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   widget.label.appText(
-                    fontSize: 12.sp,
+                    fontSize: 12,
                     color: hasError
                         ? Colors.red
                         : greyColor9.withValues(alpha: 0.5),
@@ -395,7 +395,7 @@ class _SessionFieldState extends State<SessionField> {
                   if (hasError) ...[
                     4.spaceH,
                     widget.errorText!.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: Colors.red,
                       fontWeight: FontWeight.w500,
                       textAlign: TextAlign.start,

@@ -29,13 +29,13 @@ class NiceWorkCard extends StatelessWidget {
           const InfoChip(iconData: Icons.stars_rounded, chipTitle: 'Nice work'),
           10.spaceH,
           state.niceWorkTitle.appText(
-            fontSize: 16.sp,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
           state.niceWorkSubtitle.appText(
-            fontSize: 12.sp,
+            fontSize: 12,
             color: greyColor6,
             textAlign: TextAlign.start,
           ),

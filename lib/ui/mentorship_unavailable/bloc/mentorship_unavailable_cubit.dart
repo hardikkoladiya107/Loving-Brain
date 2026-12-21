@@ -12,10 +12,16 @@ class MentorshipUnavailableCubit extends Cubit<MentorshipUnavailableState> {
   MentorshipUnavailableCubit() : super(const MentorshipUnavailableState());
 
   void init() {
+    if (isClosed) {
+      return;
+    }
     emit(const MentorshipUnavailableState());
   }
 
   void reset() {
+    if (isClosed) {
+      return;
+    }
     emit(const MentorshipUnavailableState());
   }
 
@@ -24,6 +30,9 @@ class MentorshipUnavailableCubit extends Cubit<MentorshipUnavailableState> {
     bool? isLoading,
     ApiResultStatus? waitlistStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         isWaitlistJoined: isWaitlistJoined ?? state.isWaitlistJoined,

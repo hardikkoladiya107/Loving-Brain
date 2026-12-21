@@ -253,7 +253,9 @@ class DeepLinkManager {
 
     await PendingInvitationManager.save(
       invitationId: invitationId,
-      invitationEmail: CoParentInvitationHelpers.normalizeRecipient(invitedEmail),
+      invitationEmail: CoParentInvitationHelpers.normalizeRecipient(
+        invitedEmail,
+      ),
     );
 
     final BuildContext? ctx = navigatorKey.currentContext;

@@ -25,6 +25,9 @@ class AddChildCubit extends Cubit<AddChildState> {
       DateTime.now().month,
       DateTime.now().day,
     );
+    if (isClosed) {
+      return;
+    }
     emit(
       AddChildState(
         childDob: defaultDob,
@@ -37,6 +40,9 @@ class AddChildCubit extends Cubit<AddChildState> {
 
   void reset() {
     _locationData = null;
+    if (isClosed) {
+      return;
+    }
     emit(const AddChildState());
   }
 
@@ -49,6 +55,9 @@ class AddChildCubit extends Cubit<AddChildState> {
     List<String>? selectedConcerns,
     ApiResultStatus? saveStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         name: name ?? state.name,

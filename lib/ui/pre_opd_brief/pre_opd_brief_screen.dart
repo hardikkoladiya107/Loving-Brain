@@ -12,6 +12,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'bloc/pre_opd_brief_cubit.dart';
@@ -56,105 +57,113 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
     PreOpdBriefCubit cubit,
     PreOpdBriefState state,
   ) async {
-    final TextEditingController sleepCtrl = TextEditingController(
-      text: state.sleepObservation,
-    );
-    final TextEditingController feedingCtrl = TextEditingController(
-      text: state.feedingObservation,
-    );
-    final TextEditingController healthCtrl = TextEditingController(
-      text: state.healthObservation,
-    );
-
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22.r),
-          ),
-          title: 'Edit visit notes'.appText(
-            fontSize: 20,
-            fraunces: true,
-            color: darkBlue,
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                'Sleep'.appText(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                ),
-                4.spaceH,
-                TextField(
-                  controller: sleepCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    hintText: 'Sleep observation',
-                  ),
-                ),
-                10.spaceH,
-                'Feeding'.appText(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                ),
-                4.spaceH,
-                TextField(
-                  controller: feedingCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    hintText: 'Feeding observation',
-                  ),
-                ),
-                10.spaceH,
-                'Health'.appText(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                ),
-                4.spaceH,
-                TextField(
-                  controller: healthCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    hintText: 'Health observation',
-                  ),
-                ),
+    final ({String sleep, String feeding, String health})? result =
+        await showDialog<({String sleep, String feeding, String health})>(
+          context: context,
+          builder: (BuildContext dialogContext) {
+            return TextControllerScope(
+              initialTexts: <String>[
+                state.sleepObservation,
+                state.feedingObservation,
+                state.healthObservation,
               ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: 'Cancel'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: 'Save'.appText(
-                color: primaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+              builder:
+                  (
+                    BuildContext scopeCtx,
+                    List<TextEditingController> controllers,
+                  ) {
+                    final TextEditingController sleepCtrl = controllers[0];
+                    final TextEditingController feedingCtrl = controllers[1];
+                    final TextEditingController healthCtrl = controllers[2];
+                    return AlertDialog(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22.r),
+                      ),
+                      title: 'Edit visit notes'.appText(
+                        fontSize: 20,
+                        fraunces: true,
+                        color: darkBlue,
+                      ),
+                      content: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            'Sleep'.appText(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                            ),
+                            4.spaceH,
+                            TextField(
+                              controller: sleepCtrl,
+                              maxLines: 2,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                hintText: 'Sleep observation',
+                              ),
+                            ),
+                            10.spaceH,
+                            'Feeding'.appText(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                            ),
+                            4.spaceH,
+                            TextField(
+                              controller: feedingCtrl,
+                              maxLines: 2,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                hintText: 'Feeding observation',
+                              ),
+                            ),
+                            10.spaceH,
+                            'Health'.appText(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                            ),
+                            4.spaceH,
+                            TextField(
+                              controller: healthCtrl,
+                              maxLines: 2,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                hintText: 'Health observation',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      actions: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: 'Cancel'.appText(color: greyColor6),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, (
+                            sleep: sleepCtrl.text,
+                            feeding: feedingCtrl.text,
+                            health: healthCtrl.text,
+                          )),
+                          child: 'Save'.appText(
+                            color: primaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+            );
+          },
         );
-      },
-    );
 
-    if (confirmed == true && mounted) {
-      cubit.updateSleep(sleepCtrl.text);
-      cubit.updateFeeding(feedingCtrl.text);
-      cubit.updateHealth(healthCtrl.text);
+    if (result != null && mounted) {
+      cubit.updateSleep(result.sleep);
+      cubit.updateFeeding(result.feeding);
+      cubit.updateHealth(result.health);
     }
-    sleepCtrl.dispose();
-    feedingCtrl.dispose();
-    healthCtrl.dispose();
   }
 
   Future<void> _editDoctorQuestionDialog(
@@ -162,47 +171,52 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
     PreOpdBriefCubit cubit,
     PreOpdBriefState state,
   ) async {
-    final TextEditingController qCtrl = TextEditingController(
-      text: state.topQuestion,
-    );
     final String? updated = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22.r),
-          ),
-          title: AppLocale.tr(
-            dialogContext,
-            LocaleKeys.questionForYourDoctor,
-            'Question for your doctor',
-          ).appText(fontSize: 20, fraunces: true, color: darkBlue),
-          content: TextField(
-            controller: qCtrl,
-            maxLines: 3,
-            autofocus: true,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              hintText: 'What should I keep track of before the next visit?',
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: 'Cancel'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, qCtrl.text.trim()),
-              child: 'Save'.appText(
-                color: primaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        return TextControllerScope(
+          initialTexts: <String>[state.topQuestion],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController qCtrl = controllers.first;
+                return AlertDialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22.r),
+                  ),
+                  title: AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.questionForYourDoctor,
+                    'Question for your doctor',
+                  ).appText(fontSize: 20, fraunces: true, color: darkBlue),
+                  content: TextField(
+                    controller: qCtrl,
+                    maxLines: 3,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      hintText:
+                          'What should I keep track of before the next visit?',
+                    ),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: 'Cancel'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.pop(dialogContext, qCtrl.text.trim()),
+                      child: 'Save'.appText(
+                        color: primaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                );
+              },
         );
       },
     );
-    qCtrl.dispose();
     if (updated != null && mounted) {
       cubit.updateTopQuestion(updated);
     }

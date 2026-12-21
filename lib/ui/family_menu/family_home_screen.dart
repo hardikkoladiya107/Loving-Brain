@@ -13,6 +13,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
 import 'bloc/family_home_cubit.dart';
 import 'bloc/family_home_state.dart';
@@ -52,45 +53,51 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
     BuildContext context,
     FamilyHomeCubit cubit,
   ) async {
-    final TextEditingController ctrl = TextEditingController();
     final String? savedText = await showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22.r),
-          ),
-          title: AppLocale.tr(
-            dialogContext,
-            LocaleKeys.noteForFamilyTitle,
-            'Note for the family',
-          ).appText(fontSize: 20, fraunces: true, color: darkBlue),
-          content: TextField(
-            controller: ctrl,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              hintText: 'e.g. Favourite cup is in the daycare bag.',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: 'Cancel'.appText(color: greyColor6),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, ctrl.text.trim()),
-              child: 'Post note'.appText(
-                color: secondaryColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+        return TextControllerScope(
+          initialTexts: const <String>[''],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController ctrl = controllers.first;
+                return AlertDialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22.r),
+                  ),
+                  title: AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.noteForFamilyTitle,
+                    'Note for the family',
+                  ).appText(fontSize: 20, fraunces: true, color: darkBlue),
+                  content: TextField(
+                    controller: ctrl,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      hintText: 'e.g. Favourite cup is in the daycare bag.',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: 'Cancel'.appText(color: greyColor6),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          Navigator.pop(dialogContext, ctrl.text.trim()),
+                      child: 'Post note'.appText(
+                        color: secondaryColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                );
+              },
         );
       },
     );
-    ctrl.dispose();
     if (savedText != null && savedText.isNotEmpty && context.mounted) {
       await cubit.addFamilyNote(savedText);
     }

@@ -100,7 +100,7 @@ class _EditableFieldCardState extends State<EditableFieldCard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   widget.label.appText(
-                    fontSize: 14.sp,
+                    fontSize: 14,
                     color:
                         (widget.errorText != null &&
                             widget.errorText!.isNotEmpty)
@@ -150,7 +150,7 @@ class _EditableFieldCardState extends State<EditableFieldCard> {
                       widget.errorText!.isNotEmpty) ...[
                     4.spaceH,
                     widget.errorText!.appText(
-                      fontSize: 12.sp,
+                      fontSize: 12,
                       color: Colors.red,
                       fontWeight: FontWeight.w500,
                       textAlign: TextAlign.start,

@@ -32,6 +32,9 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
     ApiResultStatus? logoutStatus,
     ApiResultStatus? deleteAccountStatus,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         user: user ?? state.user,
@@ -52,6 +55,9 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
 
   void reset() {
     _locationData = null;
+    if (isClosed) {
+      return;
+    }
     emit(const ParentProfileV2State());
   }
 
