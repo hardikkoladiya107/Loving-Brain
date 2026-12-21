@@ -81,7 +81,7 @@ class EmergencyDetector {
   static String stripNegatedClauses(String text) {
     return text.replaceAll(
       RegExp(
-        r'\b(?:no|not|without|never|denies|denied|absent|free of)\s+(?:\w+\s+){0,2}?(?:seizures?|convulsions?|chok\w*|struggl\w*\s+(?:to\s+)?breath\w*|difficulty\s+breath\w*|trouble\s+breath\w*|not\s+breath\w*|stopped\s+breath\w*|blue\s+lips|blue\s+face|turned\s+blue|rash(?:es)?|high\s+fever|fever|vomit\w*|dehydrat\w*|blood|fits)\b|\b(?:normal|good|steady|fine)\s+breath\w*\b|\bbreath\w*\s+(?:normally|fine|well|easily)\b',
+        r'\b(?:no|without|never|denies|denied|absent|free of)\s+(?:(?!(?:and|or|but)\b)\w+\s+)?(?:seizures?|convulsions?|chok\w*|struggl\w*\s+(?:to\s+)?breath\w*|difficulty\s+breath\w*|trouble\s+breath\w*|stopped\s+breath\w*|blue\s+lips|blue\s+face|turned\s+blue|rash(?:es)?|high\s+fever|fever|vomit\w*|dehydrat\w*|blood|fits)\b|\bnot\s+(?:a\s+|any\s+|having\s+)?(?:fever|high\s+fever|rash(?:es)?|seizures?|convulsions?|chok\w*|vomit\w*|dehydrat\w*|blood|fits|blue\s+lips|blue\s+face|turned\s+blue)\b|\b(?:normal|good|steady|fine)\s+breath\w*\b|\bbreath\w*\s+(?:normally|fine|well|easily)\b',
         caseSensitive: false,
       ),
       ' ',

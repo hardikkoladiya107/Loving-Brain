@@ -308,6 +308,10 @@ void main() {
     testWidgets(
       'MilestoneObservationSheet keeps radios unselected for notAnswered',
       (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
         final List<MilestoneDefinition> prompts =
             await MilestoneContent.promptsForAgeMonths(
               childName: 'Aarav',
@@ -349,6 +353,7 @@ void main() {
           findsNWidgets(3),
         );
         expect(find.byIcon(Icons.radio_button_checked_rounded), findsNothing);
+        await tester.ensureVisible(find.text('Save observation'));
         await tester.tap(find.text('Save observation'));
         await tester.pumpAndSettle();
         expect(find.text('Save observation'), findsOneWidget);

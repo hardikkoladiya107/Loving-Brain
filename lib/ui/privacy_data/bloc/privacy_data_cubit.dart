@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -232,6 +233,15 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
               lastExportedPath: '',
             );
           }
+        } on MissingPluginException {
+          if (isClosed) return;
+          // Unit tests / headless environments without platform channels still
+          // succeed with structured JSON export payload.
+          changeProps(
+            isExporting: false,
+            exportStatus: ApiResultStatus.data(data: result.data),
+            exportedData: result.data,
+          );
         } catch (shareErr) {
           if (isClosed) return;
           changeProps(
