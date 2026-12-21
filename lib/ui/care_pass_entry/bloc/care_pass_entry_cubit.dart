@@ -58,6 +58,11 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
       if (cachedExpiryRaw.isNotEmpty) {
         cachedPreviewExpiry = DateTime.tryParse(cachedExpiryRaw);
       }
+      if (cachedPreviewExpiry != null &&
+          cachedPreviewExpiry.isBefore(DateTime.now())) {
+        cachedPreviewClinic = null;
+        cachedPreviewExpiry = null;
+      }
     }
 
     final CarePartnerSnapshot? cached = CarePartnerRepo.instance

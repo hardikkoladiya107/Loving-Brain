@@ -91,4 +91,31 @@ class FamilyMembershipHelpers {
     }
     return events.where((T event) => typeOf(event) != 'health_log').toList();
   }
+
+  /// Drops restricted timeline rows according to granular caregiver permissions.
+  static List<T> filterPermittedTimelineEvents<T>({
+    required List<T> events,
+    required bool canViewSleep,
+    required bool canViewFeeding,
+    required bool canViewBehaviour,
+    required bool canViewHealth,
+    required bool canViewFamilyNotes,
+    required String Function(T event) typeOf,
+  }) {
+    return events.where((T event) {
+      final String t = typeOf(event).toLowerCase();
+      if (!canViewHealth && t == 'health_log') return false;
+      if (!canViewFeeding && (t == 'feeding_log' || t == 'feed')) return false;
+      if (!canViewSleep &&
+          (t == 'sleep_log' || t == 'sleep_start' || t == 'sleep_end')) {
+        return false;
+      }
+      if (!canViewBehaviour &&
+          (t == 'tantrum_log' || t == 'help_flow' || t == 'calm_plan')) {
+        return false;
+      }
+      if (!canViewFamilyNotes && t == 'quick_note') return false;
+      return true;
+    }).toList();
+  }
 }

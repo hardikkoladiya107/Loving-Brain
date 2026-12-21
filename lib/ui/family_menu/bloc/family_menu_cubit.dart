@@ -21,6 +21,8 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
 
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
   _childSubscription;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  _permissionsSubscription;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _inviteSubscription;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
   _incomingInviteSubscription;
@@ -44,6 +46,8 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
   void reset() {
     _childSubscription?.cancel();
     _childSubscription = null;
+    _permissionsSubscription?.cancel();
+    _permissionsSubscription = null;
     _inviteSubscription?.cancel();
     _inviteSubscription = null;
     _incomingInviteSubscription?.cancel();
@@ -53,24 +57,80 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
 
   void _setupStreams(String? childId, String? userEmail) {
     _childSubscription?.cancel();
+    _permissionsSubscription?.cancel();
     _inviteSubscription?.cancel();
     _incomingInviteSubscription?.cancel();
 
+    final String? uid = preferences.getUserModel()?.uid;
     if (childId != null && childId.isNotEmpty) {
       try {
         _childSubscription = FirebaseFirestore.instance
             .collection('children')
             .doc(childId)
             .snapshots()
-            .listen((DocumentSnapshot<Map<String, dynamic>> snap) {
-              if (!isClosed) {
-                _loadCaregivers();
-              }
-            }, onError: (_) {});
+            .listen(
+              (DocumentSnapshot<Map<String, dynamic>> snap) async {
+                if (isClosed) return;
+                if (!snap.exists ||
+                    (uid != null &&
+                        uid.isNotEmpty &&
+                        snap.data()?['parent_reference_ids'] is List &&
+                        !(snap.data()!['parent_reference_ids'] as List<dynamic>)
+                            .contains(uid))) {
+                  if (uid != null && uid.isNotEmpty) {
+                    await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
+                  }
+                  if (!isClosed) await _loadCaregivers();
+                  return;
+                }
+                await _loadCaregivers();
+              },
+              onError: (_) async {
+                if (isClosed) return;
+                if (uid != null && uid.isNotEmpty) {
+                  await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
+                }
+                if (!isClosed) await _loadCaregivers();
+              },
+            );
       } catch (_) {}
+
+      if (uid != null && uid.isNotEmpty) {
+        try {
+          _permissionsSubscription = FirebaseFirestore.instance
+              .collection('children')
+              .doc(childId)
+              .collection('caregiver_permissions')
+              .doc(uid)
+              .snapshots()
+              .listen(
+                (DocumentSnapshot<Map<String, dynamic>> pSnap) async {
+                  if (isClosed) return;
+                  if (pSnap.exists && pSnap.data() != null) {
+                    final Map<String, dynamic> sanitizedData =
+                        Map<String, dynamic>.from(
+                          OfflineSyncRepo.sanitizeForJson(pSnap.data()!) as Map,
+                        );
+                    await preferences.saveCaregiverPermissions(sanitizedData);
+                    await preferences.putString(
+                      'caregiver_permissions_${childId}_$uid',
+                      json.encode(sanitizedData),
+                    );
+                    await preferences.putString(
+                      'caregiver_permissions_$uid',
+                      json.encode(sanitizedData),
+                    );
+                  }
+                },
+                onError: (_) async {
+                  if (isClosed) return;
+                  await AuthRepo.instance.syncUserAndDefaultChild(uId: uid);
+                },
+              );
+        } catch (_) {}
+      }
     }
 
-    final String? uid = preferences.getUserModel()?.uid;
     if (uid != null && uid.isNotEmpty) {
       try {
         _inviteSubscription = FirebaseFirestore.instance
@@ -133,28 +193,28 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
                       OfflineSyncRepo.sanitizeForJson(pDoc.data()) as Map,
                     );
                 await preferences.saveCaregiverPermissions(sanitizedData);
-                await preferences.putString(
-                  'caregiver_permissions_${pDoc.id}',
-                  json.encode(sanitizedData),
-                );
-              }
-            })
-            .catchError((_) {}),
-      if (userEmail != null && userEmail.isNotEmpty)
-        CoParentRepo.instance
-            .getPendingInvitations(fromEmail: userEmail)
-            .then((ApiResultStatus<List<Map<String, dynamic>>> pendingRes) {
-              pendingRes.whenOrNull(
-                data: (List<Map<String, dynamic>> items) {
-                  for (final Map<String, dynamic> item in items) {
-                    pending.add(
-                      _caregiverFromInvite(item, status: 'Awaiting response'),
-                    );
-                  }
-                },
-              );
-            })
-            .catchError((_) {}),
+              if (childId.isNotEmpty)
+                'caregiver_permissions_${childId}_${pDoc.id}',
+            ]) {
+              await preferences.putString(cacheKey, json.encode(sanitizedData));
+            }
+          }
+        })
+        .catchError((_) {}),
+      CoParentRepo.instance
+          .getPendingInvitations(fromEmail: userEmail ?? '')
+          .then((ApiResultStatus<List<Map<String, dynamic>>> pendingRes) {
+            pendingRes.whenOrNull(
+              data: (List<Map<String, dynamic>> items) {
+                for (final Map<String, dynamic> item in items) {
+                  pending.add(
+                    _caregiverFromInvite(item, status: 'Awaiting response'),
+                  );
+                }
+              },
+            );
+          })
+          .catchError((_) {}),
       CoParentRepo.instance
           .getIncomingPendingInvitations()
           .then((List<Map<String, dynamic>> incomingDocs) {
@@ -228,9 +288,14 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
       final String? partnerName = partnerUser?.parentName?.trim();
       final String? dispName = partnerUser?.displayName?.trim();
       final String? rel = partnerUser?.relationshipToChild?.trim();
-      final String email = partnerUser?.email ?? partnerUser?.parentEmail ?? '';
-      final String emailLocal = email.contains('@')
-          ? email.split('@')[0].toLowerCase()
+      final String rawEmail =
+          partnerUser?.email ?? partnerUser?.parentEmail ?? '';
+      final String phone = partnerUser?.phoneNumber ?? '';
+      final String contact = rawEmail.trim().isNotEmpty
+          ? rawEmail.trim()
+          : phone.trim();
+      final String emailLocal = rawEmail.contains('@')
+          ? rawEmail.split('@')[0].toLowerCase()
           : '';
 
       String name = 'Partner';
@@ -255,7 +320,7 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
         CaregiverItem(
           id: pid,
           name: name,
-          email: email,
+          email: contact,
           role:
               partnerUser?.relationshipToChild ??
               (isPartnerOwner ? 'Primary Parent' : 'Co-Parent'),
@@ -343,6 +408,7 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
   @override
   Future<void> close() {
     _childSubscription?.cancel();
+    _permissionsSubscription?.cancel();
     _inviteSubscription?.cancel();
     _incomingInviteSubscription?.cancel();
     return super.close();

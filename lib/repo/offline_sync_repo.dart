@@ -181,32 +181,35 @@ class OfflineSyncRepo {
                       .add(firestorePayload)
                       .timeout(const Duration(seconds: 6));
 
-              final String noteText =
-                  (item.payload['note'] as String?)?.trim() ?? '';
-              final String author =
-                  preferences.getUserModel()?.parentName?.trim() ??
-                  preferences.getUserModel()?.displayName?.trim() ??
-                  '';
-              await childrenCollection
-                  .doc(childId)
-                  .collection('events')
-                  .add(<String, dynamic>{
-                    'type': 'quick_note',
-                    'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                    'title': 'Quick note',
-                    'subtitle': noteText.isNotEmpty ? noteText : 'Voice note',
-                    if (author.isNotEmpty) 'authorName': author,
-                    if (item.payload['audioLocalPath'] != null)
-                      'audioLocalPath': item.payload['audioLocalPath'],
-                    if (item.payload['audioDurationSeconds'] != null)
-                      'audioDurationSeconds':
-                          item.payload['audioDurationSeconds'],
-                    'createdAt': FieldValue.serverTimestamp(),
-                    'userId': currentUid,
-                    'childId': childId,
-                    'noteId': docRef.id,
-                  })
-                  .timeout(const Duration(seconds: 6));
+              if (item.payload['isSharedFamilyNote'] == true) {
+                final String noteText =
+                    (item.payload['note'] as String?)?.trim() ?? '';
+                final String author =
+                    preferences.getUserModel()?.parentName?.trim() ??
+                    preferences.getUserModel()?.displayName?.trim() ??
+                    '';
+                await childrenCollection
+                    .doc(childId)
+                    .collection('events')
+                    .add(<String, dynamic>{
+                      'type': 'quick_note',
+                      'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                      'title': 'Quick note',
+                      'subtitle': noteText.isNotEmpty ? noteText : 'Voice note',
+                      if (author.isNotEmpty) 'authorName': author,
+                      if (item.payload['audioLocalPath'] != null)
+                        'audioLocalPath': item.payload['audioLocalPath'],
+                      if (item.payload['audioDurationSeconds'] != null)
+                        'audioDurationSeconds':
+                            item.payload['audioDurationSeconds'],
+                      'isSharedFamilyNote': true,
+                      'createdAt': FieldValue.serverTimestamp(),
+                      'userId': currentUid,
+                      'childId': childId,
+                      'noteId': docRef.id,
+                    })
+                    .timeout(const Duration(seconds: 6));
+              }
               success = true;
               break;
 
@@ -464,11 +467,6 @@ class OfflineSyncRepo {
 
               final String childMood =
                   (item.payload['childMood'] as String?) ?? 'Calm';
-              final String parentMood =
-                  (item.payload['parentMood'] as String?) ?? '';
-              final String parentPart = parentMood.isNotEmpty
-                  ? ' • Parent: $parentMood'
-                  : '';
 
               await childrenCollection
                   .doc(childId)
@@ -477,7 +475,7 @@ class OfflineSyncRepo {
                     'type': 'mood_log',
                     'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
                     'title': 'Mood check-in',
-                    'subtitle': 'Child: $childMood$parentPart',
+                    'subtitle': 'Child: $childMood',
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,
                     'childId': childId,

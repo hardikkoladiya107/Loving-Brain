@@ -183,8 +183,11 @@ class EnergyBridgeSleepCalculator {
     );
     final int effectiveAgeMonths = ageMonths > 0 ? ageMonths : 12;
 
-    // 2. Check if any personal logs exist
-    if (sleepLogs.isEmpty) {
+    // 2. Filter out unfinished "still sleeping" sessions and check if completed logs exist
+    final List<SleepLogModel> completedLogs = sleepLogs
+        .where((SleepLogModel l) => !l.isStillSleeping)
+        .toList();
+    if (completedLogs.isEmpty) {
       final DateTime defaultBedtime = _resolveBaselineBedtime(
         now: now,
         child: child,
@@ -242,7 +245,9 @@ class EnergyBridgeSleepCalculator {
     final DateTime todayMidnight = DateTime(now.year, now.month, now.day);
 
     // Sort logs descending by wakeTime
-    final List<SleepLogModel> sortedLogs = List<SleepLogModel>.from(sleepLogs)
+    final List<SleepLogModel> sortedLogs = List<SleepLogModel>.from(
+      completedLogs,
+    )
       ..sort(
         (SleepLogModel a, SleepLogModel b) => b.wakeTime.compareTo(a.wakeTime),
       );

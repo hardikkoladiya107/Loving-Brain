@@ -231,11 +231,33 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                     ),
                   ),
                   16.spaceH,
+                  if (items.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      margin: EdgeInsets.only(bottom: 12.h),
+                      padding: EdgeInsets.all(16.w),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(color: const Color(0xFFF0E9E2)),
+                      ),
+                      child:
+                          'No prompts in "${state.selectedDomain}" for this age yet. Try All to view all current milestones.'
+                              .appText(
+                                fontSize: 13.5,
+                                color: greyColor6,
+                                textAlign: TextAlign.start,
+                              ),
+                    ),
                   ...items.map((MilestoneDefinition item) {
-                    final MilestoneObservationStatus obsStatus = cubit
-                        .statusFor(item.key);
+                    final MilestoneObservationModel? obs =
+                        state.observations[item.key];
+                    final MilestoneObservationStatus obsStatus =
+                        obs?.status ?? MilestoneObservationStatus.notAnswered;
                     final bool isNoticed =
                         obsStatus == MilestoneObservationStatus.noticed;
+                    final String observerName =
+                        obs?.updatedByName.trim() ?? '';
                     return Container(
                       margin: EdgeInsets.only(bottom: 12.h),
                       decoration: BoxDecoration(
@@ -330,6 +352,17 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                                 height: 1.4,
                                 textAlign: TextAlign.start,
                               ),
+                              if (obsStatus !=
+                                      MilestoneObservationStatus.notAnswered &&
+                                  observerName.isNotEmpty) ...<Widget>[
+                                6.spaceH,
+                                'Observed by $observerName'.appText(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
+                              ],
                             ],
                           ),
                         ),

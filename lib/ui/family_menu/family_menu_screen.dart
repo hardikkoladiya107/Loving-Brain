@@ -7,6 +7,7 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
+import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -40,9 +41,21 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
   }
 
   String _buildCaregiverSubtitle(CaregiverItem c) {
-    Map<String, dynamic>? saved = preferences.getCaregiverPermissions(c.email);
-    if (saved == null && c.id.isNotEmpty) {
-      saved = preferences.getCaregiverPermissions(c.id);
+    final String childId = preferences.getChildModel()?.reference?.id ?? '';
+    Map<String, dynamic>? saved;
+    if (childId.isNotEmpty) {
+      if (c.id.isNotEmpty) {
+        saved ??= preferences.getCaregiverPermissions('${childId}_${c.id}');
+      }
+      if (c.email.isNotEmpty) {
+        saved ??= preferences.getCaregiverPermissions('${childId}_${c.email}');
+      }
+    }
+    if (c.id.isNotEmpty) {
+      saved ??= preferences.getCaregiverPermissions(c.id);
+    }
+    if (saved == null && c.email.isNotEmpty) {
+      saved = preferences.getCaregiverPermissions(c.email);
     }
     if (saved != null) {
       final CaregiverPermissionsModel p = CaregiverPermissionsModel.fromMap(
@@ -53,13 +66,16 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
       if (p.canViewFeeding) parts.add('feeding');
       if (p.canViewBehaviour) parts.add('behaviour');
       if (p.canViewHealthNotes) parts.add('health');
+      if (p.canViewVaccination) parts.add('vaccination');
       if (p.canViewPlans) parts.add('visits');
+      if (p.canViewChildEssentials) parts.add('essentials');
       if (p.canViewFamilyNotes) parts.add('notes');
+      if (p.canViewMentorSummaries) parts.add('mentor');
       if (parts.isNotEmpty) {
         return "${c.role} · ${parts.join(', ')}";
       }
     }
-    return "${c.role} · sleep, behaviour, plans";
+    return "${c.role} · limited view";
   }
 
   @override

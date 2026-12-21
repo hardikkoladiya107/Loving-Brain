@@ -72,6 +72,7 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const FamilyHomeState());
   }
 
@@ -93,6 +94,7 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
     final bool allowSleep = perms?.canViewSleep ?? true;
     final bool allowFeeding = perms?.canViewFeeding ?? true;
     final bool allowPlans = perms?.canViewPlans ?? true;
+    final bool allowVaccination = perms?.canViewVaccination ?? true;
     final bool allowEssentials = perms?.canViewChildEssentials ?? true;
     final bool allowNotes = perms?.canViewFamilyNotes ?? true;
 
@@ -166,15 +168,17 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
 
       final CarePartnerSnapshot? snap = CarePartnerRepo.instance
           .cachedSnapshotFor(childId: childId);
-      if (snap != null && allowPlans) {
-        final DateTime? booked = snap.visits
-            .where((ClinicVisitModel v) => v.bookedAt != null)
-            .map((ClinicVisitModel v) => v.bookedAt)
-            .firstOrNull;
+      if (snap != null && (allowPlans || allowVaccination)) {
+        final DateTime? booked = allowPlans
+            ? snap.visits
+                  .where((ClinicVisitModel v) => v.bookedAt != null)
+                  .map((ClinicVisitModel v) => v.bookedAt)
+                  .firstOrNull
+            : null;
         if (booked != null) {
           visitText = DateFormat('d MMM · Follow-up reminder').format(booked);
           visitBadge = 'Shared';
-        } else if (snap.careEvents.isNotEmpty) {
+        } else if (allowVaccination && snap.careEvents.isNotEmpty) {
           final ChildCareEventModel firstOpen = snap.careEvents.firstWhere(
             (ChildCareEventModel e) => !e.isFullyDone,
             orElse: () => snap.careEvents.first,

@@ -55,13 +55,18 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
     final CareTimelineCubit cubit = context.read<CareTimelineCubit>();
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime firstDate = today;
+    final DateTime lastDate = today.add(const Duration(days: 365));
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate:
-          event.effectiveConfirmedAppointment ??
-          today.add(const Duration(days: 3)),
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 365)),
+      initialDate: clampPickerDate(
+        event.effectiveConfirmedAppointment ??
+            today.add(const Duration(days: 3)),
+        firstDate,
+        lastDate,
+      ),
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (picked != null && context.mounted) {
       await cubit.updateEventStatus(
@@ -144,13 +149,17 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
               onPressed: () async {
                 final DateTime now = DateTime.now();
                 final DateTime today = DateTime(now.year, now.month, now.day);
+                final DateTime lastDate = today.add(const Duration(days: 365));
                 final DateTime? picked = await showDatePicker(
                   context: dialogContext,
-                  initialDate:
-                      event.clinicConfirmedFollowupAt ??
-                      today.add(const Duration(days: 7)),
+                  initialDate: clampPickerDate(
+                    event.clinicConfirmedFollowupAt ??
+                        today.add(const Duration(days: 7)),
+                    today,
+                    lastDate,
+                  ),
                   firstDate: today,
-                  lastDate: today.add(const Duration(days: 365)),
+                  lastDate: lastDate,
                 );
                 if (dialogContext.mounted) {
                   Navigator.of(dialogContext).pop<DateTime?>(picked);
@@ -208,11 +217,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
     }
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime lastDate = today.add(const Duration(days: 730));
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: item.reminderDate ?? today.add(const Duration(days: 7)),
+      initialDate: clampPickerDate(
+        item.reminderDate ?? today.add(const Duration(days: 7)),
+        today,
+        lastDate,
+      ),
       firstDate: today,
-      lastDate: today.add(const Duration(days: 730)),
+      lastDate: lastDate,
     );
     if (picked != null && context.mounted) {
       await cubit.toggleOptionalVaccineReminder(

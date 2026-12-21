@@ -32,6 +32,7 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
     String? whatCouldChange,
     bool? hasRealLogs,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,
@@ -54,6 +55,7 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const SleepDetailsState());
   }
 
@@ -130,18 +132,32 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
     final bool hasLogs = sleepLogs.isNotEmpty;
 
     if (hasLogs) {
-      final SleepLogModel latest = sleepLogs.first;
-      final int diffMins =
-          latest.durationMinutes ??
-          latest.wakeTime.difference(latest.bedTime).inMinutes.abs();
-      final int hours = diffMins ~/ 60;
-      final int mins = diffMins % 60;
-      calcTimeInSleep = '${hours}h ${mins}m';
-
+      final List<SleepLogModel> completed = sleepLogs
+          .where((SleepLogModel l) => !l.isStillSleeping)
+          .toList();
+      final SleepLogModel latest =
+          completed.isNotEmpty ? completed.first : sleepLogs.first;
       final DateFormat fmt = DateFormat('hh:mm a');
-      calcWakeUpTime = latest.wokeUpTime ?? fmt.format(latest.wakeTime);
-      calcWentToBed = latest.fellAsleepTime ?? fmt.format(latest.bedTime);
-      calcQuality = '${latest.sleepQualityIndex + 1}/5';
+      if (latest.isStillSleeping) {
+        calcTimeInSleep = 'In progress';
+        calcWakeUpTime = 'Still sleeping';
+        calcWentToBed = latest.fellAsleepTime ?? fmt.format(latest.bedTime);
+        calcQuality = latest.sleepQualityIndex >= 0
+            ? '${latest.sleepQualityIndex + 1}/5'
+            : 'Not rated';
+      } else {
+        final int diffMins =
+            latest.durationMinutes ??
+            latest.wakeTime.difference(latest.bedTime).inMinutes.abs();
+        final int hours = diffMins ~/ 60;
+        final int mins = diffMins % 60;
+        calcTimeInSleep = '${hours}h ${mins}m';
+        calcWakeUpTime = latest.wokeUpTime ?? fmt.format(latest.wakeTime);
+        calcWentToBed = latest.fellAsleepTime ?? fmt.format(latest.bedTime);
+        calcQuality = latest.sleepQualityIndex >= 0
+            ? '${latest.sleepQualityIndex + 1}/5'
+            : 'Not rated';
+      }
       calcFellAsleepTime = latest.isNightWaking ? '1 waking' : 'None';
     }
 

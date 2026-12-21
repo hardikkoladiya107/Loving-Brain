@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -440,10 +441,7 @@ class TodayLogRepo {
         } catch (_) {}
       }
 
-      // Write to unified events timeline
-      final String parentPart = log.parentMood.isNotEmpty
-          ? ' • Parent: ${log.parentMood}'
-          : '';
+      // Write to unified events timeline (parent mood stays strictly private)
       await _childrenCollection
           .doc(childId)
           .collection('events')
@@ -451,7 +449,7 @@ class TodayLogRepo {
             'type': 'mood_log',
             'timestamp': Timestamp.fromDate(log.logTime.toUtc()),
             'title': 'Mood check-in',
-            'subtitle': 'Child: ${log.childMood}$parentPart',
+            'subtitle': 'Child: ${log.childMood}',
             'createdAt': FieldValue.serverTimestamp(),
             'userId': uid,
             'childId': childId,
@@ -761,32 +759,35 @@ class TodayLogRepo {
               .add(log.toMap())
               .timeout(const Duration(seconds: 4));
 
-      // Write to unified events timeline
-      final String author =
-          preferences.getUserModel()?.parentName?.trim() ??
-          preferences.getUserModel()?.displayName?.trim() ??
-          '';
-      await _childrenCollection
-          .doc(childId)
-          .collection('events')
-          .add({
-            'type': 'quick_note',
-            'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
-            'title': 'Quick note',
-            'subtitle': log.note.trim().isNotEmpty
-                ? log.note.trim()
-                : 'Voice note',
-            if (author.isNotEmpty) 'authorName': author,
-            if (log.audioLocalPath != null)
-              'audioLocalPath': log.audioLocalPath,
-            if (log.audioDurationSeconds != null)
-              'audioDurationSeconds': log.audioDurationSeconds,
-            'createdAt': FieldValue.serverTimestamp(),
-            'userId': log.userId,
-            'childId': childId,
-            'noteId': docRef.id,
-          })
-          .timeout(const Duration(seconds: 4));
+      // Only fan out explicitly shared family notes to the shared timeline.
+      if (log.isSharedFamilyNote) {
+        final String author =
+            preferences.getUserModel()?.parentName?.trim() ??
+            preferences.getUserModel()?.displayName?.trim() ??
+            '';
+        await _childrenCollection
+            .doc(childId)
+            .collection('events')
+            .add({
+              'type': 'quick_note',
+              'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
+              'title': 'Quick note',
+              'subtitle': log.note.trim().isNotEmpty
+                  ? log.note.trim()
+                  : 'Voice note',
+              if (author.isNotEmpty) 'authorName': author,
+              if (log.audioLocalPath != null)
+                'audioLocalPath': log.audioLocalPath,
+              if (log.audioDurationSeconds != null)
+                'audioDurationSeconds': log.audioDurationSeconds,
+              'isSharedFamilyNote': true,
+              'createdAt': FieldValue.serverTimestamp(),
+              'userId': log.userId,
+              'childId': childId,
+              'noteId': docRef.id,
+            })
+            .timeout(const Duration(seconds: 4));
+      }
 
       return ApiResultStatus.data(data: docRef.id);
     } catch (e) {
@@ -815,13 +816,17 @@ class TodayLogRepo {
       final QuerySnapshot<Map<String, dynamic>> snap = await _childrenCollection
           .doc(childId)
           .collection('sleep_logs')
-          .orderBy('date', descending: true)
+          .orderBy('bedTime', descending: true)
           .limit(limit)
           .get();
 
       final List<SleepLogModel> list = snap.docs
           .map(SleepLogModel.fromDoc)
-          .toList();
+          .toList()
+        ..sort(
+          (SleepLogModel a, SleepLogModel b) =>
+              b.bedTime.compareTo(a.bedTime),
+        );
       return ApiResultStatus.data(data: list);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -861,9 +866,25 @@ class TodayLogRepo {
           .limit(limit)
           .get();
 
-      final List<MoodLogModel> list = snap.docs
-          .map(MoodLogModel.fromDoc)
-          .toList();
+      final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
+      final List<MoodLogModel> list = snap.docs.map((doc) {
+        final MoodLogModel m = MoodLogModel.fromDoc(doc);
+        final String authorUid = (m.userId ?? '').trim();
+        if (authorUid.isNotEmpty &&
+            currentUid.isNotEmpty &&
+            authorUid != currentUid) {
+          return MoodLogModel(
+            id: m.id,
+            childMood: m.childMood,
+            parentMood: '',
+            logTime: m.logTime,
+            userId: m.userId,
+            childId: m.childId,
+            createdAt: m.createdAt,
+          );
+        }
+        return m;
+      }).toList();
       return ApiResultStatus.data(data: list);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -931,9 +952,24 @@ class TodayLogRepo {
       );
     }
 
+    final String childId = child.reference?.id ?? '';
     final String email = user.email?.trim() ?? '';
+    final String phone = user.phoneNumber?.trim() ?? '';
     Map<String, dynamic>? saved;
-    if (email.isNotEmpty) {
+    if (childId.isNotEmpty) {
+      if (currentUid.isNotEmpty) {
+        saved ??= preferences.getCaregiverPermissions(
+          '${childId}_$currentUid',
+        );
+      }
+      if (saved == null && email.isNotEmpty) {
+        saved = preferences.getCaregiverPermissions('${childId}_$email');
+      }
+      if (saved == null && phone.isNotEmpty) {
+        saved = preferences.getCaregiverPermissions('${childId}_$phone');
+      }
+    }
+    if (saved == null && email.isNotEmpty) {
       saved = preferences.getCaregiverPermissions(email);
     }
     if (saved == null && currentUid.isNotEmpty) {
@@ -943,10 +979,75 @@ class TodayLogRepo {
       return CaregiverPermissionsModel.fromMap(saved);
     }
     return CaregiverPermissionsModel.defaultForRole(
-      email: email,
+      email: email.isNotEmpty ? email : phone,
       role: user.relationshipToChild ?? 'Partner',
       name: user.parentName,
     );
+  }
+
+  /// Syncs the active caregiver's own `caregiver_permissions/{uid}` document
+  /// from Firestore and caches it under child-scoped keys.
+  Future<CaregiverPermissionsModel?> syncCurrentCaregiverPermissions({
+    required String childId,
+  }) async {
+    final String cid = childId.trim();
+    if (cid.isEmpty) return null;
+    final UserModel? user = preferences.getUserModel();
+    final String uid = (user?.uid ?? '').trim();
+    final String email = (user?.email ?? '').trim().toLowerCase();
+    final String phone = (user?.phoneNumber ?? '').trim();
+    if (uid.isEmpty && email.isEmpty) return null;
+
+    try {
+      final CollectionReference<Map<String, dynamic>> col = _childrenCollection
+          .doc(cid)
+          .collection('caregiver_permissions');
+      DocumentSnapshot<Map<String, dynamic>>? snap;
+      if (uid.isNotEmpty) {
+        final DocumentSnapshot<Map<String, dynamic>> byUid = await col
+            .doc(uid)
+            .get()
+            .timeout(const Duration(seconds: 4));
+        if (byUid.exists) snap = byUid;
+      }
+      if (snap == null && email.isNotEmpty) {
+        final DocumentSnapshot<Map<String, dynamic>> byEmail = await col
+            .doc(email)
+            .get()
+            .timeout(const Duration(seconds: 4));
+        if (byEmail.exists) snap = byEmail;
+      }
+      if (snap != null && snap.exists && snap.data() != null) {
+        final CaregiverPermissionsModel model =
+            CaregiverPermissionsModel.fromMap(snap.data()!);
+        final Map<String, dynamic> serialized = model.toMap();
+        await preferences.saveCaregiverPermissions(serialized);
+        if (uid.isNotEmpty) {
+          await preferences.putString(
+            'caregiver_permissions_${cid}_$uid',
+            json.encode(serialized),
+          );
+          await preferences.putString(
+            'caregiver_permissions_$uid',
+            json.encode(serialized),
+          );
+        }
+        if (email.isNotEmpty) {
+          await preferences.putString(
+            'caregiver_permissions_${cid}_$email',
+            json.encode(serialized),
+          );
+        }
+        if (phone.isNotEmpty) {
+          await preferences.putString(
+            'caregiver_permissions_${cid}_$phone',
+            json.encode(serialized),
+          );
+        }
+        return model;
+      }
+    } catch (_) {}
+    return resolveCurrentCaregiverPermissions();
   }
 
   /// Resolves caregiver permissions for current user context (Screen 58, Doc 01 §15).
@@ -973,24 +1074,70 @@ class TodayLogRepo {
       return false;
     }
 
-    final String email = user.email?.trim() ?? '';
-    Map<String, dynamic>? saved;
-    if (email.isNotEmpty) {
-      saved = preferences.getCaregiverPermissions(email);
-    }
-    if (saved == null && currentUid.isNotEmpty) {
-      saved = preferences.getCaregiverPermissions(currentUid);
-    }
-
-    if (saved != null) {
-      final CaregiverPermissionsModel p = CaregiverPermissionsModel.fromMap(
-        saved,
-      );
-      return p.canViewHealthNotes;
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
+    if (perms != null) {
+      return perms.canViewHealthNotes;
     }
 
     // By default per V2 spec, Health notes are strictly private for secondary caregivers.
     return false;
+  }
+
+  bool canCurrentCaregiverViewSleep() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true;
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
+    return perms?.canViewSleep ?? true;
+  }
+
+  bool canCurrentCaregiverViewBehaviour() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true;
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
+    return perms?.canViewBehaviour ?? true;
+  }
+
+  bool canCurrentCaregiverViewVaccination() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true;
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
+    return perms?.canViewVaccination ?? true;
+  }
+
+  bool canCurrentCaregiverViewChildEssentials() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true;
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
+    return perms?.canViewChildEssentials ?? true;
   }
 
   bool canCurrentCaregiverViewFeeding() {
@@ -1044,17 +1191,23 @@ class TodayLogRepo {
         data: <QuickNoteModel>[],
       );
     }
-    final ApiResultStatus<List<QuickNoteModel>> res = await getRecentQuickNotes(
-      childId,
-      limit: limit,
-    );
-    if (res is Data<List<QuickNoteModel>>) {
-      final List<QuickNoteModel> sharedOnly = res.data
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snap = await _childrenCollection
+          .doc(childId)
+          .collection('quick_notes')
+          .where('isSharedFamilyNote', isEqualTo: true)
+          .orderBy('timestamp', descending: true)
+          .limit(limit)
+          .get();
+
+      final List<QuickNoteModel> sharedOnly = snap.docs
+          .map(QuickNoteModel.fromDoc)
           .where((QuickNoteModel note) => note.isSharedFamilyNote)
           .toList();
       return ApiResultStatus<List<QuickNoteModel>>.data(data: sharedOnly);
+    } catch (e) {
+      return ApiResultStatus.error(error: Exception(e.toString()));
     }
-    return res;
   }
 
   Future<ApiResultStatus<String>> addSharedFamilyNote({
@@ -1109,6 +1262,11 @@ class TodayLogRepo {
     int limit = 10,
   }) async {
     try {
+      final bool isSecondaryCaregiver =
+          resolveCurrentCaregiverPermissions() != null;
+      if (isSecondaryCaregiver) {
+        return getSharedFamilyNotes(childId, limit: limit);
+      }
       final QuerySnapshot<Map<String, dynamic>> snap = await _childrenCollection
           .doc(childId)
           .collection('quick_notes')
@@ -1137,12 +1295,27 @@ class TodayLogRepo {
           .limit(limit)
           .get();
 
+      final List<TimelineEventModel> rawEvents = snap.docs
+          .where((QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+            final Map<String, dynamic> d = doc.data();
+            if (d['type'] == 'quick_note' && d['isSharedFamilyNote'] == false) {
+              return false;
+            }
+            return true;
+          })
+          .map(TimelineEventModel.fromFirestore)
+          .toList();
+
       final List<TimelineEventModel> list =
-          FamilyMembershipHelpers.filterHealthTimelineEvents<
+          FamilyMembershipHelpers.filterPermittedTimelineEvents<
             TimelineEventModel
           >(
-            events: snap.docs.map(TimelineEventModel.fromFirestore).toList(),
+            events: rawEvents,
+            canViewSleep: canCurrentCaregiverViewSleep(),
+            canViewFeeding: canCurrentCaregiverViewFeeding(),
+            canViewBehaviour: canCurrentCaregiverViewBehaviour(),
             canViewHealth: canCurrentCaregiverViewHealth(),
+            canViewFamilyNotes: canCurrentCaregiverViewFamilyNotes(),
             typeOf: (TimelineEventModel event) => event.type,
           );
 

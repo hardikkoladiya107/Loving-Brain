@@ -2,6 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Clamps [date] safely between [first] and [last] so `showDatePicker` never
+/// throws an out-of-range assertion error on stale or future dates.
+DateTime clampPickerDate(DateTime date, DateTime first, DateTime last) {
+  if (first.isAfter(last)) {
+    return last;
+  }
+  if (date.isBefore(first)) {
+    return first;
+  }
+  if (date.isAfter(last)) {
+    return last;
+  }
+  return date;
+}
+
 extension extOnString on String {
   Widget appText({
     double? fontSize,

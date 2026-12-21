@@ -170,7 +170,12 @@ class HealthCubit extends Cubit<HealthState> {
         updated.add(normalized);
       }
     } else {
-      final String id = res is Data<dynamic> ? res.data.toString() : '';
+      final String? id =
+          res is Data<dynamic> &&
+              res.data != null &&
+              res.data.toString() != 'offline_queued'
+          ? res.data.toString()
+          : null;
       updated.insert(0, normalized.copyWith(id: id));
     }
     updated.sort(

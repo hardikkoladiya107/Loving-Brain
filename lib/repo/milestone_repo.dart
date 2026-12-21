@@ -191,10 +191,25 @@ class MilestoneRepo {
       final Map<String, MilestoneObservationModel> merged =
           Map<String, MilestoneObservationModel>.from(local);
       for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
-        final MilestoneObservationModel model =
+        final MilestoneObservationModel remote =
             MilestoneObservationModel.fromMap(doc.data(), fallbackKey: doc.id);
-        if (model.milestoneKey.isNotEmpty) {
-          merged[model.milestoneKey] = model;
+        if (remote.milestoneKey.isEmpty) continue;
+        final MilestoneObservationModel? existingLocal =
+            merged[remote.milestoneKey];
+        if (existingLocal != null &&
+            existingLocal.updatedAt != null &&
+            (remote.updatedAt == null ||
+                existingLocal.updatedAt!.isAfter(remote.updatedAt!))) {
+          try {
+            await ChildRepo.instance.childrenCollection
+                .doc(childId)
+                .collection('milestone_observations')
+                .doc(existingLocal.milestoneKey)
+                .set(existingLocal.toMap(), SetOptions(merge: true))
+                .timeout(const Duration(seconds: 4));
+          } catch (_) {}
+        } else {
+          merged[remote.milestoneKey] = remote;
         }
       }
       await _saveLocalObservations(childId, merged);

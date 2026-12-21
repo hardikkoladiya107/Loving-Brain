@@ -110,27 +110,43 @@ class MilestoneContent {
       MilestoneDefinition m,
     ) {
       return _ageInRange(ageInMonths, m.ageRangeMonths) ||
-          (ageInMonths - _parseRangeMidpoint(m.ageRangeMonths)).abs() <= 12;
+          (ageInMonths - _parseRangeMidpoint(m.ageRangeMonths)).abs() <= 6;
     }).toList();
-    if (filtered.isEmpty) {
-      return all;
+    if (filtered.isNotEmpty) {
+      return filtered;
     }
-    return filtered;
+    final List<MilestoneDefinition> closest = List<MilestoneDefinition>.from(
+      all,
+    )..sort(
+        (MilestoneDefinition a, MilestoneDefinition b) =>
+            (ageInMonths - _parseRangeMidpoint(a.ageRangeMonths))
+                .abs()
+                .compareTo(
+                  (ageInMonths - _parseRangeMidpoint(b.ageRangeMonths)).abs(),
+                ),
+      );
+    return closest.take(4).toList();
   }
 
   /// Returns exact age-band milestone prompts first, falling back to closest
-  /// developmental prompts near the child's age.
+  /// developmental prompts within 6 months when exact band has <2 items.
+  /// When [ageInMonths] is null or negative (DOB unset or future due date),
+  /// presents gentle early starter prompts without fabricating an age.
   static Future<List<MilestoneDefinition>> promptsForAgeMonths({
     required String childName,
     String parentName = 'Parent',
     required int? ageInMonths,
   }) async {
-    final int resolvedMonths = ageInMonths ?? 12;
+    final bool hasValidAge = ageInMonths != null && ageInMonths >= 0;
+    final int resolvedMonths = hasValidAge ? ageInMonths : 0;
     final List<MilestoneDefinition> all = await catalog(
       childName: childName,
       parentName: parentName,
       ageInMonths: resolvedMonths,
     );
+    if (!hasValidAge) {
+      return all.take(4).toList();
+    }
     final List<MilestoneDefinition> exact = all
         .where(
           (MilestoneDefinition m) =>
@@ -139,6 +155,17 @@ class MilestoneContent {
         .toList();
     if (exact.length >= 2) {
       return exact;
+    }
+    final List<MilestoneDefinition> near = all
+        .where(
+          (MilestoneDefinition m) =>
+              _ageInRange(resolvedMonths, m.ageRangeMonths) ||
+              (resolvedMonths - _parseRangeMidpoint(m.ageRangeMonths)).abs() <=
+                  6,
+        )
+        .toList();
+    if (near.isNotEmpty) {
+      return near;
     }
     final List<MilestoneDefinition> sorted = List<MilestoneDefinition>.from(all)
       ..sort(
@@ -150,7 +177,7 @@ class MilestoneContent {
                       .abs(),
                 ),
       );
-    return sorted;
+    return sorted.take(4).toList();
   }
 
   static int _parseRangeMidpoint(String range) {

@@ -233,9 +233,14 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
             );
           }
         } catch (shareErr) {
+          if (isClosed) return;
           changeProps(
             isExporting: false,
-            exportStatus: ApiResultStatus.data(data: result.data),
+            exportStatus: ApiResultStatus.error(
+              error: Exception(
+                'Could not share your data export. Please try again.',
+              ),
+            ),
             exportedData: result.data,
           );
         }

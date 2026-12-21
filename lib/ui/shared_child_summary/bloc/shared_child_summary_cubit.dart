@@ -15,6 +15,7 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
   SharedChildSummaryCubit() : super(const SharedChildSummaryState());
 
   void reset() {
+    if (isClosed) return;
     emit(const SharedChildSummaryState());
   }
 
@@ -52,7 +53,8 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
         '';
 
     List<HandoverLogItem> updates = <HandoverLogItem>[];
-    if (childId.isNotEmpty) {
+    if (childId.isNotEmpty &&
+        TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
       final ApiResultStatus<List<SleepLogModel>> sleepResult =
           await TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 3);
       if (sleepResult is Data<List<SleepLogModel>> &&
@@ -102,6 +104,7 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
     String? handoverNote,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

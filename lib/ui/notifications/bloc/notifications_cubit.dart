@@ -19,6 +19,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
   NotificationsState? _stateBeforePersist;
 
   void reset() {
+    if (isClosed) return;
     emit(const NotificationsState());
   }
 
@@ -126,6 +127,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     bool? isPermissionDenied,
     ApiResultStatus? saveStatus,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         pushNotificationsEnabled:

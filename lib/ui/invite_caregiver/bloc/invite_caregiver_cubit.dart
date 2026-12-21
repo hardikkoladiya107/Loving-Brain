@@ -222,7 +222,8 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     final bool validEmail = rawInput.toLowerCase().isValidEmail;
     final bool validPhone = isValidPhoneInput(rawInput);
     if (!validEmail && !validPhone) {
-      final String errorMsg = LocaleKeys.pleaseEnterValidEmail.tr();
+      const String errorMsg =
+          'Please enter a valid email address or mobile number.';
       changeProps(
         emailError: errorMsg,
         sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
@@ -287,6 +288,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
           role: state.selectedRole,
           childIds: <String>[childId],
           fromParentName: fromParentName,
+          permissions: preInvitePerms.toMap(),
         );
 
     bool isSuccess = false;

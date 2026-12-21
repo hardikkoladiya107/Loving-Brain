@@ -4,6 +4,7 @@ import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/essential_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/child_repo.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 
 import 'child_essentials_state.dart';
 
@@ -13,8 +14,12 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   ChildEssentialsCubit() : super(const ChildEssentialsState());
 
   void reset() {
+    if (isClosed) return;
     emit(const ChildEssentialsState());
   }
+
+  bool get canViewEssentials =>
+      TodayLogRepo.instance.canCurrentCaregiverViewChildEssentials();
 
   void init() {
     final ChildModel? child = preferences.getChildModel();
@@ -26,7 +31,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
     List<String> allergies = <String>[];
     List<String> medications = <String>[];
 
-    if (child?.essentials != null) {
+    if (canViewEssentials && child?.essentials != null) {
       for (final EssentialNote note in child!.essentials!) {
         final String t = (note.title ?? '').trim().toLowerCase();
         final String d = (note.description ?? '').trim();
@@ -70,6 +75,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
     String? pediatrician,
     ApiResultStatus? fetchStatus,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

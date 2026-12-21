@@ -26,9 +26,9 @@ Future<MilestoneObservationStatus?> showMilestoneObservationSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
     ),
     builder: (BuildContext sheetContext) {
-      MilestoneObservationStatus selected =
+      MilestoneObservationStatus? selected =
           initialStatus == MilestoneObservationStatus.notAnswered
-          ? MilestoneObservationStatus.noticed
+          ? null
           : initialStatus;
       final String ageBadge = ageMonths != null
           ? '$ageMonths months · Observation'
@@ -155,14 +155,20 @@ Future<MilestoneObservationStatus?> showMilestoneObservationSheet(
                         AppButton(
                           padding: EdgeInsets.zero,
                           height: 50.h,
-                          backgroundColor: const Color(0xFFE06547),
-                          borderColor: const Color(0xFFE06547),
+                          backgroundColor: selected == null
+                              ? const Color(0xFFE7C5BC)
+                              : const Color(0xFFE06547),
+                          borderColor: selected == null
+                              ? const Color(0xFFE7C5BC)
+                              : const Color(0xFFE06547),
                           title: AppLocale.tr(
                             sbContext,
                             LocaleKeys.saveObservationBtn,
                             'Save observation',
                           ),
-                          onTap: () => Navigator.of(sheetContext).pop(selected),
+                          onTap: selected == null
+                              ? () {}
+                              : () => Navigator.of(sheetContext).pop(selected),
                         ),
                         12.spaceH,
                         AppLocale.tr(

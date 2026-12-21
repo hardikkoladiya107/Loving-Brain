@@ -19,11 +19,15 @@ import 'bloc/invite_accepted_state.dart';
 class InviteAcceptedScreen extends StatefulWidget {
   final String? caregiverName;
   final String? caregiverRole;
+  final String? caregiverId;
+  final String? caregiverEmail;
 
   const InviteAcceptedScreen({
     super.key,
     this.caregiverName,
     this.caregiverRole,
+    this.caregiverId,
+    this.caregiverEmail,
   });
 
   @override
@@ -235,6 +239,12 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                   extra: <String, dynamic>{
                     'caregiverName': name,
                     'caregiverRole': role,
+                    if (widget.caregiverId != null &&
+                        widget.caregiverId!.trim().isNotEmpty)
+                      'caregiverId': widget.caregiverId!.trim(),
+                    if (widget.caregiverEmail != null &&
+                        widget.caregiverEmail!.trim().isNotEmpty)
+                      'caregiverEmail': widget.caregiverEmail!.trim(),
                   },
                 );
               },

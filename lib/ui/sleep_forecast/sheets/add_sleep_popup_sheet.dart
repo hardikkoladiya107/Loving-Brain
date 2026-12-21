@@ -83,11 +83,12 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
   Future<void> _pickDateTime({required bool isStart}) async {
     final DateTime initial = isStart ? _fellAsleepAt : _wokeUpAt;
     final DateTime now = DateTime.now();
+    final DateTime firstDate = now.subtract(const Duration(days: 30));
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: initial.isAfter(now) ? now : initial,
-      firstDate: now.subtract(const Duration(days: 30)),
-      lastDate: now.add(const Duration(days: 1)),
+      initialDate: clampPickerDate(initial, firstDate, now),
+      firstDate: firstDate,
+      lastDate: now,
     );
     if (pickedDate == null || !mounted) {
       return;
@@ -99,19 +100,28 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     if (pickedTime == null || !mounted) {
       return;
     }
-    final DateTime updated = DateTime(
+    DateTime updated = DateTime(
       pickedDate.year,
       pickedDate.month,
       pickedDate.day,
       pickedTime.hour,
       pickedTime.minute,
     );
+    final DateTime latestAllowed = DateTime.now();
+    if (updated.isAfter(latestAllowed)) {
+      updated = latestAllowed;
+    }
     setState(() {
       _errorText = '';
       if (isStart) {
         _fellAsleepAt = updated;
         if (!_wokeUpAt.isAfter(_fellAsleepAt)) {
-          _wokeUpAt = _fellAsleepAt.add(Duration(minutes: _isNap ? 30 : 480));
+          final DateTime candidateWake = _fellAsleepAt.add(
+            Duration(minutes: _isNap ? 30 : 480),
+          );
+          _wokeUpAt = candidateWake.isAfter(latestAllowed)
+              ? latestAllowed
+              : candidateWake;
         }
       } else {
         _wokeUpAt = updated;
@@ -137,9 +147,31 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     if (_isSaving) {
       return;
     }
+    final DateTime now = DateTime.now();
+    if (_fellAsleepAt.isAfter(now.add(const Duration(minutes: 1)))) {
+      setState(() {
+        _errorText = 'Fell asleep time cannot be in the future.';
+      });
+      return;
+    }
+    if (!_isStillSleeping && _wokeUpAt.isAfter(now.add(const Duration(minutes: 1)))) {
+      setState(() {
+        _errorText = 'Wake time cannot be in the future.';
+      });
+      return;
+    }
     if (!_isStillSleeping && !_wokeUpAt.isAfter(_fellAsleepAt)) {
       setState(() {
         _errorText = 'Wake time must be after fell asleep time.';
+      });
+      return;
+    }
+    final int rawDuration = _isStillSleeping
+        ? 0
+        : _wokeUpAt.difference(_fellAsleepAt).inMinutes;
+    if (!_isStillSleeping && rawDuration > 1440) {
+      setState(() {
+        _errorText = 'Sleep duration cannot exceed 24 hours.';
       });
       return;
     }
@@ -158,9 +190,7 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     });
 
     final DateTime effectiveWake = _isStillSleeping ? _fellAsleepAt : _wokeUpAt;
-    final int durationMinutes = _isStillSleeping
-        ? 0
-        : effectiveWake.difference(_fellAsleepAt).inMinutes.clamp(1, 1440);
+    final int durationMinutes = _isStillSleeping ? 0 : rawDuration;
     final String fellStr = DateFormat('hh:mm a').format(_fellAsleepAt);
     final String wakeStr = _isStillSleeping
         ? ''

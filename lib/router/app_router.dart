@@ -642,15 +642,23 @@ class AppRouter {
             final dynamic extra = state.extra;
             String? caregiverName = state.uri.queryParameters['caregiverName'];
             String? caregiverRole = state.uri.queryParameters['caregiverRole'];
+            String? caregiverId = state.uri.queryParameters['caregiverId'];
+            String? caregiverEmail =
+                state.uri.queryParameters['caregiverEmail'];
             if (extra is Map<String, dynamic>) {
               caregiverName =
                   extra['caregiverName'] as String? ?? caregiverName;
               caregiverRole =
                   extra['caregiverRole'] as String? ?? caregiverRole;
+              caregiverId = extra['caregiverId'] as String? ?? caregiverId;
+              caregiverEmail =
+                  extra['caregiverEmail'] as String? ?? caregiverEmail;
             }
             return InviteAcceptedScreen(
               caregiverName: caregiverName,
               caregiverRole: caregiverRole,
+              caregiverId: caregiverId,
+              caregiverEmail: caregiverEmail,
             );
           },
         ),

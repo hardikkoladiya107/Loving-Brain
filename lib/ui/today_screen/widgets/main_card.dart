@@ -123,7 +123,7 @@ class MainCard extends StatelessWidget {
                     8.spaceH,
                     (state.forecastSubtitle.startsWith("Bedtime estimate")
                             ? state.forecastSubtitle
-                            : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime')}: ${state.bedtimeEstimate}. ${state.forecastSubtitle}")
+                            : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime: {time}', namedArgs: <String, String>{'time': state.bedtimeEstimate})}. ${state.forecastSubtitle}")
                         .appText(
                           fontSize: 12.sp,
                           color: greyColor6,

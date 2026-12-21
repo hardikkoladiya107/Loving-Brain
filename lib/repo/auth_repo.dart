@@ -16,6 +16,7 @@ import 'package:loving_brain/other/fcm_token_service.dart';
 import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../generated/locale_keys.g.dart';
@@ -175,6 +176,9 @@ class AuthRepo {
             );
             await preferences.saveDefaultChildModel(childModel);
             await preferences.saveChildModel(childModel);
+            await TodayLogRepo.instance.syncCurrentCaregiverPermissions(
+              childId: childRef.id,
+            );
           } else {
             return await _promoteNextDefaultChild(
               uId: uId,
@@ -588,12 +592,14 @@ class AuthRepo {
           childrenCollection.doc(childId);
       final List<String> childSubcollections = <String>[
         'sleep_logs',
+        'feeding_logs',
         'behaviours',
         'events',
         'states',
         'tantrum_logs',
         'mood_logs',
         'health_logs',
+        'milestone_observations',
         'quick_notes',
         'experiments',
         'caregiver_permissions',

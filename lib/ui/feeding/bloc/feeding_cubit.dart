@@ -46,8 +46,11 @@ class FeedingCubit extends Cubit<FeedingState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const FeedingState());
   }
+
+  bool get canViewFeeding => TodayLogRepo.instance.canCurrentCaregiverViewFeeding();
 
   Future<void> init() async {
     final ChildModel? child = preferences.getChildModel();
@@ -73,7 +76,7 @@ class FeedingCubit extends Cubit<FeedingState> {
       selectedHistoryDate: state.selectedHistoryDate ?? today,
     );
 
-    if (childId.isEmpty) {
+    if (childId.isEmpty || !canViewFeeding) {
       applyLoadedLogs(const <FeedingLogModel>[]);
       return;
     }
@@ -225,7 +228,12 @@ class FeedingCubit extends Cubit<FeedingState> {
         updatedList.add(normalized);
       }
     } else {
-      final String createdId = res is Data<dynamic> ? res.data.toString() : '';
+      final String? createdId =
+          res is Data<dynamic> &&
+              res.data != null &&
+              res.data.toString() != 'offline_queued'
+          ? res.data.toString()
+          : null;
       updatedList.insert(0, normalized.copyWith(id: createdId));
     }
 

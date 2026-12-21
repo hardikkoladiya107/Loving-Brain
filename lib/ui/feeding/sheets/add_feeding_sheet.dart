@@ -98,10 +98,11 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
 
   Future<void> _pickTimestamp() async {
     final DateTime now = DateTime.now();
+    final DateTime firstDate = now.subtract(const Duration(days: 30));
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: _timestamp.isAfter(now) ? now : _timestamp,
-      firstDate: now.subtract(const Duration(days: 30)),
+      initialDate: clampPickerDate(_timestamp, firstDate, now),
+      firstDate: firstDate,
       lastDate: now,
     );
     if (pickedDate == null || !mounted) {
@@ -147,16 +148,24 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
           ),
           actions: <Widget>[
             TextButton(
+              onPressed: () => Navigator.pop(dialogContext, -1),
+              child: 'Clear'.appText(color: greyColor6),
+            ),
+            TextButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: 'Cancel'.appText(color: greyColor6),
             ),
             TextButton(
               onPressed: () {
                 final int? parsed = int.tryParse(ctrl.text.trim());
-                Navigator.pop(
-                  dialogContext,
-                  parsed != null && parsed > 0 ? parsed : null,
-                );
+                if (parsed == null || parsed < 1 || parsed > 180) {
+                  showSnackBar(
+                    message: 'Enter a duration between 1 and 180 minutes.',
+                    type: SnackBarType.ERROR,
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, parsed);
               },
               child: 'Done'.appText(
                 color: secondaryColor,
@@ -169,7 +178,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
     );
     ctrl.dispose();
     if (value != null && mounted) {
-      setState(() => _durationMinutes = value);
+      setState(() => _durationMinutes = value < 0 ? null : value);
     }
   }
 
@@ -194,16 +203,24 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
           ),
           actions: <Widget>[
             TextButton(
+              onPressed: () => Navigator.pop(dialogContext, -1),
+              child: 'Clear'.appText(color: greyColor6),
+            ),
+            TextButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: 'Cancel'.appText(color: greyColor6),
             ),
             TextButton(
               onPressed: () {
                 final int? parsed = int.tryParse(ctrl.text.trim());
-                Navigator.pop(
-                  dialogContext,
-                  parsed != null && parsed > 0 ? parsed : null,
-                );
+                if (parsed == null || parsed < 1 || parsed > 1000) {
+                  showSnackBar(
+                    message: 'Enter an amount between 1 and 1000 ml.',
+                    type: SnackBarType.ERROR,
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, parsed);
               },
               child: 'Done'.appText(
                 color: secondaryColor,
@@ -216,7 +233,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
     );
     ctrl.dispose();
     if (value != null && mounted) {
-      setState(() => _bottleAmountMl = value);
+      setState(() => _bottleAmountMl = value < 0 ? null : value);
     }
   }
 
@@ -323,6 +340,14 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
     if (ok) {
       showSnackBar(message: 'Feeding saved', type: SnackBarType.SUCCESS);
       Navigator.of(context).pop(true);
+    } else {
+      String errMsg = 'Unable to save feeding update.';
+      cubit.state.saveStatus.whenOrNull(
+        error: (Exception error) {
+          errMsg = error.toString().replaceAll('Exception: ', '');
+        },
+      );
+      showSnackBar(message: errMsg, type: SnackBarType.ERROR);
     }
   }
 

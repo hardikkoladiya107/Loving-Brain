@@ -91,10 +91,11 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
 
   Future<void> _pickTimestamp() async {
     final DateTime now = DateTime.now();
+    final DateTime firstDate = now.subtract(const Duration(days: 60));
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: _timestamp.isAfter(now) ? now : _timestamp,
-      firstDate: now.subtract(const Duration(days: 60)),
+      initialDate: clampPickerDate(_timestamp, firstDate, now),
+      firstDate: firstDate,
       lastDate: now,
     );
     if (pickedDate == null || !mounted) {

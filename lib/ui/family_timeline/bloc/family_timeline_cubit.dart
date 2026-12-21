@@ -61,7 +61,10 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
     );
 
     final ChildModel? child = preferences.getChildModel();
-    final String childId = child?.reference?.id ?? '';
+    final String childId =
+        child?.reference?.id ??
+        TodayLogRepo.instance.resolveActiveChildId() ??
+        '';
 
     List<TimelineEventModel> events = <TimelineEventModel>[];
     List<PendingLocalUpdateModel> pending = <PendingLocalUpdateModel>[];
@@ -115,13 +118,44 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
           .catchError((_) {}),
     ]);
 
+    final bool allowSleep = TodayLogRepo.instance.canCurrentCaregiverViewSleep();
+    final bool allowFeeding = TodayLogRepo.instance
+        .canCurrentCaregiverViewFeeding();
+    final bool allowBehaviour = TodayLogRepo.instance
+        .canCurrentCaregiverViewBehaviour();
+    final bool allowHealth = TodayLogRepo.instance
+        .canCurrentCaregiverViewHealth();
+    final bool allowNotes = TodayLogRepo.instance
+        .canCurrentCaregiverViewFamilyNotes();
+    final bool isSecondaryCaregiver =
+        TodayLogRepo.instance.resolveCurrentCaregiverPermissions() != null;
+    final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
+
     for (final PendingLocalUpdateModel p in pending) {
       if (p.childId == null || p.childId == childId || childId.isEmpty) {
-        final String title = switch (p.type.toLowerCase()) {
+        final String pType = p.type.toLowerCase();
+        if (!allowHealth && pType == 'health') continue;
+        if (!allowFeeding && pType == 'feeding') continue;
+        if (!allowSleep && pType == 'sleep') continue;
+        if (!allowBehaviour && (pType == 'tantrum' || pType == 'behaviour')) {
+          continue;
+        }
+        if (pType == 'note') {
+          if (!allowNotes) continue;
+          final bool shared = p.payload['isSharedFamilyNote'] == true;
+          final String authorUid = (p.payload['userId'] ?? '').toString().trim();
+          if (isSecondaryCaregiver &&
+              !shared &&
+              authorUid != currentUid) {
+            continue;
+          }
+        }
+        final String title = switch (pType) {
           'note' => 'Quick Note',
           'sleep' => 'Sleep Log',
           'tantrum' || 'behaviour' => 'Tantrum update',
           'health' => 'Health update',
+          'feeding' => 'Feeding update',
           'mood' =>
             (p.payload['childMood'] ??
                     p.payload['child_mood'] ??

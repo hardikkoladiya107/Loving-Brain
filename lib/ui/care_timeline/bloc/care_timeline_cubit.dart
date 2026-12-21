@@ -7,6 +7,7 @@ import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/ui/care_timeline/sheets/dose_confirmation_sheet.dart';
 import 'package:loving_brain/ui/care_timeline/sheets/optional_vaccine_sheet.dart';
 
@@ -15,13 +16,28 @@ import 'care_timeline_state.dart';
 class CareTimelineCubit extends Cubit<CareTimelineState> {
   CareTimelineCubit() : super(const CareTimelineState());
 
+  bool get canViewVaccination =>
+      TodayLogRepo.instance.canCurrentCaregiverViewVaccination();
+
+  bool get canViewPlans =>
+      TodayLogRepo.instance.canCurrentCaregiverViewPlans();
+
   Future<void> init({bool syncSchedule = true}) async {
     final ChildModel? child = preferences.getChildModel();
-    final String childId = child?.reference?.id ?? '';
+    final String childId =
+        child?.reference?.id ??
+        TodayLogRepo.instance.resolveActiveChildId() ??
+        '';
     final String childName = child?.childName?.trim() ?? 'your child';
-    final CarePartnerSnapshot? cached =
+    CarePartnerSnapshot? cached =
         state.snapshot ??
         CarePartnerRepo.instance.cachedSnapshotFor(childId: childId);
+    if (cached != null && !canViewVaccination) {
+      cached = cached.copyWith(
+        careEvents: const <ChildCareEventModel>[],
+        optionalVaccines: const <OptionalChildVaccineModel>[],
+      );
+    }
 
     changeProps(
       childId: childId,
@@ -34,7 +50,13 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         .instance
         .loadSnapshot(childId: childId, syncCareSchedule: syncSchedule);
     if (res is Data<CarePartnerSnapshot>) {
-      changeProps(snapshot: res.data, loadStatus: res);
+      final CarePartnerSnapshot effectiveSnap = canViewVaccination
+          ? res.data
+          : res.data.copyWith(
+              careEvents: const <ChildCareEventModel>[],
+              optionalVaccines: const <OptionalChildVaccineModel>[],
+            );
+      changeProps(snapshot: effectiveSnap, loadStatus: res);
       unawaited(
         CarePartnerAnalytics.instance.trackFirstMeaningfulActionIfEligible(
           actionType: 'care_plan_viewed',
@@ -59,6 +81,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const CareTimelineState());
   }
 

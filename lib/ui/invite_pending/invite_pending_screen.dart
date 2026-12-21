@@ -307,17 +307,21 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
               ),
               12.spaceH,
             ],
-            AppButton(
-              title: state.isResending ? "Resending..." : "Resend email invite",
-              backgroundColor: Colors.white,
-              textColor: greyColor9,
-              onTap: state.isResending
-                  ? () {}
-                  : () {
-                      cubit.resendInvite();
-                    },
-            ),
-            16.spaceH,
+            if (state.recipientEmail.trim().contains('@')) ...[
+              AppButton(
+                title: state.isResending
+                    ? "Resending..."
+                    : "Resend email invite",
+                backgroundColor: Colors.white,
+                textColor: greyColor9,
+                onTap: state.isResending
+                    ? () {}
+                    : () {
+                        cubit.resendInvite();
+                      },
+              ),
+              16.spaceH,
+            ],
             BaseButton(
               onTap: () => _showCancelInviteDialog(context, cubit),
               child: "Cancel invite".appText(

@@ -162,6 +162,18 @@ class AiDataTools {
         child?.reference?.id ??
         '';
 
+    final bool canViewEssentials = TodayLogRepo.instance
+        .canCurrentCaregiverViewChildEssentials();
+    final bool canViewHealth = TodayLogRepo.instance
+        .canCurrentCaregiverViewHealth();
+    final bool canViewSleep = TodayLogRepo.instance
+        .canCurrentCaregiverViewSleep();
+    final bool canViewBehaviour = TodayLogRepo.instance
+        .canCurrentCaregiverViewBehaviour();
+    final bool canViewNotes = TodayLogRepo.instance
+        .canCurrentCaregiverViewFamilyNotes();
+    final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
+
     switch (functionName) {
       case 'get_child_profile':
         final Map<String, dynamic> profile = <String, dynamic>{
@@ -178,15 +190,16 @@ class AiDataTools {
           'difficult_times': child?.difficultTimes ?? <String>[],
           'possible_triggers': child?.possibleTriggers ?? <String>[],
           'success_goal': child?.successGoal ?? '',
-          'conditions': child?.conditions ?? <String>[],
-          'care_notes': (child?.essentials ?? <EssentialNote>[])
-              .map(
-                (EssentialNote note) => <String, dynamic>{
-                  'title': note.title ?? '',
-                  'detail': note.description ?? '',
-                },
-              )
-              .toList(),
+          if (canViewHealth) 'conditions': child?.conditions ?? <String>[],
+          if (canViewEssentials)
+            'care_notes': (child?.essentials ?? <EssentialNote>[])
+                .map(
+                  (EssentialNote note) => <String, dynamic>{
+                    'title': note.title ?? '',
+                    'detail': note.description ?? '',
+                  },
+                )
+                .toList(),
         };
         return jsonEncode(_toJsonEncodable(profile));
 
@@ -198,8 +211,8 @@ class AiDataTools {
 
       case 'get_recent_sleep_logs':
         final int limit = (arguments['limit'] as num?)?.toInt() ?? 5;
-        if (childId.isEmpty) {
-          return jsonEncode(<String, dynamic>{'logs': <dynamic>[]});
+        if (childId.isEmpty || !canViewSleep) {
+          return jsonEncode(<String, dynamic>{'sleep_logs': <dynamic>[]});
         }
         final ApiResultStatus<List<SleepLogModel>> result = await TodayLogRepo
             .instance
@@ -219,8 +232,8 @@ class AiDataTools {
 
       case 'get_recent_tantrum_logs':
         final int limit = (arguments['limit'] as num?)?.toInt() ?? 5;
-        if (childId.isEmpty) {
-          return jsonEncode(<String, dynamic>{'logs': <dynamic>[]});
+        if (childId.isEmpty || !canViewBehaviour) {
+          return jsonEncode(<String, dynamic>{'tantrum_logs': <dynamic>[]});
         }
         final ApiResultStatus<List<TantrumLogModel>> result = await TodayLogRepo
             .instance
@@ -251,11 +264,14 @@ class AiDataTools {
               childId,
               limit: moodLimit,
             );
-        final ApiResultStatus<List<QuickNoteModel>> noteResult =
-            await TodayLogRepo.instance.getRecentQuickNotes(
-              childId,
-              limit: moodLimit,
-            );
+        final ApiResultStatus<List<QuickNoteModel>> noteResult = canViewNotes
+            ? await TodayLogRepo.instance.getRecentQuickNotes(
+                childId,
+                limit: moodLimit,
+              )
+            : const ApiResultStatus<List<QuickNoteModel>>.data(
+                data: <QuickNoteModel>[],
+              );
         List<Map<String, dynamic>> moodLogs = <Map<String, dynamic>>[];
         List<Map<String, dynamic>> quickNotes = <Map<String, dynamic>>[];
         moodResult.whenOrNull(
@@ -265,7 +281,9 @@ class AiDataTools {
                   (MoodLogModel m) => <String, dynamic>{
                     'date': m.logTime.toIso8601String().split('T').first,
                     'child_mood': m.childMood,
-                    'parent_mood': m.parentMood,
+                    if ((m.userId ?? '').trim().isEmpty ||
+                        (m.userId ?? '').trim() == currentUid)
+                      'parent_mood': m.parentMood,
                   },
                 )
                 .toList();
@@ -274,6 +292,12 @@ class AiDataTools {
         noteResult.whenOrNull(
           data: (List<QuickNoteModel> list) {
             quickNotes = list
+                .where(
+                  (QuickNoteModel n) =>
+                      n.isSharedFamilyNote ||
+                      (n.userId ?? '').trim().isEmpty ||
+                      (n.userId ?? '').trim() == currentUid,
+                )
                 .map(
                   (QuickNoteModel n) => <String, dynamic>{
                     'date': n.timestamp.toIso8601String().split('T').first,
@@ -289,9 +313,16 @@ class AiDataTools {
         });
 
       case 'get_health_and_essentials':
-        final ApiResultStatus<List<HealthLogModel>> result = await TodayLogRepo
-            .instance
-            .getRecentHealthLogs(childId, limit: 5);
+        if (childId.isEmpty) {
+          return jsonEncode(<String, dynamic>{
+            'recent_health_logs': <dynamic>[],
+          });
+        }
+        final ApiResultStatus<List<HealthLogModel>> result = canViewHealth
+            ? await TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 5)
+            : const ApiResultStatus<List<HealthLogModel>>.data(
+                data: <HealthLogModel>[],
+              );
         List<Map<String, dynamic>> healthLogs = <Map<String, dynamic>>[];
         result.whenOrNull(
           data: (List<HealthLogModel> list) {
@@ -305,16 +336,18 @@ class AiDataTools {
         );
         return jsonEncode(<String, dynamic>{
           'recent_health_logs': healthLogs,
-          'concerns_and_essentials': child?.concerns ?? <String>[],
-          'conditions': child?.conditions ?? <String>[],
-          'care_notes': (child?.essentials ?? <EssentialNote>[])
-              .map(
-                (EssentialNote note) => <String, dynamic>{
-                  'title': note.title ?? '',
-                  'detail': note.description ?? '',
-                },
-              )
-              .toList(),
+          if (canViewEssentials)
+            'concerns_and_essentials': child?.concerns ?? <String>[],
+          if (canViewHealth) 'conditions': child?.conditions ?? <String>[],
+          if (canViewEssentials)
+            'care_notes': (child?.essentials ?? <EssentialNote>[])
+                .map(
+                  (EssentialNote note) => <String, dynamic>{
+                    'title': note.title ?? '',
+                    'detail': note.description ?? '',
+                  },
+                )
+                .toList(),
         });
 
       default:
@@ -408,6 +441,8 @@ class AiDataTools {
         },
       );
 
+      // Mood
+      final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
       final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
           .instance
           .getRecentMoodLogs(effectiveChildId, limit: 5);
@@ -421,7 +456,9 @@ class AiDataTools {
                 .map(
                   (MoodLogModel m) => <String, dynamic>{
                     'child_mood': m.childMood,
-                    'parent_mood': m.parentMood,
+                    if ((m.userId ?? '').trim().isEmpty ||
+                        (m.userId ?? '').trim() == currentUid)
+                      'parent_mood': m.parentMood,
                   },
                 )
                 .toList();
@@ -429,17 +466,29 @@ class AiDataTools {
         },
       );
 
-      // Quick notes
-      final ApiResultStatus<List<QuickNoteModel>> notesRes = await TodayLogRepo
-          .instance
-          .getRecentQuickNotes(effectiveChildId, limit: 3);
-      notesRes.whenOrNull(
-        data: (List<QuickNoteModel> list) {
-          if (list.isNotEmpty) {
-            summary['quick_note'] = list.first.note;
-          }
-        },
-      );
+      // Quick notes (never leak private notes from another caregiver)
+      if (TodayLogRepo.instance.canCurrentCaregiverViewFamilyNotes()) {
+        final ApiResultStatus<List<QuickNoteModel>> notesRes =
+            await TodayLogRepo.instance.getRecentQuickNotes(
+              effectiveChildId,
+              limit: 3,
+            );
+        notesRes.whenOrNull(
+          data: (List<QuickNoteModel> list) {
+            final List<QuickNoteModel> visible = list
+                .where(
+                  (QuickNoteModel n) =>
+                      n.isSharedFamilyNote ||
+                      (n.userId ?? '').trim().isEmpty ||
+                      (n.userId ?? '').trim() == currentUid,
+                )
+                .toList();
+            if (visible.isNotEmpty) {
+              summary['quick_note'] = visible.first.note;
+            }
+          },
+        );
+      }
     } catch (_) {}
 
     return summary;
@@ -490,43 +539,47 @@ class AiDataTools {
     bool hasHealth = false;
     bool hasNotes = false;
 
-    final ApiResultStatus<List<SleepLogModel>> sleepRes = await TodayLogRepo
-        .instance
-        .getRecentSleepLogs(childId, limit: 20);
-    sleepRes.whenOrNull(
-      data: (List<SleepLogModel> list) {
-        final List<SleepLogModel> recent = list
-            .where((SleepLogModel s) => s.bedTime.isAfter(cutoff))
-            .toList();
-        if (recent.isEmpty) return;
-        hasSleep = true;
-        buffer.writeln('- Sleep logs (${recent.length}):');
-        for (final SleepLogModel s in recent.take(8)) {
-          buffer.writeln(
-            '  * ${s.bedTime.toIso8601String().split('T').first}: fell asleep ${s.fellAsleepTime ?? s.bedTime.toIso8601String()}, woke ${s.wokeUpTime ?? s.wakeTime.toIso8601String()}, night waking: ${s.isNightWaking ? 'Yes' : 'No'}, quality: ${s.sleepQualityIndex + 1}/5',
-          );
-        }
-      },
-    );
+    final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
+      final ApiResultStatus<List<SleepLogModel>> sleepRes = await TodayLogRepo
+          .instance
+          .getRecentSleepLogs(childId, limit: 20);
+      sleepRes.whenOrNull(
+        data: (List<SleepLogModel> list) {
+          final List<SleepLogModel> recent = list
+              .where((SleepLogModel s) => s.bedTime.isAfter(cutoff))
+              .toList();
+          if (recent.isEmpty) return;
+          hasSleep = true;
+          buffer.writeln('- Sleep logs (${recent.length}):');
+          for (final SleepLogModel s in recent.take(8)) {
+            buffer.writeln(
+              '  * ${s.bedTime.toIso8601String().split('T').first}: fell asleep ${s.fellAsleepTime ?? s.bedTime.toIso8601String()}, woke ${s.wokeUpTime ?? s.wakeTime.toIso8601String()}, night waking: ${s.isNightWaking ? 'Yes' : 'No'}, quality: ${s.sleepQualityIndex + 1}/5',
+            );
+          }
+        },
+      );
+    }
 
-    final ApiResultStatus<List<TantrumLogModel>> tantrumRes = await TodayLogRepo
-        .instance
-        .getRecentTantrumLogs(childId, limit: 20);
-    tantrumRes.whenOrNull(
-      data: (List<TantrumLogModel> list) {
-        final List<TantrumLogModel> recent = list
-            .where((TantrumLogModel t) => t.timestamp.isAfter(cutoff))
-            .toList();
-        if (recent.isEmpty) return;
-        hasBehaviour = true;
-        buffer.writeln('- Tantrum / meltdowns (${recent.length}):');
-        for (final TantrumLogModel t in recent.take(8)) {
-          buffer.writeln(
-            '  * ${t.time ?? t.timestamp.toIso8601String()}: \'${t.whatHappened}\' (intensity ${t.intensity}). Triggers: ${t.triggers.join(', ')}. Helped: \'${t.whatHelped}\'',
-          );
-        }
-      },
-    );
+    if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
+      final ApiResultStatus<List<TantrumLogModel>> tantrumRes =
+          await TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 20);
+      tantrumRes.whenOrNull(
+        data: (List<TantrumLogModel> list) {
+          final List<TantrumLogModel> recent = list
+              .where((TantrumLogModel t) => t.timestamp.isAfter(cutoff))
+              .toList();
+          if (recent.isEmpty) return;
+          hasBehaviour = true;
+          buffer.writeln('- Tantrum / meltdowns (${recent.length}):');
+          for (final TantrumLogModel t in recent.take(8)) {
+            buffer.writeln(
+              '  * ${t.time ?? t.timestamp.toIso8601String()}: \'${t.whatHappened}\' (intensity ${t.intensity}). Triggers: ${t.triggers.join(', ')}. Helped: \'${t.whatHelped}\'',
+            );
+          }
+        },
+      );
+    }
 
     final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
         .instance
@@ -540,50 +593,67 @@ class AiDataTools {
         hasMood = true;
         buffer.writeln('- Mood check-ins (${recent.length}):');
         for (final MoodLogModel m in recent.take(6)) {
+          final bool includeParentMood =
+              (m.userId ?? '').trim().isEmpty ||
+              (m.userId ?? '').trim() == currentUid;
+          final String parentPart =
+              (includeParentMood && m.parentMood.trim().isNotEmpty)
+              ? ', parent ${m.parentMood}'
+              : '';
           buffer.writeln(
-            '  * ${m.logTime.toIso8601String().split('T').first}: child ${m.childMood}, parent ${m.parentMood}',
+            '  * ${m.logTime.toIso8601String().split('T').first}: child ${m.childMood}$parentPart',
           );
         }
       },
     );
 
-    final ApiResultStatus<List<HealthLogModel>> healthRes = await TodayLogRepo
-        .instance
-        .getRecentHealthLogs(childId, limit: 10);
-    healthRes.whenOrNull(
-      data: (List<HealthLogModel> list) {
-        final List<HealthLogModel> recent = list
-            .where((HealthLogModel h) => h.timestamp.isAfter(cutoff))
-            .toList();
-        if (recent.isEmpty) return;
-        hasHealth = true;
-        buffer.writeln('- Health notes (${recent.length}):');
-        for (final HealthLogModel h in recent.take(5)) {
-          buffer.writeln(
-            '  * ${h.timestamp.toIso8601String().split('T').first}: \'${h.notes}\'',
-          );
-        }
-      },
-    );
+    if (TodayLogRepo.instance.canCurrentCaregiverViewHealth()) {
+      final ApiResultStatus<List<HealthLogModel>> healthRes = await TodayLogRepo
+          .instance
+          .getRecentHealthLogs(childId, limit: 10);
+      healthRes.whenOrNull(
+        data: (List<HealthLogModel> list) {
+          final List<HealthLogModel> recent = list
+              .where((HealthLogModel h) => h.timestamp.isAfter(cutoff))
+              .toList();
+          if (recent.isEmpty) return;
+          hasHealth = true;
+          buffer.writeln('- Health notes (${recent.length}):');
+          for (final HealthLogModel h in recent.take(5)) {
+            buffer.writeln(
+              '  * ${h.timestamp.toIso8601String().split('T').first}: \'${h.notes}\'',
+            );
+          }
+        },
+      );
+    }
 
-    final ApiResultStatus<List<QuickNoteModel>> noteRes = await TodayLogRepo
-        .instance
-        .getRecentQuickNotes(childId, limit: 10);
-    noteRes.whenOrNull(
-      data: (List<QuickNoteModel> list) {
-        final List<QuickNoteModel> recent = list
-            .where((QuickNoteModel n) => n.timestamp.isAfter(cutoff))
-            .toList();
-        if (recent.isEmpty) return;
-        hasNotes = true;
-        buffer.writeln('- Parent notes (${recent.length}):');
-        for (final QuickNoteModel n in recent.take(5)) {
-          buffer.writeln(
-            '  * ${n.timestamp.toIso8601String().split('T').first}: \'${n.note}\'',
-          );
-        }
-      },
-    );
+    if (TodayLogRepo.instance.canCurrentCaregiverViewFamilyNotes()) {
+      final ApiResultStatus<List<QuickNoteModel>> noteRes = await TodayLogRepo
+          .instance
+          .getRecentQuickNotes(childId, limit: 10);
+      noteRes.whenOrNull(
+        data: (List<QuickNoteModel> list) {
+          final List<QuickNoteModel> recent = list
+              .where(
+                (QuickNoteModel n) =>
+                    n.timestamp.isAfter(cutoff) &&
+                    (n.isSharedFamilyNote ||
+                        (n.userId ?? '').trim().isEmpty ||
+                        (n.userId ?? '').trim() == currentUid),
+              )
+              .toList();
+          if (recent.isEmpty) return;
+          hasNotes = true;
+          buffer.writeln('- Parent notes (${recent.length}):');
+          for (final QuickNoteModel n in recent.take(5)) {
+            buffer.writeln(
+              '  * ${n.timestamp.toIso8601String().split('T').first}: \'${n.note}\'',
+            );
+          }
+        },
+      );
+    }
 
     final String? concern = childModel?.primaryConcern?.trim();
     if (concern != null && concern.isNotEmpty) {
@@ -595,7 +665,8 @@ class AiDataTools {
     }
     final List<EssentialNote> careNotes =
         childModel?.essentials ?? <EssentialNote>[];
-    if (careNotes.isNotEmpty) {
+    if (careNotes.isNotEmpty &&
+        TodayLogRepo.instance.canCurrentCaregiverViewChildEssentials()) {
       buffer.writeln('- Care notes (allergies, medication, soothing):');
       for (final EssentialNote note in careNotes.take(8)) {
         final String title = (note.title ?? '').trim();

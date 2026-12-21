@@ -41,9 +41,24 @@ class PermissionsCubit extends Cubit<PermissionsState> {
               ? name
               : '${name.toLowerCase().replaceAll(' ', '')}@lovingbrain.test');
 
-    Map<String, dynamic>? saved = preferences.getCaregiverPermissions(email);
-    if (saved == null && caregiverId != null && caregiverId.isNotEmpty) {
-      saved = preferences.getCaregiverPermissions(caregiverId);
+    Map<String, dynamic>? saved;
+    final String childId =
+        preferences.getChildModel()?.reference?.id ?? '';
+    if (childId.isNotEmpty) {
+      if (caregiverId != null && caregiverId.isNotEmpty) {
+        saved ??= preferences.getCaregiverPermissions(
+          '${childId}_$caregiverId',
+        );
+      }
+      if (email.isNotEmpty) {
+        saved ??= preferences.getCaregiverPermissions('${childId}_$email');
+      }
+    }
+    if (caregiverId != null && caregiverId.isNotEmpty) {
+      saved ??= preferences.getCaregiverPermissions(caregiverId);
+    }
+    if (saved == null && email.isNotEmpty) {
+      saved = preferences.getCaregiverPermissions(email);
     }
 
     if (saved != null) {
@@ -115,13 +130,11 @@ class PermissionsCubit extends Cubit<PermissionsState> {
           .collection('caregiver_permissions');
 
       DocumentSnapshot<Map<String, dynamic>>? snap;
-      if (email.isNotEmpty) {
-        snap = await col.doc(email).get();
-      }
-      if ((snap == null || !snap.exists) &&
-          caregiverId != null &&
-          caregiverId.isNotEmpty) {
+      if (caregiverId != null && caregiverId.isNotEmpty) {
         snap = await col.doc(caregiverId).get();
+      }
+      if ((snap == null || !snap.exists) && email.isNotEmpty) {
+        snap = await col.doc(email).get();
       }
 
       if (snap != null && snap.exists && snap.data() != null) {
@@ -130,9 +143,19 @@ class PermissionsCubit extends Cubit<PermissionsState> {
         );
         final Map<String, dynamic> pMap = p.toMap();
         await preferences.saveCaregiverPermissions(pMap);
+        if (email.isNotEmpty) {
+          await preferences.putString(
+            'caregiver_permissions_${childId}_$email',
+            json.encode(pMap),
+          );
+        }
         if (caregiverId != null && caregiverId.isNotEmpty) {
           await preferences.putString(
             'caregiver_permissions_$caregiverId',
+            json.encode(pMap),
+          );
+          await preferences.putString(
+            'caregiver_permissions_${childId}_$caregiverId',
             json.encode(pMap),
           );
         }
@@ -251,6 +274,7 @@ class PermissionsCubit extends Cubit<PermissionsState> {
           canViewMentorSummaries: state.mentorshipEnabled,
         );
 
+    final String childId = child?.reference?.id ?? '';
     final Map<String, dynamic> pMap = permissionsModel.toMap();
     await preferences.saveCaregiverPermissions(pMap);
     if (email.isNotEmpty) {
@@ -258,15 +282,26 @@ class PermissionsCubit extends Cubit<PermissionsState> {
         'caregiver_permissions_$email',
         json.encode(pMap),
       );
+      if (childId.isNotEmpty) {
+        await preferences.putString(
+          'caregiver_permissions_${childId}_$email',
+          json.encode(pMap),
+        );
+      }
     }
     if (_caregiverId != null && _caregiverId!.isNotEmpty) {
       await preferences.putString(
         'caregiver_permissions_$_caregiverId',
         json.encode(pMap),
       );
+      if (childId.isNotEmpty) {
+        await preferences.putString(
+          'caregiver_permissions_${childId}_$_caregiverId',
+          json.encode(pMap),
+        );
+      }
     }
 
-    final String childId = child?.reference?.id ?? '';
     if (childId.isNotEmpty) {
       try {
         final CollectionReference<Map<String, dynamic>> col = FirebaseFirestore
@@ -279,7 +314,19 @@ class PermissionsCubit extends Cubit<PermissionsState> {
             ? _caregiverId!
             : email;
         if (permDocId.isNotEmpty) {
-          await col.doc(permDocId).set(pMap, SetOptions(merge: true));
+          await col.doc(permDocId).set(<String, dynamic>{
+            ...pMap,
+            if (_caregiverId != null && _caregiverId!.isNotEmpty)
+              'caregiver_uid': _caregiverId!,
+          }, SetOptions(merge: true));
+          if (_caregiverId != null &&
+              _caregiverId!.isNotEmpty &&
+              email.isNotEmpty &&
+              email != _caregiverId) {
+            try {
+              await col.doc(email).delete();
+            } catch (_) {}
+          }
         }
       } catch (_) {
         changeProps(

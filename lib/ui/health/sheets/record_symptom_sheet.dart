@@ -101,10 +101,11 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
 
   Future<void> _pickTimestamp() async {
     final DateTime now = DateTime.now();
+    final DateTime firstDate = now.subtract(const Duration(days: 60));
     final DateTime? pickedDate = await showDatePicker(
       context: context,
-      initialDate: _timestamp.isAfter(now) ? now : _timestamp,
-      firstDate: now.subtract(const Duration(days: 60)),
+      initialDate: clampPickerDate(_timestamp, firstDate, now),
+      firstDate: firstDate,
       lastDate: now,
     );
     if (pickedDate == null || !mounted) {
@@ -150,18 +151,24 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
           ),
           actions: <Widget>[
             TextButton(
+              onPressed: () => Navigator.pop(dialogContext, -1.0),
+              child: 'Clear'.appText(color: greyColor6),
+            ),
+            TextButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: 'Cancel'.appText(color: greyColor6),
             ),
             TextButton(
               onPressed: () {
                 final double? parsed = double.tryParse(ctrl.text.trim());
-                Navigator.pop(
-                  dialogContext,
-                  parsed != null && parsed >= 34.0 && parsed <= 43.0
-                      ? parsed
-                      : null,
-                );
+                if (parsed == null || parsed < 34.0 || parsed > 43.0) {
+                  showSnackBar(
+                    message: 'Enter a temperature between 34.0°C and 43.0°C.',
+                    type: SnackBarType.ERROR,
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, parsed);
               },
               child: 'Done'.appText(
                 color: secondaryColor,
@@ -174,7 +181,7 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
     );
     ctrl.dispose();
     if (val != null && mounted) {
-      setState(() => _temperatureCelsius = val);
+      setState(() => _temperatureCelsius = val < 0 ? null : val);
     }
   }
 
@@ -235,7 +242,8 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
       createdAt: widget.existingLog?.createdAt ?? DateTime.now(),
     );
 
-    final bool ok = await context.read<HealthCubit>().saveHealthLog(log);
+    final HealthCubit healthCubit = context.read<HealthCubit>();
+    final bool ok = await healthCubit.saveHealthLog(log);
     if (!mounted) {
       return;
     }
@@ -243,6 +251,14 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
     if (ok) {
       showSnackBar(message: 'Health update saved', type: SnackBarType.SUCCESS);
       Navigator.of(context).pop(true);
+    } else {
+      String errMsg = 'Unable to save health update.';
+      healthCubit.state.saveStatus.whenOrNull(
+        error: (Exception error) {
+          errMsg = error.toString().replaceAll('Exception: ', '');
+        },
+      );
+      showSnackBar(message: errMsg, type: SnackBarType.ERROR);
     }
   }
 
@@ -351,9 +367,9 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                   ),
                 ],
               ),
-              if (isOtherMode) ...<Widget>[
+              if (isOtherMode || isFever) ...<Widget>[
                 8.spaceH,
-                'Symptom'.appText(
+                'Symptoms'.appText(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: darkBlue,

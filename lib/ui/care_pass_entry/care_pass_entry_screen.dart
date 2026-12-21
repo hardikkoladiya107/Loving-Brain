@@ -381,7 +381,10 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                             state,
                             state.previewClinic!,
                           )
-                        else if (!isClinicLinked)
+                        else if (!isClinicLinked ||
+                            (pass?.effectiveStatus() ==
+                                    CarePassStatus.expired &&
+                                !state.isActivatedBannerVisible))
                           Container(
                             width: double.infinity,
                             padding: EdgeInsets.all(18.w),
@@ -579,7 +582,14 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
         ? state.selectedChildName
         : 'Child';
     final String validUntilText = state.previewExpiresAt != null
-        ? '${AppLocale.tr(context, LocaleKeys.carePassValidUntil, 'Valid until')} ${DateFormat('d MMM yyyy').format(state.previewExpiresAt!)}'
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.carePassValidUntil,
+            'Valid until {date}',
+            namedArgs: <String, String>{
+              'date': DateFormat('d MMM yyyy').format(state.previewExpiresAt!),
+            },
+          )
         : '';
 
     return Column(
@@ -639,8 +649,12 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
               14.spaceH,
               const Divider(height: 1, color: Color(0xFFF1EAE3)),
               14.spaceH,
-              '${AppLocale.tr(context, LocaleKeys.carePassChildPrefix, 'Child: ')}$childDisplayName'
-                  .appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.carePassChildPrefix,
+                'Child: {childName}',
+                namedArgs: <String, String>{'childName': childDisplayName},
+              ).appText(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: darkBlue,

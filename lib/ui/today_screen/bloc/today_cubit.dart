@@ -72,18 +72,24 @@ class TodayCubit extends Cubit<TodayState> {
 
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
   _childDocSubscription;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  _permissionsSubscription;
   String _lastLoggedCardClinicId = '';
 
   void reset() {
     _childDocSubscription?.cancel();
     _childDocSubscription = null;
+    _permissionsSubscription?.cancel();
+    _permissionsSubscription = null;
     _lastLoggedCardClinicId = '';
+    if (isClosed) return;
     emit(const TodayState());
   }
 
   @override
   Future<void> close() {
     _childDocSubscription?.cancel();
+    _permissionsSubscription?.cancel();
     return super.close();
   }
 
@@ -678,40 +684,69 @@ class TodayCubit extends Cubit<TodayState> {
     );
 
     _childDocSubscription?.cancel();
+    _permissionsSubscription?.cancel();
     if (finalChildId.isNotEmpty &&
         !finalChildId.startsWith('local_') &&
         userUid != null &&
         userUid.isNotEmpty) {
+      unawaited(
+        TodayLogRepo.instance.syncCurrentCaregiverPermissions(
+          childId: finalChildId,
+        ),
+      );
       try {
         _childDocSubscription = FirebaseFirestore.instance
             .collection('children')
             .doc(finalChildId)
             .snapshots()
-            .listen((DocumentSnapshot<Map<String, dynamic>> snap) async {
-              if (isClosed) return;
-              if (!snap.exists) {
-                _childDocSubscription?.cancel();
-                final UserModel? refreshed = await AuthRepo.instance
-                    .syncUserAndDefaultChild(uId: userUid);
-                final String nextId =
-                    refreshed?.defaultChild?.id ??
-                    preferences.getChildModel()?.reference?.id ??
-                    '';
-                changeProps(
-                  activeChildId: nextId,
-                  childName: preferences.getChildModel()?.childName ?? '',
-                  mode: TodayMode.normal,
-                );
-                if (nextId.isNotEmpty) {
-                  init();
+            .listen(
+              (DocumentSnapshot<Map<String, dynamic>> snap) async {
+                if (isClosed) return;
+                if (!snap.exists) {
+                  _childDocSubscription?.cancel();
+                  _permissionsSubscription?.cancel();
+                  final UserModel? refreshed = await AuthRepo.instance
+                      .syncUserAndDefaultChild(uId: userUid);
+                  final String nextId =
+                      refreshed?.defaultChild?.id ??
+                      preferences.getChildModel()?.reference?.id ??
+                      '';
+                  changeProps(
+                    activeChildId: nextId,
+                    childName: preferences.getChildModel()?.childName ?? '',
+                    mode: nextId.isEmpty ? TodayMode.newParent : TodayMode.normal,
+                  );
+                  if (nextId.isNotEmpty) {
+                    init();
+                  }
+                  return;
                 }
-                return;
-              }
 
-              final List<dynamic>? pIds =
-                  snap.data()?['parent_reference_ids'] as List<dynamic>?;
-              if (pIds != null && !pIds.contains(userUid)) {
+                final List<dynamic>? pIds =
+                    snap.data()?['parent_reference_ids'] as List<dynamic>?;
+                if (pIds != null && !pIds.contains(userUid)) {
+                  _childDocSubscription?.cancel();
+                  _permissionsSubscription?.cancel();
+                  final UserModel? refreshed = await AuthRepo.instance
+                      .syncUserAndDefaultChild(uId: userUid);
+                  final String nextId =
+                      refreshed?.defaultChild?.id ??
+                      preferences.getChildModel()?.reference?.id ??
+                      '';
+                  changeProps(
+                    activeChildId: nextId,
+                    childName: preferences.getChildModel()?.childName ?? '',
+                    mode: nextId.isEmpty ? TodayMode.newParent : TodayMode.normal,
+                  );
+                  if (nextId.isNotEmpty) {
+                    init();
+                  }
+                }
+              },
+              onError: (_) async {
+                if (isClosed) return;
                 _childDocSubscription?.cancel();
+                _permissionsSubscription?.cancel();
                 final UserModel? refreshed = await AuthRepo.instance
                     .syncUserAndDefaultChild(uId: userUid);
                 final String nextId =
@@ -721,13 +756,50 @@ class TodayCubit extends Cubit<TodayState> {
                 changeProps(
                   activeChildId: nextId,
                   childName: preferences.getChildModel()?.childName ?? '',
-                  mode: TodayMode.normal,
+                  mode: nextId.isEmpty ? TodayMode.newParent : TodayMode.normal,
                 );
                 if (nextId.isNotEmpty) {
                   init();
                 }
-              }
-            }, onError: (_) {});
+              },
+            );
+      } catch (_) {}
+
+      try {
+        _permissionsSubscription = FirebaseFirestore.instance
+            .collection('children')
+            .doc(finalChildId)
+            .collection('caregiver_permissions')
+            .doc(userUid)
+            .snapshots()
+            .listen(
+              (DocumentSnapshot<Map<String, dynamic>> pSnap) async {
+                if (isClosed) return;
+                if (pSnap.exists && pSnap.data() != null) {
+                  final Map<String, dynamic> serialized =
+                      Map<String, dynamic>.from(
+                        OfflineSyncRepo.sanitizeForJson(pSnap.data()!) as Map,
+                      );
+                  await preferences.saveCaregiverPermissions(serialized);
+                  await preferences.putString(
+                    'caregiver_permissions_${finalChildId}_$userUid',
+                    json.encode(serialized),
+                  );
+                  await preferences.putString(
+                    'caregiver_permissions_$userUid',
+                    json.encode(serialized),
+                  );
+                  await recalculateForecast(
+                    childOverride: preferences.getChildModel(),
+                  );
+                }
+              },
+              onError: (_) async {
+                if (isClosed) return;
+                await AuthRepo.instance.syncUserAndDefaultChild(uId: userUid);
+                if (!isClosed) init();
+              },
+            );
       } catch (_) {}
     }
 
@@ -1419,25 +1491,34 @@ class TodayCubit extends Cubit<TodayState> {
     }
 
     for (final NapDraft draft in napsToSave) {
-      final DateTime napBed = TodayLogRepo.parseTimeString(
-        draft.start!,
-        referenceDate: now,
+      final ResolvedSleepInterval napInterval = TodayLogRepo.resolveSleepInterval(
+        bedTimeText: draft.start!,
+        wakeTimeText: draft.end!,
+        now: now,
       );
-      final DateTime napWake = TodayLogRepo.parseTimeString(
-        draft.end!,
-        referenceDate: now,
-      );
+      final DateTime napBed = napInterval.bedTime;
+      final DateTime napWake = napInterval.wakeTime;
       final int napDurationMins = napWake.difference(napBed).inMinutes;
+      if (napDurationMins <= 0 || napDurationMins >= 1440) {
+        changeProps(
+          isLoading: false,
+          saveStatus: ApiResultStatus.error(
+            error: Exception('Please check nap start and end times.'),
+          ),
+        );
+        return;
+      }
       result = await TodayLogRepo.instance.addSleepLog(
         childId: childId,
         log: SleepLogModel(
           id: null,
-          date: DateTime(now.year, now.month, now.day),
+          date: DateTime(napBed.year, napBed.month, napBed.day),
           bedTime: napBed,
           wakeTime: napWake,
           fellAsleepTime: draft.start,
           wokeUpTime: draft.end,
           isNightWaking: false,
+          isExplicitNap: true,
           sleepQualityIndex: qualityIndex,
           durationMinutes: napDurationMins,
           userId: userUid,

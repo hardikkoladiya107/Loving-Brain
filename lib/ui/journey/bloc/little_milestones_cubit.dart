@@ -46,6 +46,7 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const LittleMilestonesState());
   }
 
@@ -131,10 +132,18 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
     required String milestoneKey,
     required MilestoneObservationStatus status,
   }) async {
-    changeProps(saveStatus: const ApiResultStatus.loading());
     final String cid = state.childId.isNotEmpty
         ? state.childId
-        : (TodayLogRepo.instance.resolveActiveChildId() ?? 'local_child');
+        : (TodayLogRepo.instance.resolveActiveChildId() ?? '');
+    if (cid.isEmpty) {
+      changeProps(
+        saveStatus: ApiResultStatus.error(
+          error: Exception('Please add or select a child profile first.'),
+        ),
+      );
+      return;
+    }
+    changeProps(saveStatus: const ApiResultStatus.loading());
     final MilestoneObservationModel model = MilestoneObservationModel(
       milestoneKey: milestoneKey,
       status: status,

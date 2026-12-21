@@ -129,6 +129,7 @@ class CoParentRepo {
     required String role,
     required List<String> childIds,
     String? fromParentName,
+    Map<String, dynamic>? permissions,
   }) async {
     try {
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
@@ -136,10 +137,11 @@ class CoParentRepo {
       );
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
-            'toEmail': toEmail.trim().toLowerCase(),
+            'toEmail': toEmail.trim(),
             'role': role.trim(),
             'childIds': childIds,
             if (fromParentName != null) 'fromParentName': fromParentName.trim(),
+            if (permissions != null) 'permissions': permissions,
           });
       final dynamic data = response.data;
       if (data is Map) {
@@ -147,6 +149,7 @@ class CoParentRepo {
           data: <String, dynamic>{
             'invitationId': data['invitationId']?.toString() ?? '',
             'emailSent': data['emailSent'] == true,
+            'deliveryChannel': data['deliveryChannel']?.toString() ?? 'email',
           },
         );
       }
@@ -428,13 +431,15 @@ class CoParentRepo {
     }
   }
 
-  Future<String?> checkPendingInvitationForUser(String email) async {
+  Future<String?> checkPendingInvitationForUser(String identifier) async {
     try {
-      final String cleanEmail = email.trim().toLowerCase();
-      if (cleanEmail.isEmpty) return null;
+      final String cleanTarget = CoParentInvitationHelpers.normalizeRecipient(
+        identifier,
+      );
+      if (cleanTarget.isEmpty) return null;
       final QuerySnapshot<Map<String, dynamic>> snapshot =
           await coParentInvitationCollection
-              .where('to_parent', isEqualTo: cleanEmail)
+              .where('to_parent', isEqualTo: cleanTarget)
               .where('status', isEqualTo: 'REQUESTED')
               .get();
       final DateTime now = DateTime.now();
