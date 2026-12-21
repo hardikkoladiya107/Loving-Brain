@@ -190,9 +190,16 @@ class SharedPreference {
     await _preferences?.remove(isFamilyConsentGranted);
     await _preferences?.remove('tip_of_the_day_date');
     await _preferences?.remove('tip_of_the_day_text');
-    final Set<String> keys = _preferences!.getKeys();
+    final Set<String> keys = _preferences!.getKeys().toSet();
     for (final String key in keys) {
-      if (key.startsWith('caregiver_permissions_')) {
+      if (key.startsWith('caregiver_permissions_') ||
+          key.startsWith('lb_') ||
+          key.startsWith('ask_expert_') ||
+          key.startsWith('milestone_observations_') ||
+          key.startsWith('today_support_dismissed_') ||
+          key.startsWith('today_home_snapshot_') ||
+          key.startsWith('v2_notif_') ||
+          key.startsWith('waitlist_')) {
         await _preferences!.remove(key);
       }
     }
