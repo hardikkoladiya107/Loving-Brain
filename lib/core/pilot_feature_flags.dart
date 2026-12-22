@@ -9,11 +9,12 @@ class PilotFeatureFlags {
   static final PilotFeatureFlags instance = PilotFeatureFlags._();
 
   bool enableProgramsTab = false;
-  bool enableRestTogetherRecommendations = false;
+  bool enableRestTogetherRecommendations = true;
   bool enableShortPrograms = false;
   bool enableAskAnExpert = false;
   bool enablePaidSubscriptions = false;
   bool enableOneOnOneExperts = false;
+  bool showSubscriptionUi = true;
 
   /// Applies remote/environment overrides when available.
   void configure({
@@ -23,6 +24,7 @@ class PilotFeatureFlags {
     bool? askAnExpert,
     bool? paidSubscriptions,
     bool? oneOnOneExperts,
+    bool? subscriptionUi,
   }) {
     if (programsTab != null) {
       enableProgramsTab = programsTab;
@@ -41,6 +43,9 @@ class PilotFeatureFlags {
     }
     if (oneOnOneExperts != null) {
       enableOneOnOneExperts = oneOnOneExperts;
+    }
+    if (subscriptionUi != null) {
+      showSubscriptionUi = subscriptionUi;
     }
   }
 
@@ -66,6 +71,9 @@ class PilotFeatureFlags {
       oneOnOneExperts: map['enableOneOnOneExperts'] is bool
           ? map['enableOneOnOneExperts'] as bool
           : null,
+      subscriptionUi: map['showSubscriptionUi'] is bool
+          ? map['showSubscriptionUi'] as bool
+          : null,
     );
   }
 
@@ -76,15 +84,17 @@ class PilotFeatureFlags {
     'enableAskAnExpert': enableAskAnExpert,
     'enablePaidSubscriptions': enablePaidSubscriptions,
     'enableOneOnOneExperts': enableOneOnOneExperts,
+    'showSubscriptionUi': showSubscriptionUi,
   };
 
   /// Resets all flags back to the Priority 1 Core Pilot defaults.
   void resetToPilotDefaults() {
     enableProgramsTab = false;
-    enableRestTogetherRecommendations = false;
+    enableRestTogetherRecommendations = true;
     enableShortPrograms = false;
     enableAskAnExpert = false;
     enablePaidSubscriptions = false;
     enableOneOnOneExperts = false;
+    showSubscriptionUi = true;
   }
 }

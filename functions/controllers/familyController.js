@@ -76,6 +76,33 @@ exports.createCoParentInvitation = onCall(async (request) => {
   });
 });
 
+exports.createCoParentCode = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  const role = typeof data.role === "string" ? data.role : "Partner";
+  const fromParentName =
+    typeof data.fromParentName === "string" ? data.fromParentName : "";
+  const forceNew = data.forceNew === true;
+  const permissions =
+    data.permissions && typeof data.permissions === "object" ?
+      data.permissions :
+      null;
+  let childIds = [];
+  if (Array.isArray(data.childIds)) {
+    childIds = data.childIds.map(String);
+  } else if (typeof data.childId === "string" && data.childId.trim()) {
+    childIds = [data.childId.trim()];
+  }
+  return familyAccess.createOrReusePartnerInviteCode(db, {
+    fromUid: uid,
+    role,
+    childIds,
+    fromParentName,
+    permissions,
+    forceNew,
+  });
+});
+
 exports.getInvitationPreview = onCall(async (request) => {
   const data = request.data || {};
   const invitationId =

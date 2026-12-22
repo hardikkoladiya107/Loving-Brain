@@ -8,10 +8,13 @@ abstract class InviteCaregiverState with _$InviteCaregiverState {
   const InviteCaregiverState._();
 
   const factory InviteCaregiverState({
-    @Default('') String selectedRole,
+    @Default('Partner') String selectedRole,
     @Default('your child') String childName,
     @Default('') String email,
     @Default('') String emailError,
+    @Default('') String partnerInviteCode,
+    @Default(false) bool isLoadingCode,
+    @Default(false) bool isJoiningWithCode,
     @Default(true) bool allowSleep,
     @Default(true) bool allowFeeding,
     @Default(false) bool allowBehaviour,

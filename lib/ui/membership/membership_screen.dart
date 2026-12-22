@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
@@ -65,6 +66,14 @@ class _MembershipScreenState extends State<MembershipScreen> {
   }
 
   Future<void> _openCheckout(CheckoutItemKind kind) async {
+    if (!PilotFeatureFlags.instance.enablePaidSubscriptions) {
+      showSnackBar(
+        message:
+            'Coming soon · Subscriptions will open shortly. All preview features are unlocked.',
+        type: SnackBarType.None,
+      );
+      return;
+    }
     await context.push(RoutePaths.subscriptionCheckout, extra: kind);
     if (mounted) {
       context.read<MembershipCubit>().init();
@@ -380,6 +389,25 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 ),
               ),
           ] else ...<Widget>[
+            if (!PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F2FF),
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+                child:
+                    'Preview UI · Billing is not active yet and features remain unlocked.'
+                        .appText(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: secondaryColor,
+                          textAlign: TextAlign.start,
+                        ),
+              ),
+              8.spaceH,
+            ],
             10.spaceH,
             AppButton(
               height: 48.h,

@@ -16,6 +16,13 @@ class MembershipConfig {
     this.brainyDailyLimitFree = 5,
     this.brainyDailyLimitCarePass = 10,
     this.brainyDailyLimitPlus = 40,
+    this.doctorIntroEnabled = true,
+    this.doctorIntroTitle = 'A welcome from our doctor',
+    this.doctorIntroSubtitle = 'Get to know LovingBrain in 60 seconds.',
+    this.doctorIntroDoctorName = '',
+    this.doctorIntroDurationLabel = '1:00',
+    this.doctorIntroThumbnailUrl = '',
+    this.doctorIntroVideoUrl = '',
     this.supportedReplyLanguages = const <String>[
       'English',
       'Malayalam',
@@ -32,6 +39,13 @@ class MembershipConfig {
   final int brainyDailyLimitFree;
   final int brainyDailyLimitCarePass;
   final int brainyDailyLimitPlus;
+  final bool doctorIntroEnabled;
+  final String doctorIntroTitle;
+  final String doctorIntroSubtitle;
+  final String doctorIntroDoctorName;
+  final String doctorIntroDurationLabel;
+  final String doctorIntroThumbnailUrl;
+  final String doctorIntroVideoUrl;
   final List<String> supportedReplyLanguages;
 
   Map<String, dynamic> toMap() => <String, dynamic>{
@@ -43,6 +57,13 @@ class MembershipConfig {
     'brainyDailyLimitFree': brainyDailyLimitFree,
     'brainyDailyLimitCarePass': brainyDailyLimitCarePass,
     'brainyDailyLimitPlus': brainyDailyLimitPlus,
+    'doctorIntroEnabled': doctorIntroEnabled,
+    'doctorIntroTitle': doctorIntroTitle,
+    'doctorIntroSubtitle': doctorIntroSubtitle,
+    'doctorIntroDoctorName': doctorIntroDoctorName,
+    'doctorIntroDurationLabel': doctorIntroDurationLabel,
+    'doctorIntroThumbnailUrl': doctorIntroThumbnailUrl,
+    'doctorIntroVideoUrl': doctorIntroVideoUrl,
     'supportedReplyLanguages': supportedReplyLanguages,
   };
 
@@ -60,6 +81,24 @@ class MembershipConfig {
       if (val < min) return min;
       if (val > max) return max;
       return val;
+    }
+
+    String boundedText(dynamic raw, String fallback, int maxLen) {
+      final String s = raw?.toString().trim() ?? '';
+      if (s.isEmpty) return fallback;
+      return s.length <= maxLen ? s : s.substring(0, maxLen);
+    }
+
+    String sanitizedHttpsUrl(dynamic raw) {
+      final String s = raw?.toString().trim() ?? '';
+      if (s.isEmpty) return '';
+      final Uri? uri = Uri.tryParse(s);
+      if (uri == null ||
+          !uri.hasAuthority ||
+          (uri.scheme != 'https' && uri.scheme != 'http')) {
+        return '';
+      }
+      return s;
     }
 
     return MembershipConfig(
@@ -81,14 +120,16 @@ class MembershipConfig {
         0,
         50,
       ),
-      expectedReplyWindow:
-          (map['expectedReplyWindow']?.toString().trim().isNotEmpty ?? false)
-          ? map['expectedReplyWindow'].toString().trim()
-          : 'One working day',
-      cohortStatusLabel:
-          (map['cohortStatusLabel']?.toString().trim().isNotEmpty ?? false)
-          ? map['cohortStatusLabel'].toString().trim()
-          : 'Schedule to be confirmed',
+      expectedReplyWindow: boundedText(
+        map['expectedReplyWindow'],
+        'One working day',
+        80,
+      ),
+      cohortStatusLabel: boundedText(
+        map['cohortStatusLabel'],
+        'Schedule to be confirmed',
+        80,
+      ),
       brainyDailyLimitFree: boundedInt(map['brainyDailyLimitFree'], 5, 1, 500),
       brainyDailyLimitCarePass: boundedInt(
         map['brainyDailyLimitCarePass'],
@@ -97,6 +138,27 @@ class MembershipConfig {
         500,
       ),
       brainyDailyLimitPlus: boundedInt(map['brainyDailyLimitPlus'], 40, 1, 500),
+      doctorIntroEnabled: map['doctorIntroEnabled'] is bool
+          ? map['doctorIntroEnabled'] as bool
+          : true,
+      doctorIntroTitle: boundedText(
+        map['doctorIntroTitle'],
+        'A welcome from our doctor',
+        80,
+      ),
+      doctorIntroSubtitle: boundedText(
+        map['doctorIntroSubtitle'],
+        'Get to know LovingBrain in 60 seconds.',
+        140,
+      ),
+      doctorIntroDoctorName: boundedText(map['doctorIntroDoctorName'], '', 80),
+      doctorIntroDurationLabel: boundedText(
+        map['doctorIntroDurationLabel'],
+        '1:00',
+        20,
+      ),
+      doctorIntroThumbnailUrl: sanitizedHttpsUrl(map['doctorIntroThumbnailUrl']),
+      doctorIntroVideoUrl: sanitizedHttpsUrl(map['doctorIntroVideoUrl']),
       supportedReplyLanguages: (langs != null && langs.isNotEmpty)
           ? langs
           : const <String>['English', 'Malayalam', 'Hindi', 'Tamil'],

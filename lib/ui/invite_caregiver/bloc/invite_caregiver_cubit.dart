@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -28,29 +29,36 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     emit(const InviteCaregiverState());
   }
 
-  void init() {
+  Future<void> init() async {
     final ChildModel? child = preferences.getChildModel();
     final String cName =
         (child?.childName != null && child!.childName!.trim().isNotEmpty)
         ? child.childName!.trim()
         : 'your child';
+    final CaregiverPermissionsModel partnerDefaults =
+        CaregiverPermissionsModel.defaultForRole(email: '', role: 'Partner');
 
     changeProps(
       childName: cName,
-      selectedRole: '',
+      selectedRole: 'Partner',
       email: '',
       emailError: '',
-      allowSleep: true,
-      allowFeeding: true,
-      allowBehaviour: false,
-      allowHealth: false,
-      allowVaccination: false,
-      allowPlans: true,
-      allowChildEssentials: false,
-      allowFamilyNotes: true,
+      partnerInviteCode: '',
+      allowSleep: partnerDefaults.canViewSleep,
+      allowFeeding: partnerDefaults.canViewFeeding,
+      allowBehaviour: partnerDefaults.canViewBehaviour,
+      allowHealth: partnerDefaults.canViewHealthNotes,
+      allowVaccination: partnerDefaults.canViewVaccination,
+      allowPlans: partnerDefaults.canViewPlans,
+      allowChildEssentials: partnerDefaults.canViewChildEssentials,
+      allowFamilyNotes: partnerDefaults.canViewFamilyNotes,
       isSending: false,
+      isLoadingCode: false,
+      isJoiningWithCode: false,
       sendStatus: const ApiResultStatus.initial(),
     );
+
+    await loadOrCreatePartnerCode();
   }
 
   void changeProps({
@@ -58,6 +66,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     String? childName,
     String? email,
     String? emailError,
+    String? partnerInviteCode,
     bool? allowSleep,
     bool? allowFeeding,
     bool? allowBehaviour,
@@ -67,6 +76,8 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     bool? allowChildEssentials,
     bool? allowFamilyNotes,
     bool? isSending,
+    bool? isLoadingCode,
+    bool? isJoiningWithCode,
     String? createdInvitationId,
     ApiResultStatus? sendStatus,
   }) {
@@ -79,6 +90,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
         childName: childName ?? state.childName,
         email: email ?? state.email,
         emailError: emailError ?? state.emailError,
+        partnerInviteCode: partnerInviteCode ?? state.partnerInviteCode,
         allowSleep: allowSleep ?? state.allowSleep,
         allowFeeding: allowFeeding ?? state.allowFeeding,
         allowBehaviour: allowBehaviour ?? state.allowBehaviour,
@@ -89,10 +101,67 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
             allowChildEssentials ?? state.allowChildEssentials,
         allowFamilyNotes: allowFamilyNotes ?? state.allowFamilyNotes,
         isSending: isSending ?? state.isSending,
+        isLoadingCode: isLoadingCode ?? state.isLoadingCode,
+        isJoiningWithCode: isJoiningWithCode ?? state.isJoiningWithCode,
         createdInvitationId: createdInvitationId ?? state.createdInvitationId,
         sendStatus: sendStatus ?? const ApiResultStatus.initial(),
       ),
     );
+  }
+
+  String _resolveFromParentName() {
+    final UserModel? user = preferences.getUserModel();
+    if (user?.parentName?.trim().isNotEmpty == true) {
+      return user!.parentName!.trim();
+    }
+    if (user?.displayName?.trim().isNotEmpty == true) {
+      return user!.displayName!.trim();
+    }
+    return 'Your co-parent';
+  }
+
+  Future<String> loadOrCreatePartnerCode({bool forceNew = false}) async {
+    final String childId = preferences.getChildModel()?.reference?.id ?? '';
+    if (childId.isEmpty || Firebase.apps.isEmpty) {
+      return state.partnerInviteCode;
+    }
+    changeProps(isLoadingCode: true);
+    final CaregiverPermissionsModel preInvitePerms = buildSelectedPermissions(
+      '',
+    );
+    final ApiResultStatus<Map<String, dynamic>> res = await CoParentRepo
+        .instance
+        .createPartnerInviteCode(
+          role: state.selectedRole.trim().isNotEmpty
+              ? state.selectedRole.trim()
+              : 'Partner',
+          childIds: <String>[childId],
+          fromParentName: _resolveFromParentName(),
+          permissions: preInvitePerms.toMap(),
+          forceNew: forceNew,
+        );
+    String generatedCode = state.partnerInviteCode;
+    String invId = state.createdInvitationId;
+    res.whenOrNull(
+      data: (Map<String, dynamic> data) {
+        generatedCode = data['inviteCode']?.toString() ?? generatedCode;
+        invId = data['invitationId']?.toString() ?? invId;
+      },
+    );
+    changeProps(
+      isLoadingCode: false,
+      partnerInviteCode: generatedCode,
+      createdInvitationId: invId,
+    );
+    return generatedCode;
+  }
+
+  String buildShareMessage() {
+    final String code = state.partnerInviteCode.trim();
+    final String child = state.childName.trim().isNotEmpty
+        ? state.childName.trim()
+        : 'our child';
+    return 'Join me on LovingBrain to care for $child together! Open Invite Partner (or onboarding), tap "I have my partner\'s code", and enter: $code';
   }
 
   void selectRole(String role) {

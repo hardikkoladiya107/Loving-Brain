@@ -1,6 +1,53 @@
+const crypto = require("node:crypto");
+
+const INVITE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 /**
  * Pure helpers for co-parent membership (no Firebase Admin dependency).
  */
+
+/**
+ * Normalizes a 6-8 character partner invite code cleanly (strips spaces/dashes/URLs).
+ * @param {string|null|undefined} input
+ * @return {string}
+ */
+function normalizeInviteCode(input) {
+  let clean = String(input || "").trim();
+  if (!clean) return "";
+  if (clean.includes("?partnerCode=")) {
+    const match = clean.match(/[?&]partnerCode=([^&#]+)/i);
+    if (match && match[1]) clean = match[1];
+  } else if (clean.includes("/")) {
+    clean = clean.split("/").filter(Boolean).pop() || clean;
+  }
+  return clean.replace(/[\s-]+/g, "").toUpperCase();
+}
+
+/**
+ * Returns true when input looks like a short alphanumeric partner invite code.
+ * @param {string|null|undefined} input
+ * @return {boolean}
+ */
+function isShortPartnerCode(input) {
+  const raw = String(input || "").trim();
+  if (!raw || raw.includes("@")) return false;
+  const code = normalizeInviteCode(raw);
+  return /^[A-Z0-9]{6,8}$/.test(code);
+}
+
+/**
+ * Generates an unambiguous uppercase 6-character partner share code.
+ * @param {number} [length]
+ * @return {string}
+ */
+function generatePartnerInviteCode(length = 6) {
+  const bytes = crypto.randomBytes(length);
+  let out = "";
+  for (let i = 0; i < length; i++) {
+    out += INVITE_CODE_ALPHABET[bytes[i] % INVITE_CODE_ALPHABET.length];
+  }
+  return out;
+}
 
 /**
  * @param {string|null|undefined} email
@@ -297,6 +344,15 @@ function validateAcceptInvite(invite, opts) {
       return "expired";
     }
   }
+  if (invite.from_uid && invite.from_uid === uid) {
+    return "self-invite";
+  }
+  const isShareCode =
+    invite.invite_mode === "share_code" ||
+    !String(invite.to_parent || "").trim();
+  if (isShareCode) {
+    return null;
+  }
   const inviteIsEmail = isEmailRecipient(invite.to_parent);
   const invitedEmail = inviteIsEmail ? normalizeEmail(invite.to_parent) : "";
   const loggedEmail = normalizeEmail(userEmail);
@@ -362,6 +418,9 @@ function shouldClearPartnerUserId(userData, removedUid) {
 }
 
 module.exports = {
+  normalizeInviteCode,
+  isShortPartnerCode,
+  generatePartnerInviteCode,
   normalizeEmail,
   normalizePhone,
   isEmailRecipient,

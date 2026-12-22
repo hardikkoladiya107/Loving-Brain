@@ -172,8 +172,12 @@ class AppRouter {
                 !flags.enableAskAnExpert) {
               return RoutePaths.base;
             }
-            if ((location == RoutePaths.membership ||
-                    location == RoutePaths.subscriptionCheckout ||
+            if (location == RoutePaths.membership &&
+                !flags.showSubscriptionUi &&
+                !flags.enablePaidSubscriptions) {
+              return RoutePaths.base;
+            }
+            if ((location == RoutePaths.subscriptionCheckout ||
                     location == RoutePaths.paymentSuccess) &&
                 !flags.enablePaidSubscriptions) {
               return RoutePaths.base;

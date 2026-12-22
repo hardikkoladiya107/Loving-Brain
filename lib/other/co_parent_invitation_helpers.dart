@@ -106,7 +106,28 @@ class CoParentInvitationHelpers {
     return normalizeEmail(emailA) == normalizeEmail(emailB);
   }
 
-  /// Extracts the Firestore invitation document id from any invitation URI.
+  /// Normalizes a raw partner invite code (6-8 chars) or preserves a full
+  /// Firestore document ID (e.g. from deep links or manual paste).
+  static String normalizeInviteCodeOrId(String input) {
+    String clean = input.trim();
+    if (clean.isEmpty) return '';
+    final Uri? uri = Uri.tryParse(clean);
+    if (uri != null && (uri.hasScheme || clean.contains('/'))) {
+      final String? fromUri = parseInvitationIdFromUri(uri);
+      if (fromUri != null && fromUri.trim().isNotEmpty) {
+        clean = fromUri.trim();
+      } else if (clean.contains('/')) {
+        clean = clean.split('/').where((String s) => s.isNotEmpty).last.trim();
+      }
+    }
+    final String compact = clean.replaceAll(RegExp(r'[\s-]+'), '');
+    if (RegExp(r'^[A-Za-z0-9]{6,8}$').hasMatch(compact)) {
+      return compact.toUpperCase();
+    }
+    return clean;
+  }
+
+  /// Extracts the Firestore invitation document id or partner code from any URI.
   ///
   /// Supports:
   /// - Universal links: `https://www.lovingbrain.com/abc123` → `abc123`

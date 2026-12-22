@@ -10,6 +10,7 @@ import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/programs/bloc/short_program_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/short_program_state.dart';
@@ -416,8 +417,12 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
               10.spaceW,
               Expanded(
                 child:
-                    (state.hasFullAccess
+                    (MembershipRepo.instance.hasPlusContentAccess()
                             ? 'Included with your LovingBrain Plus membership.'
+                            : !PilotFeatureFlags
+                                  .instance
+                                  .enablePaidSubscriptions
+                            ? 'Unlocked during preview · All guides are open right now.'
                             : 'Preview the first guide free · Full guides are included with LovingBrain Plus.')
                         .appText(
                           fontSize: 12.5,

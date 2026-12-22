@@ -11,6 +11,7 @@ class CaregiverItem {
   final String status;
   final int daysRemaining;
   final bool isOwner;
+  final String inviteCode;
 
   const CaregiverItem({
     required this.id,
@@ -20,6 +21,7 @@ class CaregiverItem {
     this.status = 'Linked',
     this.daysRemaining = 14,
     this.isOwner = false,
+    this.inviteCode = '',
   });
 }
 

@@ -13,6 +13,9 @@ const {
 } = require("./notificationDelivery");
 const {buildBrevoInvitationBody} = require("../utils/emailTemplate");
 const {
+  normalizeInviteCode,
+  isShortPartnerCode,
+  generatePartnerInviteCode,
   normalizeEmail,
   normalizePhone,
   isEmailRecipient,
@@ -502,6 +505,202 @@ async function createCoParentInvitation(db, params) {
 }
 
 /**
+ * Resolves an invitation DocumentSnapshot from either its Firestore doc ID or
+ * its 6-character uppercase `invite_code`.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {string} idOrCode
+ * @return {Promise<FirebaseFirestore.DocumentSnapshot|null>}
+ */
+async function resolveInvitationByIdOrCode(db, idOrCode) {
+  const raw = String(idOrCode || "").trim();
+  if (!raw) return null;
+  if (isShortPartnerCode(raw)) {
+    const code = normalizeInviteCode(raw);
+    const codeSnap = await db
+        .collection(INVITE_COLLECTION)
+        .where("invite_code", "==", code)
+        .where("status", "==", STATUS_REQUESTED)
+        .limit(1)
+        .get();
+    if (!codeSnap.empty) {
+      return codeSnap.docs[0];
+    }
+    const anyCodeSnap = await db
+        .collection(INVITE_COLLECTION)
+        .where("invite_code", "==", code)
+        .limit(1)
+        .get();
+    if (!anyCodeSnap.empty) {
+      return anyCodeSnap.docs[0];
+    }
+  }
+  const directSnap = await db.collection(INVITE_COLLECTION).doc(raw).get();
+  if (directSnap.exists) {
+    return directSnap;
+  }
+  return null;
+}
+
+/**
+ * Generates or reuses an active 6-character Partner Share Code invite so a
+ * parent can copy/share it via WhatsApp/SMS without typing partner email/phone.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {object} params
+ * @return {Promise<object>}
+ */
+async function createOrReusePartnerInviteCode(db, params) {
+  const {
+    fromUid,
+    role = "Partner",
+    childIds = [],
+    fromParentName = "",
+    permissions = null,
+    forceNew = false,
+  } = params;
+  const uniqueChildIds = [...new Set(
+      (childIds || []).map((id) => String(id || "").trim()).filter(Boolean),
+  )];
+  if (!fromUid) {
+    throw new HttpsError("unauthenticated", "Sign in required.");
+  }
+  if (uniqueChildIds.length === 0) {
+    throw new HttpsError("invalid-argument", "Select at least one child.");
+  }
+
+  const fromUserSnap = await db.collection(USERS_COLLECTION).doc(fromUid).get();
+  if (!fromUserSnap.exists) {
+    throw new HttpsError("failed-precondition", "User profile not found.");
+  }
+  const fromUser = fromUserSnap.data() || {};
+  const fromEmail = normalizeEmail(fromUser.email);
+  const fromPhone = normalizePhone(fromUser.phone_number);
+
+  const childNames = [];
+  for (const childId of uniqueChildIds) {
+    const childSnap = await db.collection(CHILDREN_COLLECTION).doc(childId).get();
+    if (!childSnap.exists) {
+      throw new HttpsError("not-found", `Child ${childId} not found.`);
+    }
+    const childData = childSnap.data() || {};
+    if (resolvePrimaryParentUid(childData) !== fromUid) {
+      throw new HttpsError(
+          "permission-denied",
+          "Only the primary parent can create a partner code for this child.",
+      );
+    }
+    if (childData.child_name) childNames.push(String(childData.child_name));
+  }
+
+  const resolvedPermissions = resolvePermissionsForInvite(role, permissions);
+  const cleanRole = (role || "Partner").trim() || "Partner";
+  const now = Date.now();
+  const targetSorted = [...uniqueChildIds].sort().join(",");
+
+  const pendingSenderSnap = await db
+      .collection(INVITE_COLLECTION)
+      .where("from_uid", "==", fromUid)
+      .where("status", "==", STATUS_REQUESTED)
+      .get();
+
+  let reusableDoc = null;
+  for (const doc of pendingSenderSnap.docs) {
+    const data = doc.data() || {};
+    if (data.invite_mode !== "share_code" || !data.invite_code) continue;
+    const docChildIds = Array.isArray(data.child_ids) ?
+      data.child_ids.map(String) :
+      [];
+    if ([...docChildIds].sort().join(",") !== targetSorted) continue;
+    if (forceNew) {
+      await doc.ref.update({
+        status: STATUS_CANCELLED,
+        cancelled_at: new Date(now).toISOString(),
+      });
+      continue;
+    }
+    if (!inviteOpenBlockReason(data, now)) {
+      reusableDoc = doc;
+      break;
+    }
+  }
+
+  if (reusableDoc) {
+    const existingData = reusableDoc.data() || {};
+    const existingExpiryMs = Date.parse(existingData.expires_at || "");
+    const expiresAt =
+      !Number.isNaN(existingExpiryMs) && existingExpiryMs - now > 24 * 60 * 60 * 1000 ?
+        existingData.expires_at :
+        new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString();
+    await reusableDoc.ref.update({
+      role: cleanRole,
+      permissions: resolvedPermissions,
+      expires_at: expiresAt,
+      updated_at: new Date(now).toISOString(),
+    });
+    return {
+      invitationId: reusableDoc.id,
+      inviteCode: String(existingData.invite_code),
+      role: cleanRole,
+      permissions: resolvedPermissions,
+      expiresAt,
+      childNames,
+      reused: true,
+    };
+  }
+
+  let inviteCode = "";
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const candidate = generatePartnerInviteCode(6);
+    const collisionSnap = await db
+        .collection(INVITE_COLLECTION)
+        .where("invite_code", "==", candidate)
+        .where("status", "==", STATUS_REQUESTED)
+        .limit(1)
+        .get();
+    if (collisionSnap.empty) {
+      inviteCode = candidate;
+      break;
+    }
+  }
+  if (!inviteCode) {
+    inviteCode = generatePartnerInviteCode(8);
+  }
+
+  const expiresAt = new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const displayName =
+    (fromParentName && String(fromParentName).trim()) ||
+    fromUser.parent_name ||
+    fromUser.display_name ||
+    "A parent";
+  const inviteRef = await db.collection(INVITE_COLLECTION).add({
+    from_parent: fromEmail || normalizeEmail(fromUser.parent_email) || fromPhone || displayName,
+    from_uid: fromUid,
+    to_parent: "",
+    recipient_type: "share_code",
+    invite_mode: "share_code",
+    invite_code: inviteCode,
+    to_uid: null,
+    role: cleanRole,
+    permissions: resolvedPermissions,
+    child_ids: uniqueChildIds,
+    children: buildChildrenCsv(uniqueChildIds),
+    status: STATUS_REQUESTED,
+    created_at: new Date(now).toISOString(),
+    expires_at: expiresAt,
+    calender_events: true,
+  });
+
+  return {
+    invitationId: inviteRef.id,
+    inviteCode,
+    role: cleanRole,
+    permissions: resolvedPermissions,
+    expiresAt,
+    childNames,
+    reused: false,
+  };
+}
+
+/**
  * @param {FirebaseFirestore.Firestore} db
  * @param {string} invitationId
  * @param {string|null} requesterUid
@@ -511,10 +710,11 @@ async function getInvitationPreview(db, invitationId, requesterUid) {
   if (!invitationId) {
     throw new HttpsError("invalid-argument", "invitationId is required.");
   }
-  const snap = await db.collection(INVITE_COLLECTION).doc(invitationId).get();
-  if (!snap.exists) {
+  const snap = await resolveInvitationByIdOrCode(db, invitationId);
+  if (!snap || !snap.exists) {
     throw new HttpsError("not-found", "Invitation not found.");
   }
+  const resolvedId = snap.id;
   const data = snap.data() || {};
   if (inviteOpenBlockReason(data)) {
     throw new HttpsError("failed-precondition", INVITE_LINK_EXPIRED_MESSAGE);
@@ -542,15 +742,22 @@ async function getInvitationPreview(db, invitationId, requesterUid) {
       if (name) childNames.push(String(name));
     }
   }
+  const isShareCode =
+    data.invite_mode === "share_code" || !String(data.to_parent || "").trim();
   const preview = {
-    invitationId,
+    invitationId: resolvedId,
+    inviteCode: data.invite_code || null,
+    inviteMode: data.invite_mode || (isShareCode ? "share_code" : "targeted"),
     status: data.status || "",
     expiresAt: data.expires_at || null,
     fromParentName: inviterName,
     childNames,
-    invitedEmailMasked: maskRecipient(data.to_parent),
+    invitedEmailMasked: isShareCode && data.invite_code ?
+      `Partner code ${data.invite_code}` :
+      maskRecipient(data.to_parent),
     recipientType:
-      data.recipient_type || (isEmailRecipient(data.to_parent) ? "email" : "phone"),
+      data.recipient_type ||
+      (isShareCode ? "share_code" : (isEmailRecipient(data.to_parent) ? "email" : "phone")),
     role: data.role || "Co-Parent",
   };
   if (requesterUid) {
@@ -568,18 +775,25 @@ async function getInvitationPreview(db, invitationId, requesterUid) {
  * @return {Promise<object>}
  */
 async function acceptInvitation(db, params) {
-  const {invitationId, uid, userEmail, userPhone} = params;
+  const {invitationId: rawIdOrCode, uid, userEmail, userPhone} = params;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
-  if (!invitationId) {
+  if (!rawIdOrCode) {
     throw new HttpsError("invalid-argument", "invitationId is required.");
   }
 
-  const inviteRef = db.collection(INVITE_COLLECTION).doc(invitationId);
-  const inviteSnap = await inviteRef.get();
-  if (!inviteSnap.exists) {
+  const inviteSnap = await resolveInvitationByIdOrCode(db, rawIdOrCode);
+  if (!inviteSnap || !inviteSnap.exists) {
     throw new HttpsError("not-found", "Invitation not found.");
   }
+  const inviteRef = inviteSnap.ref;
+  const invitationId = inviteSnap.id;
   const invite = inviteSnap.data() || {};
+  if (invite.from_uid && invite.from_uid === uid) {
+    throw new HttpsError(
+        "invalid-argument",
+        "You cannot accept your own invitation code.",
+    );
+  }
   if (invite.status === STATUS_ACCEPTED) {
     if (
       invite.accepted_by_uid === uid ||
@@ -592,15 +806,19 @@ async function acceptInvitation(db, params) {
     throw new HttpsError("failed-precondition", INVITE_LINK_EXPIRED_MESSAGE);
   }
 
-  const inviteIsEmail = isEmailRecipient(invite.to_parent);
+  const isShareCodeInvite =
+    invite.invite_mode === "share_code" ||
+    !String(invite.to_parent || "").trim();
+  const inviteIsEmail = !isShareCodeInvite && isEmailRecipient(invite.to_parent);
   const invitedEmail = inviteIsEmail ? normalizeEmail(invite.to_parent) : "";
   const loggedEmail = normalizeEmail(userEmail);
-  const invitedPhone = !inviteIsEmail ? normalizePhone(invite.to_parent) : "";
+  const invitedPhone =
+    !isShareCodeInvite && !inviteIsEmail ? normalizePhone(invite.to_parent) : "";
   const loggedPhone = normalizePhone(userPhone);
   const emailMatch = invitedEmail && loggedEmail && invitedEmail === loggedEmail;
   const phoneMatch = invitedPhone && loggedPhone && invitedPhone === loggedPhone;
   const uidMatch = invite.to_uid && invite.to_uid === uid;
-  if (!emailMatch && !phoneMatch && !uidMatch) {
+  if (!isShareCodeInvite && !emailMatch && !phoneMatch && !uidMatch) {
     throw new HttpsError(
         "permission-denied",
         "This invitation is not for your account.",
@@ -723,13 +941,23 @@ async function acceptInvitation(db, params) {
  * @return {Promise<object>}
  */
 async function rejectInvitation(db, params) {
-  const {invitationId, uid, userEmail, userPhone} = params;
-  const inviteRef = db.collection(INVITE_COLLECTION).doc(invitationId);
-  const snap = await inviteRef.get();
-  if (!snap.exists) throw new HttpsError("not-found", "Invitation not found.");
+  const {invitationId: rawIdOrCode, uid, userEmail, userPhone} = params;
+  const snap = await resolveInvitationByIdOrCode(db, rawIdOrCode);
+  if (!snap || !snap.exists) {
+    throw new HttpsError("not-found", "Invitation not found.");
+  }
+  const inviteRef = snap.ref;
+  const invitationId = snap.id;
   const invite = snap.data() || {};
   if (inviteOpenBlockReason(invite)) {
     throw new HttpsError("failed-precondition", INVITE_LINK_EXPIRED_MESSAGE);
+  }
+  const isShareCodeInvite =
+    invite.invite_mode === "share_code" ||
+    !String(invite.to_parent || "").trim();
+  if (isShareCodeInvite) {
+    // Do not let an external user burn an active share code just by declining preview.
+    return {status: "DECLINED", invitationId};
   }
   const inviteIsEmail = isEmailRecipient(invite.to_parent);
   const invitedEmail = inviteIsEmail ? normalizeEmail(invite.to_parent) : "";
@@ -1196,6 +1424,9 @@ async function deleteMyAccount(db, uid) {
 }
 
 module.exports = {
+  normalizeInviteCode,
+  isShortPartnerCode,
+  generatePartnerInviteCode,
   normalizeEmail,
   normalizePhone,
   isEmailRecipient,
@@ -1210,6 +1441,8 @@ module.exports = {
   nextDefaultChild,
   unlinkCaregiverFromChild,
   createCoParentInvitation,
+  createOrReusePartnerInviteCode,
+  resolveInvitationByIdOrCode,
   getInvitationPreview,
   acceptInvitation,
   rejectInvitation,

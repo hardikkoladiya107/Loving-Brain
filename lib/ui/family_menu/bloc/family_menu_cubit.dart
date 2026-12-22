@@ -353,11 +353,14 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
   }) {
     final String id = item['id'] as String? ?? '';
     final String toEmail = item['to_parent'] as String? ?? '';
+    final String inviteCode = item['invite_code']?.toString().trim() ?? '';
     final String fromParent = item['from_parent'] as String? ?? '';
     final String role = item['role'] as String? ?? 'Co-Parent';
     final String displayEmail = status == 'Respond' && fromParent.isNotEmpty
         ? fromParent
-        : toEmail;
+        : (toEmail.isNotEmpty
+              ? toEmail
+              : (inviteCode.isNotEmpty ? 'Code: $inviteCode' : ''));
     int daysRemaining = 14;
     final DateTime now = DateTime.now();
     if (item['expires_at'] != null) {
@@ -381,11 +384,14 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
       id: id,
       name: status == 'Respond'
           ? (fromParent.isNotEmpty ? fromParent : 'Family invite')
-          : (role.isNotEmpty ? role : toEmail),
+          : (inviteCode.isNotEmpty && toEmail.isEmpty
+                ? 'Partner invite code ($inviteCode)'
+                : (role.isNotEmpty ? role : toEmail)),
       email: displayEmail,
       role: role,
       status: status,
       daysRemaining: daysRemaining,
+      inviteCode: inviteCode,
     );
   }
 

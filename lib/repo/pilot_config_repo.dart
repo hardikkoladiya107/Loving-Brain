@@ -95,13 +95,6 @@ class PilotConfigRepo {
   @visibleForTesting
   void resetToDefaults() {
     _activeConfig = ProgramsAndExpertContent.defaultConfig;
-    PilotFeatureFlags.instance.configure(
-      programsTab: false,
-      restTogetherRecommendations: false,
-      shortPrograms: false,
-      askAnExpert: false,
-      paidSubscriptions: false,
-      oneOnOneExperts: false,
-    );
+    PilotFeatureFlags.instance.resetToPilotDefaults();
   }
 }

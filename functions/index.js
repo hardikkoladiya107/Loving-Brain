@@ -42,6 +42,7 @@ const {
 } = require("./controllers/brainyController");
 const {
   createCoParentInvitation,
+  createCoParentCode,
   getInvitationPreview,
   acceptInvitation,
   rejectInvitation,
@@ -82,6 +83,7 @@ exports.brainyChat = brainyChat;
 exports.transcribeAudio = transcribeAudio;
 exports.purgeExpiredBrainyConversations = purgeExpiredBrainyConversations;
 exports.createCoParentInvitation = createCoParentInvitation;
+exports.createCoParentCode = createCoParentCode;
 exports.getInvitationPreview = getInvitationPreview;
 exports.acceptInvitation = acceptInvitation;
 exports.rejectInvitation = rejectInvitation;

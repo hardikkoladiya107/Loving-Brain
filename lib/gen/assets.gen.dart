@@ -341,6 +341,10 @@ class $AssetsV2ImagesGen {
   AssetGenImage get imgCuteCloud =>
       const AssetGenImage('assets/v2/images/img_cute_cloud.png');
 
+  /// File path: assets/v2/images/img_doctor_intro_thumb.jpg
+  AssetGenImage get imgDoctorIntroThumb =>
+      const AssetGenImage('assets/v2/images/img_doctor_intro_thumb.jpg');
+
   /// File path: assets/v2/images/img_family_snapshot_bg.png
   AssetGenImage get imgFamilySnapshotBg =>
       const AssetGenImage('assets/v2/images/img_family_snapshot_bg.png');
@@ -458,6 +462,10 @@ class $AssetsV2ImagesGen {
   AssetGenImage get imgNoticed =>
       const AssetGenImage('assets/v2/images/img_noticed.png');
 
+  /// File path: assets/v2/images/img_rest_together_family.jpg
+  AssetGenImage get imgRestTogetherFamily =>
+      const AssetGenImage('assets/v2/images/img_rest_together_family.jpg');
+
   /// File path: assets/v2/images/img_saved_guidance.png
   AssetGenImage get imgSavedGuidance =>
       const AssetGenImage('assets/v2/images/img_saved_guidance.png');
@@ -514,6 +522,7 @@ class $AssetsV2ImagesGen {
     imgBrainyHome,
     imgConversationHistory,
     imgCuteCloud,
+    imgDoctorIntroThumb,
     imgFamilySnapshotBg,
     imgGuidedMentorshipHumanSupport,
     imgGuidedMentorshipParentCalm,
@@ -541,6 +550,7 @@ class $AssetsV2ImagesGen {
     imgNoriTonightsPlan,
     imgNotes,
     imgNoticed,
+    imgRestTogetherFamily,
     imgSavedGuidance,
     imgSleep,
     imgSleepBackground,

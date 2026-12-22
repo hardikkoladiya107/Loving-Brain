@@ -133,6 +133,7 @@ class TodayCubit extends Cubit<TodayState> {
     String? noticedTitle,
     TodayNoticedDestination? noticedDestination,
     bool? showSupportOffer,
+    bool? isSupportOfferDismissed,
     int? supportInconsistentDays,
     String? onboardingFocusLine,
     bool? prioritiseSleepFirst,
@@ -212,6 +213,8 @@ class TodayCubit extends Cubit<TodayState> {
         noticedTitle: noticedTitle ?? state.noticedTitle,
         noticedDestination: noticedDestination ?? state.noticedDestination,
         showSupportOffer: showSupportOffer ?? state.showSupportOffer,
+        isSupportOfferDismissed:
+            isSupportOfferDismissed ?? state.isSupportOfferDismissed,
         supportInconsistentDays:
             supportInconsistentDays ?? state.supportInconsistentDays,
         onboardingFocusLine: onboardingFocusLine ?? state.onboardingFocusLine,
@@ -420,7 +423,28 @@ class TodayCubit extends Cubit<TodayState> {
     }
   }
 
-  void applyHomeSnapshot(TodayHomeSnapshot snapshot) {
+  void applyHomeSnapshot(
+    TodayHomeSnapshot snapshot, {
+    bool? isSupportDismissed,
+  }) {
+    bool resolvedDismissed = isSupportDismissed ?? false;
+    if (isSupportDismissed == null) {
+      final String childId = _resolveTargetChildId();
+      if (childId.isNotEmpty) {
+        final String? dismissedRaw = preferences.getString(
+          TodayHomeAssembler.supportDismissalKey(childId),
+        );
+        final DateTime? dismissedAt =
+            dismissedRaw != null && dismissedRaw.isNotEmpty
+            ? DateTime.tryParse(dismissedRaw)
+            : null;
+        if (dismissedAt != null &&
+            DateTime.now().difference(dismissedAt).inDays <
+                TodayHomeAssembler.supportCoolingOffDays) {
+          resolvedDismissed = true;
+        }
+      }
+    }
     changeProps(
       mode: snapshot.mode,
       sleepForecastStart: snapshot.sleepForecastStart,
@@ -449,6 +473,7 @@ class TodayCubit extends Cubit<TodayState> {
       noticedTitle: snapshot.noticedTitle,
       noticedDestination: snapshot.noticedDestination,
       showSupportOffer: snapshot.showSupportOffer,
+      isSupportOfferDismissed: resolvedDismissed,
       supportInconsistentDays: snapshot.supportInconsistentDays,
       onboardingFocusLine: snapshot.onboardingFocusLine,
       prioritiseSleepFirst: snapshot.prioritiseSleepFirst,
@@ -457,14 +482,13 @@ class TodayCubit extends Cubit<TodayState> {
 
   Future<void> dismissSupportOffer() async {
     final String childId = _resolveTargetChildId();
-    if (childId.isEmpty) {
-      return;
+    if (childId.isNotEmpty) {
+      await preferences.putString(
+        TodayHomeAssembler.supportDismissalKey(childId),
+        DateTime.now().toIso8601String(),
+      );
     }
-    await preferences.putString(
-      TodayHomeAssembler.supportDismissalKey(childId),
-      DateTime.now().toIso8601String(),
-    );
-    changeProps(showSupportOffer: false);
+    changeProps(showSupportOffer: false, isSupportOfferDismissed: true);
   }
 
   Future<void> _cacheHomeSnapshot(
@@ -975,7 +999,11 @@ class TodayCubit extends Cubit<TodayState> {
       supportDismissedAt: supportDismissedAt,
     );
 
-    applyHomeSnapshot(snapshot);
+    final bool isSupportDismissed =
+        supportDismissedAt != null &&
+        DateTime.now().difference(supportDismissedAt).inDays <
+            TodayHomeAssembler.supportCoolingOffDays;
+    applyHomeSnapshot(snapshot, isSupportDismissed: isSupportDismissed);
     await _cacheHomeSnapshot(childId, snapshot);
 
     // Schedule Sleep Window notification if confidence >= moderate (Doc 03 §1)

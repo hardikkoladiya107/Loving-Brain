@@ -10,6 +10,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/programs/bloc/rest_together_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/rest_together_state.dart';
@@ -210,7 +211,7 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                       image: DecorationImage(
                         fit: BoxFit.cover,
                         image: AssetImage(
-                          Assets.v2.images.imgNoriProgramRecommendation.path,
+                          Assets.v2.images.imgRestTogetherFamily.path,
                         ),
                       ),
                     ),
@@ -859,6 +860,8 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
         ? (DateTime.now().difference(enrolledAt).inDays + 1).clamp(1, 21)
         : 1;
     final bool canPurchase = PilotFeatureFlags.instance.enablePaidSubscriptions;
+    final bool showSubscriptionUi =
+        canPurchase || PilotFeatureFlags.instance.showSubscriptionUi;
     return SafeArea(
       top: false,
       child: Container(
@@ -881,6 +884,20 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                 title:
                     '${AppLocale.tr(context, LocaleKeys.joinProgramAction, 'Join program')} · ₹${state.config.restTogetherPriceInr}',
                 onTap: () => _openCheckout(context),
+              )
+            : showSubscriptionUi
+            ? AppButton(
+                height: 48.h,
+                padding: EdgeInsets.zero,
+                title:
+                    '${AppLocale.tr(context, LocaleKeys.joinProgramAction, 'Join program')} · ₹${state.config.restTogetherPriceInr}',
+                onTap: () {
+                  showSnackBar(
+                    message:
+                        'Coming soon · Rest Together enrollment will open shortly.',
+                    type: SnackBarType.None,
+                  );
+                },
               )
             : Opacity(
                 opacity: 0.65,

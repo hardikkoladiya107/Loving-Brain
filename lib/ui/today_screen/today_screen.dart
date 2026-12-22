@@ -13,10 +13,13 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/widgets/action_grid.dart';
 import 'package:loving_brain/ui/today_screen/widgets/add_sleep_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/care_partner_card.dart';
+import 'package:loving_brain/ui/today_screen/widgets/doctor_intro_video_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/heads_up_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/main_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/nice_work_card.dart';
@@ -215,9 +218,19 @@ class _TodayScreenState extends State<TodayScreen> {
                               if (PilotFeatureFlags
                                       .instance
                                       .enableRestTogetherRecommendations &&
-                                  state.showSupportOffer) ...[
+                                  !state.isSupportOfferDismissed &&
+                                  !MembershipRepo.instance
+                                      .loadState()
+                                      .restTogetherEnrolled) ...[
                                 SizedBox(height: 18.h),
                                 const RestTogetherCard(),
+                              ],
+                              if (PilotConfigRepo
+                                  .instance
+                                  .activeConfig
+                                  .doctorIntroEnabled) ...[
+                                SizedBox(height: 18.h),
+                                const DoctorIntroVideoCard(),
                               ],
                             ],
                             SizedBox(height: 100.h),

@@ -10,6 +10,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
@@ -295,7 +296,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           textAlign: TextAlign.center,
                         ),
                         10.spaceH,
-                        'If another parent invited you to care for their child, paste the invite code or link from your email.'
+                        "If another parent invited you to care for their child, enter their 6-character partner code or invite link."
                             .appText(
                               fontSize: 14,
                               color: greyColor,
@@ -305,7 +306,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         20.spaceH,
                         AppTextField(
                           controller: codeController,
-                          hint: 'e.g. inv_abc123 or invite link',
+                          hint: 'e.g. 947DFF or invite link',
+                          textCapitalization: TextCapitalization.characters,
                           border: Border.all(color: const Color(0xFFE9E2DC)),
                           borderRadius: BorderRadius.circular(16.r),
                         ),
@@ -318,13 +320,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           borderColor: _accentTerracotta,
                           textColor: Colors.white,
                           onTap: () async {
-                            final String rawInput = codeController.text.trim();
-                            if (rawInput.isEmpty) {
+                            final String inviteId =
+                                CoParentInvitationHelpers.normalizeInviteCodeOrId(
+                                  codeController.text,
+                                );
+                            if (inviteId.isEmpty) {
                               return;
-                            }
-                            String inviteId = rawInput;
-                            if (rawInput.contains('/')) {
-                              inviteId = rawInput.split('/').last.trim();
                             }
                             Navigator.pop(dialogContext);
                             await PendingInvitationManager.save(

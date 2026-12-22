@@ -400,9 +400,8 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                     20.spaceH,
                     _buildCarePassCatalogSection(snapshot),
                   ],
-                  if (PilotFeatureFlags
-                      .instance
-                      .enablePaidSubscriptions) ...<Widget>[
+                  if (PilotFeatureFlags.instance.showSubscriptionUi ||
+                      PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
                     18.spaceH,
                     _buildMembershipSummaryFooter(hasCarePassAccess),
                   ],
@@ -657,7 +656,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   image: DecorationImage(
                     fit: BoxFit.cover,
                     image: AssetImage(
-                      Assets.v2.images.imgNoriProgramRecommendation.path,
+                      Assets.v2.images.imgRestTogetherFamily.path,
                     ),
                   ),
                 ),
@@ -851,7 +850,9 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         .length;
     final Color accent = Color(item.accentColorHex);
     final Color tint = Color(item.cardTintHex);
-    final bool unlocked = _membership.isPlusActive;
+    final bool unlocked =
+        !PilotFeatureFlags.instance.enablePaidSubscriptions ||
+        _membership.isPlusActive;
 
     return GestureDetector(
       onTap: () =>

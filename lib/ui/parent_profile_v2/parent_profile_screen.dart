@@ -397,6 +397,13 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                 "Your time zone is used to work out sleep windows, so it's worth updating if you travel for a while.",
                           ),
                           32.spaceH,
+                          if (PilotFeatureFlags.instance.showSubscriptionUi ||
+                              PilotFeatureFlags
+                                  .instance
+                                  .enablePaidSubscriptions) ...<Widget>[
+                            _buildUnlockPlusBanner(context),
+                            16.spaceH,
+                          ],
                           "SETTINGS & FAMILY".appText(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -405,9 +412,10 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             textAlign: TextAlign.start,
                           ),
                           12.spaceH,
-                          if (PilotFeatureFlags
-                              .instance
-                              .enablePaidSubscriptions) ...<Widget>[
+                          if (PilotFeatureFlags.instance.showSubscriptionUi ||
+                              PilotFeatureFlags
+                                  .instance
+                                  .enablePaidSubscriptions) ...<Widget>[
                             SettingTile(
                               icon: const Icon(
                                 Icons.workspace_premium_outlined,
@@ -419,11 +427,29 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                 LocaleKeys.yourMembershipTitle,
                                 'Your membership',
                               ),
-                              subtitle: "Manage LovingBrain Plus & programs",
+                              subtitle: PilotFeatureFlags
+                                      .instance
+                                      .enablePaidSubscriptions
+                                  ? "Manage LovingBrain Plus & programs"
+                                  : "Explore LovingBrain Plus (Coming soon)",
                               onTap: () => context.push(RoutePaths.membership),
                             ),
-                            10.spaceH,
+                            12.spaceH,
                           ],
+                          SettingTile(
+                            icon: const Icon(
+                              Icons.person_add_alt_1_outlined,
+                              color: secondaryColor,
+                            ),
+                            iconBackgroundColor: const Color(0xFFF3F2FF),
+                            title: "Invite Partner",
+                            subtitle:
+                                "Share your 6-character code or join theirs",
+                            onTap: () {
+                              context.push(RoutePaths.inviteCaregiver);
+                            },
+                          ),
+                          12.spaceH,
                           SettingTile(
                             icon: const Icon(
                               Icons.medical_services_outlined,
@@ -773,6 +799,83 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildUnlockPlusBanner(BuildContext context) {
+    final bool billingActive =
+        PilotFeatureFlags.instance.enablePaidSubscriptions;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20.r),
+        onTap: () => context.push(RoutePaths.membership),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 15.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20.r),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[Color(0xFF5D54C8), Color(0xFF7B73EE)],
+            ),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: secondaryColor.withValues(alpha: 0.24),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 44.w,
+                height: 44.w,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.workspace_premium_rounded,
+                  color: const Color(0xFFFCD34D),
+                  size: 24.sp,
+                ),
+              ),
+              14.spaceW,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    'Unlock LovingBrain Plus'.appText(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      textAlign: TextAlign.start,
+                    ),
+                    3.spaceH,
+                    (billingActive
+                            ? 'Full guides, Extended Brainy AI & Expert Q&A'
+                            : 'Explore LovingBrain Plus · Coming soon')
+                        .appText(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withValues(alpha: 0.88),
+                          textAlign: TextAlign.start,
+                        ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.white,
+                size: 22.sp,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

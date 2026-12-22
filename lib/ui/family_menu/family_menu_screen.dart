@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -13,6 +14,7 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/invite_caregiver/sheets/enter_partner_code_dialog.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
 import 'package:loving_brain/ui/widget/person_card.dart';
@@ -395,35 +397,59 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: <Widget>[
-                                        TextButton(
-                                          onPressed: () async {
-                                            final ApiResultStatus<dynamic> res =
-                                                await CoParentRepo.instance
-                                                    .sendInvitationEmail(
-                                                      toEmail: c.email,
-                                                      fromParentName:
-                                                          'Your co-parent',
-                                                      childrenNames:
-                                                          state.childName,
-                                                      invitationId: c.id,
-                                                    );
-                                            if (context.mounted) {
-                                              showSnackBar(
-                                                message: res is Data
-                                                    ? 'Invitation resent'
-                                                    : 'Unable to resend invitation right now.',
-                                                type: res is Data
-                                                    ? SnackBarType.SUCCESS
-                                                    : SnackBarType.ERROR,
+                                        if (c.inviteCode.isNotEmpty)
+                                          TextButton(
+                                            onPressed: () async {
+                                              await Clipboard.setData(
+                                                ClipboardData(
+                                                  text: c.inviteCode,
+                                                ),
                                               );
-                                            }
-                                          },
-                                          child: 'Resend invite'.appText(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: secondaryColor,
+                                              if (context.mounted) {
+                                                showSnackBar(
+                                                  message:
+                                                      'Partner code ${c.inviteCode} copied',
+                                                  type: SnackBarType.SUCCESS,
+                                                );
+                                              }
+                                            },
+                                            child: 'Copy code ${c.inviteCode}'
+                                                .appText(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: secondaryColor,
+                                                ),
+                                          )
+                                        else
+                                          TextButton(
+                                            onPressed: () async {
+                                              final ApiResultStatus<dynamic>
+                                              res = await CoParentRepo.instance
+                                                  .sendInvitationEmail(
+                                                    toEmail: c.email,
+                                                    fromParentName:
+                                                        'Your co-parent',
+                                                    childrenNames:
+                                                        state.childName,
+                                                    invitationId: c.id,
+                                                  );
+                                              if (context.mounted) {
+                                                showSnackBar(
+                                                  message: res is Data
+                                                      ? 'Invitation resent'
+                                                      : 'Unable to resend invitation right now.',
+                                                  type: res is Data
+                                                      ? SnackBarType.SUCCESS
+                                                      : SnackBarType.ERROR,
+                                                );
+                                              }
+                                            },
+                                            child: 'Resend invite'.appText(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: secondaryColor,
+                                            ),
                                           ),
-                                        ),
                                         TextButton(
                                           onPressed: () async {
                                             await CoParentRepo.instance
@@ -502,22 +528,40 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
             ),
           ),
           child: state.isCurrentUserOwner
-              ? AppButton(
-                  title: "Invite a caregiver",
-                  onTap: () async {
-                    final bool hasConsented =
-                        preferences.getBool(
-                          SharedPreference.isFamilyConsentGranted,
-                        ) ??
-                        false;
-                    final String destination = hasConsented
-                        ? RoutePaths.inviteCaregiver
-                        : RoutePaths.familySharingConsent;
-                    await context.push(destination);
-                    if (context.mounted) {
-                      context.read<FamilyMenuCubit>().init();
-                    }
-                  },
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    AppButton(
+                      title: "Invite a caregiver",
+                      onTap: () async {
+                        final bool hasConsented =
+                            preferences.getBool(
+                              SharedPreference.isFamilyConsentGranted,
+                            ) ??
+                            false;
+                        final String destination = hasConsented
+                            ? RoutePaths.inviteCaregiver
+                            : RoutePaths.familySharingConsent;
+                        await context.push(destination);
+                        if (context.mounted) {
+                          context.read<FamilyMenuCubit>().init();
+                        }
+                      },
+                    ),
+                    10.spaceH,
+                    AppButton(
+                      title: "I have my partner's code",
+                      backgroundColor: Colors.white,
+                      borderColor: secondaryColor,
+                      textColor: secondaryColor,
+                      onTap: () async {
+                        await showEnterPartnerCodeDialog(context);
+                        if (context.mounted) {
+                          context.read<FamilyMenuCubit>().init();
+                        }
+                      },
+                    ),
+                  ],
                 )
               : AppButton(
                   title: "Leave family",

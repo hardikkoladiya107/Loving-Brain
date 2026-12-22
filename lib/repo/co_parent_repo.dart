@@ -161,6 +161,46 @@ class CoParentRepo {
     }
   }
 
+  Future<ApiResultStatus<Map<String, dynamic>>> createPartnerInviteCode({
+    required String role,
+    required List<String> childIds,
+    String? fromParentName,
+    Map<String, bool>? permissions,
+    bool forceNew = false,
+  }) async {
+    try {
+      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
+        'createCoParentCode',
+      );
+      final HttpsCallableResult<dynamic> response = await callable
+          .call<dynamic>(<String, dynamic>{
+            'role': role.trim(),
+            'childIds': childIds,
+            if (fromParentName != null && fromParentName.trim().isNotEmpty)
+              'fromParentName': fromParentName.trim(),
+            if (permissions != null) 'permissions': permissions,
+            'forceNew': forceNew,
+          });
+      final dynamic data = response.data;
+      if (data is Map) {
+        return ApiResultStatus.data(
+          data: <String, dynamic>{
+            'invitationId': data['invitationId']?.toString() ?? '',
+            'inviteCode': data['inviteCode']?.toString() ?? '',
+            'role': data['role']?.toString() ?? role.trim(),
+            'expiresAt': data['expiresAt']?.toString() ?? '',
+            'reused': data['reused'] == true,
+          },
+        );
+      }
+      return ApiResultStatus.error(
+        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+      );
+    } catch (e) {
+      return _mapFunctionsError(e);
+    }
+  }
+
   Future<ApiResultStatus> getInvitationPreview({
     required String invitationId,
   }) async {

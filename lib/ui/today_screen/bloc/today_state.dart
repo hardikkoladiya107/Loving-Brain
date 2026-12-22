@@ -96,6 +96,7 @@ abstract class TodayState with _$TodayState {
     @Default(TodayNoticedDestination.none)
     TodayNoticedDestination noticedDestination,
     @Default(false) bool showSupportOffer,
+    @Default(false) bool isSupportOfferDismissed,
     @Default(0) int supportInconsistentDays,
     @Default('') String onboardingFocusLine,
     @Default(true) bool prioritiseSleepFirst,

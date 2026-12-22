@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
@@ -24,7 +25,9 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
     final List<String> completed = MembershipRepo.instance.loadCompletedLessons(
       resolved.programId,
     );
-    final bool hasAccess = MembershipRepo.instance.hasPlusContentAccess();
+    final bool hasAccess =
+        !PilotFeatureFlags.instance.enablePaidSubscriptions ||
+        MembershipRepo.instance.hasPlusContentAccess();
     changeProps(
       program: resolved,
       completedLessonIds: completed,
@@ -80,6 +83,7 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
       }
     }
     final bool unlocked =
+        !PilotFeatureFlags.instance.enablePaidSubscriptions ||
         (targetLesson?.isPreview ?? false) ||
         MembershipRepo.instance.hasPlusContentAccess();
     if (!unlocked) {
