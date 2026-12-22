@@ -307,7 +307,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         AppTextField(
                           controller: codeController,
                           hint: 'e.g. 947DFF or invite link',
-                          textCapitalization: TextCapitalization.characters,
                           border: Border.all(color: const Color(0xFFE9E2DC)),
                           borderRadius: BorderRadius.circular(16.r),
                         ),

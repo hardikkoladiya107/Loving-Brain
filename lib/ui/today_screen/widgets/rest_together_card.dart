@@ -29,17 +29,8 @@ class RestTogetherCard extends StatelessWidget {
     return BlocBuilder<TodayCubit, TodayState>(
       builder: (BuildContext context, TodayState state) {
         final MembershipConfig config = PilotConfigRepo.instance.activeConfig;
-        final String subtitle = state.hasMultiDayPatterns && state.showSupportOffer
-            ? AppLocale.tr(
-                context,
-                LocaleKeys.bedtimeInconsistentDesc,
-                'Bedtime has been inconsistent over the past two weeks.',
-              )
-            : AppLocale.tr(
-                context,
-                LocaleKeys.bedtimeInconsistentDesc,
-                'Bedtime has been inconsistent over the past two weeks.',
-              );
+        const String subtitle =
+            'Bedtime has been inconsistent over the past two weeks.';
 
         return Container(
           width: double.infinity,
@@ -151,7 +142,7 @@ class RestTogetherCard extends StatelessWidget {
                         'Explore program',
                       ),
                       fontSize: 13.5,
-                      borderRadius: 20,
+                      borderRadius: BorderRadius.circular(20.r),
                       onTap: () => showViewSupportSheet(context),
                     ),
                   ),

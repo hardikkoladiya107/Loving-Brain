@@ -129,8 +129,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     final CaregiverPermissionsModel preInvitePerms = buildSelectedPermissions(
       '',
     );
-    final ApiResultStatus<Map<String, dynamic>> res = await CoParentRepo
-        .instance
+    final ApiResultStatus<dynamic> res = await CoParentRepo.instance
         .createPartnerInviteCode(
           role: state.selectedRole.trim().isNotEmpty
               ? state.selectedRole.trim()
@@ -143,9 +142,11 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     String generatedCode = state.partnerInviteCode;
     String invId = state.createdInvitationId;
     res.whenOrNull(
-      data: (Map<String, dynamic> data) {
-        generatedCode = data['inviteCode']?.toString() ?? generatedCode;
-        invId = data['invitationId']?.toString() ?? invId;
+      data: (dynamic data) {
+        if (data is Map) {
+          generatedCode = data['inviteCode']?.toString() ?? generatedCode;
+          invId = data['invitationId']?.toString() ?? invId;
+        }
       },
     );
     changeProps(

@@ -161,11 +161,11 @@ class CoParentRepo {
     }
   }
 
-  Future<ApiResultStatus<Map<String, dynamic>>> createPartnerInviteCode({
+  Future<ApiResultStatus<dynamic>> createPartnerInviteCode({
     required String role,
     required List<String> childIds,
     String? fromParentName,
-    Map<String, bool>? permissions,
+    Map<String, dynamic>? permissions,
     bool forceNew = false,
   }) async {
     try {

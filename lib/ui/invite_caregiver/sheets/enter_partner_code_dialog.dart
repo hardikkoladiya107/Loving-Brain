@@ -22,6 +22,7 @@ Future<void> showEnterPartnerCodeDialog(BuildContext context) async {
     barrierColor: Colors.black.withValues(alpha: 0.45),
     builder: (BuildContext dialogContext) {
       return TextControllerScope(
+        initialTexts: const <String>[''],
         builder:
             (BuildContext scopeContext, List<TextEditingController> ctrls) {
               final TextEditingController codeController = ctrls.first;
@@ -70,7 +71,6 @@ Future<void> showEnterPartnerCodeDialog(BuildContext context) async {
                         AppTextField(
                           controller: codeController,
                           hint: 'e.g. 947DFF or invite link',
-                          textCapitalization: TextCapitalization.characters,
                           border: Border.all(color: const Color(0xFFE9E2DC)),
                           borderRadius: BorderRadius.circular(16.r),
                         ),
