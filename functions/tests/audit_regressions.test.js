@@ -1,7 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const familyAccess = require("../services/familyAccessHelpers");
-const {sanitizeTelemetryPayload} = require("../services/pilotConfigService");
+const {
+  DEFAULT_PILOT_CONFIG,
+  sanitizeTelemetryPayload,
+} = require("../services/pilotConfigService");
 const {evaluateDelivery} = require("../services/notificationDelivery");
 const {
   updateCareVisitAndDoses,
@@ -211,4 +214,48 @@ test("activatePersonalCarePass extends later existing expires_at instead of shri
   });
   assert.ok(out.carePass.expires_at);
   assert.equal(new Date(out.carePass.expires_at).getTime() > laterExpiry.getTime(), true);
+});
+
+test("6-char partner invite code helpers normalize, validate, and generate clean codes", () => {
+  assert.equal(familyAccess.normalizeInviteCode(" 947-dff "), "947DFF");
+  assert.equal(familyAccess.isShortPartnerCode("947 dff"), true);
+  assert.equal(familyAccess.isShortPartnerCode("inv_abc123456"), false);
+
+  const generated = familyAccess.generatePartnerInviteCode();
+  assert.equal(generated.length, 6);
+  assert.equal(familyAccess.isShortPartnerCode(generated), true);
+
+  const openShareInvite = {
+    status: "REQUESTED",
+    from_uid: "owner_1",
+    invite_mode: "share_code",
+    to_parent: "",
+    child_ids: ["child_1"],
+  };
+  assert.equal(
+    familyAccess.validateAcceptInvite(openShareInvite, {
+      uid: "owner_1",
+      userEmail: "owner@example.com",
+      userPhone: "",
+    }),
+    "self-invite",
+  );
+  assert.equal(
+    familyAccess.validateAcceptInvite(openShareInvite, {
+      uid: "partner_2",
+      userEmail: "partner2@example.com",
+      userPhone: "",
+    }),
+    null,
+  );
+});
+
+test("DEFAULT_PILOT_CONFIG exposes subscription preview UI and Doctor intro config without locking features", () => {
+  assert.equal(DEFAULT_PILOT_CONFIG.showSubscriptionUi, true);
+  assert.equal(DEFAULT_PILOT_CONFIG.enablePaidSubscriptions, false);
+  assert.equal(DEFAULT_PILOT_CONFIG.enableRestTogetherRecommendations, true);
+  assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroEnabled, true);
+  assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroTitle, "A welcome from our doctor");
+  assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroDurationLabel, "1:00");
+  assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroVideoUrl, "");
 });
