@@ -127,12 +127,20 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 _buildModeToggleChip(
-                  label: 'My program',
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.myProgramTab,
+                    'My program',
+                  ),
                   active: showingEnrolled,
                   onTap: () => cubit.setEnrolledView(true),
                 ),
                 _buildModeToggleChip(
-                  label: 'Overview',
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.overviewTab,
+                    'Overview',
+                  ),
                   active: !showingEnrolled,
                   onTap: () => cubit.setEnrolledView(false),
                 ),
@@ -146,7 +154,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               color: const Color(0xFFFFEFE6),
               borderRadius: BorderRadius.circular(20.r),
             ),
-            child: '21-day guided program'.appText(
+            child: AppLocale.tr(
+              context,
+              LocaleKeys.twentyOneDayGuidedProgramPill,
+              '21-day guided program',
+            ).appText(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: primaryColor,
@@ -221,7 +233,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        'Rest Together'.appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.restTogetherTitle,
+                          'Rest Together',
+                        ).appText(
                           fontSize: 28,
                           fraunces: true,
                           color: darkBlue,
@@ -229,13 +245,16 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                           height: 1.12,
                         ),
                         4.spaceH,
-                        '21-day guided sleep program with mentor support'
-                            .appText(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: greyColor,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.restTogetherHeroSubtitle,
+                          '21-day guided sleep program with mentor support',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: greyColor,
+                          textAlign: TextAlign.start,
+                        ),
                       ],
                     ),
                   ),
@@ -247,39 +266,61 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                 runSpacing: 6.h,
                 children: <Widget>[
                   _buildBadgePill(
-                    '₹${config.restTogetherPriceInr} · One-time',
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.inrPriceOneTime,
+                      '₹${config.restTogetherPriceInr} · One-time',
+                      namedArgs: <String, String>{
+                        'price': config.restTogetherPriceInr.toString(),
+                      },
+                    ),
                     Colors.white,
                     darkBlue,
                   ),
                   _buildBadgePill(
-                    'No subscription required',
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.noSubscriptionRequired,
+                      'No subscription required',
+                    ),
                     const Color(0xFFF3F2FF),
                     secondaryColor,
                   ),
                 ],
               ),
               12.spaceH,
-              'Mentor profiles · details pending clinical sign-off. Guidance focuses on calm routines and steady parenting rhythm.'
-                  .appText(
-                    fontSize: 12,
-                    color: greyColor6,
-                    height: 1.4,
-                    textAlign: TextAlign.start,
-                  ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.mentorSignOffNotice,
+                'Mentor profiles · details pending clinical sign-off. Guidance focuses on calm routines and steady parenting rhythm.',
+              ).appText(
+                fontSize: 12,
+                color: greyColor6,
+                height: 1.4,
+                textAlign: TextAlign.start,
+              ),
             ],
           ),
         ),
         20.spaceH,
-        "What's included".appText(
+        AppLocale.tr(
+          context,
+          LocaleKeys.whatsIncludedHeading,
+          "What's included",
+        ).appText(
           fontSize: 20,
           fraunces: true,
           color: darkBlue,
           textAlign: TextAlign.start,
         ),
         10.spaceH,
-        _buildIncludedGrid(config),
+        _buildIncludedGrid(context, config),
         20.spaceH,
-        'Weekly structure'.appText(
+        AppLocale.tr(
+          context,
+          LocaleKeys.weeklyStructureHeading,
+          'Weekly structure',
+        ).appText(
           fontSize: 20,
           fraunces: true,
           color: darkBlue,
@@ -289,7 +330,12 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
         for (final ({int week, String title, String focus, List<String> tasks})
             item
             in ProgramsAndExpertContent.restTogetherWeeks) ...<Widget>[
-          _buildWeekAccordion(item, state.expandedWeek == item.week, cubit),
+          _buildWeekAccordion(
+            context,
+            item,
+            state.expandedWeek == item.week,
+            cubit,
+          ),
           10.spaceH,
         ],
         10.spaceH,
@@ -312,7 +358,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    'Next group cohort'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.nextGroupCohortHeading,
+                      'Next group cohort',
+                    ).appText(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
@@ -332,7 +382,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
           ),
         ),
         20.spaceH,
-        'Frequently asked questions'.appText(
+        AppLocale.tr(
+          context,
+          LocaleKeys.faqHeading,
+          'Frequently asked questions',
+        ).appText(
           fontSize: 20,
           fraunces: true,
           color: darkBlue,
@@ -374,7 +428,7 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
     );
   }
 
-  Widget _buildIncludedGrid(MembershipConfig config) {
+  Widget _buildIncludedGrid(BuildContext context, MembershipConfig config) {
     return Column(
       children: <Widget>[
         IntrinsicHeight(
@@ -384,16 +438,32 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               Expanded(
                 child: _buildIncludedTile(
                   Icons.wb_sunny_outlined,
-                  'Daily 5-min steps',
-                  'Short evening reflections',
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.dailyFiveMinSteps,
+                    'Daily 5-min steps',
+                  ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.shortEveningReflections,
+                    'Short evening reflections',
+                  ),
                 ),
               ),
               10.spaceW,
               Expanded(
                 child: _buildIncludedTile(
                   Icons.view_week_outlined,
-                  '3-week roadmap',
-                  'Calm paced adjustments',
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.threeWeekRoadmap,
+                    '3-week roadmap',
+                  ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.calmPacedAdjustments,
+                    'Calm paced adjustments',
+                  ),
                 ),
               ),
             ],
@@ -407,7 +477,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               Expanded(
                 child: _buildIncludedTile(
                   Icons.groups_outlined,
-                  'Group sessions',
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.groupSessionsTitle,
+                    'Group sessions',
+                  ),
                   config.cohortStatusLabel,
                 ),
               ),
@@ -415,8 +489,19 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               Expanded(
                 child: _buildIncludedTile(
                   Icons.forum_outlined,
-                  'Mentor Q&A',
-                  'Reply ${config.expectedReplyWindow.toLowerCase()}*',
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.mentorQaTitle,
+                    'Mentor Q&A',
+                  ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.replyWindowPrefix,
+                    'Reply ${config.expectedReplyWindow.toLowerCase()}*',
+                    namedArgs: <String, String>{
+                      'window': config.expectedReplyWindow.toLowerCase(),
+                    },
+                  ),
                 ),
               ),
             ],
@@ -457,6 +542,7 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
   }
 
   Widget _buildWeekAccordion(
+    BuildContext context,
     ({int week, String title, String focus, List<String> tasks}) item,
     bool expanded,
     RestTogetherCubit cubit,
@@ -484,7 +570,12 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     alignment: Alignment.center,
-                    child: 'W${item.week}'.appText(
+                    child: AppLocale.tr(
+                      context,
+                      LocaleKeys.weekNumberShort,
+                      'W${item.week}',
+                      namedArgs: <String, String>{'week': item.week.toString()},
+                    ).appText(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                       color: primaryColor,
@@ -495,7 +586,15 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        'Week ${item.week}: ${item.title}'.appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.weekNumberWithTitle,
+                          'Week ${item.week}: ${item.title}',
+                          namedArgs: <String, String>{
+                            'week': item.week.toString(),
+                            'title': item.title,
+                          },
+                        ).appText(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: darkBlue,
@@ -593,20 +692,32 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              'Rest Together'.appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.restTogetherTitle,
+                'Rest Together',
+              ).appText(
                 fontSize: 26,
                 fraunces: true,
                 color: darkBlue,
                 textAlign: TextAlign.start,
               ),
               4.spaceH,
-              'Day $currentDay of 21 · ${done.length} of $totalSteps steps completed'
-                  .appText(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: primaryColor,
-                    textAlign: TextAlign.start,
-                  ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.dayProgressStepsCompleted,
+                'Day $currentDay of 21 · ${done.length} of $totalSteps steps completed',
+                namedArgs: <String, String>{
+                  'day': currentDay.toString(),
+                  'done': done.length.toString(),
+                  'total': totalSteps.toString(),
+                },
+              ).appText(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: primaryColor,
+                textAlign: TextAlign.start,
+              ),
               12.spaceH,
               ClipRRect(
                 borderRadius: BorderRadius.circular(8.r),
@@ -625,7 +736,7 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
           children: <Widget>[
             Expanded(
               child: _buildTabButton(
-                label: 'My plan',
+                label: AppLocale.tr(context, LocaleKeys.myPlanTab, 'My plan'),
                 selected: state.enrolledTabIndex == 0,
                 onTap: () => cubit.setEnrolledTab(0),
               ),
@@ -633,7 +744,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             8.spaceW,
             Expanded(
               child: _buildTabButton(
-                label: 'Sessions',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.sessionsTab,
+                  'Sessions',
+                ),
                 selected: state.enrolledTabIndex == 1,
                 onTap: () => cubit.setEnrolledTab(1),
               ),
@@ -641,7 +756,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             8.spaceW,
             Expanded(
               child: _buildTabButton(
-                label: 'Mentor Q&A',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.mentorQaTitle,
+                  'Mentor Q&A',
+                ),
                 selected: state.enrolledTabIndex == 2,
                 onTap: () => cubit.setEnrolledTab(2),
               ),
@@ -650,9 +769,9 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
         ),
         16.spaceH,
         if (state.enrolledTabIndex == 0)
-          _buildChecklistTab(done, cubit)
+          _buildChecklistTab(context, done, cubit)
         else if (state.enrolledTabIndex == 1)
-          _buildSessionsTab(state.config)
+          _buildSessionsTab(context, state.config)
         else
           _buildMentorQaTab(context, state.config),
       ],
@@ -685,7 +804,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
     );
   }
 
-  Widget _buildChecklistTab(List<int> done, RestTogetherCubit cubit) {
+  Widget _buildChecklistTab(
+    BuildContext context,
+    List<int> done,
+    RestTogetherCubit cubit,
+  ) {
     int stepCounter = 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -693,7 +816,15 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
         for (final ({int week, String title, String focus, List<String> tasks})
             weekItem
             in ProgramsAndExpertContent.restTogetherWeeks) ...<Widget>[
-          'Week ${weekItem.week}: ${weekItem.title}'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.weekNumberWithTitle,
+            'Week ${weekItem.week}: ${weekItem.title}',
+            namedArgs: <String, String>{
+              'week': weekItem.week.toString(),
+              'title': weekItem.title,
+            },
+          ).appText(
             fontSize: 16,
             fraunces: true,
             color: darkBlue,
@@ -752,7 +883,7 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
     );
   }
 
-  Widget _buildSessionsTab(MembershipConfig config) {
+  Widget _buildSessionsTab(BuildContext context, MembershipConfig config) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(18.w),
@@ -764,7 +895,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          'Group live sessions'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.groupLiveSessionsHeading,
+            'Group live sessions',
+          ).appText(
             fontSize: 18,
             fraunces: true,
             color: darkBlue,
@@ -778,13 +913,16 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          'Upcoming group session times are shared right here before the cohort begins. No dates are fixed yet.'
-              .appText(
-                fontSize: 13,
-                color: greyColor6,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.groupSessionsPlaceholderDesc,
+            'Upcoming group session times are shared right here before the cohort begins. No dates are fixed yet.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor6,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
         ],
       ),
     );
@@ -802,15 +940,25 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          'Asynchronous mentor Q&A'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.asyncMentorQaHeading,
+            'Asynchronous mentor Q&A',
+          ).appText(
             fontSize: 18,
             fraunces: true,
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
           8.spaceH,
-          'Expected reply: ${config.expectedReplyWindow.toLowerCase()}* · not live chat or 1:1 clinical care.'
-              .appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.asyncMentorQaReplyNote,
+            'Expected reply: ${config.expectedReplyWindow.toLowerCase()}* · not live chat or 1:1 clinical care.',
+            namedArgs: <String, String>{
+              'window': config.expectedReplyWindow.toLowerCase(),
+            },
+          ).appText(
                 fontSize: 13,
                 color: greyColor6,
                 height: 1.4,
@@ -874,7 +1022,12 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             ? AppButton(
                 height: 48.h,
                 padding: EdgeInsets.zero,
-                title: 'Go to Day $currentDay of 21',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.goToDayOf21Action,
+                  'Go to Day $currentDay of 21',
+                  namedArgs: <String, String>{'day': currentDay.toString()},
+                ),
                 onTap: () => cubit.setEnrolledView(true),
               )
             : canPurchase
@@ -893,8 +1046,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                     '${AppLocale.tr(context, LocaleKeys.joinProgramAction, 'Join program')} · ₹${state.config.restTogetherPriceInr}',
                 onTap: () {
                   showSnackBar(
-                    message:
-                        'Coming soon · Rest Together enrollment will open shortly.',
+                    message: AppLocale.tr(
+                      context,
+                      LocaleKeys.restTogetherEnrollmentComingSoon,
+                      'Coming soon · Rest Together enrollment will open shortly.',
+                    ),
                     type: SnackBarType.None,
                   );
                 },

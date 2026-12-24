@@ -10,8 +10,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/brain_ai_system_prompt.dart';
 import 'package:loving_brain/core/ai_data_tools.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ai_response_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -353,7 +355,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       await sendMessage(
         initialChat?.trim().isNotEmpty == true
             ? initialChat!.trim()
-            : 'Voice note',
+            : AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note'),
         audioFile: initialAudioFile,
       );
       return;
@@ -363,38 +365,70 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       final ChildModel? child = preferences.getChildModel();
       final String childName = (child?.childName ?? '').trim().isNotEmpty
           ? child!.childName!.trim()
-          : 'your child';
+          : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
       changeProps(
         messages: [
           BrainyMessage(
             id: 'default_user',
             type: MessageType.user,
-            chipTitle: 'You asked',
-            headline: 'Why is bedtime harder lately?',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipYouAsked,
+              'You asked',
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.defaultQuestionBedtimeHarder,
+              'Why is bedtime harder lately?',
+            ),
           ),
           BrainyMessage(
             id: 'default_info',
             type: MessageType.aiInfo,
-            chipTitle: 'What may be happening',
-            headline: "$childName's nap or evening rhythm may be shifting",
-            subtext:
-                'Shortened naps or late afternoon stimulation can raise overtiredness by the evening.',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhatMayBeHappening,
+              'What may be happening',
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.sampleHeadlineRhythmShifting,
+              "$childName's nap or evening rhythm may be shifting",
+              namedArgs: <String, String>{'childName': childName},
+            ),
+            subtext: AppLocale.trStatic(
+              LocaleKeys.sampleBodyShortenedNaps,
+              'Shortened naps or late afternoon stimulation can raise overtiredness by the evening.',
+            ),
           ),
           BrainyMessage(
             id: 'default_action',
             type: MessageType.aiAction,
-            chipTitle: 'What to try now',
-            headline: 'Offer a quieter environment 30m earlier',
-            subtext:
-                'Dimming the lights and turning off background noise can help signal that it is time to wind down.',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhatToTryNow,
+              'What to try now',
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.sampleHeadlineQuieterEarlier,
+              'Offer a quieter environment 30m earlier',
+            ),
+            subtext: AppLocale.trStatic(
+              LocaleKeys.sampleBodyDimmingLights,
+              'Dimming the lights and turning off background noise can help signal that it is time to wind down.',
+            ),
           ),
           BrainyMessage(
             id: 'default_help',
             type: MessageType.aiInfo,
-            chipTitle: 'When to get help',
-            headline: 'Ask a health professional if evenings stay hard',
-            subtext:
-                'If this keeps going, or $childName seems unwell, speak with an appropriate health professional.',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhenToGetHelp,
+              'When to get help',
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.sampleHeadlineAskProfessionalEvenings,
+              'Ask a health professional if evenings stay hard',
+            ),
+            subtext: AppLocale.trStatic(
+              LocaleKeys.sampleBodySpeakHealthPro,
+              'If this keeps going, or $childName seems unwell, speak with an appropriate health professional.',
+              namedArgs: <String, String>{'childName': childName},
+            ),
           ),
         ],
       );
@@ -617,7 +651,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
               BrainyMessage(
                 id: 'initial_q',
                 type: MessageType.user,
-                chipTitle: 'You asked',
+                chipTitle: AppLocale.trStatic(
+                  LocaleKeys.chipYouAsked,
+                  'You asked',
+                ),
                 headline: fallbackInitialQuestion,
               ),
             ],
@@ -824,17 +861,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         BrainyMessage(
           id: docId,
           type: type,
-          chipTitle:
-              data['chip_title']?.toString() ??
-              (type == MessageType.user
-                  ? 'You asked'
-                  : type == MessageType.aiInfo
-                  ? 'What may be happening'
-                  : type == MessageType.safetyAlert
-                  ? 'Immediate Attention'
-                  : type == MessageType.clinicalConcern
-                  ? 'Health check'
-                  : 'What to try now'),
+          chipTitle: _localizeStoredChipTitle(
+            data['chip_title']?.toString(),
+            type,
+          ),
           headline:
               data['headline']?.toString() ?? data['text']?.toString() ?? '',
           subtext: data['subtext']?.toString(),
@@ -859,8 +889,8 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           chipTitle:
               (audioLocalPath != null && audioLocalPath.isNotEmpty) ||
                   (audioNetworkPath != null && audioNetworkPath.isNotEmpty)
-              ? 'Voice note'
-              : 'You asked',
+              ? AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note')
+              : AppLocale.trStatic(LocaleKeys.chipYouAsked, 'You asked'),
           headline: text,
           imageLocalPath: imageLocalPath,
           imageNetworkPath: imageNetworkPath,
@@ -947,15 +977,26 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     final String displayHeadline = cleanText.isNotEmpty
         ? cleanText
         : (effectiveAudioFile != null
-              ? 'Voice note'
+              ? AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note')
               : (effectiveImageFiles.length > 1
-                    ? 'Shared ${effectiveImageFiles.length} photos'
-                    : 'Shared a photo'));
+                    ? AppLocale.trStatic(
+                        LocaleKeys.sharedPhotosCount,
+                        'Shared ${effectiveImageFiles.length} photos',
+                        namedArgs: <String, String>{
+                          'count': effectiveImageFiles.length.toString(),
+                        },
+                      )
+                    : AppLocale.trStatic(
+                        LocaleKeys.sharedSinglePhoto,
+                        'Shared a photo',
+                      )));
 
     final BrainyMessage optimisticUserMsg = BrainyMessage(
       id: 'local_${DateTime.now().millisecondsSinceEpoch}',
       type: MessageType.user,
-      chipTitle: effectiveAudioFile != null ? 'Voice note' : 'You asked',
+      chipTitle: effectiveAudioFile != null
+          ? AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note')
+          : AppLocale.trStatic(LocaleKeys.chipYouAsked, 'You asked'),
       headline: displayHeadline,
       imageLocalPath: effectiveImageFiles.isNotEmpty
           ? effectiveImageFiles.first.path
@@ -982,23 +1023,41 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           surface: 'brainy_ai',
         ),
       );
+      final String emergencyNumber =
+          EmergencyDetector.getEmergencyDisplayNumber();
       final BrainyMessage safetyMsg = isAcuteEmergency
           ? BrainyMessage(
               id: 'safety_${DateTime.now().millisecondsSinceEpoch}',
               type: MessageType.safetyAlert,
-              chipTitle: 'Immediate Attention',
-              headline:
-                  'Please contact emergency services (${EmergencyDetector.getEmergencyDisplayNumber()})',
-              subtext:
-                  'Loving Brain cannot assess acute medical symptoms or emergencies. If your child is struggling to breathe, turned blue, unresponsive, or in immediate danger, please call emergency services right away.',
+              chipTitle: AppLocale.trStatic(
+                LocaleKeys.chipImmediateAttention,
+                'Immediate Attention',
+              ),
+              headline: AppLocale.trStatic(
+                LocaleKeys.pleaseContactEmergencyNumber,
+                'Please contact emergency services ($emergencyNumber)',
+                namedArgs: <String, String>{'number': emergencyNumber},
+              ),
+              subtext: AppLocale.trStatic(
+                LocaleKeys.brainyEmergencySafetyDesc,
+                'Loving Brain cannot assess acute medical symptoms or emergencies. If your child is struggling to breathe, turned blue, unresponsive, or in immediate danger, please call emergency services right away.',
+              ),
             )
           : BrainyMessage(
               id: 'clinical_${DateTime.now().millisecondsSinceEpoch}',
               type: MessageType.clinicalConcern,
-              chipTitle: 'Health check',
-              headline: 'Please speak with a health professional',
-              subtext:
-                  'Loving Brain cannot assess symptoms. This sounds like something a doctor or health visitor should review. We will not generate parenting advice for this message.',
+              chipTitle: AppLocale.trStatic(
+                LocaleKeys.chipHealthCheck,
+                'Health check',
+              ),
+              headline: AppLocale.trStatic(
+                LocaleKeys.pleaseSpeakHealthProHeadline,
+                'Please speak with a health professional',
+              ),
+              subtext: AppLocale.trStatic(
+                LocaleKeys.brainySymptomRefusalDesc,
+                'Loving Brain cannot assess symptoms. This sounds like something a doctor or health visitor should review. We will not generate parenting advice for this message.',
+              ),
             );
 
       changeProps(
@@ -1089,10 +1148,19 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: 'quota_${DateTime.now().millisecondsSinceEpoch}',
             type: MessageType.aiInfo,
-            chipTitle: 'Daily limit reached',
-            headline: 'Daily Brainy AI limit reached ($dailyCap/day)',
-            subtext:
-                'Your saved child logs and guidance remain available anytime. Daily allowance resets tomorrow, or explore LovingBrain Plus for extended Brainy AI access.',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.dailyLimitReachedChip,
+              'Daily limit reached',
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.dailyBrainyLimitHeadline,
+              'Daily Brainy AI limit reached ($dailyCap/day)',
+              namedArgs: <String, String>{'limit': dailyCap.toString()},
+            ),
+            subtext: AppLocale.trStatic(
+              LocaleKeys.dailyLimitResetGuidanceDesc,
+              'Your saved child logs and guidance remain available anytime. Daily allowance resets tomorrow, or explore LovingBrain Plus for extended Brainy AI access.',
+            ),
           ),
         ],
         isTyping: false,
@@ -1119,10 +1187,18 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: 'offline_${DateTime.now().millisecondsSinceEpoch}',
             type: MessageType.error,
-            chipTitle: "You're offline",
-            headline: "You're offline right now",
-            subtext:
-                'Brainy needs an active internet connection to provide guidance. Please check your network and tap Try again when back online.',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.youreOfflineChip,
+              "You're offline",
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.youreOfflineHeadline,
+              "You're offline right now",
+            ),
+            subtext: AppLocale.trStatic(
+              LocaleKeys.brainyOfflineRetryDesc,
+              'Brainy needs an active internet connection to provide guidance. Please check your network and tap Try again when back online.',
+            ),
           ),
         ],
         isTyping: false,
@@ -1305,10 +1381,18 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       final BrainyMessage errorCard = BrainyMessage(
         id: 'retry_${DateTime.now().millisecondsSinceEpoch}',
         type: MessageType.error,
-        chipTitle: 'Connection issue',
-        headline: "Brainy couldn't connect right now",
-        subtext:
-            "We couldn't reach the AI service. Please check your connection and tap Try again. Nothing you asked has been lost.",
+        chipTitle: AppLocale.trStatic(
+          LocaleKeys.connectionIssueChip,
+          'Connection issue',
+        ),
+        headline: AppLocale.trStatic(
+          LocaleKeys.brainyCouldntConnectHeadline,
+          "Brainy couldn't connect right now",
+        ),
+        subtext: AppLocale.trStatic(
+          LocaleKeys.brainyConnectionRetryDesc,
+          "We couldn't reach the AI service. Please check your connection and tap Try again. Nothing you asked has been lost.",
+        ),
       );
       changeProps(
         messages: <BrainyMessage>[...state.messages, errorCard],
@@ -1391,10 +1475,19 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: 'quota_${DateTime.now().millisecondsSinceEpoch}',
             type: MessageType.aiInfo,
-            chipTitle: 'Daily limit reached',
-            headline: 'Daily Brainy AI limit reached ($dailyCap/day)',
-            subtext:
-                'Your saved child logs and guidance remain available anytime. Daily allowance resets tomorrow, or explore LovingBrain Plus for extended Brainy AI access.',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.dailyLimitReachedChip,
+              'Daily limit reached',
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.dailyBrainyLimitHeadline,
+              'Daily Brainy AI limit reached ($dailyCap/day)',
+              namedArgs: <String, String>{'limit': dailyCap.toString()},
+            ),
+            subtext: AppLocale.trStatic(
+              LocaleKeys.dailyLimitResetGuidanceDesc,
+              'Your saved child logs and guidance remain available anytime. Daily allowance resets tomorrow, or explore LovingBrain Plus for extended Brainy AI access.',
+            ),
           ),
         ],
         isTyping: false,
@@ -1410,10 +1503,18 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: 'offline_${DateTime.now().millisecondsSinceEpoch}',
             type: MessageType.error,
-            chipTitle: "You're offline",
-            headline: "You're offline right now",
-            subtext:
-                'Brainy needs an active internet connection to provide guidance. Please check your network and tap Try again when back online.',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.youreOfflineChip,
+              "You're offline",
+            ),
+            headline: AppLocale.trStatic(
+              LocaleKeys.youreOfflineHeadline,
+              "You're offline right now",
+            ),
+            subtext: AppLocale.trStatic(
+              LocaleKeys.brainyOfflineRetryDesc,
+              'Brainy needs an active internet connection to provide guidance. Please check your network and tap Try again when back online.',
+            ),
           ),
         ],
         isTyping: false,
@@ -1566,7 +1667,11 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     required bool hasPersonalData,
   }) {
     if (hasPersonalData || cards.isEmpty) return cards;
-    if (cards.first.chipTitle == 'Brainy') return cards;
+    if (cards.first.chipTitle == 'Brainy' ||
+        cards.first.chipTitle ==
+            AppLocale.trStatic(LocaleKeys.brainyChipName, 'Brainy')) {
+      return cards;
+    }
     final BrainyMessage first = cards.first;
     final String existing = first.subtext?.trim() ?? '';
     final String label = AiDataTools.generalGuidanceLabel;
@@ -1604,7 +1709,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: baseId != null ? '${baseId}_info' : null,
             type: MessageType.aiInfo,
-            chipTitle: 'What may be happening',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhatMayBeHappening,
+              'What may be happening',
+            ),
             headline: part1.$1,
             subtext: part1.$2,
             isSaved: isSaved,
@@ -1612,7 +1720,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: baseId != null ? '${baseId}_action' : null,
             type: MessageType.aiAction,
-            chipTitle: 'What to try now',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhatToTryNow,
+              'What to try now',
+            ),
             headline: part2.$1,
             subtext: part2.$2,
             isSaved: isSaved,
@@ -1620,7 +1731,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: baseId != null ? '${baseId}_help' : null,
             type: MessageType.aiInfo,
-            chipTitle: 'When to get help',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhenToGetHelp,
+              'When to get help',
+            ),
             headline: part3.$1,
             subtext: part3.$2,
             isSaved: isSaved,
@@ -1657,7 +1771,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: baseId != null ? '${baseId}_info' : null,
             type: MessageType.aiInfo,
-            chipTitle: 'What may be happening',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhatMayBeHappening,
+              'What may be happening',
+            ),
             headline: part1.$1,
             subtext: part1.$2,
             isSaved: isSaved,
@@ -1665,7 +1782,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: baseId != null ? '${baseId}_action' : null,
             type: MessageType.aiAction,
-            chipTitle: 'What to try now',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhatToTryNow,
+              'What to try now',
+            ),
             headline: part2.$1,
             subtext: part2.$2,
             isSaved: isSaved,
@@ -1673,7 +1793,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: baseId != null ? '${baseId}_help' : null,
             type: MessageType.aiInfo,
-            chipTitle: 'When to get help',
+            chipTitle: AppLocale.trStatic(
+              LocaleKeys.chipWhenToGetHelp,
+              'When to get help',
+            ),
             headline: part3.$1,
             subtext: part3.$2,
             isSaved: isSaved,
@@ -1700,7 +1823,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         BrainyMessage(
           id: baseId,
           type: MessageType.aiInfo,
-          chipTitle: 'Brainy',
+          chipTitle: AppLocale.trStatic(LocaleKeys.brainyChipName, 'Brainy'),
           headline: parsed.$1,
           subtext: parsed.$2,
           isSaved: isSaved,
@@ -1730,7 +1853,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         BrainyMessage(
           id: baseId != null ? '${baseId}_info' : null,
           type: MessageType.aiInfo,
-          chipTitle: 'What may be happening',
+          chipTitle: AppLocale.trStatic(
+            LocaleKeys.chipWhatMayBeHappening,
+            'What may be happening',
+          ),
           headline: part1.$1,
           subtext: part1.$2,
           isSaved: isSaved,
@@ -1738,7 +1864,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         BrainyMessage(
           id: baseId != null ? '${baseId}_action' : null,
           type: MessageType.aiAction,
-          chipTitle: 'What to try now',
+          chipTitle: AppLocale.trStatic(
+            LocaleKeys.chipWhatToTryNow,
+            'What to try now',
+          ),
           headline: part2.$1,
           subtext: part2.$2,
           isSaved: isSaved,
@@ -1746,7 +1875,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         BrainyMessage(
           id: baseId != null ? '${baseId}_help' : null,
           type: MessageType.aiInfo,
-          chipTitle: 'When to get help',
+          chipTitle: AppLocale.trStatic(
+            LocaleKeys.chipWhenToGetHelp,
+            'When to get help',
+          ),
           headline: part3.$1,
           subtext: part3.$2,
           isSaved: isSaved,
@@ -1783,7 +1915,13 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         .toList();
 
     if (filteredLines.isEmpty) {
-      return ('A gentle observation', null);
+      return (
+        AppLocale.trStatic(
+          LocaleKeys.aGentleObservation,
+          'A gentle observation',
+        ),
+        null,
+      );
     }
     if (filteredLines.length == 1) {
       return (filteredLines.first, null);
@@ -1816,9 +1954,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     BrainyMessage? getHelp;
     for (final int i in groupIndexes) {
       final BrainyMessage m = updatedMessages[i];
-      if (m.chipTitle == 'What may be happening') happening = m;
-      if (m.chipTitle == 'What to try now') tryNow = m;
-      if (m.chipTitle == 'When to get help') getHelp = m;
+      if (_isHappeningChip(m.chipTitle)) happening = m;
+      if (_isTryNowChip(m.chipTitle)) tryNow = m;
+      if (_isGetHelpChip(m.chipTitle)) getHelp = m;
     }
     happening ??= message;
 
@@ -1889,7 +2027,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           prev.type != MessageType.aiAction) {
         break;
       }
-      if (messages[start].chipTitle == 'What may be happening') break;
+      if (_isHappeningChip(messages[start].chipTitle)) break;
       start -= 1;
     }
 
@@ -1900,9 +2038,97 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         break;
       }
       group.add(i);
-      if (m.chipTitle == 'When to get help') break;
+      if (_isGetHelpChip(m.chipTitle)) break;
     }
     return group.isEmpty ? <int>[index] : group;
+  }
+
+  bool _isHappeningChip(String title) {
+    return title == 'What may be happening' ||
+        title ==
+            AppLocale.trStatic(
+              LocaleKeys.chipWhatMayBeHappening,
+              'What may be happening',
+            );
+  }
+
+  bool _isTryNowChip(String title) {
+    return title == 'What to try now' ||
+        title ==
+            AppLocale.trStatic(
+              LocaleKeys.chipWhatToTryNow,
+              'What to try now',
+            );
+  }
+
+  bool _isGetHelpChip(String title) {
+    return title == 'When to get help' ||
+        title ==
+            AppLocale.trStatic(
+              LocaleKeys.chipWhenToGetHelp,
+              'When to get help',
+            );
+  }
+
+  String _localizeStoredChipTitle(String? rawTitle, MessageType type) {
+    final String trimmed = (rawTitle ?? '').trim();
+    switch (trimmed) {
+      case 'You asked':
+        return AppLocale.trStatic(LocaleKeys.chipYouAsked, 'You asked');
+      case 'Voice note':
+        return AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note');
+      case 'What may be happening':
+        return AppLocale.trStatic(
+          LocaleKeys.chipWhatMayBeHappening,
+          'What may be happening',
+        );
+      case 'What to try now':
+        return AppLocale.trStatic(
+          LocaleKeys.chipWhatToTryNow,
+          'What to try now',
+        );
+      case 'When to get help':
+        return AppLocale.trStatic(
+          LocaleKeys.chipWhenToGetHelp,
+          'When to get help',
+        );
+      case 'Immediate Attention':
+        return AppLocale.trStatic(
+          LocaleKeys.chipImmediateAttention,
+          'Immediate Attention',
+        );
+      case 'Health check':
+        return AppLocale.trStatic(LocaleKeys.chipHealthCheck, 'Health check');
+      case 'Brainy':
+        return AppLocale.trStatic(LocaleKeys.brainyChipName, 'Brainy');
+      default:
+        if (trimmed.isNotEmpty) return trimmed;
+        switch (type) {
+          case MessageType.user:
+            return AppLocale.trStatic(LocaleKeys.chipYouAsked, 'You asked');
+          case MessageType.aiInfo:
+            return AppLocale.trStatic(
+              LocaleKeys.chipWhatMayBeHappening,
+              'What may be happening',
+            );
+          case MessageType.safetyAlert:
+            return AppLocale.trStatic(
+              LocaleKeys.chipImmediateAttention,
+              'Immediate Attention',
+            );
+          case MessageType.clinicalConcern:
+            return AppLocale.trStatic(
+              LocaleKeys.chipHealthCheck,
+              'Health check',
+            );
+          case MessageType.aiAction:
+          case MessageType.error:
+            return AppLocale.trStatic(
+              LocaleKeys.chipWhatToTryNow,
+              'What to try now',
+            );
+        }
+    }
   }
 
   Future<void> setVoiceOutputEnabled(bool enabled) async {
@@ -2007,7 +2233,12 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
             isSpeakingResponse: false,
             clearSpeakingMessageId: true,
             speechStatus: ApiResultStatus.error(
-              error: Exception('Could not play voice output right now.'),
+              error: Exception(
+                AppLocale.trStatic(
+                  LocaleKeys.couldNotPlayVoiceOutput,
+                  'Could not play voice output right now.',
+                ),
+              ),
             ),
           );
         }
@@ -2017,7 +2248,12 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
 
     final Exception error = result is Error<File>
         ? result.error
-        : Exception('Voice output is unavailable right now.');
+        : Exception(
+            AppLocale.trStatic(
+              LocaleKeys.voiceOutputUnavailable,
+              'Voice output is unavailable right now.',
+            ),
+          );
     _speakingTtsIsSource = false;
     changeProps(
       isSynthesizingSpeech: false,

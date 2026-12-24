@@ -5,7 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/permission_helper.dart';
@@ -150,7 +152,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                     ),
                   ),
                   16.spaceH,
-                  "Attach Photos".appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.attachPhotosTitle,
+                    "Attach Photos",
+                  ).appText(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: darkBlue,
@@ -158,7 +164,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                     textAlign: TextAlign.start,
                   ),
                   4.spaceH,
-                  "Take a new photo or choose from your gallery".appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.attachPhotosSubtitle,
+                    "Take a new photo or choose from your gallery",
+                  ).appText(
                     fontSize: 13,
                     color: greyColor6,
                     textAlign: TextAlign.start,
@@ -214,14 +224,22 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                "Camera".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.pickFromCamera,
+                                  "Camera",
+                                ).appText(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: darkBlue,
                                   textAlign: TextAlign.start,
                                 ),
                                 2.spaceH,
-                                "Take a new photo using your camera".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.takeNewPhotoSubtitle,
+                                  "Take a new photo using your camera",
+                                ).appText(
                                   fontSize: 12,
                                   color: greyColor6,
                                   textAlign: TextAlign.start,
@@ -290,15 +308,22 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                "Gallery".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.pickGallery,
+                                  "Gallery",
+                                ).appText(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: darkBlue,
                                   textAlign: TextAlign.start,
                                 ),
                                 2.spaceH,
-                                "Select one or multiple photos from gallery"
-                                    .appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.selectPhotosGallerySubtitle,
+                                  "Select one or multiple photos from gallery",
+                                ).appText(
                                       fontSize: 12,
                                       color: greyColor6,
                                       textAlign: TextAlign.start,
@@ -391,29 +416,45 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    "Hi ${state.parentName}, I'm Brainy"
-                                        .appText(
-                                          fontSize: 24,
-                                          fraunces: true,
-                                          color: darkBlue,
-                                          textAlign: TextAlign.start,
-                                          height: 1.2,
-                                        ),
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.hiParentImBrainy,
+                                      "Hi ${state.parentName}, I'm Brainy",
+                                      namedArgs: <String, String>{
+                                        'parentName': state.parentName,
+                                      },
+                                    ).appText(
+                                      fontSize: 24,
+                                      fraunces: true,
+                                      color: darkBlue,
+                                      textAlign: TextAlign.start,
+                                      height: 1.2,
+                                    ),
                                     12.spaceH,
-                                    "I know ${state.childName}'s age, recent sleep and what you're working on."
-                                        .appText(
-                                          fontSize: 14,
-                                          color: greyColor,
-                                          textAlign: TextAlign.start,
-                                          height: 1.4,
-                                        ),
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.brainyContextIntro,
+                                      "I know ${state.childName}'s age, recent sleep and what you're working on.",
+                                      namedArgs: <String, String>{
+                                        'childName': state.childName,
+                                      },
+                                    ).appText(
+                                      fontSize: 14,
+                                      color: greyColor,
+                                      textAlign: TextAlign.start,
+                                      height: 1.4,
+                                    ),
                                   ],
                                 ),
                               ),
                             ],
                           ),
                           32.spaceH,
-                          "TOPICS".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.topicsUpper,
+                            "TOPICS",
+                          ).appText(
                             fontSize: 12,
                             color: secondaryColor,
                             fontWeight: FontWeight.w700,
@@ -432,7 +473,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             ],
                           ),
                           32.spaceH,
-                          "SUGGESTED FOR TODAY".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.suggestedForTodayUpper,
+                            "SUGGESTED FOR TODAY",
+                          ).appText(
                             fontSize: 12,
                             color: greyColor4,
                             fontWeight: FontWeight.w700,
@@ -442,7 +487,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           ...state.suggestedQuestions.map(
                             (q) => Padding(
                               padding: EdgeInsets.only(bottom: 12.h),
-                              child: _buildSuggestedCard(context, state, q),
+                              child: _buildSuggestedCard(
+                                context,
+                                state,
+                                _localizedQuestion(context, q),
+                              ),
                             ),
                           ),
                           24.spaceH,
@@ -470,14 +519,18 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
           Row(
             children: [
               _topActionButton(
-                label: 'History',
+                label: AppLocale.tr(context, LocaleKeys.history, 'History'),
                 onTap: () {
                   context.push(RoutePaths.brainyHistory);
                 },
               ),
               8.spaceW,
               _topActionButton(
-                label: 'Saved',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.savedShortLabel,
+                  'Saved',
+                ),
                 onTap: () {
                   context.push(RoutePaths.brainySaved);
                 },
@@ -536,7 +589,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
           onTap: () => context.read<BrainyHomeCubit>().setTopic(title),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-            child: title.appText(
+            child: _localizedTopicLabel(context, title).appText(
               fontSize: 14,
               color: isSelected ? secondaryColor : greyColor9,
               fontWeight: FontWeight.w500,
@@ -545,6 +598,52 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
         ),
       ),
     );
+  }
+
+  String _localizedTopicLabel(BuildContext context, String topic) {
+    switch (topic) {
+      case 'Sleep':
+        return AppLocale.tr(context, LocaleKeys.sleep, 'Sleep');
+      case 'Behaviour':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.quickUpdateBehaviour,
+          'Behaviour',
+        );
+      case 'Mood':
+        return AppLocale.tr(context, LocaleKeys.moodTitle, 'Mood');
+      case 'Health':
+        return AppLocale.tr(context, LocaleKeys.healthTitle, 'Health');
+      case 'General':
+        return AppLocale.tr(context, LocaleKeys.topicGeneral, 'General');
+      default:
+        return topic;
+    }
+  }
+
+  String _localizedQuestion(BuildContext context, String q) {
+    if (q == 'Why is bedtime harder lately?') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.defaultQuestionBedtimeHarder,
+        'Why is bedtime harder lately?',
+      );
+    }
+    if (q == 'What can I try tonight?') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.qWhatCanITryTonight,
+        'What can I try tonight?',
+      );
+    }
+    if (q == 'How to handle evening meltdowns?') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.qEveningMeltdowns,
+        'How to handle evening meltdowns?',
+      );
+    }
+    return q;
   }
 
   Widget _buildSuggestedCard(
@@ -620,7 +719,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           ),
                           5.spaceW,
                           Flexible(
-                            child: 'Ask by voice'.appText(
+                            child: AppLocale.tr(
+                              context,
+                              LocaleKeys.askByVoice,
+                              'Ask by voice',
+                            ).appText(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: secondaryColor,
@@ -667,10 +770,25 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           ),
                           5.spaceW,
                           Flexible(
-                            child:
-                                ('Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}')
-                                    .appText(
-                                      fontSize: 12,
+                            child: AppLocale.tr(
+                              context,
+                              LocaleKeys.voiceRepliesOnOffStatus,
+                              'Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}',
+                              namedArgs: <String, String>{
+                                'status': _voiceRepliesEnabled
+                                    ? AppLocale.tr(
+                                        context,
+                                        LocaleKeys.voiceToggleOn,
+                                        'On',
+                                      )
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys.voiceToggleOff,
+                                        'Off',
+                                      ),
+                              },
+                            ).appText(
+                              fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: _voiceRepliesEnabled
                                           ? Colors.white
@@ -699,7 +817,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
               Expanded(
                 child: AppTextField(
                   controller: _textController,
-                  hint: "Ask or speak to Brainy...",
+                  hint: AppLocale.tr(
+                    context,
+                    LocaleKeys.askOrSpeakToBrainyHint,
+                    "Ask or speak to Brainy...",
+                  ),
                   hintMaxLines: 1,
                   hintStyle: getTextStyle(
                     fontSize: 13.5.sp,
@@ -746,7 +868,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           minWidth: 34.w,
                           minHeight: 34.w,
                         ),
-                        tooltip: 'Ask by voice',
+                        tooltip: AppLocale.tr(
+                          context,
+                          LocaleKeys.askByVoice,
+                          'Ask by voice',
+                        ),
                         onPressed: () =>
                             _openVoiceAskSheet(context, state.selectedTopic),
                         icon: Icon(

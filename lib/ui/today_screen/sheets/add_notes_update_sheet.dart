@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -133,7 +133,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
           await PermissionHelper.ensureMicrophonePermission(context);
       if (!hasPermission && mounted) {
         showSnackBar(
-          message: "Microphone permission is required to record audio notes.",
+          message: AppLocale.tr(
+            context,
+            LocaleKeys.micPermissionAudioNotes,
+            'Microphone permission is required to record audio notes.',
+          ),
           type: SnackBarType.ERROR,
         );
       }
@@ -182,7 +186,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
     } catch (_) {
       if (mounted) {
         showSnackBar(
-          message: "Microphone unavailable. Please try typing your note.",
+          message: AppLocale.tr(
+            context,
+            LocaleKeys.micUnavailableTypeNote,
+            'Microphone unavailable. Please try typing your note.',
+          ),
           type: SnackBarType.ERROR,
         );
       }
@@ -206,7 +214,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
     if (recordedSecs < 1) {
       if (mounted) {
         showSnackBar(
-          message: "Recording too short. Hold or tap to record.",
+          message: AppLocale.tr(
+            context,
+            LocaleKeys.recordingTooShort,
+            'Recording too short. Hold or tap to record.',
+          ),
           type: SnackBarType.None,
         );
       }
@@ -288,7 +300,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
     } catch (_) {
       if (mounted) {
         showSnackBar(
-          message: "Could not play audio file.",
+          message: AppLocale.tr(
+            context,
+            LocaleKeys.couldNotPlayAudioFile,
+            'Could not play audio file.',
+          ),
           type: SnackBarType.ERROR,
         );
       }
@@ -337,19 +353,26 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                   ),
                 ),
                 18.spaceH,
-                "Delete voice note?".appText(
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.deleteVoiceNoteTitle,
+                  'Delete voice note?',
+                ).appText(
                   fontSize: 22,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
-                "Are you sure you want to delete this voice note? You will be able to record a new one."
-                    .appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      height: 1.4,
-                      textAlign: TextAlign.center,
-                    ),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.deleteVoiceNoteDesc,
+                  'Are you sure you want to delete this voice note? You will be able to record a new one.',
+                ).appText(
+                  fontSize: 14,
+                  color: greyColor,
+                  height: 1.4,
+                  textAlign: TextAlign.center,
+                ),
                 24.spaceH,
                 Row(
                   children: [
@@ -357,7 +380,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: 'Cancel',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.cancel,
+                          'Cancel',
+                        ),
                         backgroundColor: const Color(0xFFF8F5F2),
                         borderColor: const Color(0xFFE9E2DC),
                         textColor: greyColor9,
@@ -369,7 +396,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: 'Delete',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.delete,
+                          'Delete',
+                        ),
                         backgroundColor: const Color(0xFFE53935),
                         borderColor: const Color(0xFFE53935),
                         textColor: Colors.white,
@@ -472,13 +503,21 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
               ],
             ),
             4.spaceH,
-            "Tap or release to finish".appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.tapOrReleaseToFinish,
+              'Tap or release to finish',
+            ).appText(
               color: primaryColor,
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
           ] else ...[
-            "Tap or hold to record voice note".appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.tapOrHoldToRecordVoice,
+              'Tap or hold to record voice note',
+            ).appText(
               color: greyColor,
               fontSize: 12,
               fontWeight: FontWeight.normal,
@@ -537,7 +576,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        "Voice note".appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.chipVoiceNote,
+                          'Voice note',
+                        ).appText(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: darkBlue,
@@ -604,7 +647,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                   color: secondaryColor,
                 ),
                 8.spaceW,
-                "Transcribing audio to text...".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.transcribingAudioToText,
+                  'Transcribing audio to text...',
+                ).appText(
                   fontSize: 11,
                   color: secondaryColor,
                   fontWeight: FontWeight.w500,
@@ -626,12 +673,20 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
             Navigator.pop(context);
             if (data == 'offline_queued') {
               showSnackBar(
-                message: "Saved offline. Will sync when reconnected.",
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.savedOfflineWillSync,
+                  'Saved offline. Will sync when reconnected.',
+                ),
                 type: SnackBarType.SUCCESS,
               );
             } else {
               showSnackBar(
-                message: LocaleKeys.noteSavedQuietly.tr(),
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.noteSavedQuietly,
+                  'Note saved.',
+                ),
                 type: SnackBarType.SUCCESS,
               );
             }
@@ -679,7 +734,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: "Quick note".appText(
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.quickNoteTitle,
+                        'Quick note',
+                      ).appText(
                         fontSize: 28,
                         fraunces: true,
                         textAlign: TextAlign.start,
@@ -708,7 +767,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                     onChanged: (String val) =>
                         context.read<TodayCubit>().setQuickNoteText(val),
                     decoration: InputDecoration(
-                      hintText: "Anything you want to remember about today...",
+                      hintText: AppLocale.tr(
+                        context,
+                        LocaleKeys.anythingRememberTodayHint,
+                        'Anything you want to remember about today...',
+                      ),
                       hintStyle: getTextStyle(
                         fontSize: 16.sp,
                         color: greyColor4,
@@ -727,7 +790,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                 ),
                 if (isError) ...[
                   6.spaceH,
-                  "Please enter a note or record voice".appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.enterNoteOrRecordVoiceError,
+                    'Please enter a note or record voice',
+                  ).appText(
                     fontSize: 12,
                     color: Colors.red,
                     fontWeight: FontWeight.w500,
@@ -742,7 +809,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                 32.spaceH,
                 AppButton(
                   isLoading: state.isLoading,
-                  title: "Save note",
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.saveNoteButton,
+                    'Save note',
+                  ),
                   onTap: () async {
                     final String text = _textController.text.trim();
                     final bool hasTypedText = text.isNotEmpty;
@@ -753,7 +824,11 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                     if (!hasTypedText && !hasAttachedAudio) {
                       context.read<TodayCubit>().triggerNotesUpdateErrors();
                       showSnackBar(
-                        message: "Please write a note or record audio first.",
+                        message: AppLocale.tr(
+                          context,
+                          LocaleKeys.writeNoteOrRecordAudioFirst,
+                          'Please write a note or record audio first.',
+                        ),
                         type: SnackBarType.None,
                       );
                       return;

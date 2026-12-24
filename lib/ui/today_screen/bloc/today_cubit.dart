@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/core/today_home_assembler.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -43,8 +45,11 @@ class TodayCubit extends Cubit<TodayState> {
     final UserModel? user = preferences.getUserModel();
     final ChildModel? child = preferences.getChildModel();
 
-    String pName = user?.parentName ?? 'Parent';
-    if (pName.trim().isEmpty) pName = 'Parent';
+    String pName =
+        user?.parentName ?? AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
+    if (pName.trim().isEmpty) {
+      pName = AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
+    }
 
     String cName = child?.childName ?? user?.childName ?? '';
     final String finalChildId;
@@ -325,8 +330,11 @@ class TodayCubit extends Cubit<TodayState> {
     if (res is Data<bool>) {
       changeProps(
         carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
-        carePartnerStatus: const ApiResultStatus.data(
-          data: 'Care visit updated.',
+        carePartnerStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.careVisitUpdatedToast,
+            'Care visit updated.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -381,8 +389,11 @@ class TodayCubit extends Cubit<TodayState> {
     if (res is Data<bool>) {
       changeProps(
         carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
-        carePartnerStatus: const ApiResultStatus.data(
-          data: 'Visit & dose outcomes saved.',
+        carePartnerStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.visitDoseOutcomesSavedToast,
+            'Visit & dose outcomes saved.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -397,8 +408,11 @@ class TodayCubit extends Cubit<TodayState> {
     if (res is Data<CarePassModel>) {
       changeProps(
         carePartnerSnapshot: CarePartnerRepo.instance.cachedSnapshot,
-        carePartnerStatus: const ApiResultStatus.data(
-          data: 'Personal Care Pass is active.',
+        carePartnerStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.personalCarePassActiveToast,
+            'Personal Care Pass is active.',
+          ),
         ),
       );
     } else if (res is Error<CarePassModel>) {
@@ -417,7 +431,12 @@ class TodayCubit extends Cubit<TodayState> {
     if (!launched) {
       changeProps(
         carePartnerStatus: ApiResultStatus.error(
-          error: Exception('Could not open clinic booking link right now.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.couldNotOpenClinicBookingLink,
+              'Could not open clinic booking link right now.',
+            ),
+          ),
         ),
       );
     }
@@ -553,9 +572,12 @@ class TodayCubit extends Cubit<TodayState> {
     ChildModel? child = preferences.getChildModel();
     final String? userUid = user?.uid;
 
-    String pName = user?.parentName ?? 'Parent';
+    String pName =
+        user?.parentName ?? AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
     String cName = child?.childName ?? user?.childName ?? '';
-    if (pName.trim().isEmpty) pName = 'Parent';
+    if (pName.trim().isEmpty) {
+      pName = AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
+    }
 
     String currentChildId = '';
     if (child != null &&
@@ -676,9 +698,12 @@ class TodayCubit extends Cubit<TodayState> {
     }
 
     final ChildModel? updatedChild = preferences.getChildModel();
-    pName = user?.parentName ?? 'Parent';
+    pName =
+        user?.parentName ?? AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
     cName = updatedChild?.childName ?? user?.childName ?? '';
-    if (pName.trim().isEmpty) pName = 'Parent';
+    if (pName.trim().isEmpty) {
+      pName = AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
+    }
 
     final String finalChildId;
     if (updatedChild != null &&
@@ -696,7 +721,7 @@ class TodayCubit extends Cubit<TodayState> {
     if (finalChildId.isEmpty) {
       cName = '';
     } else if (cName.trim().isEmpty) {
-      cName = 'Child';
+      cName = AppLocale.trStatic(LocaleKeys.child, 'Child');
     }
 
     changeProps(
@@ -1124,7 +1149,10 @@ class TodayCubit extends Cubit<TodayState> {
       changeProps(wokeUpTime: time, showSleepUpdateErrors: false);
 
   static const int maxNapsPerUpdate = 4;
-  static const String napOverlapError = 'This nap overlaps another nap';
+  static String get napOverlapError => AppLocale.trStatic(
+    LocaleKeys.napOverlapsAnother,
+    'This nap overlaps another nap',
+  );
 
   void setIncludeNaps(bool value) {
     if (!value) {
@@ -1317,16 +1345,25 @@ class TodayCubit extends Cubit<TodayState> {
       for (final NapDraft draft in state.napDrafts) {
         String error = '';
         if (!draft.hasStart || !draft.hasEnd) {
-          error = 'Required';
+          error = AppLocale.trStatic(LocaleKeys.requiredFieldLabel, 'Required');
         } else {
           final int? startMin = _clockMinutes(draft.start!);
           final int? endMin = _clockMinutes(draft.end!);
           if (startMin == null || endMin == null) {
-            error = 'Choose a valid time';
+            error = AppLocale.trStatic(
+              LocaleKeys.chooseValidTimeError,
+              'Choose a valid time',
+            );
           } else if (endMin <= startMin) {
-            error = 'Nap must end after it starts';
+            error = AppLocale.trStatic(
+              LocaleKeys.napMustEndAfterStart,
+              'Nap must end after it starts',
+            );
           } else if ((endMin - startMin) >= 720) {
-            error = 'Nap cannot be longer than 12 hours';
+            error = AppLocale.trStatic(
+              LocaleKeys.napCannotExceed12Hours,
+              'Nap cannot be longer than 12 hours',
+            );
           } else {
             final DateTime startDt = TodayLogRepo.parseTimeString(
               draft.start!,
@@ -1339,14 +1376,26 @@ class TodayCubit extends Cubit<TodayState> {
             final bool startAhead = startDt.isAfter(now);
             final bool endAhead = endDt.isAfter(now);
             if (startAhead && endAhead) {
-              error =
-                  '${draft.start} and ${draft.end} haven’t happened yet. Change both to times that are already past.';
+              error = AppLocale.trStatic(
+                LocaleKeys.napBothTimesFuture,
+                '${draft.start} and ${draft.end} haven’t happened yet. Change both to times that are already past.',
+                namedArgs: <String, String>{
+                  'start': draft.start!,
+                  'end': draft.end!,
+                },
+              );
             } else if (endAhead) {
-              error =
-                  '${draft.end} hasn’t happened yet. Change Nap ended to a time that is already past.';
+              error = AppLocale.trStatic(
+                LocaleKeys.napEndTimeFuture,
+                '${draft.end} hasn’t happened yet. Change Nap ended to a time that is already past.',
+                namedArgs: <String, String>{'end': draft.end!},
+              );
             } else if (startAhead) {
-              error =
-                  '${draft.start} hasn’t happened yet. Change Nap started to a time that is already past.';
+              error = AppLocale.trStatic(
+                LocaleKeys.napStartTimeFuture,
+                '${draft.start} hasn’t happened yet. Change Nap started to a time that is already past.',
+                namedArgs: <String, String>{'start': draft.start!},
+              );
             }
           }
         }
@@ -1389,7 +1438,12 @@ class TodayCubit extends Cubit<TodayState> {
               startDt.isBefore(night.wakeTime) && night.bedTime.isBefore(endDt);
           if (overlapsNight) {
             napsValid = false;
-            marked[i] = draft.copyWith(error: 'This nap overlaps night sleep');
+            marked[i] = draft.copyWith(
+              error: AppLocale.trStatic(
+                LocaleKeys.napOverlapsNightSleep,
+                'This nap overlaps night sleep',
+              ),
+            );
           }
         }
       }
@@ -1484,7 +1538,12 @@ class TodayCubit extends Cubit<TodayState> {
         changeProps(
           isLoading: false,
           saveStatus: ApiResultStatus.error(
-            error: Exception('Wake time must be after sleep time'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.wakeMustBeAfterSleep,
+                'Wake time must be after sleep time',
+              ),
+            ),
           ),
         );
         return;
@@ -1493,7 +1552,12 @@ class TodayCubit extends Cubit<TodayState> {
         changeProps(
           isLoading: false,
           saveStatus: ApiResultStatus.error(
-            error: Exception('Sleep duration cannot exceed 24 hours'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.sleepCannotExceed24Hours,
+                'Sleep duration cannot exceed 24 hours',
+              ),
+            ),
           ),
         );
         return;
@@ -1536,7 +1600,12 @@ class TodayCubit extends Cubit<TodayState> {
         changeProps(
           isLoading: false,
           saveStatus: ApiResultStatus.error(
-            error: Exception('Please check nap start and end times.'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.checkNapStartEndTimes,
+                'Please check nap start and end times.',
+              ),
+            ),
           ),
         );
         return;
@@ -1614,17 +1683,43 @@ class TodayCubit extends Cubit<TodayState> {
           changedSignificantly = true;
           final bool earlier = diffMinutes < 0;
           instantTitle = earlier
-              ? 'Bedtime may shift a little earlier'
-              : 'Bedtime may shift a little later';
+              ? AppLocale.trStatic(
+                  LocaleKeys.bedtimeMayShiftEarlier,
+                  'Bedtime may shift a little earlier',
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.bedtimeShiftLaterTitle,
+                  'Bedtime may shift a little later',
+                );
           changeReason = state.sleepForecastReason.isNotEmpty
               ? state.sleepForecastReason
-              : 'Bedtime estimate moved to ${state.bedtimeEstimate}.';
+              : AppLocale.trStatic(
+                  LocaleKeys.bedtimeEstimateMovedTo,
+                  'Bedtime estimate moved to ${state.bedtimeEstimate}.',
+                  namedArgs: <String, String>{'time': state.bedtimeEstimate},
+                );
           final DateTime windDown = newDt.subtract(const Duration(minutes: 30));
           final String windDownLabel = DateFormat('h:mm a').format(windDown);
-          instantAction = 'Start wind-down at $windDownLabel';
+          instantAction = AppLocale.trStatic(
+            LocaleKeys.startWindDownAtTime,
+            'Start wind-down at $windDownLabel',
+            namedArgs: <String, String>{'time': windDownLabel},
+          );
           instantActionSubtitle = earlier
-              ? 'About ${diffMinutes.abs()} minutes earlier than usual tonight.'
-              : 'About ${diffMinutes.abs()} minutes later than usual tonight.';
+              ? AppLocale.trStatic(
+                  LocaleKeys.minutesEarlierThanUsual,
+                  'About ${diffMinutes.abs()} minutes earlier than usual tonight.',
+                  namedArgs: <String, String>{
+                    'mins': diffMinutes.abs().toString(),
+                  },
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.minutesLaterThanUsual,
+                  'About ${diffMinutes.abs()} minutes later than usual tonight.',
+                  namedArgs: <String, String>{
+                    'mins': diffMinutes.abs().toString(),
+                  },
+                );
         }
       } catch (_) {}
     }
@@ -1634,12 +1729,24 @@ class TodayCubit extends Cubit<TodayState> {
         state.confidenceLevel != 'none' &&
         state.confidenceLevel.isNotEmpty) {
       changedSignificantly = true;
-      instantTitle = 'Still learning this pattern';
+      instantTitle = AppLocale.trStatic(
+        LocaleKeys.stillLearningPatternTitle,
+        'Still learning this pattern',
+      );
       changeReason = state.sleepForecastReason.isNotEmpty
           ? state.sleepForecastReason
-          : 'Confidence updated based on latest rest data.';
-      instantAction = 'Check updated sleep plan';
-      instantActionSubtitle = 'Wind-down timing reflects latest rest data.';
+          : AppLocale.trStatic(
+              LocaleKeys.confidenceUpdatedRestData,
+              'Confidence updated based on latest rest data.',
+            );
+      instantAction = AppLocale.trStatic(
+        LocaleKeys.checkUpdatedSleepPlan,
+        'Check updated sleep plan',
+      );
+      instantActionSubtitle = AppLocale.trStatic(
+        LocaleKeys.windDownReflectsLatestRest,
+        'Wind-down timing reflects latest rest data.',
+      );
     }
 
     await V2NotificationScheduler.cancelSleepWindow(childId);
@@ -1969,9 +2076,17 @@ class TodayCubit extends Cubit<TodayState> {
         didForecastChangeSignificantly: behaviourShifted,
         forecastChangeReason: behaviourShifted ? updatedResult.reason : '',
         instantResultTitle: behaviourShifted ? updatedResult.headline : '',
-        instantResultAction: behaviourShifted ? 'Explore Calm Plan' : '',
+        instantResultAction: behaviourShifted
+            ? AppLocale.trStatic(
+                LocaleKeys.exploreCalmPlanButton,
+                'Explore Calm Plan',
+              )
+            : '',
         instantResultActionSubtitle: behaviourShifted
-            ? 'Strategies for the upcoming challenging window.'
+            ? AppLocale.trStatic(
+                LocaleKeys.strategiesChallengingWindow,
+                'Strategies for the upcoming challenging window.',
+              )
             : '',
       );
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -2079,7 +2194,7 @@ class TodayCubit extends Cubit<TodayState> {
     final DateTime now = DateTime.now();
     final String resolvedText = hasText
         ? state.quickNoteText.trim()
-        : 'Voice note';
+        : AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note');
 
     final QuickNoteModel log = QuickNoteModel(
       note: resolvedText,

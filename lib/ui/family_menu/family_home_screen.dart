@@ -44,7 +44,12 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
     final DateTime target = DateTime(dt.year, dt.month, dt.day);
     final String timeStr = DateFormat('h:mm a').format(dt);
     if (target == today) {
-      return 'Today, $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayAtTime,
+        'Today, $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
     return '${DateFormat('d MMM').format(dt)}, $timeStr';
   }
@@ -74,20 +79,32 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                     controller: ctrl,
                     maxLines: 3,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. Favourite cup is in the daycare bag.',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      hintText: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.familyNotePlaceholder,
+                        'e.g. Favourite cup is in the daycare bag.',
+                      ),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   actions: <Widget>[
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      child: 'Cancel'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.cancel,
+                        'Cancel',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () =>
                           Navigator.pop(dialogContext, ctrl.text.trim()),
-                      child: 'Post note'.appText(
+                      child: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.postNoteButton,
+                        'Post note',
+                      ).appText(
                         color: secondaryColor,
                         fontWeight: FontWeight.w700,
                       ),
@@ -128,8 +145,12 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                       LocaleKeys.familyTitle,
                       'Family',
                     ),
-                    subtitle:
-                        'Stay in sync with the people caring for ${state.childName}.',
+                    subtitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.stayInSyncWithCaregivers,
+                      'Stay in sync with the people caring for ${state.childName}.',
+                      namedArgs: <String, String>{'childName': state.childName},
+                    ),
                     childName: state.childName,
                     onChildChanged: cubit.init,
                   ),
@@ -161,7 +182,11 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                             children: <Widget>[
                               (state.connectedLeadLabel.isNotEmpty
                                       ? state.connectedLeadLabel
-                                      : 'Your care circle')
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.yourCareCircle,
+                                          'Your care circle',
+                                        ))
                                   .appText(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -170,8 +195,16 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                   ),
                               2.spaceH,
                               (state.connectedCount > 1
-                                      ? '● Connected'
-                                      : 'Only you right now')
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys.connectedDotBadge,
+                                          '● Connected',
+                                        )
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.onlyYouRightNow,
+                                          'Only you right now',
+                                        ))
                                   .appText(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -226,13 +259,16 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                       border: Border.all(color: const Color(0xFFF0E9E2)),
                     ),
                     child: !hasAnyUpdate
-                        ? 'No shared updates recorded yet. New sleep, feeding, or visit updates permitted caregivers add will appear here.'
-                              .appText(
-                                fontSize: 13.5,
-                                color: greyColor6,
-                                height: 1.4,
-                                textAlign: TextAlign.start,
-                              )
+                        ? AppLocale.tr(
+                            context,
+                            LocaleKeys.noSharedUpdatesYetDesc,
+                            'No shared updates recorded yet. New sleep, feeding, or visit updates permitted caregivers add will appear here.',
+                          ).appText(
+                            fontSize: 13.5,
+                            color: greyColor6,
+                            height: 1.4,
+                            textAlign: TextAlign.start,
+                          )
                         : Column(
                             children: <Widget>[
                               if (sleep != null)
@@ -241,15 +277,27 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                   iconBg: const Color(0xFFF3F1FC),
                                   iconColor: secondaryColor,
                                   title: sleep.isNap
-                                      ? 'Last nap'
-                                      : 'Latest sleep',
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys.lastNapLabel,
+                                          'Last nap',
+                                        )
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.latestSleepLabel,
+                                          'Latest sleep',
+                                        ),
                                   subtitle: sleep.isStillSleeping
-                                      ? '${DateFormat('h:mm a').format(sleep.bedTime)} – Still sleeping'
+                                      ? '${DateFormat('h:mm a').format(sleep.bedTime)} – ${AppLocale.tr(context, LocaleKeys.stillSleepingLabel, 'Still sleeping')}'
                                       : '${DateFormat('h:mm a').format(sleep.bedTime)} – ${DateFormat('h:mm a').format(sleep.wakeTime)}',
                                   attribution:
                                       sleep.caregiverName.trim().isNotEmpty
                                       ? sleep.caregiverName
-                                      : 'You',
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.youSelfPronoun,
+                                          'You',
+                                        ),
                                 ),
                               if (sleep != null && feed != null)
                                 const Divider(
@@ -261,13 +309,21 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                   icon: Icons.local_drink_outlined,
                                   iconBg: const Color(0xFFFFF4DC),
                                   iconColor: const Color(0xFFB87000),
-                                  title: 'Last feeding',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.lastFeedingLabel,
+                                    'Last feeding',
+                                  ),
                                   subtitle:
                                       '${DateFormat('h:mm a').format(feed.timestamp)} · ${feed.displayTitle}',
                                   attribution:
                                       feed.caregiverName.trim().isNotEmpty
                                       ? feed.caregiverName
-                                      : 'You',
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.youSelfPronoun,
+                                          'You',
+                                        ),
                                 ),
                               if (state.nextVisitLabel.isNotEmpty) ...<Widget>[
                                 if (sleep != null || feed != null)
@@ -279,7 +335,11 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                   icon: Icons.calendar_today_outlined,
                                   iconBg: const Color(0xFFFFEFE9),
                                   iconColor: const Color(0xFFD96443),
-                                  title: 'Next visit',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.nextVisitLabel,
+                                    'Next visit',
+                                  ),
                                   subtitle: state.nextVisitLabel,
                                   attribution: state.nextVisitSourceLabel,
                                 ),
@@ -312,26 +372,47 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           if (state.sharedNotes.isEmpty)
-                            'Leave a quick shared handover note for permitted caregivers (private reflections and Brainy chats never appear here).'
-                                .appText(
-                                  fontSize: 13,
-                                  color: greyColor6,
-                                  height: 1.4,
-                                  textAlign: TextAlign.start,
-                                )
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.handoverNoteDisclaimer,
+                              'Leave a quick shared handover note for permitted caregivers (private reflections and Brainy chats never appear here).',
+                            ).appText(
+                              fontSize: 13,
+                              color: greyColor6,
+                              height: 1.4,
+                              textAlign: TextAlign.start,
+                            )
                           else
-                            ...state.sharedNotes.map(
-                              (QuickNoteModel note) => Padding(
+                            ...state.sharedNotes.map((QuickNoteModel note) {
+                              final String author =
+                                  note.authorName.trim().isNotEmpty
+                                  ? note.authorName
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.youSelfPronoun,
+                                      'You',
+                                    );
+                              final String time = _formatNoteTimestamp(
+                                note.timestamp,
+                              );
+                              return Padding(
                                 padding: EdgeInsets.only(bottom: 10.h),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    '${note.authorName.trim().isNotEmpty ? note.authorName : 'You'} · ${_formatNoteTimestamp(note.timestamp)}'
-                                        .appText(
-                                          fontSize: 12,
-                                          color: greyColor6,
-                                          textAlign: TextAlign.start,
-                                        ),
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.authorWithTime,
+                                      '$author · $time',
+                                      namedArgs: <String, String>{
+                                        'author': author,
+                                        'time': time,
+                                      },
+                                    ).appText(
+                                      fontSize: 12,
+                                      color: greyColor6,
+                                      textAlign: TextAlign.start,
+                                    ),
                                     3.spaceH,
                                     note.note.appText(
                                       fontSize: 14,
@@ -341,8 +422,8 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                     ),
                                   ],
                                 ),
-                              ),
-                            ),
+                              );
+                            }),
                           const Divider(height: 14, color: Color(0xFFF2ECE6)),
                           InkWell(
                             onTap: () => _openAddNoteDialog(context, cubit),
@@ -408,7 +489,11 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                     textAlign: TextAlign.start,
                                   ),
                                   2.spaceH,
-                                  'Allergies, contacts and key details'.appText(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.allergiesContactsDetails,
+                                    'Allergies, contacts and key details',
+                                  ).appText(
                                     fontSize: 12.5,
                                     color: greyColor6,
                                     textAlign: TextAlign.start,

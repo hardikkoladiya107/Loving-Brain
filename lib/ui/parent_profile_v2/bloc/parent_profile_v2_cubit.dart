@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/location_data_model.dart';
@@ -78,7 +79,9 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
           user = UserModel(
             uid: fbUser.uid,
             email: fbUser.email,
-            displayName: fbUser.displayName ?? 'Parent',
+            displayName:
+                fbUser.displayName ??
+                AppLocale.trStatic(LocaleKeys.roleParent, 'Parent'),
           );
           await preferences.saveUserModel(user);
         }
@@ -170,11 +173,13 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
   Future<void> saveProfile() async {
     final String trimmedName = state.name.trim();
     if (trimmedName.isEmpty) {
+      final String err = AppLocale.trStatic(
+        LocaleKeys.pleaseEnterYourName,
+        'Please enter your name',
+      );
       changeProps(
-        nameError: 'Please enter your name',
-        saveStatus: ApiResultStatus.error(
-          error: Exception('Please enter your name'),
-        ),
+        nameError: err,
+        saveStatus: ApiResultStatus.error(error: Exception(err)),
       );
       return;
     }
@@ -183,7 +188,12 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
     if (user == null || user.uid == null) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('User not logged in'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.userNotLoggedIn,
+              'User not logged in',
+            ),
+          ),
         ),
       );
       return;
@@ -222,14 +232,22 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
           user: newModel ?? user,
           isEdited: false,
           nameError: '',
-          saveStatus: const ApiResultStatus.data(
-            data: "Profile saved successfully",
+          saveStatus: ApiResultStatus.data(
+            data: AppLocale.trStatic(
+              LocaleKeys.profileSavedSuccessfully,
+              "Profile saved successfully",
+            ),
           ),
         );
       } else {
         changeProps(
           saveStatus: ApiResultStatus.error(
-            error: Exception("Failed to save profile"),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.failedToSaveProfile,
+                "Failed to save profile",
+              ),
+            ),
           ),
         );
       }

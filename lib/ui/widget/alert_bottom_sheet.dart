@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
@@ -188,19 +190,47 @@ class AlertBottomSheet extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (BuildContext ctx) => AlertBottomSheet(
         icon: const SizedBox.shrink(),
-        alertPillText: "Didn't save",
-        title: "Something went wrong",
-        message:
-            "We couldn't save that update just now. Nothing you typed has been lost.",
-        cardTitle: "Your update",
+        alertPillText: AppLocale.tr(
+          ctx,
+          LocaleKeys.didntSaveTitle,
+          "Didn't save",
+        ),
+        title: AppLocale.tr(
+          ctx,
+          LocaleKeys.somethingWentWrong,
+          'Something went wrong',
+        ),
+        message: AppLocale.tr(
+          ctx,
+          LocaleKeys.couldntSaveUpdateDesc,
+          "We couldn't save that update just now. Nothing you typed has been lost.",
+        ),
+        cardTitle: AppLocale.tr(
+          ctx,
+          LocaleKeys.yourUpdateTitle,
+          'Your update',
+        ),
         cardMessage:
-            cardMessage ?? "Bedtime 8:10 PM · woke 6:45 AM · quality 3 of 5",
-        primaryButtonText: "Try again",
+            cardMessage ??
+            AppLocale.tr(
+              ctx,
+              LocaleKeys.sampleSleepUpdatePreview,
+              'Bedtime 8:10 PM · woke 6:45 AM · quality 3 of 5',
+            ),
+        primaryButtonText: AppLocale.tr(
+          ctx,
+          LocaleKeys.tryAgainAction,
+          'Try again',
+        ),
         onPrimaryAction: () {
           Navigator.pop(ctx);
           onRetry?.call();
         },
-        secondaryButtonText: "Save on this device for now",
+        secondaryButtonText: AppLocale.tr(
+          ctx,
+          LocaleKeys.saveOnDeviceForNow,
+          'Save on this device for now',
+        ),
         onSecondaryAction: () {
           Navigator.pop(ctx);
           onSaveLocally?.call();
@@ -225,22 +255,50 @@ class AlertBottomSheet extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (BuildContext ctx) => AlertBottomSheet(
         icon: const SizedBox.shrink(),
-        alertPillText: alertPillText ?? "This may need professional attention",
-        title: title ?? "Please contact a health professional",
+        alertPillText:
+            alertPillText ??
+            AppLocale.tr(
+              ctx,
+              LocaleKeys.mayNeedProfessionalAttention,
+              'This may need professional attention',
+            ),
+        title:
+            title ??
+            AppLocale.tr(
+              ctx,
+              LocaleKeys.pleaseContactHealthPro,
+              'Please contact a health professional',
+            ),
         message:
             message ??
-            "A fever with reduced drinking in a child this age is something a clinician should look at. Loving Brain cannot assess symptoms.",
-        primaryButtonText: primaryButtonText ?? "Call emergency services",
+            AppLocale.tr(
+              ctx,
+              LocaleKeys.feverReducedDrinkingUrgentDesc,
+              'A fever with reduced drinking in a child this age is something a clinician should look at. Loving Brain cannot assess symptoms.',
+            ),
+        primaryButtonText:
+            primaryButtonText ??
+            AppLocale.tr(
+              ctx,
+              LocaleKeys.callEmergencyServicesShort,
+              'Call emergency services',
+            ),
         onPrimaryAction: () {
           Navigator.pop(ctx);
           onCallEmergency?.call();
         },
-        secondaryButtonText: "Read safety information",
+        secondaryButtonText: AppLocale.tr(
+          ctx,
+          LocaleKeys.readSafetyInformation,
+          'Read safety information',
+        ),
         onSecondaryAction: () {
           Navigator.pop(ctx);
           onReadSafety?.call();
         },
-        tertiaryButtonText: tertiaryButtonText ?? "Not now, go back",
+        tertiaryButtonText:
+            tertiaryButtonText ??
+            AppLocale.tr(ctx, LocaleKeys.notNowGoBack, 'Not now, go back'),
         onTertiaryAction: () => Navigator.pop(ctx),
       ),
     );

@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
@@ -77,7 +79,9 @@ class MembershipCubit extends Cubit<MembershipState> {
     }
     final String sponsorName =
         state.carePartnerSnapshot?.carePass.clinicSponsorName.trim() ?? '';
-    return sponsorName.isEmpty ? 'Partner Clinic' : sponsorName;
+    return sponsorName.isEmpty
+        ? AppLocale.trStatic(LocaleKeys.partnerClinicDefault, 'Partner Clinic')
+        : sponsorName;
   }
 
   Future<bool> completeCheckout(CheckoutItemKind kind) async {
@@ -88,7 +92,12 @@ class MembershipCubit extends Cubit<MembershipState> {
     if (result is Data<MembershipStateData>) {
       changeProps(
         membership: result.data,
-        checkoutStatus: const ApiResultStatus.data(data: 'Payment confirmed.'),
+        checkoutStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.paymentConfirmedToast,
+            'Payment confirmed.',
+          ),
+        ),
       );
       return true;
     }
@@ -104,8 +113,11 @@ class MembershipCubit extends Cubit<MembershipState> {
         .cancelFuturePlusRenewal();
     changeProps(
       membership: updated,
-      manageStatus: const ApiResultStatus.data(
-        data: 'Auto-renewal turned off. Plus stays active until period end.',
+      manageStatus: ApiResultStatus.data(
+        data: AppLocale.trStatic(
+          LocaleKeys.autoRenewalTurnedOffToast,
+          'Auto-renewal turned off. Plus stays active until period end.',
+        ),
       ),
     );
   }
@@ -116,8 +128,11 @@ class MembershipCubit extends Cubit<MembershipState> {
         .resumePlusRenewal();
     changeProps(
       membership: updated,
-      manageStatus: const ApiResultStatus.data(
-        data: 'Auto-renewal turned back on for your LovingBrain Plus plan.',
+      manageStatus: ApiResultStatus.data(
+        data: AppLocale.trStatic(
+          LocaleKeys.autoRenewalTurnedOnToast,
+          'Auto-renewal turned back on for your LovingBrain Plus plan.',
+        ),
       ),
     );
   }

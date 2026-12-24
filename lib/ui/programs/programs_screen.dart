@@ -115,7 +115,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 ),
                 16.spaceH,
                 AppLocale.tr(
-                  context,
+                  sheetContext,
                   LocaleKeys.myLearningTitle,
                   'My learning',
                 ).appText(
@@ -125,7 +125,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   textAlign: TextAlign.start,
                 ),
                 6.spaceH,
-                'Resume active programs and self-paced guides.'.appText(
+                AppLocale.tr(
+                  sheetContext,
+                  LocaleKeys.resumeActiveProgramsSubtitle,
+                  'Resume active programs and self-paced guides.',
+                ).appText(
                   fontSize: 13,
                   color: greyColor6,
                   textAlign: TextAlign.start,
@@ -133,9 +137,21 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 16.spaceH,
                 if (_membership.restTogetherEnrolled) ...<Widget>[
                   _buildLearningTile(
-                    title: 'Rest Together',
-                    subtitle:
-                        'Day ${(_membership.restTogetherCompletedDays.length + 1).clamp(1, 21)} of 21 · Enrolled',
+                    title: AppLocale.tr(
+                      sheetContext,
+                      LocaleKeys.restTogetherTitle,
+                      'Rest Together',
+                    ),
+                    subtitle: AppLocale.tr(
+                      sheetContext,
+                      LocaleKeys.dayOf21Enrolled,
+                      'Day ${(_membership.restTogetherCompletedDays.length + 1).clamp(1, 21)} of 21 · Enrolled',
+                      namedArgs: <String, String>{
+                        'day': (_membership.restTogetherCompletedDays.length + 1)
+                            .clamp(1, 21)
+                            .toString(),
+                      },
+                    ),
                     tint: const Color(0xFFFFEFE6),
                     accent: primaryColor,
                     onTap: () {
@@ -148,8 +164,18 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 for (final ShortProgramItem item in startedShort) ...<Widget>[
                   _buildLearningTile(
                     title: item.title,
-                    subtitle:
-                        '${MembershipRepo.instance.loadCompletedLessons(item.programId).length} of ${item.lessons.length} guides read',
+                    subtitle: AppLocale.tr(
+                      sheetContext,
+                      LocaleKeys.guidesReadProgress,
+                      '${MembershipRepo.instance.loadCompletedLessons(item.programId).length} of ${item.lessons.length} guides read',
+                      namedArgs: <String, String>{
+                        'done': MembershipRepo.instance
+                            .loadCompletedLessons(item.programId)
+                            .length
+                            .toString(),
+                        'total': item.lessons.length.toString(),
+                      },
+                    ),
                     tint: Color(item.cardTintHex),
                     accent: Color(item.accentColorHex),
                     onTap: () {
@@ -191,15 +217,22 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        'No active program yet'.appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.noActiveProgramYet,
+                          'No active program yet',
+                        ).appText(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: darkBlue,
                           textAlign: TextAlign.start,
                         ),
                         4.spaceH,
-                        'Explore Rest Together or open any short guide below to begin at your own pace.'
-                            .appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.exploreProgramsPrompt,
+                          'Explore Rest Together or open any short guide below to begin at your own pace.',
+                        ).appText(
                               fontSize: 13,
                               color: greyColor6,
                               height: 1.4,
@@ -287,7 +320,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         final String childName =
             (activeChild?.childName?.trim().isNotEmpty ?? false)
             ? activeChild!.childName!.trim()
-            : 'Child';
+            : AppLocale.tr(context, LocaleKeys.child, 'Child');
         final String ageSubtitle = AgeUtils.childAgeSubtitle(activeChild);
         final CarePartnerSnapshot? snapshot = state.snapshot;
         final bool hasCarePassAccess =
@@ -337,7 +370,15 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                             ),
                             if (ageSubtitle.isNotEmpty) ...<Widget>[
                               2.spaceH,
-                              '$childName · $ageSubtitle'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.childWithAgeSubtitle,
+                                '$childName · $ageSubtitle',
+                                namedArgs: <String, String>{
+                                  'childName': childName,
+                                  'age': ageSubtitle,
+                                },
+                              ).appText(
                                 fontSize: 12,
                                 color: greyColor13,
                                 textAlign: TextAlign.start,
@@ -382,8 +423,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                                 textAlign: TextAlign.start,
                               ),
                               2.spaceH,
-                              'Calm, self-paced parent guides · preview first'
-                                  .appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.calmSelfPacedPreviewSubtitle,
+                                'Calm, self-paced parent guides · preview first',
+                              ).appText(
                                     fontSize: 12.5,
                                     color: greyColor6,
                                     textAlign: TextAlign.start,
@@ -571,7 +615,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   runSpacing: 4.h,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
-                    'Doctor-reviewed programs'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.doctorReviewedProgramsTitle,
+                      'Doctor-reviewed programs',
+                    ).appText(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
@@ -586,7 +634,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                         color: const Color(0xFFF3F2FF),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child: 'Sample portraits · review pending'.appText(
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.samplePortraitsReviewPending,
+                        'Sample portraits · review pending',
+                      ).appText(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                         color: secondaryColor,
@@ -595,8 +647,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   ],
                 ),
                 6.spaceH,
-                'Practical, steady support prepared with pediatric and maternal educators. Educational guidance, not personal medical care.'
-                    .appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.doctorReviewedProgramsDesc,
+                  'Practical, steady support prepared with pediatric and maternal educators. Educational guidance, not personal medical care.',
+                ).appText(
                       fontSize: 12.5,
                       color: greyColor6,
                       height: 1.4,
@@ -668,7 +723,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    '21-DAY GUIDED SLEEP PROGRAM'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.twentyOneDayGuidedSleepProgramUpper,
+                      '21-DAY GUIDED SLEEP PROGRAM',
+                    ).appText(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       color: primaryColor,
@@ -696,7 +755,14 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                 ),
                 child:
                     (enrolled
-                            ? 'Day $day / 21'
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.dayOf21Slash,
+                                'Day $day / 21',
+                                namedArgs: <String, String>{
+                                  'day': day.toString(),
+                                },
+                              )
                             : '₹${config.restTogetherPriceInr}')
                         .appText(
                           fontSize: 12,
@@ -707,19 +773,26 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
             ],
           ),
           12.spaceH,
-          'Structured evening routines, daily 5-minute steps, group sessions, and mentor Q&A. One-time program fee — no subscription needed.'
-              .appText(
-                fontSize: 13,
-                color: greyColor,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.restTogetherProgramCardDesc,
+            'Structured evening routines, daily 5-minute steps, group sessions, and mentor Q&A. One-time program fee — no subscription needed.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
           14.spaceH,
           AppButton(
             height: 46.h,
             padding: EdgeInsets.zero,
             title: enrolled
-                ? 'Continue program'
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.continueProgramAction,
+                    'Continue program',
+                  )
                 : AppLocale.tr(
                     context,
                     LocaleKeys.exploreProgramAction,
@@ -773,8 +846,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   textAlign: TextAlign.start,
                 ),
                 4.spaceH,
-                'Browse reviewed answers & submit a private written question · expected reply 1 working day* (not live chat).'
-                    .appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.askExpertProgramBannerDesc,
+                  'Browse reviewed answers & submit a private written question · expected reply 1 working day* (not live chat).',
+                ).appText(
                       fontSize: 12.5,
                       color: greyColor,
                       height: 1.4,
@@ -917,10 +993,26 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
               ),
               child:
                   (doneCount > 0
-                          ? '$doneCount/${item.lessons.length} done'
+                          ? AppLocale.tr(
+                              context,
+                              LocaleKeys.doneCountFraction,
+                              '$doneCount/${item.lessons.length} done',
+                              namedArgs: <String, String>{
+                                'done': doneCount.toString(),
+                                'total': item.lessons.length.toString(),
+                              },
+                            )
                           : unlocked
-                          ? 'Unlocked'
-                          : 'Preview lesson')
+                          ? AppLocale.tr(
+                              context,
+                              LocaleKeys.unlockedLabel,
+                              'Unlocked',
+                            )
+                          : AppLocale.tr(
+                              context,
+                              LocaleKeys.previewLessonLabel,
+                              'Preview lesson',
+                            ))
                       .appText(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -940,7 +1032,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         ? partnerName
         : sponsorName.isNotEmpty
         ? sponsorName
-        : 'Partner Clinic';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.partnerClinicDefault,
+            'Partner Clinic',
+          );
 
     return Container(
       width: double.infinity,
@@ -958,7 +1054,12 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
               Icon(Icons.verified_rounded, color: greenColor, size: 18.sp),
               8.spaceW,
               Expanded(
-                child: 'Included with $clinicName Care Pass'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.includedWithClinicCarePass,
+                  'Included with $clinicName Care Pass',
+                  namedArgs: <String, String>{'clinicName': clinicName},
+                ).appText(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   color: darkBlue,
@@ -1041,10 +1142,22 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
             Expanded(
               child:
                   (hasCarePassAccess
-                          ? 'Clinic Care Pass active · view membership details'
+                          ? AppLocale.tr(
+                              context,
+                              LocaleKeys.carePassActiveViewDetails,
+                              'Clinic Care Pass active · view membership details',
+                            )
                           : _membership.isPlusActive
-                          ? 'LovingBrain Plus active · manage plan'
-                          : 'LovingBrain Plus · explore optional membership')
+                          ? AppLocale.tr(
+                              context,
+                              LocaleKeys.plusActiveManagePlan,
+                              'LovingBrain Plus active · manage plan',
+                            )
+                          : AppLocale.tr(
+                              context,
+                              LocaleKeys.plusExploreOptionalMembership,
+                              'LovingBrain Plus · explore optional membership',
+                            ))
                       .appText(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,

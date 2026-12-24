@@ -604,7 +604,12 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     try {
       final UserModel? user = preferences.getUserModel();
       if (user == null || user.uid == null) {
-        throw Exception("User not found. Please log in again.");
+        throw Exception(
+          AppLocale.trStatic(
+            LocaleKeys.userNotFoundLoginAgain,
+            'User not found. Please log in again.',
+          ),
+        );
       }
 
       final int ageInMonths = AgeUtils.resolvedAgeInMonths(
@@ -724,7 +729,12 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     try {
       final UserModel? user = preferences.getUserModel();
       if (user == null || user.uid == null) {
-        throw Exception("User not found. Please log in again.");
+        throw Exception(
+          AppLocale.trStatic(
+            LocaleKeys.userNotFoundLoginAgain,
+            'User not found. Please log in again.',
+          ),
+        );
       }
 
       final LocationDataModel? resolvedLoc =

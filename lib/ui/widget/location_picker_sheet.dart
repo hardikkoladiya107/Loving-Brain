@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/location_data_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -210,8 +212,11 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
   void _confirmSelection() {
     if (_selectedLocation == null) {
       setState(() {
-        _validationError =
-            'Please select a location from the suggestions or commonly used cities.';
+        _validationError = AppLocale.tr(
+          context,
+          LocaleKeys.selectLocationSuggestionPrompt,
+          'Please select a location from the suggestions or commonly used cities.',
+        );
       });
       return;
     }
@@ -257,24 +262,39 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               ),
             ),
             14.spaceH,
-            'Location & Timezone'.appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.locationAndTimezoneTitle,
+              'Location & Timezone',
+            ).appText(
               fraunces: true,
               fontSize: 22,
               color: greyColor9,
               textAlign: TextAlign.start,
             ),
             4.spaceH,
-            'Type your city and select a suggestion to set your location and timezone.'
-                .appText(
-                  fontSize: 13,
-                  color: greyColor6,
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.locationPickerSubtitle,
+              'Type your city and select a suggestion to set your location and timezone.',
+            ).appText(
+              fontSize: 13,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
             14.spaceH,
             AppTextField(
               controller: _searchController,
-              title: 'SEARCH CITY',
-              hint: 'Search city (e.g. London, Mumbai)',
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.searchCityUpper,
+                'SEARCH CITY',
+              ),
+              hint: AppLocale.tr(
+                context,
+                LocaleKeys.searchCityHint,
+                'Search city (e.g. London, Mumbai)',
+              ),
               border: Border.all(
                 color: _validationError != null
                     ? Colors.red
@@ -440,16 +460,22 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                           horizontal: 8.w,
                           vertical: 8.h,
                         ),
-                        child:
-                            'No matching cities found. Try another city name.'
-                                .appText(
-                                  fontSize: 12,
-                                  color: greyColor6,
-                                  textAlign: TextAlign.start,
-                                ),
+                        child: AppLocale.tr(
+                          context,
+                          LocaleKeys.noMatchingCitiesFound,
+                          'No matching cities found. Try another city name.',
+                        ).appText(
+                          fontSize: 12,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                       ),
                     ] else ...<Widget>[
-                      'COMMONLY USED'.appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.commonlyUsedUpper,
+                        'COMMONLY USED',
+                      ).appText(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: greyColor4,
@@ -508,7 +534,11 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
             ),
             16.spaceH,
             AppButton(
-              title: 'Save location',
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.saveLocationTitle,
+                'Save location',
+              ),
               padding: EdgeInsets.zero,
               onTap: _confirmSelection,
             ),

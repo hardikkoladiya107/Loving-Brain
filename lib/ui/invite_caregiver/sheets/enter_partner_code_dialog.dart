@@ -52,24 +52,35 @@ Future<void> showEnterPartnerCodeDialog(BuildContext context) async {
                       ),
                     ),
                     16.spaceH,
-                    "Enter partner's code".appText(
+                    AppLocale.tr(
+                      dialogContext,
+                      LocaleKeys.enterPartnersCodeTitle,
+                      "Enter partner's code",
+                    ).appText(
                       fontSize: 22,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.center,
                     ),
                     8.spaceH,
-                    "Ask your partner to open Invite partner and share their 6-character code or invite link."
-                        .appText(
-                          fontSize: 13.5,
-                          color: greyColor,
-                          textAlign: TextAlign.center,
-                          height: 1.4,
-                        ),
+                    AppLocale.tr(
+                      dialogContext,
+                      LocaleKeys.enterPartnersCodePrompt,
+                      'Ask your partner to open Invite partner and share their 6-character code or invite link.',
+                    ).appText(
+                      fontSize: 13.5,
+                      color: greyColor,
+                      textAlign: TextAlign.center,
+                      height: 1.4,
+                    ),
                     18.spaceH,
                     AppTextField(
                       controller: codeController,
-                      hint: 'e.g. 947DFF or invite link',
+                      hint: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.partnerCodeHint,
+                        'e.g. 947DFF or invite link',
+                      ),
                       border: Border.all(color: const Color(0xFFE9E2DC)),
                       borderRadius: BorderRadius.circular(16.r),
                     ),
@@ -77,7 +88,11 @@ Future<void> showEnterPartnerCodeDialog(BuildContext context) async {
                     AppButton(
                       height: 48.h,
                       padding: EdgeInsets.zero,
-                      title: 'Continue with code',
+                      title: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.continueWithCodeButton,
+                        'Continue with code',
+                      ),
                       backgroundColor: secondaryColor,
                       borderColor: secondaryColor,
                       textColor: Colors.white,
@@ -88,8 +103,11 @@ Future<void> showEnterPartnerCodeDialog(BuildContext context) async {
                             );
                         if (normalized.isEmpty) {
                           showSnackBar(
-                            message:
-                                "Please enter your partner's 6-character code or invite link.",
+                            message: AppLocale.tr(
+                              dialogContext,
+                              LocaleKeys.pleaseEnterPartnerCodeError,
+                              "Please enter your partner's 6-character code or invite link.",
+                            ),
                             type: SnackBarType.ERROR,
                           );
                           return;

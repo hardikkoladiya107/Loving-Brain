@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/home_time_greeting.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -80,7 +81,12 @@ class TodayHeader extends StatelessWidget {
                                           ? state.childName
                                           : (state.isLoading
                                                 ? ''
-                                                : 'Add child'))
+                                                : AppLocale.tr(
+                                                    context,
+                                                    LocaleKeys
+                                                        .addChildShortAction,
+                                                    'Add child',
+                                                  )))
                                       .appText(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 15,

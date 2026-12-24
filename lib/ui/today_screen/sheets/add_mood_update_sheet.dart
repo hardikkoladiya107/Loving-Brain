@@ -6,7 +6,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_choice_chip.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/snack_bar.dart';
@@ -31,12 +31,16 @@ class AddMoodUpdateSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<String> parentMoods = <String>[
-      "Calm",
-      "Tired",
-      "Overwhelmed",
-      "Okay",
-    ];
+    final List<({String canonical, String labelKey})> parentMoods =
+        const <({String canonical, String labelKey})>[
+          (canonical: 'Calm', labelKey: LocaleKeys.calm),
+          (canonical: 'Tired', labelKey: LocaleKeys.parentStateTired),
+          (
+            canonical: 'Overwhelmed',
+            labelKey: LocaleKeys.parentStateOverwhelmed,
+          ),
+          (canonical: 'Okay', labelKey: LocaleKeys.parentStateOkay),
+        ];
     final List<String> images = <String>[
       Assets.v2.images.imgMoodHappy.path,
       Assets.v2.images.imgMoodGood.path,
@@ -51,7 +55,11 @@ class AddMoodUpdateSheet extends StatelessWidget {
           data: (_) {
             Navigator.pop(context);
             showSnackBar(
-              message: LocaleKeys.moodSavedAsContext.tr(),
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.moodSavedAsContext,
+                'Saved. Feeling stays private — only used to support your context.',
+              ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -95,13 +103,24 @@ class AddMoodUpdateSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child:
-                          "How is ${state.childName.isNotEmpty ? state.childName : 'your child'} feeling?"
-                              .appText(
-                                fontSize: 28,
-                                fraunces: true,
-                                textAlign: TextAlign.start,
-                              ),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.howIsChildFeelingQuestion,
+                        'How is ${state.childName.isNotEmpty ? state.childName : AppLocale.tr(context, LocaleKeys.yourChild, 'your child')} feeling?',
+                        namedArgs: <String, String>{
+                          'childName': state.childName.isNotEmpty
+                              ? state.childName
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.yourChild,
+                                  'your child',
+                                ),
+                        },
+                      ).appText(
+                        fontSize: 28,
+                        fraunces: true,
+                        textAlign: TextAlign.start,
+                      ),
                     ),
                     if (isError) ...[
                       8.spaceW,
@@ -111,7 +130,11 @@ class AddMoodUpdateSheet extends StatelessWidget {
                 ),
                 if (isError) ...[
                   6.spaceH,
-                  "Please select how your child is feeling".appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.selectHowChildFeelingError,
+                    'Please select how your child is feeling',
+                  ).appText(
                     color: Colors.red,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -124,14 +147,19 @@ class AddMoodUpdateSheet extends StatelessWidget {
                   children: List.generate(images.length, (int index) {
                     final bool isSelected =
                         state.selectedChildMoodIndex == index;
-                    final List<String> moodLabels = <String>[
-                      "Very happy",
-                      "Content",
-                      "Neutral",
-                      "Unsettled",
-                      "Upset",
-                    ];
-                    final String moodLabel = moodLabels[index];
+                    final List<({String fallback, String key})> moodLabels =
+                        const <({String fallback, String key})>[
+                          (fallback: 'Very happy', key: LocaleKeys.moodVeryHappy),
+                          (fallback: 'Content', key: LocaleKeys.moodContent),
+                          (fallback: 'Neutral', key: LocaleKeys.moodNeutral),
+                          (fallback: 'Unsettled', key: LocaleKeys.moodUnsettled),
+                          (fallback: 'Upset', key: LocaleKeys.moodUpset),
+                        ];
+                    final String moodLabel = AppLocale.tr(
+                      context,
+                      moodLabels[index].key,
+                      moodLabels[index].fallback,
+                    );
                     return Semantics(
                       label: moodLabel,
                       selected: isSelected,
@@ -180,7 +208,11 @@ class AddMoodUpdateSheet extends StatelessWidget {
                   }),
                 ),
                 12.spaceH,
-                "AND HOW ARE YOU DOING? OPTIONAL".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.andHowAreYouDoingUpper,
+                  'AND HOW ARE YOU DOING? OPTIONAL',
+                ).appText(
                   color: secondaryColor,
                   fontWeight: FontWeight.w800,
                   fontSize: 12,
@@ -191,13 +223,21 @@ class AddMoodUpdateSheet extends StatelessWidget {
                   spacing: 8.w,
                   runSpacing: 10.h,
                   children: List.generate(parentMoods.length, (int index) {
-                    final String mood = parentMoods[index];
-                    final bool isSelected = state.selectedParentMood == mood;
+                    final ({String canonical, String labelKey}) mood =
+                        parentMoods[index];
+                    final bool isSelected =
+                        state.selectedParentMood == mood.canonical;
                     return AppChoiceChip(
-                      label: mood,
+                      label: AppLocale.tr(
+                        context,
+                        mood.labelKey,
+                        mood.canonical,
+                      ),
                       isSelected: isSelected,
                       onTap: () {
-                        final String nextMood = isSelected ? '' : mood;
+                        final String nextMood = isSelected
+                            ? ''
+                            : mood.canonical;
                         context.read<TodayCubit>().setParentMood(nextMood);
                       },
                     );
@@ -206,12 +246,20 @@ class AddMoodUpdateSheet extends StatelessWidget {
                 16.spaceH,
                 AppButton(
                   isLoading: state.isLoading,
-                  title: "Save update",
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.saveUpdateBtn,
+                    'Save update',
+                  ),
                   onTap: () {
                     if (state.selectedChildMoodIndex == -1) {
                       context.read<TodayCubit>().triggerMoodUpdateErrors();
                       showSnackBar(
-                        message: "Please select how your child is feeling",
+                        message: AppLocale.tr(
+                          context,
+                          LocaleKeys.selectHowChildFeelingError,
+                          'Please select how your child is feeling',
+                        ),
                         type: SnackBarType.ERROR,
                       );
                     } else {

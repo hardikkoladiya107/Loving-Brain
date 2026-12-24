@@ -63,7 +63,12 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
     await Clipboard.setData(ClipboardData(text: clean));
     if (mounted) {
       showSnackBar(
-        message: 'Partner code $clean copied',
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.partnerCodeCopiedMsg,
+          'Partner code $clean copied',
+          namedArgs: <String, String>{'code': clean},
+        ),
         type: SnackBarType.SUCCESS,
       );
     }
@@ -80,8 +85,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
     if (code.isEmpty) {
       if (mounted) {
         showSnackBar(
-          message:
-              'Unable to generate a partner code right now. Please try again or use email below.',
+          message: AppLocale.tr(
+            context,
+            LocaleKeys.unableGeneratePartnerCode,
+            'Unable to generate a partner code right now. Please try again or use email below.',
+          ),
           type: SnackBarType.ERROR,
         );
       }
@@ -90,7 +98,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
     await SharePlus.instance.share(
       ShareParams(
         text: cubit.buildShareMessage(),
-        subject: 'Join me on LovingBrain',
+        subject: AppLocale.tr(
+          context,
+          LocaleKeys.joinMeOnLovingBrainSubject,
+          'Join me on LovingBrain',
+        ),
       ),
     );
   }
@@ -104,7 +116,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
           data: (_) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: 'Invitation sent successfully',
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.invitationSentPlainSuccess,
+                'Invitation sent successfully',
+              ),
               type: SnackBarType.SUCCESS,
             );
             context.pushReplacement(
@@ -130,40 +146,76 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
         final InviteCaregiverCubit cubit = context.read<InviteCaregiverCubit>();
         final List<({String key, String label, bool checked})> perms =
             <({String key, String label, bool checked})>[
-              (key: 'sleep', label: 'Sleep updates', checked: state.allowSleep),
+              (
+                key: 'sleep',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.permSleepUpdates,
+                  'Sleep updates',
+                ),
+                checked: state.allowSleep,
+              ),
               (
                 key: 'feeding',
-                label: 'Feeding updates',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.permFeedingUpdates,
+                  'Feeding updates',
+                ),
                 checked: state.allowFeeding,
               ),
               (
                 key: 'behaviour',
-                label: 'Behaviour updates',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.permBehaviourUpdates,
+                  'Behaviour updates',
+                ),
                 checked: state.allowBehaviour,
               ),
               (
                 key: 'health',
-                label: 'Health updates',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.permHealthUpdates,
+                  'Health updates',
+                ),
                 checked: state.allowHealth,
               ),
               (
                 key: 'vaccination',
-                label: 'Vaccination records',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.permVaccinationRecords,
+                  'Vaccination records',
+                ),
                 checked: state.allowVaccination,
               ),
               (
                 key: 'plans',
-                label: 'Upcoming visit reminders',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.permUpcomingVisitReminders,
+                  'Upcoming visit reminders',
+                ),
                 checked: state.allowPlans,
               ),
               (
                 key: 'essentials',
-                label: 'Child essentials',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.childEssentialsTitle,
+                  'Child essentials',
+                ),
                 checked: state.allowChildEssentials,
               ),
               (
                 key: 'notes',
-                label: 'Family notes',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.permFamilyNotes,
+                  'Family notes',
+                ),
                 checked: state.allowFamilyNotes,
               ),
             ];
@@ -181,7 +233,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                   _buildPartnerCodeHeroCard(context, cubit, state),
                   24.spaceH,
                   _buildSectionDividerLabel(
-                    'OR CUSTOMIZE ACCESS & INVITE BY EMAIL / PHONE',
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.customizeAccessEmailUpper,
+                      'OR CUSTOMIZE ACCESS & INVITE BY EMAIL / PHONE',
+                    ),
                   ),
                   16.spaceH,
                   AppLocale.tr(
@@ -214,9 +270,13 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                       keyboardType: TextInputType.emailAddress,
                       autocorrect: false,
                       onChanged: cubit.updateEmailOrPhone,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         border: InputBorder.none,
-                        hintText: 'Enter phone number or email',
+                        hintText: AppLocale.tr(
+                          context,
+                          LocaleKeys.enterPhoneOrEmailHint,
+                          'Enter phone number or email',
+                        ),
                       ),
                     ),
                   ),
@@ -229,7 +289,12 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     ),
                   ],
                   18.spaceH,
-                  'Their relationship to ${state.childName}'.appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.theirRelationshipToChild,
+                    'Their relationship to ${state.childName}',
+                    namedArgs: <String, String>{'childName': state.childName},
+                  ).appText(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
                     color: darkBlue,
@@ -240,16 +305,46 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     spacing: 8.w,
                     runSpacing: 8.h,
                     children:
-                        <String>[
-                          'Partner',
-                          'Parent',
-                          'Grandparent',
-                          'Nanny',
-                          'Other',
-                        ].map((String role) {
-                          final bool selected = state.selectedRole == role;
+                        const <
+                          ({String canonical, String labelKey, String fallback})
+                        >[
+                          (
+                            canonical: 'Partner',
+                            labelKey: LocaleKeys.rolePartner,
+                            fallback: 'Partner',
+                          ),
+                          (
+                            canonical: 'Parent',
+                            labelKey: LocaleKeys.roleParent,
+                            fallback: 'Parent',
+                          ),
+                          (
+                            canonical: 'Grandparent',
+                            labelKey: LocaleKeys.roleGrandparent,
+                            fallback: 'Grandparent',
+                          ),
+                          (
+                            canonical: 'Nanny',
+                            labelKey: LocaleKeys.roleNanny,
+                            fallback: 'Nanny',
+                          ),
+                          (
+                            canonical: 'Other',
+                            labelKey: LocaleKeys.other,
+                            fallback: 'Other',
+                          ),
+                        ].map((
+                          ({
+                            String canonical,
+                            String labelKey,
+                            String fallback,
+                          })
+                          role,
+                        ) {
+                          final bool selected =
+                              state.selectedRole == role.canonical;
                           return GestureDetector(
-                            onTap: () => cubit.selectRole(role),
+                            onTap: () => cubit.selectRole(role.canonical),
                             child: Container(
                               padding: EdgeInsets.symmetric(
                                 horizontal: 14.w,
@@ -266,7 +361,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                                       : const Color(0xFFE6DFD8),
                                 ),
                               ),
-                              child: role.appText(
+                              child: AppLocale.tr(
+                                context,
+                                role.labelKey,
+                                role.fallback,
+                              ).appText(
                                 fontSize: 13.5,
                                 fontWeight: selected
                                     ? FontWeight.w700
@@ -289,7 +388,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     textAlign: TextAlign.start,
                   ),
                   2.spaceH,
-                  'Select only what you want to share.'.appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.selectOnlyWhatToShare,
+                    'Select only what you want to share.',
+                  ).appText(
                     fontSize: 12.5,
                     color: greyColor6,
                     textAlign: TextAlign.start,
@@ -387,7 +490,17 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     height: 50.h,
                     backgroundColor: const Color(0xFF4F467A),
                     borderColor: const Color(0xFF4F467A),
-                    title: state.isSending ? 'Sending...' : 'Send invite',
+                    title: state.isSending
+                        ? AppLocale.tr(
+                            context,
+                            LocaleKeys.sendingAction,
+                            'Sending...',
+                          )
+                        : AppLocale.tr(
+                            context,
+                            LocaleKeys.sendInviteAction,
+                            'Send invite',
+                          ),
                     onTap: state.isSending ? () {} : cubit.sendInvite,
                   ),
                 ],
@@ -430,7 +543,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
           ),
         ),
         Expanded(
-          child: 'Invite partner'.appText(
+          child: AppLocale.tr(
+            context,
+            LocaleKeys.invitePartnerNavTitle,
+            'Invite partner',
+          ).appText(
             fontSize: 17,
             fontWeight: FontWeight.w700,
             color: darkBlue,
@@ -469,7 +586,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
         children: <Widget>[
           _buildTwinAvatarEmblem(),
           16.spaceH,
-          'Parenting is a team sport'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.parentingIsATeamSport,
+            'Parenting is a team sport',
+          ).appText(
             fontSize: 25,
             fraunces: true,
             fontWeight: FontWeight.w700,
@@ -478,13 +599,17 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
             height: 1.15,
           ),
           8.spaceH,
-          "Share this code so your partner can join ${state.childName}'s profile on LovingBrain."
-              .appText(
-                fontSize: 13.5,
-                color: greyColor6,
-                textAlign: TextAlign.center,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.sharePartnerCodeSubtitle,
+            "Share this code so your partner can join ${state.childName}'s profile on LovingBrain.",
+            namedArgs: <String, String>{'childName': state.childName},
+          ).appText(
+            fontSize: 13.5,
+            color: greyColor6,
+            textAlign: TextAlign.center,
+            height: 1.4,
+          ),
           18.spaceH,
           CustomPaint(
             painter: _DashedRRectPainter(
@@ -502,7 +627,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                 children: <Widget>[
                   Expanded(
                     child: state.isLoadingCode
-                        ? 'Generating...'.appText(
+                        ? AppLocale.tr(
+                            context,
+                            LocaleKeys.generatingAction,
+                            'Generating...',
+                          ).appText(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                             color: secondaryColor,
@@ -534,7 +663,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                               color: secondaryColor,
                             ),
                             5.spaceW,
-                            'Copy'.appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.copyButtonLabel,
+                              'Copy',
+                            ).appText(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
                               color: secondaryColor,
@@ -546,7 +679,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                   else if (!state.isLoadingCode)
                     TextButton(
                       onPressed: () => cubit.loadOrCreatePartnerCode(),
-                      child: 'Generate'.appText(
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.generateButtonLabel,
+                        'Generate',
+                      ).appText(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                         color: secondaryColor,
@@ -566,7 +703,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     : () => cubit.loadOrCreatePartnerCode(forceNew: true),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-                  child: 'Generate new code'.appText(
+                  child: AppLocale.tr(
+                    context,
+                    LocaleKeys.generateNewCode,
+                    'Generate new code',
+                  ).appText(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: greyColor6,
@@ -578,17 +719,30 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
           16.spaceH,
           _buildBenefitRow(
             icon: Icons.outlined_flag_rounded,
-            text: "Both of you follow ${state.childName}'s milestones",
+            text: AppLocale.tr(
+              context,
+              LocaleKeys.bothFollowMilestones,
+              "Both of you follow ${state.childName}'s milestones",
+              namedArgs: <String, String>{'childName': state.childName},
+            ),
           ),
           10.spaceH,
           _buildBenefitRow(
             icon: Icons.play_circle_outline_rounded,
-            text: 'Shared access to daily sleep, feeding & care logs',
+            text: AppLocale.tr(
+              context,
+              LocaleKeys.sharedAccessDailyLogs,
+              'Shared access to daily sleep, feeding & care logs',
+            ),
           ),
           10.spaceH,
           _buildBenefitRow(
             icon: Icons.notifications_none_rounded,
-            text: 'Reminders and tips on both phones',
+            text: AppLocale.tr(
+              context,
+              LocaleKeys.remindersAndTipsBothPhones,
+              'Reminders and tips on both phones',
+            ),
           ),
           18.spaceH,
           SizedBox(
@@ -607,7 +761,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                 ),
               ),
               icon: Icon(Icons.ios_share_rounded, size: 18.sp),
-              label: 'Share invite'.appText(
+              label: AppLocale.tr(
+                context,
+                LocaleKeys.shareInviteButton,
+                'Share invite',
+              ).appText(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
@@ -629,7 +787,11 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                 ),
               ),
               icon: Icon(Icons.link_rounded, size: 18.sp),
-              label: "I have my partner's code".appText(
+              label: AppLocale.tr(
+                context,
+                LocaleKeys.iHavePartnersCodeButton,
+                "I have my partner's code",
+              ).appText(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 color: secondaryColor,

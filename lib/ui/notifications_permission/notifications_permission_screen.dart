@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/ui/widget/action_consent_screen.dart';
 
 import 'bloc/notifications_permission_cubit.dart';
@@ -42,15 +44,43 @@ class _NotificationsPermissionScreenState
             height: 140.w,
             fit: BoxFit.contain,
           ),
-          title: "Can we send you a nudge?",
-          subtitle: "Only when it's genuinely useful we'd rather send less.",
-          checklist: const <String>[
-            "A reminder as the wind-down window approaches",
-            "A note when your weekly review is ready",
-            "Never a message about a missed day or a broken streak",
+          title: AppLocale.tr(
+            context,
+            LocaleKeys.notifPermTitle,
+            "Can we send you a nudge?",
+          ),
+          subtitle: AppLocale.tr(
+            context,
+            LocaleKeys.notifPermSubtitle,
+            "Only when it's genuinely useful we'd rather send less.",
+          ),
+          checklist: <String>[
+            AppLocale.tr(
+              context,
+              LocaleKeys.notifPermBullet1,
+              "A reminder as the wind-down window approaches",
+            ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.notifPermBullet2,
+              "A note when your weekly review is ready",
+            ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.notifPermBullet3,
+              "Never a message about a missed day or a broken streak",
+            ),
           ],
-          footerNote: "You can change this any time in Settings.",
-          primaryButtonText: "Allow notifications",
+          footerNote: AppLocale.tr(
+            context,
+            LocaleKeys.changeAnytimeInSettings,
+            "You can change this any time in Settings.",
+          ),
+          primaryButtonText: AppLocale.tr(
+            context,
+            LocaleKeys.allowNotifications,
+            "Allow notifications",
+          ),
           onPrimaryAction: () async {
             final bool granted = await context
                 .read<NotificationsPermissionCubit>()
@@ -59,7 +89,11 @@ class _NotificationsPermissionScreenState
               Navigator.of(context).pop(granted);
             }
           },
-          secondaryButtonText: "Not now",
+          secondaryButtonText: AppLocale.tr(
+            context,
+            LocaleKeys.notNow,
+            "Not now",
+          ),
           onSecondaryAction: () => Navigator.of(context).pop(false),
         );
       },

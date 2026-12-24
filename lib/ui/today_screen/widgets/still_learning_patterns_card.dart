@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
@@ -21,19 +23,30 @@ class StillLearningPatternsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const InfoChip(
+          InfoChip(
             iconData: Icons.auto_awesome_rounded,
-            chipTitle: "Learning patterns",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.learningPatternsChip,
+              'Learning patterns',
+            ),
           ),
           12.spaceH,
-          "Still learning your child's rhythm".appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.stillLearningChildRhythmTitle,
+            "Still learning your child's rhythm",
+          ).appText(
             fontSize: 16,
             fontWeight: FontWeight.w600,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          "Keep adding sleep and behaviour updates. Multi-day patterns and bedtime consistency insights will unlock after 3 logged days."
-              .appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.stillLearningPatternsDesc,
+            'Keep adding sleep and behaviour updates. Multi-day patterns and bedtime consistency insights will unlock after 3 logged days.',
+          ).appText(
                 fontSize: 13,
                 color: greyColor6,
                 textAlign: TextAlign.start,

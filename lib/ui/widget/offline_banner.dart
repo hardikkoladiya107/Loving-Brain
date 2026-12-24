@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 
 class OfflineBanner extends StatelessWidget {
@@ -26,7 +28,11 @@ class OfflineBanner extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            "You're offline now",
+            AppLocale.tr(
+              context,
+              LocaleKeys.youreOfflineNow,
+              "You're offline now",
+            ),
             style: TextStyle(
               fontSize: 24.sp,
               color: const Color(0xFFD32F2F), // Red text
@@ -35,7 +41,11 @@ class OfflineBanner extends StatelessWidget {
           ),
           12.spaceH,
           Text(
-            "Showing your last saved plan - we'll sync when you're back.",
+            AppLocale.tr(
+              context,
+              LocaleKeys.showingLastSavedPlanOffline,
+              "Showing your last saved plan - we'll sync when you're back.",
+            ),
             style: TextStyle(
               fontSize: 16.sp,
               color: const Color(0xFFD32F2F),

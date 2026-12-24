@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/transcribe_model.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -119,8 +121,10 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
           isRecording: false,
           recordingFailed: true,
           awaitingConfirm: false,
-          errorMessage:
-              'Microphone permission is needed to record your question.',
+          errorMessage: AppLocale.trStatic(
+            LocaleKeys.micPermissionNeededRecordQuestion,
+            'Microphone permission is needed to record your question.',
+          ),
         );
       }
     } catch (_) {
@@ -128,7 +132,10 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
         isRecording: false,
         recordingFailed: true,
         awaitingConfirm: false,
-        errorMessage: 'Could not access microphone on this device.',
+        errorMessage: AppLocale.trStatic(
+          LocaleKeys.couldNotAccessMicrophone,
+          'Could not access microphone on this device.',
+        ),
       );
     }
   }
@@ -183,7 +190,10 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
           },
         );
       } catch (_) {
-        transcriptionError = 'Could not transcribe voice note right now.';
+        transcriptionError = AppLocale.trStatic(
+          LocaleKeys.couldNotTranscribeNow,
+          'Could not transcribe voice note right now.',
+        );
       }
     }
 
@@ -199,7 +209,10 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
         errorMessage: finalText.isEmpty && hasAudio
             ? (transcriptionError.isNotEmpty
                   ? transcriptionError
-                  : 'You can still send this audio or type your question below.')
+                  : AppLocale.trStatic(
+                      LocaleKeys.sendAudioOrTypeBelow,
+                      'You can still send this audio or type your question below.',
+                    ))
             : '',
       );
     }

@@ -1,9 +1,9 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -78,27 +78,45 @@ class AddSleepUpdateSheet extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16.r),
               ),
-              title: 'Overlapping sleep entry'.appText(
+              title: AppLocale.tr(
+                dialogContext,
+                LocaleKeys.overlappingSleepEntryTitle,
+                'Overlapping sleep entry',
+              ).appText(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
-              content:
-                  'An existing sleep entry was already logged around ${dup.fellAsleepTime ?? 'this time'} \u2013 ${dup.wokeUpTime ?? ''}. Do you want to add a separate entry anyway?'
-                      .appText(fontSize: 14),
+              content: AppLocale.tr(
+                dialogContext,
+                LocaleKeys.overlappingSleepEntryDesc,
+                'An existing sleep entry was already logged around ${dup.fellAsleepTime ?? 'this time'} \u2013 ${dup.wokeUpTime ?? ''}. Do you want to add a separate entry anyway?',
+                namedArgs: <String, String>{
+                  'start': dup.fellAsleepTime ?? 'this time',
+                  'end': dup.wokeUpTime ?? '',
+                },
+              ).appText(fontSize: 14),
               actions: [
                 TextButton(
                   onPressed: () {
                     Navigator.pop(dialogContext);
                     context.read<TodayCubit>().clearDuplicateSleepAlert();
                   },
-                  child: 'Cancel'.appText(color: greyColor4),
+                  child: AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.cancel,
+                    'Cancel',
+                  ).appText(color: greyColor4),
                 ),
                 TextButton(
                   onPressed: () {
                     Navigator.pop(dialogContext);
                     context.read<TodayCubit>().updateDuplicateSleepLog();
                   },
-                  child: 'Edit existing'.appText(
+                  child: AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.editExistingButton,
+                    'Edit existing',
+                  ).appText(
                     color: primaryColor,
                     fontWeight: FontWeight.bold,
                   ),
@@ -108,7 +126,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     Navigator.pop(dialogContext);
                     context.read<TodayCubit>().saveSleepLog(forceSave: true);
                   },
-                  child: 'Save as separate'.appText(
+                  child: AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.saveAsSeparateButton,
+                    'Save as separate',
+                  ).appText(
                     color: greyColor8,
                     fontWeight: FontWeight.w600,
                   ),
@@ -127,7 +149,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
             navigator.pop();
             if (data == 'offline_queued') {
               showSnackBar(
-                message: LocaleKeys.savedOfflineWillSync.tr(),
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.savedOfflineWillSync,
+                  'Saved offline. Will sync when reconnected.',
+                ),
                 type: SnackBarType.SUCCESS,
               );
             } else if (state.didForecastChangeSignificantly &&
@@ -136,23 +162,39 @@ class AddSleepUpdateSheet extends StatelessWidget {
                 rootContext,
                 title: state.instantResultTitle.isNotEmpty
                     ? state.instantResultTitle
-                    : LocaleKeys.bedtimeMayShiftEarlier.tr(),
+                    : AppLocale.tr(
+                        rootContext,
+                        LocaleKeys.bedtimeMayShiftEarlier,
+                        'Bedtime may shift a little earlier',
+                      ),
                 reason: state.forecastChangeReason.isNotEmpty
                     ? state.forecastChangeReason
                     : state.sleepForecastReason,
                 action: state.instantResultAction.isNotEmpty
                     ? state.instantResultAction
-                    : LocaleKeys.checkUpdatedSleepPlan.tr(),
+                    : AppLocale.tr(
+                        rootContext,
+                        LocaleKeys.checkUpdatedSleepPlan,
+                        'Check updated sleep plan',
+                      ),
                 actionSubtitle: state.instantResultActionSubtitle.isNotEmpty
                     ? state.instantResultActionSubtitle
-                    : LocaleKeys.windDownReflectsLatestRest.tr(),
+                    : AppLocale.tr(
+                        rootContext,
+                        LocaleKeys.windDownReflectsLatestRest,
+                        'Wind-down timing reflects latest rest data.',
+                      ),
                 onActionTap: () {
                   router.push(RoutePaths.tonightsPlan);
                 },
               );
             } else {
               showSnackBar(
-                message: LocaleKeys.updateSavedQuietly.tr(),
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.updateSavedQuietly,
+                  'Updated. Sleep plan stays on track.',
+                ),
                 type: SnackBarType.SUCCESS,
               );
             }
@@ -207,13 +249,21 @@ class AddSleepUpdateSheet extends StatelessWidget {
                       ],
                     ),
                     12.spaceH,
-                    'Sleep update'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.sleepUpdateSheetTitle,
+                      'Sleep update',
+                    ).appText(
                       fontSize: 28,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     12.spaceH,
-                    'Takes about twenty seconds'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.takesAboutTwentySecondsNoDot,
+                      'Takes about twenty seconds',
+                    ).appText(
                       color: greyColor,
                       fontSize: 14,
                       textAlign: TextAlign.start,
@@ -224,13 +274,22 @@ class AddSleepUpdateSheet extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _buildTimeInput(
-                            label: 'FELL ASLEEP',
+                            context: context,
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.fellAsleepUpper,
+                              'FELL ASLEEP',
+                            ),
                             time: state.fellAsleepTime,
                             isError:
                                 state.showSleepUpdateErrors &&
                                 (missingEverything ||
                                     (nightStartMissing && !nightEndMissing)),
-                            errorText: 'Required',
+                            errorText: AppLocale.tr(
+                              context,
+                              LocaleKeys.requiredFieldLabel,
+                              'Required',
+                            ),
                             onTap: () => _pickTime(
                               context: context,
                               onPicked: (String formatted) {
@@ -244,13 +303,22 @@ class AddSleepUpdateSheet extends StatelessWidget {
                         12.spaceW,
                         Expanded(
                           child: _buildTimeInput(
-                            label: 'WOKE UP',
+                            context: context,
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.wokeUpUpper,
+                              'WOKE UP',
+                            ),
                             time: state.wokeUpTime,
                             isError:
                                 state.showSleepUpdateErrors &&
                                 (missingEverything ||
                                     (nightEndMissing && !nightStartMissing)),
-                            errorText: 'Required',
+                            errorText: AppLocale.tr(
+                              context,
+                              LocaleKeys.requiredFieldLabel,
+                              'Required',
+                            ),
                             onTap: () => _pickTime(
                               context: context,
                               onPicked: (String formatted) {
@@ -264,7 +332,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
                       ],
                     ),
                     8.spaceH,
-                    'Night sleep is enough on its own.'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.nightSleepEnoughOnItsOwn,
+                      'Night sleep is enough on its own.',
+                    ).appText(
                       fontSize: 12,
                       color: greyColor6,
                       textAlign: TextAlign.start,
@@ -276,13 +348,21 @@ class AddSleepUpdateSheet extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              'Add a nap'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.addANapRow,
+                                'Add a nap',
+                              ).appText(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
                                 textAlign: TextAlign.start,
                               ),
                               4.spaceH,
-                              'Daytime nap for today'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.daytimeNapForToday,
+                                'Daytime nap for today',
+                              ).appText(
                                 fontSize: 12,
                                 color: greyColor6,
                                 textAlign: TextAlign.start,
@@ -312,7 +392,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
                         8.spaceH,
                         AppButton(
                           key: const ValueKey<String>('add_nap_button'),
-                          title: 'Add nap',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.addNapButton,
+                            'Add nap',
+                          ),
                           onTap: () => context.read<TodayCubit>().addNapDraft(),
                           backgroundColor: Colors.white,
                           borderColor: greyColor12,
@@ -324,7 +408,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        'Night waking'.appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.nightWakingLabel,
+                          'Night waking',
+                        ).appText(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                         ),
@@ -338,7 +426,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
                       ],
                     ),
                     24.spaceH,
-                    'SLEEP QUALITY'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.sleepQualityUpper,
+                      'SLEEP QUALITY',
+                    ).appText(
                       color: secondaryColor,
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
@@ -370,7 +462,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     24.spaceH,
                     AppButton(
                       isLoading: state.isLoading,
-                      title: 'Save update',
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.saveUpdateBtn,
+                        'Save update',
+                      ),
                       onTap: () {
                         context.read<TodayCubit>().saveSleepLog();
                       },
@@ -407,7 +503,14 @@ class AddSleepUpdateSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: 'Nap ${index + 1}'.appText(
+                  child: AppLocale.tr(
+                    context,
+                    LocaleKeys.napIndexedTitle,
+                    'Nap ${index + 1}',
+                    namedArgs: <String, String>{
+                      'index': (index + 1).toString(),
+                    },
+                  ).appText(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     textAlign: TextAlign.start,
@@ -431,7 +534,12 @@ class AddSleepUpdateSheet extends StatelessWidget {
             children: [
               Expanded(
                 child: _buildTimeInput(
-                  label: 'NAP STARTED',
+                  context: context,
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.napStartedUpper,
+                    'NAP STARTED',
+                  ),
                   time: draft.start,
                   isError: startError,
                   showErrorText: false,
@@ -450,7 +558,12 @@ class AddSleepUpdateSheet extends StatelessWidget {
               12.spaceW,
               Expanded(
                 child: _buildTimeInput(
-                  label: 'NAP ENDED',
+                  context: context,
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.napEndedUpper,
+                    'NAP ENDED',
+                  ),
                   time: draft.end,
                   isError: endError,
                   showErrorText: false,
@@ -483,6 +596,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
   }
 
   Widget _buildTimeInput({
+    required BuildContext context,
     required String label,
     required String? time,
     required bool isError,
@@ -535,7 +649,13 @@ class AddSleepUpdateSheet extends StatelessWidget {
         ),
         if (isError && showErrorText) ...[
           4.spaceH,
-          (errorText ?? 'Please select time').appText(
+          (errorText ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.pleaseSelectTime,
+                    'Please select time',
+                  ))
+              .appText(
             fontSize: 12,
             color: Colors.red,
             fontWeight: FontWeight.w500,

@@ -6,8 +6,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -105,7 +107,13 @@ class _TodayScreenState extends State<TodayScreen> {
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Updated',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.updatedGenericToast,
+                    'Updated',
+                  ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -179,7 +187,11 @@ class _TodayScreenState extends State<TodayScreen> {
                                 const HeadsUpCard(),
                                 SizedBox(height: 12.h),
                                 AppButton(
-                                  title: 'Ask Brainy',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.askBrainyAction,
+                                    'Ask Brainy',
+                                  ),
                                   onTap: () {
                                     context.push(
                                       RoutePaths.brainyConversation,
@@ -273,22 +285,33 @@ class _TodayScreenState extends State<TodayScreen> {
             ),
           ),
           16.spaceH,
-          'No child profile linked'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.noChildProfileLinked,
+            'No child profile linked',
+          ).appText(
             fontSize: 22,
             color: greyColor9,
             fraunces: true,
           ),
           10.spaceH,
-          'You are not currently linked to a child. You can create a new child profile to start tracking routines, or ask your partner to send an invite.'
-              .appText(
-                fontSize: 14,
-                color: greyColor,
-                textAlign: TextAlign.center,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.noChildProfileLinkedDesc,
+            'You are not currently linked to a child. You can create a new child profile to start tracking routines, or ask your partner to send an invite.',
+          ).appText(
+            fontSize: 14,
+            color: greyColor,
+            textAlign: TextAlign.center,
+            height: 1.4,
+          ),
           24.spaceH,
           AppButton(
-            title: 'Add child profile',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.addChildProfileButton,
+              'Add child profile',
+            ),
             onTap: () async {
               final TodayCubit cubit = context.read<TodayCubit>();
               await context.push(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -30,15 +30,19 @@ class AddHealthUpdateSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<String> issues = <String>[
-      "Fever",
-      "Teething",
-      "Medication",
-      "Low appetite",
-      "Illness",
-      "Rash",
-      "Breathing difficulty",
-    ];
+    final List<({String canonical, String labelKey})> issues =
+        const <({String canonical, String labelKey})>[
+          (canonical: 'Fever', labelKey: LocaleKeys.symptomFever),
+          (canonical: 'Teething', labelKey: LocaleKeys.symptomTeething),
+          (canonical: 'Medication', labelKey: LocaleKeys.symptomMedication),
+          (canonical: 'Low appetite', labelKey: LocaleKeys.symptomLowAppetite),
+          (canonical: 'Illness', labelKey: LocaleKeys.symptomIllness),
+          (canonical: 'Rash', labelKey: LocaleKeys.symptomRash),
+          (
+            canonical: 'Breathing difficulty',
+            labelKey: LocaleKeys.symptomBreathingDifficulty,
+          ),
+        ];
 
     return BlocConsumer<TodayCubit, TodayState>(
       listener: (BuildContext context, TodayState state) {
@@ -47,12 +51,20 @@ class AddHealthUpdateSheet extends StatelessWidget {
             Navigator.pop(context);
             if (data == 'offline_queued') {
               showSnackBar(
-                message: "Saved offline. Will sync when reconnected.",
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.savedOfflineWillSync,
+                  'Saved offline. Will sync when reconnected.',
+                ),
                 type: SnackBarType.SUCCESS,
               );
             } else {
               showSnackBar(
-                message: LocaleKeys.healthSavedConfidenceNote.tr(),
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.healthSavedConfidenceNote,
+                  "Saved. This can change how confident we are in today's guidance.",
+                ),
                 type: SnackBarType.SUCCESS,
               );
             }
@@ -99,7 +111,11 @@ class AddHealthUpdateSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: "Health update".appText(
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.healthUpdateSheetTitle,
+                        'Health update',
+                      ).appText(
                         fontSize: 28,
                         fraunces: true,
                         textAlign: TextAlign.start,
@@ -110,7 +126,11 @@ class AddHealthUpdateSheet extends StatelessWidget {
                   ],
                 ),
                 12.spaceH,
-                "Anything that might affect sleep or mood today.".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.anythingAffectingSleepMoodHint,
+                  'Anything that might affect sleep or mood today.',
+                ).appText(
                   color: greyColor,
                   fontSize: 14,
                   textAlign: TextAlign.start,
@@ -120,22 +140,32 @@ class AddHealthUpdateSheet extends StatelessWidget {
                   spacing: 8.w,
                   runSpacing: 10.h,
                   children: List.generate(issues.length, (int index) {
-                    final String issue = issues[index];
+                    final ({String canonical, String labelKey}) issue =
+                        issues[index];
                     final bool isSelected = state.selectedHealthIssues.contains(
-                      issue,
+                      issue.canonical,
                     );
                     return AppChoiceChip(
-                      label: issue,
+                      label: AppLocale.tr(
+                        context,
+                        issue.labelKey,
+                        issue.canonical,
+                      ),
                       isSelected: isSelected,
                       isError: isError && !isSelected,
-                      onTap: () =>
-                          context.read<TodayCubit>().toggleHealthIssue(issue),
+                      onTap: () => context.read<TodayCubit>().toggleHealthIssue(
+                        issue.canonical,
+                      ),
                     );
                   }),
                 ),
                 if (isError) ...[
                   8.spaceH,
-                  "Please select at least one health observation".appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.selectAtLeastOneHealthObservation,
+                    'Please select at least one health observation',
+                  ).appText(
                     fontSize: 12,
                     color: Colors.red,
                     fontWeight: FontWeight.w500,
@@ -156,7 +186,11 @@ class AddHealthUpdateSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      "NOTES".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.notesUpper,
+                        'NOTES',
+                      ).appText(
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: greyColor,
@@ -178,7 +212,11 @@ class AddHealthUpdateSheet extends StatelessWidget {
                                 color: greyColor9,
                               ),
                               decoration: InputDecoration(
-                                hintText: "Warm cheeks since this afternoon",
+                                hintText: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.warmCheeksExampleHint,
+                                  'Warm cheeks since this afternoon',
+                                ),
                                 hintStyle: getTextStyle(
                                   fontSize: 16.sp,
                                   color: greyColor4,
@@ -220,7 +258,11 @@ class AddHealthUpdateSheet extends StatelessWidget {
                               size: 20.sp,
                             ),
                             8.spaceW,
-                            "Urgent safety concern".appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.urgentSafetyConcernTitle,
+                              'Urgent safety concern',
+                            ).appText(
                               color: const Color(0xFFD32F2F),
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
@@ -228,12 +270,15 @@ class AddHealthUpdateSheet extends StatelessWidget {
                           ],
                         ),
                         8.spaceH,
-                        "Breathing difficulties, chest retractions, or unresponsiveness require immediate medical evaluation. Loving Brain cannot assess clinical emergencies."
-                            .appText(
-                              color: const Color(0xFFB71C1C),
-                              fontSize: 12,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.urgentSafetyBreathingWarning,
+                          'Breathing difficulties, chest retractions, or unresponsiveness require immediate medical evaluation. Loving Brain cannot assess clinical emergencies.',
+                        ).appText(
+                          color: const Color(0xFFB71C1C),
+                          fontSize: 12,
+                          textAlign: TextAlign.start,
+                        ),
                         12.spaceH,
                         InkWell(
                           onTap: () {
@@ -259,12 +304,19 @@ class AddHealthUpdateSheet extends StatelessWidget {
                                   size: 16.sp,
                                 ),
                                 6.spaceW,
-                                "Call emergency services (${EmergencyDetector.getEmergencyDisplayNumber()})"
-                                    .appText(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.callEmergencyServicesNumber,
+                                  'Call emergency services (${EmergencyDetector.getEmergencyDisplayNumber()})',
+                                  namedArgs: <String, String>{
+                                    'number': EmergencyDetector
+                                        .getEmergencyDisplayNumber(),
+                                  },
+                                ).appText(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
                               ],
                             ),
                           ),
@@ -279,20 +331,32 @@ class AddHealthUpdateSheet extends StatelessWidget {
                       Icon(Icons.error, color: primaryColor, size: 16.sp),
                       8.spaceW,
                       Expanded(
-                        child:
-                            "This doesn't look like an emergency, but contact a health professional if you're worried."
-                                .appText(
-                                  color: greyColor,
-                                  fontSize: 12,
-                                  textAlign: TextAlign.start,
-                                ),
+                        child: AppLocale.tr(
+                          context,
+                          LocaleKeys.notEmergencyContactIfWorried,
+                          "This doesn't look like an emergency, but contact a health professional if you're worried.",
+                        ).appText(
+                          color: greyColor,
+                          fontSize: 12,
+                          textAlign: TextAlign.start,
+                        ),
                       ),
                     ],
                   ),
                 24.spaceH,
                 AppButton(
                   isLoading: state.isLoading,
-                  title: isEmergency ? "Review safety guidance" : "Save update",
+                  title: isEmergency
+                      ? AppLocale.tr(
+                          context,
+                          LocaleKeys.reviewSafetyGuidanceAction,
+                          'Review safety guidance',
+                        )
+                      : AppLocale.tr(
+                          context,
+                          LocaleKeys.saveUpdateBtn,
+                          'Save update',
+                        ),
                   onTap: () {
                     if (isEmergency) {
                       final String notes = state.healthNotes.trim();

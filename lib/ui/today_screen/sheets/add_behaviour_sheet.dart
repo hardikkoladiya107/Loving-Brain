@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/today_screen/widgets/action_grid.dart';
@@ -45,13 +47,21 @@ class AddBehaviourSheet extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                "What would you like to update?".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.whatWouldYouLikeToUpdate,
+                  'What would you like to update?',
+                ).appText(
                   fontSize: 28,
                   fraunces: true,
                   textAlign: TextAlign.start,
                 ),
                 8.spaceH,
-                "Takes about twenty seconds.".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.takesAboutTwentySeconds,
+                  'Takes about twenty seconds.',
+                ).appText(
                   fontSize: 14,
                   color: greyColor6,
                   height: 1.4,

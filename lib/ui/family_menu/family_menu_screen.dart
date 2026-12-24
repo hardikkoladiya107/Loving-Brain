@@ -41,7 +41,45 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
     });
   }
 
-  String _buildCaregiverSubtitle(CaregiverItem c) {
+  String _localizeRole(BuildContext context, String rawRole) {
+    switch (rawRole.trim()) {
+      case 'Partner':
+        return AppLocale.tr(context, LocaleKeys.rolePartner, 'Partner');
+      case 'Parent':
+        return AppLocale.tr(context, LocaleKeys.roleParent, 'Parent');
+      case 'Co-Parent':
+        return AppLocale.tr(context, LocaleKeys.roleCoParent, 'Co-Parent');
+      case 'Primary Parent':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.rolePrimaryParent,
+          'Primary Parent',
+        );
+      case 'Grandparent':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.roleGrandparent,
+          'Grandparent',
+        );
+      case 'Nanny':
+        return AppLocale.tr(context, LocaleKeys.roleNanny, 'Nanny');
+      case 'Mother':
+        return AppLocale.tr(context, LocaleKeys.roleMother, 'Mother');
+      case 'Father':
+        return AppLocale.tr(context, LocaleKeys.roleFather, 'Father');
+      case 'Guardian':
+        return AppLocale.tr(context, LocaleKeys.roleGuardian, 'Guardian');
+      case 'Caregiver':
+        return AppLocale.tr(context, LocaleKeys.roleCaregiver, 'Caregiver');
+      case 'Other':
+        return AppLocale.tr(context, LocaleKeys.other, 'Other');
+      default:
+        return rawRole;
+    }
+  }
+
+  String _buildCaregiverSubtitle(BuildContext context, CaregiverItem c) {
+    final String localizedRole = _localizeRole(context, c.role);
     final String childId = preferences.getChildModel()?.reference?.id ?? '';
     Map<String, dynamic>? saved;
     if (childId.isNotEmpty) {
@@ -63,20 +101,88 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
         saved,
       );
       final List<String> parts = <String>[];
-      if (p.canViewSleep) parts.add('sleep');
-      if (p.canViewFeeding) parts.add('feeding');
-      if (p.canViewBehaviour) parts.add('behaviour');
-      if (p.canViewHealthNotes) parts.add('health');
-      if (p.canViewVaccination) parts.add('vaccination');
-      if (p.canViewPlans) parts.add('visits');
-      if (p.canViewChildEssentials) parts.add('essentials');
-      if (p.canViewFamilyNotes) parts.add('notes');
-      if (p.canViewMentorSummaries) parts.add('mentor');
+      if (p.canViewSleep) {
+        parts.add(
+          AppLocale.tr(context, LocaleKeys.sleepTitle, 'Sleep').toLowerCase(),
+        );
+      }
+      if (p.canViewFeeding) {
+        parts.add(
+          AppLocale.tr(
+            context,
+            LocaleKeys.feedingTitle,
+            'Feeding',
+          ).toLowerCase(),
+        );
+      }
+      if (p.canViewBehaviour) {
+        parts.add(
+          AppLocale.tr(
+            context,
+            LocaleKeys.behaviourTitle,
+            'Behaviour',
+          ).toLowerCase(),
+        );
+      }
+      if (p.canViewHealthNotes) {
+        parts.add(
+          AppLocale.tr(context, LocaleKeys.healthTitle, 'Health').toLowerCase(),
+        );
+      }
+      if (p.canViewVaccination) {
+        parts.add(
+          AppLocale.tr(
+            context,
+            LocaleKeys.vaccinationTitle,
+            'Vaccination',
+          ).toLowerCase(),
+        );
+      }
+      if (p.canViewPlans) {
+        parts.add(
+          AppLocale.tr(
+            context,
+            LocaleKeys.permUpcomingVisitReminders,
+            'Upcoming visit reminders',
+          ).toLowerCase(),
+        );
+      }
+      if (p.canViewChildEssentials) {
+        parts.add(
+          AppLocale.tr(
+            context,
+            LocaleKeys.childEssentialsTitle,
+            'Child essentials',
+          ).toLowerCase(),
+        );
+      }
+      if (p.canViewFamilyNotes) {
+        parts.add(
+          AppLocale.tr(context, LocaleKeys.notes, 'Notes').toLowerCase(),
+        );
+      }
+      if (p.canViewMentorSummaries) {
+        parts.add('mentor');
+      }
       if (parts.isNotEmpty) {
-        return "${c.role} · ${parts.join(', ')}";
+        final String summary = parts.join(', ');
+        return AppLocale.tr(
+          context,
+          LocaleKeys.roleWithPermissionsSummary,
+          '$localizedRole · $summary',
+          namedArgs: <String, String>{
+            'role': localizedRole,
+            'summary': summary,
+          },
+        );
       }
     }
-    return "${c.role} · limited view";
+    return AppLocale.tr(
+      context,
+      LocaleKeys.roleLimitedView,
+      '$localizedRole · limited view',
+      namedArgs: <String, String>{'role': localizedRole},
+    );
   }
 
   @override
@@ -88,7 +194,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
           data: (dynamic _) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: "You have left the family profile",
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.leftFamilyProfileToast,
+                'You have left the family profile',
+              ),
               type: SnackBarType.SUCCESS,
             );
             context.pop();
@@ -193,15 +303,25 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                               textAlign: TextAlign.start,
                             ),
                             6.spaceH,
-                            "Choose who can see ${state.childName}’s information."
-                                .appText(
-                                  fontSize: 14,
-                                  color: greyColor6,
-                                  textAlign: TextAlign.start,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.chooseWhoSeesChildInfo,
+                              "Choose who can see ${state.childName}’s information.",
+                              namedArgs: <String, String>{
+                                'childName': state.childName,
+                              },
+                            ).appText(
+                              fontSize: 14,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
                             20.spaceH,
                             if (state.linkedCaregivers.isNotEmpty) ...<Widget>[
-                              'Connected'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.connectedSectionHeader,
+                                'Connected',
+                              ).appText(
                                 fontSize: 18,
                                 fraunces: true,
                                 color: darkBlue,
@@ -210,6 +330,10 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                               10.spaceH,
                             ],
                             ...state.linkedCaregivers.map((CaregiverItem c) {
+                              final String localizedRole = _localizeRole(
+                                context,
+                                c.role,
+                              );
                               return Padding(
                                 padding: EdgeInsets.only(bottom: 12.h),
                                 child: PersonCard(
@@ -230,11 +354,20 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                   ),
                                   name: c.name,
                                   subtitle: c.isOwner
-                                      ? "${c.role} · Profile Owner"
-                                      : _buildCaregiverSubtitle(c),
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys.roleProfileOwner,
+                                          '$localizedRole · Profile Owner',
+                                          namedArgs: <String, String>{
+                                            'role': localizedRole,
+                                          },
+                                        )
+                                      : _buildCaregiverSubtitle(context, c),
                                   statusPill: c.isOwner
                                       ? const StatusPill(
-                                          text: "Primary Parent",
+                                          text: 'Primary Parent',
+                                          localeKey:
+                                              LocaleKeys.rolePrimaryParent,
                                           textColor: Color(0xFF665FCE),
                                           backgroundColor: Color(0xFFF3F2FE),
                                         )
@@ -267,6 +400,10 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                               );
                             }),
                             ...state.incomingInvites.map((CaregiverItem c) {
+                              final String localizedRole = _localizeRole(
+                                context,
+                                c.role,
+                              );
                               return Padding(
                                 padding: EdgeInsets.only(bottom: 12.h),
                                 child: PersonCard(
@@ -282,10 +419,18 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                     ),
                                   ),
                                   name: c.name,
-                                  subtitle:
-                                      "${c.role} · ${c.daysRemaining} days left",
+                                  subtitle: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.roleDaysLeft,
+                                    '$localizedRole · ${c.daysRemaining} days left',
+                                    namedArgs: <String, String>{
+                                      'role': localizedRole,
+                                      'days': c.daysRemaining.toString(),
+                                    },
+                                  ),
                                   statusPill: const StatusPill(
-                                    text: "Respond",
+                                    text: 'Respond',
+                                    localeKey: LocaleKeys.respondActionLabel,
                                     textColor: Color(0xFF665FCE),
                                     backgroundColor: Color(0xFFF3F2FE),
                                   ),
@@ -306,7 +451,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                             }),
                             if (state.pendingInvites.isNotEmpty) ...<Widget>[
                               12.spaceH,
-                              'Pending invitation'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.pendingInvitationHeader,
+                                'Pending invitation',
+                              ).appText(
                                 fontSize: 18,
                                 fraunces: true,
                                 color: darkBlue,
@@ -372,15 +521,18 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                         12.r,
                                                       ),
                                                 ),
-                                                child: 'Waiting for acceptance'
-                                                    .appText(
-                                                      fontSize: 11.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: const Color(
-                                                        0xFF7D5A00,
-                                                      ),
-                                                    ),
+                                                child: AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys
+                                                      .waitingForAcceptance,
+                                                  'Waiting for acceptance',
+                                                ).appText(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: const Color(
+                                                    0xFF7D5A00,
+                                                  ),
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -407,18 +559,31 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                               );
                                               if (context.mounted) {
                                                 showSnackBar(
-                                                  message:
-                                                      'Partner code ${c.inviteCode} copied',
+                                                  message: AppLocale.tr(
+                                                    context,
+                                                    LocaleKeys
+                                                        .partnerCodeCopiedMsg,
+                                                    'Partner code ${c.inviteCode} copied',
+                                                    namedArgs: <String, String>{
+                                                      'code': c.inviteCode,
+                                                    },
+                                                  ),
                                                   type: SnackBarType.SUCCESS,
                                                 );
                                               }
                                             },
-                                            child: 'Copy code ${c.inviteCode}'
-                                                .appText(
-                                                  fontSize: 13.5,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: secondaryColor,
-                                                ),
+                                            child: AppLocale.tr(
+                                              context,
+                                              LocaleKeys.copyCodeAction,
+                                              'Copy code ${c.inviteCode}',
+                                              namedArgs: <String, String>{
+                                                'code': c.inviteCode,
+                                              },
+                                            ).appText(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: secondaryColor,
+                                            ),
                                           )
                                         else
                                           TextButton(
@@ -428,7 +593,12 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                   .sendInvitationEmail(
                                                     toEmail: c.email,
                                                     fromParentName:
-                                                        'Your co-parent',
+                                                        AppLocale.tr(
+                                                          context,
+                                                          LocaleKeys
+                                                              .yourCoParent,
+                                                          'Your co-parent',
+                                                        ),
                                                     childrenNames:
                                                         state.childName,
                                                     invitationId: c.id,
@@ -436,15 +606,29 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                               if (context.mounted) {
                                                 showSnackBar(
                                                   message: res is Data
-                                                      ? 'Invitation resent'
-                                                      : 'Unable to resend invitation right now.',
+                                                      ? AppLocale.tr(
+                                                          context,
+                                                          LocaleKeys
+                                                              .invitationResentToast,
+                                                          'Invitation resent',
+                                                        )
+                                                      : AppLocale.tr(
+                                                          context,
+                                                          LocaleKeys
+                                                              .unableToResendInvite,
+                                                          'Unable to resend invitation right now.',
+                                                        ),
                                                   type: res is Data
                                                       ? SnackBarType.SUCCESS
                                                       : SnackBarType.ERROR,
                                                 );
                                               }
                                             },
-                                            child: 'Resend invite'.appText(
+                                            child: AppLocale.tr(
+                                              context,
+                                              LocaleKeys.resendInviteButton,
+                                              'Resend invite',
+                                            ).appText(
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.w700,
                                               color: secondaryColor,
@@ -462,7 +646,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                   .init();
                                             }
                                           },
-                                          child: 'Cancel'.appText(
+                                          child: AppLocale.tr(
+                                            context,
+                                            LocaleKeys.cancel,
+                                            'Cancel',
+                                          ).appText(
                                             fontSize: 13.5,
                                             fontWeight: FontWeight.w700,
                                             color: const Color(0xFFD96443),
@@ -480,9 +668,16 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                 context.push(RoutePaths.familySharingConsent);
                               },
                               child: InfoBox.orange(
-                                title: 'You control what is shared',
-                                body:
-                                    'Change or remove access at any time. Nothing is shared until an invitation is accepted.',
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.carePassPrivacyTitle,
+                                  'You control what is shared',
+                                ),
+                                body: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.familyPermissionsSafetyNote,
+                                  'Change or remove access at any time. Nothing is shared until an invitation is accepted.',
+                                ),
                               ),
                             ),
                             140.spaceH,
@@ -532,7 +727,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     AppButton(
-                      title: "Invite a caregiver",
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.inviteACaregiverButton,
+                        'Invite a caregiver',
+                      ),
                       onTap: () async {
                         final bool hasConsented =
                             preferences.getBool(
@@ -550,7 +749,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                     ),
                     10.spaceH,
                     AppButton(
-                      title: "I have my partner's code",
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.iHavePartnersCodeButton,
+                        "I have my partner's code",
+                      ),
                       backgroundColor: Colors.white,
                       borderColor: secondaryColor,
                       textColor: secondaryColor,
@@ -564,7 +767,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                   ],
                 )
               : AppButton(
-                  title: "Leave family",
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.leaveFamilyTitle,
+                    'Leave family',
+                  ),
                   backgroundColor: Colors.white,
                   borderColor: const Color(0xFFD84315),
                   textColor: const Color(0xFFD84315),
@@ -611,19 +818,27 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                   ),
                 ),
                 16.spaceH,
-                "Leave family?".appText(
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.leaveFamilyConfirmTitle,
+                  'Leave family?',
+                ).appText(
                   fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 8.spaceH,
-                "Are you sure you want to leave ${state.childName}'s profile? You will no longer see or log updates for this child."
-                    .appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      textAlign: TextAlign.center,
-                      height: 1.4,
-                    ),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.leaveFamilyConfirmDesc,
+                  "Are you sure you want to leave ${state.childName}'s profile? You will no longer see or log updates for this child.",
+                  namedArgs: <String, String>{'childName': state.childName},
+                ).appText(
+                  fontSize: 14,
+                  color: greyColor,
+                  textAlign: TextAlign.center,
+                  height: 1.4,
+                ),
                 20.spaceH,
                 Row(
                   children: [
@@ -631,7 +846,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                       child: AppButton(
                         height: 44.h,
                         padding: EdgeInsets.zero,
-                        title: 'Cancel',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.cancel,
+                          'Cancel',
+                        ),
                         backgroundColor: const Color(0xFFF8F5F2),
                         borderColor: const Color(0xFFE9E2DC),
                         textColor: greyColor9,
@@ -643,7 +862,11 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                       child: AppButton(
                         height: 44.h,
                         padding: EdgeInsets.zero,
-                        title: 'Leave',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.leaveAction,
+                          'Leave',
+                        ),
                         backgroundColor: const Color(0xFFD84315),
                         borderColor: const Color(0xFFD84315),
                         textColor: Colors.white,
@@ -696,24 +919,36 @@ void showPrimaryParentInfoDialog(BuildContext context, String parentName) {
                   ),
                 ),
                 16.spaceH,
-                "Primary Parent".appText(
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.rolePrimaryParent,
+                  'Primary Parent',
+                ).appText(
                   fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                 ),
                 10.spaceH,
-                "$parentName is the primary parent and creator of this profile. Their permissions cannot be modified."
-                    .appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      textAlign: TextAlign.center,
-                      height: 1.4,
-                    ),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.primaryParentLockedDesc,
+                  '$parentName is the primary parent and creator of this profile. Their permissions cannot be modified.',
+                  namedArgs: <String, String>{'name': parentName},
+                ).appText(
+                  fontSize: 14,
+                  color: greyColor,
+                  textAlign: TextAlign.center,
+                  height: 1.4,
+                ),
                 24.spaceH,
                 AppButton(
                   height: 44.h,
                   padding: EdgeInsets.zero,
-                  title: 'Got it',
+                  title: AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.energyBridgeExplainerGotIt,
+                    'Got it',
+                  ),
                   backgroundColor: primaryColor,
                   borderColor: primaryColor,
                   textColor: Colors.white,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -135,7 +137,11 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
               18.spaceH,
 
               // Header
-              "Switch child profile".appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.switchChildProfileTitle,
+                'Switch child profile',
+              ).appText(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 fraunces: true,
@@ -143,7 +149,11 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                 textAlign: TextAlign.start,
               ),
               4.spaceH,
-              "Choose which profile to view or log updates for.".appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.chooseProfileViewLog,
+                'Choose which profile to view or log updates for.',
+              ).appText(
                 fontSize: 13,
                 color: greyColor,
                 textAlign: TextAlign.start,
@@ -169,7 +179,11 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                         color: primaryColor,
                       ),
                       12.spaceH,
-                      "No children added yet".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.noChildrenAddedYet,
+                        'No children added yet',
+                      ).appText(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: greyColor9,
@@ -198,7 +212,26 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                     final String childName =
                         child.childName?.trim().isNotEmpty == true
                         ? child.childName!.trim()
-                        : 'Child';
+                        : AppLocale.tr(ctx, LocaleKeys.child, 'Child');
+                    final String ageLabel =
+                        (child.childAge?.trim().isNotEmpty == true)
+                        ? child.childAge!.trim()
+                        : AppLocale.tr(
+                            ctx,
+                            LocaleKeys.ageNotSetLabel,
+                            'Age not set',
+                          );
+                    final String ownershipLabel = isPrimary
+                        ? AppLocale.tr(
+                            ctx,
+                            LocaleKeys.primaryChildLabel,
+                            'Primary child',
+                          )
+                        : AppLocale.tr(
+                            ctx,
+                            LocaleKeys.sharedWithYouLabel,
+                            'Shared with you',
+                          );
 
                     return BaseButton(
                       onTap: () async {
@@ -211,7 +244,12 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                         Navigator.pop(context);
                         await todayCubit.switchActiveChild(child);
                         showSnackBar(
-                          message: "Switched to $childName",
+                          message: AppLocale.tr(
+                            ctx,
+                            LocaleKeys.switchedToChildToast,
+                            'Switched to $childName',
+                            namedArgs: <String, String>{'childName': childName},
+                          ),
                           type: SnackBarType.SUCCESS,
                         );
                       },
@@ -265,12 +303,19 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                                     textAlign: TextAlign.start,
                                   ),
                                   4.spaceH,
-                                  "${child.childAge ?? 'Age not set'} · ${isPrimary ? 'Primary child' : 'Shared with you'}"
-                                      .appText(
-                                        fontSize: 12,
-                                        color: greyColor,
-                                        textAlign: TextAlign.start,
-                                      ),
+                                  AppLocale.tr(
+                                    ctx,
+                                    LocaleKeys.childSwitcherMeta,
+                                    '$ageLabel · $ownershipLabel',
+                                    namedArgs: <String, String>{
+                                      'age': ageLabel,
+                                      'ownership': ownershipLabel,
+                                    },
+                                  ).appText(
+                                    fontSize: 12,
+                                    color: greyColor,
+                                    textAlign: TextAlign.start,
+                                  ),
                                 ],
                               ),
                             ),
@@ -297,7 +342,11 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
 
               // Action: Add another child
               AppButton(
-                title: "+ Add another child",
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.addAnotherChildButton,
+                  '+ Add another child',
+                ),
                 padding: EdgeInsets.zero,
                 height: 52.h,
                 backgroundColor: Colors.white,
@@ -314,7 +363,11 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                     ),
                     8.spaceW,
                     Flexible(
-                      child: "+ Add another child".appText(
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.addAnotherChildButton,
+                        '+ Add another child',
+                      ).appText(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: greyColor9,
@@ -340,7 +393,11 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                 12.spaceH,
                 // Action: Edit active child profile
                 AppButton(
-                  title: "Edit active child profile",
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.editActiveChildProfile,
+                    'Edit active child profile',
+                  ),
                   padding: EdgeInsets.zero,
                   height: 52.h,
                   backgroundColor: const Color(0xFFFFF7F4),
@@ -357,7 +414,11 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                       ),
                       8.spaceW,
                       Flexible(
-                        child: "Edit active child profile".appText(
+                        child: AppLocale.tr(
+                          context,
+                          LocaleKeys.editActiveChildProfile,
+                          'Edit active child profile',
+                        ).appText(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: primaryColor,

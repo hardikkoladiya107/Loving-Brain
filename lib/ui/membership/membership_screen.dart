@@ -43,18 +43,40 @@ class _MembershipScreenState extends State<MembershipScreen> {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Cancel future renewal?'),
-          content: const Text(
-            'Your LovingBrain Plus access stays active until the end of the current billing period. No future monthly charges will occur.',
+          title: Text(
+            AppLocale.tr(
+              dialogContext,
+              LocaleKeys.cancelFutureRenewalTitle,
+              'Cancel future renewal?',
+            ),
+          ),
+          content: Text(
+            AppLocale.tr(
+              dialogContext,
+              LocaleKeys.cancelFutureRenewalBody,
+              'Your LovingBrain Plus access stays active until the end of the current billing period. No future monthly charges will occur.',
+            ),
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Keep plan'),
+              child: Text(
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.keepPlanAction,
+                  'Keep plan',
+                ),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Cancel renewal'),
+              child: Text(
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.cancelRenewalAction,
+                  'Cancel renewal',
+                ),
+              ),
             ),
           ],
         );
@@ -68,8 +90,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
   Future<void> _openCheckout(CheckoutItemKind kind) async {
     if (!PilotFeatureFlags.instance.enablePaidSubscriptions) {
       showSnackBar(
-        message:
-            'Coming soon · Subscriptions will open shortly. All preview features are unlocked.',
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.subscriptionsComingSoonToast,
+          'Coming soon · Subscriptions will open shortly. All preview features are unlocked.',
+        ),
         type: SnackBarType.None,
       );
       return;
@@ -108,7 +133,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
         final bool hasCarePass = cubit.hasCarePassAccess;
         final String renewalText = membership.nextRenewalAt != null
             ? DateFormat('d MMM yyyy').format(membership.nextRenewalAt!)
-            : 'Monthly billing cycle';
+            : AppLocale.tr(
+                context,
+                LocaleKeys.monthlyBillingCycle,
+                'Monthly billing cycle',
+              );
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -162,10 +191,22 @@ class _MembershipScreenState extends State<MembershipScreen> {
                       ),
                       child:
                           (hasCarePass
-                                  ? 'Clinic Care Pass active'
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.clinicCarePassActiveBadge,
+                                      'Clinic Care Pass active',
+                                    )
                                   : membership.isPlusActive
-                                  ? 'LovingBrain Plus'
-                                  : 'Free plan')
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.lovingBrainPlusName,
+                                      'LovingBrain Plus',
+                                    )
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.freePlanBadge,
+                                      'Free plan',
+                                    ))
                               .appText(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -191,14 +232,18 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   height: 1.12,
                 ),
                 4.spaceH,
-                'Clear plan benefits with zero surprise charges.'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.clearPlanBenefitsSubtitle,
+                  'Clear plan benefits with zero surprise charges.',
+                ).appText(
                   fontSize: 13.5,
                   color: greyColor6,
                   textAlign: TextAlign.start,
                 ),
                 18.spaceH,
                 if (hasCarePass) ...<Widget>[
-                  _buildCarePassCard(cubit.clinicName),
+                  _buildCarePassCard(context, cubit.clinicName),
                   16.spaceH,
                 ],
                 _buildPlusPlanCard(
@@ -212,7 +257,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 16.spaceH,
                 _buildRestTogetherCard(context, membership, config),
                 16.spaceH,
-                _buildAlwaysFreeCard(),
+                _buildAlwaysFreeCard(context),
               ],
             ),
           ),
@@ -221,7 +266,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
     );
   }
 
-  Widget _buildCarePassCard(String clinicName) {
+  Widget _buildCarePassCard(BuildContext context, String clinicName) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(18.w),
@@ -238,7 +283,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
               Icon(Icons.verified_rounded, color: greenColor, size: 20.sp),
               8.spaceW,
               Expanded(
-                child: 'Included with $clinicName Care Pass'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.includedWithClinicCarePass,
+                  'Included with $clinicName Care Pass',
+                  namedArgs: <String, String>{'clinicName': clinicName},
+                ).appText(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: darkBlue,
@@ -248,13 +298,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
             ],
           ),
           8.spaceH,
-          'Your Clinic Care Pass includes connected clinic reminders, Pre-OPD Summary, Vaccination schedule & records, and limited Brainy AI access. Plus adds Extended Brainy AI, Short programs, and Ask an Expert — upgrading is optional.'
-              .appText(
-                fontSize: 13,
-                color: greyColor,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.carePassMembershipExplanation,
+            'Your Clinic Care Pass includes connected clinic reminders, Pre-OPD Summary, Vaccination schedule & records, and limited Brainy AI access. Plus adds Extended Brainy AI, Short programs, and Ask an Expert — upgrading is optional.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
         ],
       ),
     );
@@ -269,10 +322,32 @@ class _MembershipScreenState extends State<MembershipScreen> {
     required String renewalText,
   }) {
     final List<String> features = <String>[
-      'Extended Brainy AI access (${config.brainyDailyLimitPlus} messages/day)',
-      'Full library of self-paced Short programs',
-      'Vaccination tracking and reminders',
-      'Ask an Expert (${config.monthlyQuestionAllowance} private questions/month)',
+      AppLocale.tr(
+        context,
+        LocaleKeys.plusFeatureExtendedBrainy,
+        'Extended Brainy AI access (${config.brainyDailyLimitPlus} messages/day)',
+        namedArgs: <String, String>{
+          'limit': config.brainyDailyLimitPlus.toString(),
+        },
+      ),
+      AppLocale.tr(
+        context,
+        LocaleKeys.plusFeatureShortPrograms,
+        'Full library of self-paced Short programs',
+      ),
+      AppLocale.tr(
+        context,
+        LocaleKeys.plusFeatureVaccination,
+        'Vaccination tracking and reminders',
+      ),
+      AppLocale.tr(
+        context,
+        LocaleKeys.plusFeatureAskExpert,
+        'Ask an Expert (${config.monthlyQuestionAllowance} private questions/month)',
+        namedArgs: <String, String>{
+          'allowance': config.monthlyQuestionAllowance.toString(),
+        },
+      ),
     ];
 
     return Container(
@@ -289,7 +364,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
           Row(
             children: <Widget>[
               Expanded(
-                child: 'LovingBrain Plus'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.lovingBrainPlusName,
+                  'LovingBrain Plus',
+                ).appText(
                   fontSize: 22,
                   fraunces: true,
                   color: darkBlue,
@@ -302,7 +381,14 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   color: const Color(0xFFF3F2FF),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: '₹${config.plusMonthlyPriceInr} / month'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.inrPricePerMonthSpaced,
+                  '₹${config.plusMonthlyPriceInr} / month',
+                  namedArgs: <String, String>{
+                    'price': config.plusMonthlyPriceInr.toString(),
+                  },
+                ).appText(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   color: secondaryColor,
@@ -344,8 +430,18 @@ class _MembershipScreenState extends State<MembershipScreen> {
               ),
               child:
                   (membership.willCancelAtPeriodEnd
-                          ? 'Cancellation scheduled · Active until $renewalText'
-                          : 'Active plan · Next renewal: $renewalText')
+                          ? AppLocale.tr(
+                              context,
+                              LocaleKeys.cancellationScheduledActiveUntil,
+                              'Cancellation scheduled · Active until $renewalText',
+                              namedArgs: <String, String>{'date': renewalText},
+                            )
+                          : AppLocale.tr(
+                              context,
+                              LocaleKeys.activePlanNextRenewal,
+                              'Active plan · Next renewal: $renewalText',
+                              namedArgs: <String, String>{'date': renewalText},
+                            ))
                       .appText(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
@@ -364,7 +460,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   ),
                 ),
                 onPressed: () => _confirmCancelRenewal(cubit),
-                child: 'Cancel future renewal'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.cancelFutureRenewalButton,
+                  'Cancel future renewal',
+                ).appText(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: darkBlue,
@@ -382,7 +482,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   ),
                 ),
                 onPressed: () => cubit.resumePlusRenewal(),
-                child: 'Resume future renewal'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.resumeFutureRenewalButton,
+                  'Resume future renewal',
+                ).appText(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: secondaryColor,
@@ -399,14 +503,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   color: const Color(0xFFF3F2FF),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child:
-                    'Preview UI · Billing is not active yet and features remain unlocked.'
-                        .appText(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: secondaryColor,
-                          textAlign: TextAlign.start,
-                        ),
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.previewUiBillingNotActive,
+                  'Preview UI · Billing is not active yet and features remain unlocked.',
+                ).appText(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: secondaryColor,
+                  textAlign: TextAlign.start,
+                ),
               ),
               8.spaceH,
             ],
@@ -415,8 +521,22 @@ class _MembershipScreenState extends State<MembershipScreen> {
               height: 48.h,
               padding: EdgeInsets.zero,
               title: hasCarePass
-                  ? 'Optional Plus · ₹${config.plusMonthlyPriceInr}/mo'
-                  : 'Upgrade to Plus · ₹${config.plusMonthlyPriceInr}/mo',
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.optionalPlusShortPrice,
+                      'Optional Plus · ₹${config.plusMonthlyPriceInr}/mo',
+                      namedArgs: <String, String>{
+                        'price': config.plusMonthlyPriceInr.toString(),
+                      },
+                    )
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.upgradeToPlusPrice,
+                      'Upgrade to Plus · ₹${config.plusMonthlyPriceInr}/mo',
+                      namedArgs: <String, String>{
+                        'price': config.plusMonthlyPriceInr.toString(),
+                      },
+                    ),
               onTap: () => _openCheckout(CheckoutItemKind.plusSubscription),
             ),
           ],
@@ -444,7 +564,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
           Row(
             children: <Widget>[
               Expanded(
-                child: 'Rest Together'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.restTogetherTitle,
+                  'Rest Together',
+                ).appText(
                   fontSize: 19,
                   fraunces: true,
                   color: darkBlue,
@@ -459,8 +583,20 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 ),
                 child:
                     (membership.restTogetherEnrolled
-                            ? 'Enrolled'
-                            : '₹${config.restTogetherPriceInr} · One-time')
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.enrolledBadge,
+                                'Enrolled',
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.inrPriceOneTime,
+                                '₹${config.restTogetherPriceInr} · One-time',
+                                namedArgs: <String, String>{
+                                  'price': config.restTogetherPriceInr
+                                      .toString(),
+                                },
+                              ))
                         .appText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -472,13 +608,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
             ],
           ),
           6.spaceH,
-          '21-day guided sleep program · separate one-time purchase with no monthly renewal.'
-              .appText(
-                fontSize: 12.5,
-                color: greyColor,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.restTogetherOneTimeDesc,
+            '21-day guided sleep program · separate one-time purchase with no monthly renewal.',
+          ).appText(
+            fontSize: 12.5,
+            color: greyColor,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
           12.spaceH,
           OutlinedButton(
             style: OutlinedButton.styleFrom(
@@ -497,8 +636,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
             },
             child:
                 (membership.restTogetherEnrolled
-                        ? 'Open Rest Together'
-                        : 'Explore Rest Together')
+                        ? AppLocale.tr(
+                            context,
+                            LocaleKeys.openRestTogetherButton,
+                            'Open Rest Together',
+                          )
+                        : AppLocale.tr(
+                            context,
+                            LocaleKeys.exploreRestTogetherButton,
+                            'Explore Rest Together',
+                          ))
                     .appText(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -510,7 +657,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
     );
   }
 
-  Widget _buildAlwaysFreeCard() {
+  Widget _buildAlwaysFreeCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
@@ -522,20 +669,27 @@ class _MembershipScreenState extends State<MembershipScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          'Always free on LovingBrain'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.alwaysFreeOnLovingBrainTitle,
+            'Always free on LovingBrain',
+          ).appText(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          'Daily routine logging, Little Milestones, Family sharing, Vaccination records, and Urgent Help tools always remain free.'
-              .appText(
-                fontSize: 12.5,
-                color: greyColor6,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.alwaysFreeFeaturesDesc,
+            'Daily routine logging, Little Milestones, Family sharing, Vaccination records, and Urgent Help tools always remain free.',
+          ).appText(
+            fontSize: 12.5,
+            color: greyColor6,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
         ],
       ),
     );

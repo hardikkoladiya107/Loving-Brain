@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:go_router/go_router.dart';
@@ -83,7 +85,11 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                       ),
                     ),
                     32.spaceH,
-                    "History".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.history,
+                      "History",
+                    ).appText(
                       fontSize: 28,
                       color: darkBlue,
                       fraunces: true,
@@ -100,14 +106,22 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                         ),
                         child: Column(
                           children: [
-                            'Could not load history'.appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.brainyHistoryLoadError,
+                              'Could not load history',
+                            ).appText(
                               fontSize: 16,
                               color: darkBlue,
                               fontWeight: FontWeight.w700,
                             ),
                             12.spaceH,
                             AppButton(
-                              title: 'Try again',
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.tryAgainAction,
+                                'Try again',
+                              ),
                               onTap: () {
                                 context.read<BrainyHistoryCubit>().retry();
                               },
@@ -125,7 +139,13 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     ],
                     if (state.thisWeekHistory.isNotEmpty) ...[
                       32.spaceH,
-                      _buildSectionTitle("THIS WEEK"),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.thisWeekUpper,
+                          "THIS WEEK",
+                        ),
+                      ),
                       12.spaceH,
                       ...state.thisWeekHistory.map((BrainyHistoryItem item) {
                         return Padding(
@@ -136,7 +156,14 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     ],
                     if (state.earlierHistory.isNotEmpty) ...[
                       32.spaceH,
-                      _buildSectionTitle("EARLIER", color: greyColor11),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.earlierUpper,
+                          "EARLIER",
+                        ),
+                        color: greyColor11,
+                      ),
                       12.spaceH,
                       ...state.earlierHistory.map((BrainyHistoryItem item) {
                         return Padding(
@@ -162,14 +189,16 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                           ),
                           12.spaceW,
                           Expanded(
-                            child:
-                                "History is kept for 30 days to help provide better insights."
-                                    .appText(
-                                      fontSize: 12,
-                                      color: greyColor,
-                                      textAlign: TextAlign.start,
-                                      height: 1.4,
-                                    ),
+                            child: AppLocale.tr(
+                              context,
+                              LocaleKeys.historyKept30DaysNote,
+                              "History is kept for 30 days to help provide better insights.",
+                            ).appText(
+                              fontSize: 12,
+                              color: greyColor,
+                              textAlign: TextAlign.start,
+                              height: 1.4,
+                            ),
                           ),
                         ],
                       ),
@@ -187,14 +216,29 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
   Widget _buildEmptyState(BuildContext context) {
     final List<Map<String, String>> starters = <Map<String, String>>[
       <String, String>{
-        'title': 'Why is bedtime harder lately?',
+        'title': AppLocale.tr(
+          context,
+          LocaleKeys.defaultQuestionBedtimeHarder,
+          'Why is bedtime harder lately?',
+        ),
         'topic': 'Sleep',
       },
       <String, String>{
-        'title': 'Is this normal for her age?',
+        'title': AppLocale.tr(
+          context,
+          LocaleKeys.suggestedNormalForAge,
+          'Is this normal for her age?',
+        ),
         'topic': 'Behaviour',
       },
-      <String, String>{'title': 'What can I try for naps?', 'topic': 'Sleep'},
+      <String, String>{
+        'title': AppLocale.tr(
+          context,
+          LocaleKeys.suggestedWhatTryNaps,
+          'What can I try for naps?',
+        ),
+        'topic': 'Sleep',
+      },
     ];
 
     return Container(
@@ -225,14 +269,22 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    "No conversations yet".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.noConversationsYet,
+                      "No conversations yet",
+                    ).appText(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
                       textAlign: TextAlign.start,
                     ),
                     2.spaceH,
-                    "Start a chat with Brainy to see your history here".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.startChatSeeHistoryDesc,
+                      "Start a chat with Brainy to see your history here",
+                    ).appText(
                       fontSize: 12,
                       color: greyColor,
                       textAlign: TextAlign.start,
@@ -243,7 +295,11 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
             ],
           ),
           20.spaceH,
-          "SUGGESTED QUESTIONS".appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.suggestedQuestionsUpper,
+            "SUGGESTED QUESTIONS",
+          ).appText(
             fontSize: 11,
             fontWeight: FontWeight.w700,
             color: secondaryColor,
@@ -409,14 +465,21 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     ),
                   ),
                   18.spaceH,
-                  "Delete conversation?".appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.deleteConversationTitle,
+                    "Delete conversation?",
+                  ).appText(
                     fontSize: 22,
                     color: greyColor9,
                     fraunces: true,
                   ),
                   10.spaceH,
-                  "Are you sure you want to delete this conversation? This action cannot be undone."
-                      .appText(fontSize: 14, color: greyColor, height: 1.4),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.deleteConversationConfirmDesc,
+                    "Are you sure you want to delete this conversation? This action cannot be undone.",
+                  ).appText(fontSize: 14, color: greyColor, height: 1.4),
                   24.spaceH,
                   Row(
                     children: [
@@ -424,7 +487,11 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                         child: AppButton(
                           height: 48.h,
                           padding: EdgeInsets.zero,
-                          title: 'Cancel',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ),
                           backgroundColor: const Color(0xFFF8F5F2),
                           borderColor: const Color(0xFFE9E2DC),
                           textColor: greyColor9,
@@ -436,7 +503,11 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                         child: AppButton(
                           height: 48.h,
                           padding: EdgeInsets.zero,
-                          title: 'Delete',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.delete,
+                            'Delete',
+                          ),
                           backgroundColor: const Color(0xFFD84315),
                           borderColor: const Color(0xFFD84315),
                           textColor: Colors.white,

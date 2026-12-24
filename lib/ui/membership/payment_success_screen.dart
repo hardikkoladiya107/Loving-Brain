@@ -53,7 +53,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                'Payment receipt'.appText(
+                AppLocale.tr(
+                  sheetContext,
+                  LocaleKeys.paymentReceiptTitle,
+                  'Payment receipt',
+                ).appText(
                   fontSize: 22,
                   fraunces: true,
                   color: darkBlue,
@@ -61,22 +65,59 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                 ),
                 12.spaceH,
                 _buildRow(
-                  'Item',
+                  AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.receiptItemLabel,
+                    'Item',
+                  ),
                   isRestTogether
-                      ? 'Rest Together (21-day program)'
-                      : 'LovingBrain Plus (Monthly)',
+                      ? AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.restTogether21DayItem,
+                          'Rest Together (21-day program)',
+                        )
+                      : AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.lovingBrainPlusMonthlyItem,
+                          'LovingBrain Plus (Monthly)',
+                        ),
                 ),
                 8.spaceH,
-                _buildRow('Receipt ID', receiptId),
+                _buildRow(
+                  AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.receiptIdLabel,
+                    'Receipt ID',
+                  ),
+                  receiptId,
+                ),
                 8.spaceH,
-                _buildRow('Amount paid', '₹$paidAmount'),
+                _buildRow(
+                  AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.amountPaidLabel,
+                    'Amount paid',
+                  ),
+                  '₹$paidAmount',
+                ),
                 8.spaceH,
-                _buildRow('Billing terms', billingText),
+                _buildRow(
+                  AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.billingTermsLabel,
+                    'Billing terms',
+                  ),
+                  billingText,
+                ),
                 16.spaceH,
                 AppButton(
                   height: 46.h,
                   padding: EdgeInsets.zero,
-                  title: 'Close',
+                  title: AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.closeAction,
+                    'Close',
+                  ),
                   onTap: () => Navigator.of(sheetContext).pop(),
                 ),
               ],
@@ -120,10 +161,24 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                   : state.config.plusMonthlyPriceInr);
         final String renewalText = membership.nextRenewalAt != null
             ? DateFormat('d MMM yyyy').format(membership.nextRenewalAt!)
-            : 'Monthly cycle';
+            : AppLocale.tr(
+                context,
+                LocaleKeys.monthlyBillingCycle,
+                'Monthly billing cycle',
+              );
         final String plusBillingText = membership.willCancelAtPeriodEnd
-            ? 'Access until $renewalText · Cancellation scheduled'
-            : 'Renews monthly · $renewalText';
+            ? AppLocale.tr(
+                context,
+                LocaleKeys.accessUntilCancellationScheduled,
+                'Access until $renewalText · Cancellation scheduled',
+                namedArgs: <String, String>{'date': renewalText},
+              )
+            : AppLocale.tr(
+                context,
+                LocaleKeys.renewsMonthlyOnDate,
+                'Renews monthly · $renewalText',
+                namedArgs: <String, String>{'date': renewalText},
+              );
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -159,8 +214,16 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                 ),
                 8.spaceH,
                 (isRestTogether
-                        ? 'You are now enrolled in Rest Together (21-day guided sleep program).'
-                        : 'Your LovingBrain Plus membership is now active.')
+                        ? AppLocale.tr(
+                            context,
+                            LocaleKeys.enrolledRestTogetherSuccessDesc,
+                            'You are now enrolled in Rest Together (21-day guided sleep program).',
+                          )
+                        : AppLocale.tr(
+                            context,
+                            LocaleKeys.plusMembershipActiveSuccessDesc,
+                            'Your LovingBrain Plus membership is now active.',
+                          ))
                     .appText(
                       fontSize: 14,
                       color: greyColor6,
@@ -180,24 +243,68 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       _buildRow(
-                        'Item',
-                        isRestTogether ? 'Rest Together' : 'LovingBrain Plus',
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.receiptItemLabel,
+                          'Item',
+                        ),
+                        isRestTogether
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.restTogetherTitle,
+                                'Rest Together',
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.lovingBrainPlusName,
+                                'LovingBrain Plus',
+                              ),
                       ),
                       10.spaceH,
-                      _buildRow('Receipt ID', receiptId),
+                      _buildRow(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.receiptIdLabel,
+                          'Receipt ID',
+                        ),
+                        receiptId,
+                      ),
                       10.spaceH,
                       if (isRestTogether)
                         _buildRow(
-                          'Billing',
-                          'One-time purchase · No monthly renewal',
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.billingLabel,
+                            'Billing',
+                          ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.oneTimeNoMonthlyRenewal,
+                            'One-time purchase · No monthly renewal',
+                          ),
                         )
                       else
                         _buildRow(
                           membership.willCancelAtPeriodEnd
-                              ? 'Access until'
-                              : 'Next renewal',
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.accessUntilLabel,
+                                  'Access until',
+                                )
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.nextRenewalLabel,
+                                  'Next renewal',
+                                ),
                           membership.willCancelAtPeriodEnd
-                              ? '$renewalText (cancellation scheduled)'
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.dateWithCancellationScheduled,
+                                  '$renewalText (cancellation scheduled)',
+                                  namedArgs: <String, String>{
+                                    'date': renewalText,
+                                  },
+                                )
                               : renewalText,
                         ),
                     ],
@@ -231,7 +338,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       isRestTogether: true,
                       receiptId: receiptId,
                       paidAmount: paidAmount,
-                      billingText: 'One-time purchase · No monthly renewal',
+                      billingText: AppLocale.tr(
+                        context,
+                        LocaleKeys.oneTimeNoMonthlyRenewal,
+                        'One-time purchase · No monthly renewal',
+                      ),
                     ),
                     child:
                         AppLocale.tr(
@@ -255,7 +366,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       ),
                     ),
                     onPressed: () => context.go(RoutePaths.base),
-                    child: 'Go to Today'.appText(
+                    child: AppLocale.tr(
+                      context,
+                      LocaleKeys.goToToday,
+                      'Go to Today',
+                    ).appText(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
@@ -265,7 +380,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                   AppButton(
                     height: 50.h,
                     padding: EdgeInsets.zero,
-                    title: 'Go to Today',
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.goToToday,
+                      'Go to Today',
+                    ),
                     onTap: () => context.go(RoutePaths.base),
                   ),
                   10.spaceH,
@@ -307,7 +426,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       ),
                     ),
                     onPressed: () => context.push(RoutePaths.membership),
-                    child: 'Manage subscription'.appText(
+                    child: AppLocale.tr(
+                      context,
+                      LocaleKeys.manageSubscriptionButton,
+                      'Manage subscription',
+                    ).appText(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,

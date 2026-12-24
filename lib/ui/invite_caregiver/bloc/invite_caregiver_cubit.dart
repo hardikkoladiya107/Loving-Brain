@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
@@ -34,7 +34,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     final String cName =
         (child?.childName != null && child!.childName!.trim().isNotEmpty)
         ? child.childName!.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final CaregiverPermissionsModel partnerDefaults =
         CaregiverPermissionsModel.defaultForRole(email: '', role: 'Partner');
 
@@ -117,7 +117,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     if (user?.displayName?.trim().isNotEmpty == true) {
       return user!.displayName!.trim();
     }
-    return 'Your co-parent';
+    return AppLocale.trStatic(LocaleKeys.yourCoParent, 'Your co-parent');
   }
 
   Future<String> loadOrCreatePartnerCode({bool forceNew = false}) async {
@@ -161,8 +161,12 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     final String code = state.partnerInviteCode.trim();
     final String child = state.childName.trim().isNotEmpty
         ? state.childName.trim()
-        : 'our child';
-    return 'Join me on LovingBrain to care for $child together! Open Invite Partner (or onboarding), tap "I have my partner\'s code", and enter: $code';
+        : AppLocale.trStatic(LocaleKeys.ourChildWord, 'our child');
+    return AppLocale.trStatic(
+      LocaleKeys.sharePartnerCodeSmsText,
+      'Join me on LovingBrain to care for $child together! Open Invite Partner (or onboarding), tap "I have my partner\'s code", and enter: $code',
+      namedArgs: <String, String>{'childName': child, 'code': code},
+    );
   }
 
   void selectRole(String role) {
@@ -287,7 +291,10 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   Future<bool> sendInvite() async {
     final String rawInput = state.email.trim();
     if (rawInput.isEmpty) {
-      final String errorMsg = LocaleKeys.pleaseEnterEmailAddress.tr();
+      final String errorMsg = AppLocale.trStatic(
+        LocaleKeys.pleaseEnterEmailAddress,
+        'Please enter your email address',
+      );
       changeProps(
         emailError: errorMsg,
         sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
@@ -298,8 +305,10 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     final bool validEmail = rawInput.toLowerCase().isValidEmail;
     final bool validPhone = isValidPhoneInput(rawInput);
     if (!validEmail && !validPhone) {
-      const String errorMsg =
-          'Please enter a valid email address or mobile number.';
+      final String errorMsg = AppLocale.trStatic(
+        LocaleKeys.enterValidEmailOrMobile,
+        'Please enter a valid email address or mobile number.',
+      );
       changeProps(
         emailError: errorMsg,
         sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
@@ -309,7 +318,10 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
 
     final String normalizedRecipient = normalizePhoneOrEmail(rawInput);
     if (isSelfEmail(normalizedRecipient)) {
-      final String errorMsg = LocaleKeys.cannotInviteYourselfCaregiver.tr();
+      final String errorMsg = AppLocale.trStatic(
+        LocaleKeys.cannotInviteYourselfCaregiver,
+        'You cannot invite your own email address.',
+      );
       changeProps(
         emailError: errorMsg,
         sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
@@ -318,7 +330,10 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     }
 
     if (state.selectedRole.trim().isEmpty) {
-      const String errorMsg = 'Please select a relationship role.';
+      final String errorMsg = AppLocale.trStatic(
+        LocaleKeys.pleaseSelectRelationshipRole,
+        'Please select a relationship role.',
+      );
       changeProps(
         emailError: errorMsg,
         sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
@@ -328,7 +343,10 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
 
     final String childId = preferences.getChildModel()?.reference?.id ?? '';
     if (childId.isEmpty) {
-      final String errorMsg = LocaleKeys.somethingWentWrong.tr();
+      final String errorMsg = AppLocale.trStatic(
+        LocaleKeys.somethingWentWrong,
+        'Something went wrong',
+      );
       changeProps(
         emailError: errorMsg,
         sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
@@ -356,7 +374,10 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
         ? preferences.getUserModel()!.parentName!.trim()
         : ((preferences.getUserModel()?.displayName?.trim().isNotEmpty == true)
               ? preferences.getUserModel()!.displayName!.trim()
-              : 'Your co-parent');
+              : AppLocale.trStatic(
+                  LocaleKeys.yourCoParent,
+                  'Your co-parent',
+                ));
 
     final ApiResultStatus<dynamic> res = await CoParentRepo.instance
         .createInvitation(
@@ -393,16 +414,15 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     }
 
     if (isSuccess && invitationId.isNotEmpty && !emailSent && validEmail) {
+      final String errMsg = AppLocale.trStatic(
+        LocaleKeys.inviteCreatedEmailFailed,
+        'Invitation created but email could not be sent. You can resend.',
+      );
       changeProps(
         isSending: false,
         createdInvitationId: invitationId,
-        emailError:
-            'Invitation created but email could not be sent. You can resend.',
-        sendStatus: ApiResultStatus.error(
-          error: Exception(
-            'Invitation created but email could not be sent. You can resend.',
-          ),
-        ),
+        emailError: errMsg,
+        sendStatus: ApiResultStatus.error(error: Exception(errMsg)),
       );
       return true;
     }

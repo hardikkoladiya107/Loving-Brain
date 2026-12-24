@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/ui/widget/action_consent_screen.dart';
 
 import 'bloc/microphone_permission_cubit.dart';
@@ -39,16 +41,43 @@ class _MicrophonePermissionScreenState
             height: 140.w,
             fit: BoxFit.contain,
           ),
-          title: "Can we use the\nmicrophone?",
-          subtitle:
-              "So you can talk to Brainy and record notes with\none hand free.",
-          checklist: const <String>[
-            "Record a quick note without typing",
-            "Ask Brainy a question out loud",
-            "Recordings are only made while you're holding the button",
+          title: AppLocale.tr(
+            context,
+            LocaleKeys.micPermTitle,
+            "Can we use the\nmicrophone?",
+          ),
+          subtitle: AppLocale.tr(
+            context,
+            LocaleKeys.micPermSubtitle,
+            "So you can talk to Brainy and record notes with\none hand free.",
+          ),
+          checklist: <String>[
+            AppLocale.tr(
+              context,
+              LocaleKeys.micPermBullet1,
+              "Record a quick note without typing",
+            ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.micPermBullet2,
+              "Ask Brainy a question out loud",
+            ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.micPermBullet3,
+              "Recordings are only made while you're holding the button",
+            ),
           ],
-          footerNote: "You can change this any time in Settings.",
-          primaryButtonText: "Allow microphone",
+          footerNote: AppLocale.tr(
+            context,
+            LocaleKeys.changeAnytimeInSettings,
+            "You can change this any time in Settings.",
+          ),
+          primaryButtonText: AppLocale.tr(
+            context,
+            LocaleKeys.allowMicrophone,
+            "Allow microphone",
+          ),
           onPrimaryAction: () async {
             final bool granted = await context
                 .read<MicrophonePermissionCubit>()
@@ -57,7 +86,11 @@ class _MicrophonePermissionScreenState
               Navigator.of(context).pop(granted);
             }
           },
-          secondaryButtonText: "Not now",
+          secondaryButtonText: AppLocale.tr(
+            context,
+            LocaleKeys.notNow,
+            "Not now",
+          ),
           onSecondaryAction: () => Navigator.of(context).pop(false),
         );
       },

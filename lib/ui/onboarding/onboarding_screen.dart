@@ -288,14 +288,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       ),
                     ),
                     16.spaceH,
-                    'Enter Invitation Code'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.enterInvitationCodeTitle,
+                      'Enter Invitation Code',
+                    ).appText(
                       fontSize: 20,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.center,
                     ),
                     10.spaceH,
-                    "If another parent invited you to care for their child, enter their 6-character partner code or invite link."
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.enterInvitationCodeDesc,
+                      "If another parent invited you to care for their child, enter their 6-character partner code or invite link.",
+                    )
                         .appText(
                           fontSize: 14,
                           color: greyColor,
@@ -305,7 +313,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     20.spaceH,
                     AppTextField(
                       controller: codeController,
-                      hint: 'e.g. 947DFF or invite link',
+                      hint: AppLocale.tr(
+                        context,
+                        LocaleKeys.partnerCodeHint,
+                        'e.g. 947DFF or invite link',
+                      ),
                       border: Border.all(color: const Color(0xFFE9E2DC)),
                       borderRadius: BorderRadius.circular(16.r),
                     ),
@@ -313,7 +325,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     AppButton(
                       height: 48.h,
                       padding: EdgeInsets.zero,
-                      title: 'Join Family',
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.joinFamily,
+                        'Join Family',
+                      ),
                       backgroundColor: _accentTerracotta,
                       borderColor: _accentTerracotta,
                       textColor: Colors.white,
@@ -585,7 +601,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onTap: () => _showEnterInviteCodeDialog(context),
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
-                  child: 'Joining as a co-parent? Enter invite code'.appText(
+                  child: AppLocale.tr(
+                    context,
+                    LocaleKeys.joiningAsCoParentCodeLink,
+                    'Joining as a co-parent? Enter invite code',
+                  ).appText(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: _accentPurple,
@@ -762,12 +782,56 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildEditConcernsPage(OnboardingState state) {
-    final List<({String title, String subtitle})> concernOptions =
-        <({String title, String subtitle})>[
-          (title: 'Sleep', subtitle: 'Bedtime, naps, night waking'),
-          (title: 'Tantrums', subtitle: 'Big feelings, hard moments'),
-          (title: 'Routine', subtitle: 'Days feel unpredictable'),
-          (title: 'Parenting stress', subtitle: 'Support for you, too'),
+    final List<({String id, String title, String subtitle})> concernOptions =
+        <({String id, String title, String subtitle})>[
+          (
+            id: 'Sleep',
+            title: AppLocale.tr(context, LocaleKeys.sleep, 'Sleep'),
+            subtitle: AppLocale.tr(
+              context,
+              LocaleKeys.concernSleepSubtitle,
+              'Bedtime, naps, night waking',
+            ),
+          ),
+          (
+            id: 'Tantrums',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.concernTantrumsTitle,
+              'Tantrums',
+            ),
+            subtitle: AppLocale.tr(
+              context,
+              LocaleKeys.concernTantrumsSubtitle,
+              'Big feelings, hard moments',
+            ),
+          ),
+          (
+            id: 'Routine',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.concernRoutineTitle,
+              'Routine',
+            ),
+            subtitle: AppLocale.tr(
+              context,
+              LocaleKeys.concernRoutineSubtitle,
+              'Days feel unpredictable',
+            ),
+          ),
+          (
+            id: 'Parenting stress',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.concernParentingStressTitle,
+              'Parenting stress',
+            ),
+            subtitle: AppLocale.tr(
+              context,
+              LocaleKeys.concernParentingStressSubtitle,
+              'Support for you, too',
+            ),
+          ),
         ];
 
     return SingleChildScrollView(
@@ -777,7 +841,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           10.spaceH,
-          'Update focus areas'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.updateFocusAreasTitle,
+            'Update focus areas',
+          ).appText(
             fraunces: true,
             fontSize: 26,
             fontWeight: FontWeight.w700,
@@ -785,27 +853,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             textAlign: TextAlign.start,
           ),
           8.spaceH,
-          'Choose what matters most right now.'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.chooseWhatMattersMost,
+            'Choose what matters most right now.',
+          ).appText(
             fontSize: 14,
             color: greyColor6,
             textAlign: TextAlign.start,
           ),
           20.spaceH,
-          for (final ({String title, String subtitle}) item
+          for (final ({String id, String title, String subtitle}) item
               in concernOptions) ...<Widget>[
             BaseButton(
               onTap: () =>
-                  context.read<OnboardingCubit>().selectConcern(item.title),
+                  context.read<OnboardingCubit>().selectConcern(item.id),
               child: Container(
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
                 decoration: BoxDecoration(
-                  color: state.concerns.contains(item.title)
+                  color: state.concerns.contains(item.id)
                       ? const Color(0xFFF3F2FE)
                       : Colors.white,
                   borderRadius: BorderRadius.circular(18.r),
                   border: Border.all(
-                    color: state.concerns.contains(item.title)
+                    color: state.concerns.contains(item.id)
                         ? _accentPurple
                         : const Color(0xFFE6DFD8),
                     width: 1.4,

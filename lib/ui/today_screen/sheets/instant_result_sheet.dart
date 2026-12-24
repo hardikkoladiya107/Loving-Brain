@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
@@ -91,7 +93,14 @@ class InstantResultSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const InfoChip(iconData: Icons.info, chipTitle: 'Reason'),
+                  InfoChip(
+                    iconData: Icons.info,
+                    chipTitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.reasonChipLabel,
+                      'Reason',
+                    ),
+                  ),
                   10.spaceH,
                   SizedBox(width: 12.h),
                   reason.appText(
@@ -132,9 +141,13 @@ class InstantResultSheet extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const InfoChip(
+                        InfoChip(
                           iconData: Icons.stars_rounded,
-                          chipTitle: 'Action',
+                          chipTitle: AppLocale.tr(
+                            context,
+                            LocaleKeys.actionChipLabel,
+                            'Action',
+                          ),
                         ),
                         if (onActionTap != null)
                           Icon(
@@ -164,7 +177,7 @@ class InstantResultSheet extends StatelessWidget {
             ),
             20.spaceH,
             AppButton(
-              title: 'Done',
+              title: AppLocale.tr(context, LocaleKeys.done, 'Done'),
               onTap: () {
                 Navigator.pop(context);
               },

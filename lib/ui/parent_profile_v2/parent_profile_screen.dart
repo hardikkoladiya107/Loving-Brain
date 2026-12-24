@@ -46,7 +46,9 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
     return BlocConsumer<ParentProfileV2Cubit, ParentProfileV2State>(
       listener: (context, state) {
         state.saveStatus.whenOrNull(
-          loading: () => EasyLoading.show(status: 'Saving...'),
+          loading: () => EasyLoading.show(
+          status: AppLocale.tr(context, LocaleKeys.savingLoading, 'Saving...'),
+        ),
           data: (dynamic message) async {
             EasyLoading.dismiss();
             if (state.language.isNotEmpty) {
@@ -70,7 +72,13 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
               return;
             }
             showSnackBar(
-              message: message?.toString() ?? 'Profile saved successfully',
+              message:
+                  message?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.profileSavedSuccessfully,
+                    'Profile saved successfully',
+                  ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -218,7 +226,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           ),
                           Expanded(
                             child: Center(
-                              child: "Your profile".appText(
+                              child: AppLocale.tr(
+                                context,
+                                LocaleKeys.yourProfileTitle,
+                                "Your profile",
+                              ).appText(
                                 fontSize: 24,
                                 color: greyColor9,
                                 fraunces: true,
@@ -272,7 +284,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                           ),
                                         ),
                                         12.spaceW,
-                                        "Log out".appText(
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.logOutAction,
+                                          "Log out",
+                                        ).appText(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: greyColor9,
@@ -306,7 +322,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                           ),
                                         ),
                                         12.spaceW,
-                                        "Delete account".appText(
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.deleteAccountTitle,
+                                          "Delete account",
+                                        ).appText(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: const Color(0xFFD84315),
@@ -354,7 +374,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           ),
                           32.spaceH,
                           EditableFieldCard(
-                            label: "YOUR NAME",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.yourNameUpper,
+                              "YOUR NAME",
+                            ),
                             value: state.name,
                             errorText: state.nameError,
                             maxLength: 50,
@@ -363,18 +387,30 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           ),
                           12.spaceH,
                           EditableFieldCard(
-                            label: "YOUR EMAIL",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.yourEmailUpper,
+                              "YOUR EMAIL",
+                            ),
                             value: state.user?.email ?? "",
                             readOnly: true,
                           ),
                           12.spaceH,
                           EditableFieldCard(
-                            label: "PREFERRED LANGUAGE",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.preferredLanguageUpper,
+                              "PREFERRED LANGUAGE",
+                            ),
                             value: state.language.isNotEmpty
                                 ? AppLocale.optionFor(
                                     state.language,
                                   ).nativeLabel
-                                : "Select language",
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.selectLanguageHint,
+                                    "Select language",
+                                  ),
                             readOnly: true,
                             onTap: () => _showLanguagePickerSheet(
                               context,
@@ -387,9 +423,17 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           ),
                           12.spaceH,
                           EditableFieldCard(
-                            label: "LOCATION / TIME ZONE",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.locationTimezoneUpper,
+                              "LOCATION / TIME ZONE",
+                            ),
                             value: state.location,
-                            hintText: "Select location & time zone",
+                            hintText: AppLocale.tr(
+                              context,
+                              LocaleKeys.selectLocationTimezoneHint,
+                              "Select location & time zone",
+                            ),
                             readOnly: true,
                             onTap: () => showLocationPickerSheet(
                               context,
@@ -407,8 +451,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           24.spaceH,
                           InfoBox.orange(
                             iconData: null,
-                            body:
-                                "Your time zone is used to work out sleep windows, so it's worth updating if you travel for a while.",
+                            body: AppLocale.tr(
+                              context,
+                              LocaleKeys.timezoneUsageInfo,
+                              "Your time zone is used to work out sleep windows, so it's worth updating if you travel for a while.",
+                            ),
                           ),
                           32.spaceH,
                           if (PilotFeatureFlags.instance.showSubscriptionUi ||
@@ -418,7 +465,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             _buildUnlockPlusBanner(context),
                             16.spaceH,
                           ],
-                          "SETTINGS & FAMILY".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.settingsAndFamilyUpper,
+                            "SETTINGS & FAMILY",
+                          ).appText(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: greyColor,
@@ -445,8 +496,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                   PilotFeatureFlags
                                       .instance
                                       .enablePaidSubscriptions
-                                  ? "Manage LovingBrain Plus & programs"
-                                  : "Explore LovingBrain Plus (Coming soon)",
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.managePlusProgramsSubtitle,
+                                      "Manage LovingBrain Plus & programs",
+                                    )
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.explorePlusComingSoonSubtitle,
+                                      "Explore LovingBrain Plus (Coming soon)",
+                                    ),
                               onTap: () => context.push(RoutePaths.membership),
                             ),
                             12.spaceH,
@@ -457,9 +516,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               color: secondaryColor,
                             ),
                             iconBackgroundColor: const Color(0xFFF3F2FF),
-                            title: "Invite Partner",
-                            subtitle:
-                                "Share your 6-character code or join theirs",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.invitePartnerTitle,
+                              "Invite Partner",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.invitePartnerSubtitle,
+                              "Share your 6-character code or join theirs",
+                            ),
                             onTap: () {
                               context.push(RoutePaths.inviteCaregiver);
                             },
@@ -471,16 +537,33 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               color: primaryColor,
                             ),
                             iconBackgroundColor: const Color(0xFFFFF0E5),
-                            title: "Care Pass & Partner Clinic",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.carePassPartnerClinicTitle,
+                              "Care Pass & Partner Clinic",
+                            ),
                             subtitle:
                                 (state.user?.clinicPartnerId != null &&
                                     state.user!.clinicPartnerId!.isNotEmpty)
-                                ? "Manage clinic Care Pass & timeline"
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.manageCarePassTimelineSubtitle,
+                                    "Manage clinic Care Pass & timeline",
+                                  )
                                 : (PilotFeatureFlags
                                           .instance
                                           .enablePaidSubscriptions
-                                      ? "Enter clinic partner code or get Personal Pass"
-                                      : "Enter clinic partner code"),
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys
+                                              .enterClinicCodeOrPersonalPassSubtitle,
+                                          "Enter clinic partner code or get Personal Pass",
+                                        )
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.enterClinicPartnerCodeShort,
+                                          "Enter clinic partner code",
+                                        )),
                             onTap: () async {
                               await context.push(RoutePaths.carePassEntry);
                               if (context.mounted) {
@@ -495,9 +578,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               color: secondaryColor,
                             ),
                             iconBackgroundColor: const Color(0xFFF1EEFF),
-                            title: "Family & Caregivers",
-                            subtitle:
-                                "Manage co-parents, permissions and invites",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.familyAndCaregiversTitle,
+                              "Family & Caregivers",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.familyAndCaregiversSubtitle,
+                              "Manage co-parents, permissions and invites",
+                            ),
                             onTap: () {
                               context.push(RoutePaths.familyMenu);
                             },
@@ -509,9 +599,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               color: Color(0xFFF59E0B),
                             ),
                             iconBackgroundColor: const Color(0xFFFFF3E0),
-                            title: "Notifications",
-                            subtitle:
-                                "Quiet hours and predictive alert preferences",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.notificationsTitle,
+                              "Notifications",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.notificationsSubtitle,
+                              "Quiet hours and predictive alert preferences",
+                            ),
                             onTap: () {
                               context.push(RoutePaths.notifications);
                             },
@@ -523,8 +620,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               color: Color(0xFF10B981),
                             ),
                             iconBackgroundColor: const Color(0xFFE8F5E9),
-                            title: "Privacy & Data",
-                            subtitle: "Offline sync, export and data controls",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.privacyAndDataTitle,
+                              "Privacy & Data",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.privacyAndDataSubtitle,
+                              "Offline sync, export and data controls",
+                            ),
                             onTap: () {
                               context.push(RoutePaths.privacyData);
                             },
@@ -541,8 +646,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               LocaleKeys.pilotFeedbackTitle,
                               'Share pilot feedback',
                             ),
-                            subtitle:
-                                "Rate how helpful LovingBrain feels (1-5)",
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.rateLovingBrainSubtitle,
+                              "Rate how helpful LovingBrain feels (1-5)",
+                            ),
                             onTap: () => showPilotFeedbackSheet(context),
                           ),
                           12.spaceH,
@@ -552,8 +660,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               color: primaryColor,
                             ),
                             iconBackgroundColor: const Color(0xFFFFEBEE),
-                            title: "Help & Safety",
-                            subtitle: "Medical disclaimers and crisis support",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.helpAndSafetyTitle,
+                              "Help & Safety",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.helpAndSafetySubtitle,
+                              "Medical disclaimers and crisis support",
+                            ),
                             onTap: () {
                               context.push(RoutePaths.helpSafety);
                             },
@@ -601,7 +717,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
           ),
         ),
         child: AppButton(
-          title: "Save changes",
+          title: AppLocale.tr(
+            context,
+            LocaleKeys.saveChangesAction,
+            "Save changes",
+          ),
           onTap: () {
             FocusScope.of(context).unfocus();
             context.read<ParentProfileV2Cubit>().saveProfile();
@@ -651,7 +771,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                 ),
               ),
               16.spaceH,
-              "Select preferred language".appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.selectPreferredLanguageTitle,
+                "Select preferred language",
+              ).appText(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: darkBlue,
@@ -710,9 +834,17 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       icon: Icons.logout_rounded,
       iconColor: primaryColor,
       iconBgColor: const Color(0xFFFFF0E5),
-      title: 'Log out?',
-      message: 'Are you sure you want to log out of your account?',
-      confirmText: 'Log out',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.logOutConfirmTitle,
+        'Log out?',
+      ),
+      message: AppLocale.tr(
+        context,
+        LocaleKeys.logOutConfirmMessage,
+        'Are you sure you want to log out of your account?',
+      ),
+      confirmText: AppLocale.tr(context, LocaleKeys.logOutAction, 'Log out'),
       confirmColor: primaryColor,
       onConfirm: cubit.logout,
     );
@@ -725,10 +857,17 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       icon: Icons.delete_outline_rounded,
       iconColor: const Color(0xFFD84315),
       iconBgColor: const Color(0xFFFFEBEE),
-      title: 'Delete account?',
-      message:
-          'Are you sure you want to delete your account? This action is permanent and cannot be undone.',
-      confirmText: 'Delete',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.deleteAccountConfirmTitle,
+        'Delete account?',
+      ),
+      message: AppLocale.tr(
+        context,
+        LocaleKeys.deleteAccountConfirmMessage,
+        'Are you sure you want to delete your account? This action is permanent and cannot be undone.',
+      ),
+      confirmText: AppLocale.tr(context, LocaleKeys.delete, 'Delete'),
       confirmColor: const Color(0xFFD84315),
       onConfirm: cubit.deleteAccount,
     );
@@ -766,7 +905,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                   ),
                 ),
                 16.spaceH,
-                "Sign-in required".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.signInRequiredTitle,
+                  "Sign-in required",
+                ).appText(
                   fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
@@ -785,7 +928,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: 'Cancel',
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.cancel,
+                          'Cancel',
+                        ),
                         backgroundColor: const Color(0xFFF8F5F2),
                         borderColor: const Color(0xFFE9E2DC),
                         textColor: greyColor9,
@@ -797,7 +944,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: 'Sign out',
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.signOutAction,
+                          'Sign out',
+                        ),
                         backgroundColor: primaryColor,
                         borderColor: primaryColor,
                         textColor: Colors.white,
@@ -863,7 +1014,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    'Unlock LovingBrain Plus'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.unlockLovingBrainPlus,
+                      'Unlock LovingBrain Plus',
+                    ).appText(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -871,8 +1026,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                     ),
                     3.spaceH,
                     (billingActive
-                            ? 'Full guides, Extended Brainy AI & Expert Q&A'
-                            : 'Explore LovingBrain Plus · Coming soon')
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.plusBannerFullGuidesSubtitle,
+                                'Full guides, Extended Brainy AI & Expert Q&A',
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.plusBannerComingSoonSubtitle,
+                                'Explore LovingBrain Plus · Coming soon',
+                              ))
                         .appText(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
@@ -946,7 +1109,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                         child: AppButton(
                           height: 48.h,
                           padding: EdgeInsets.zero,
-                          title: 'Cancel',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ),
                           backgroundColor: const Color(0xFFF8F5F2),
                           borderColor: const Color(0xFFE9E2DC),
                           textColor: greyColor9,

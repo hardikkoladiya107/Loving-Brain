@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 
 class SkeletonBlock extends StatelessWidget {
@@ -39,7 +41,7 @@ class LoadingSkeletonScreen extends StatelessWidget {
         elevation: 0,
         leading: const BackButton(color: Color(0xFF1E293B)),
         title: Text(
-          "Sleep",
+          AppLocale.tr(context, LocaleKeys.sleepTitle, 'Sleep'),
           style: TextStyle(
             color: const Color(0xFF1E293B),
             fontSize: 28.sp,

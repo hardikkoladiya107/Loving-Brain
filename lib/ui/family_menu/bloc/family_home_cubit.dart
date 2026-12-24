@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
@@ -85,7 +87,7 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
         '';
     final String childName = (child?.childName?.trim().isNotEmpty ?? false)
         ? child!.childName!.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final CaregiverPermissionsModel? perms =
         (child == null || (child.parentReferenceIds?.isEmpty ?? true))
@@ -99,9 +101,20 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
     final bool allowNotes = perms?.canViewFamilyNotes ?? true;
 
     final int parentCount = child?.parentReferenceIds?.length ?? 1;
+    final String selfName = user?.parentName?.trim().isNotEmpty == true
+        ? user!.parentName!.trim()
+        : AppLocale.trStatic(LocaleKeys.youSelfPronoun, 'You');
     String connectedLabel = parentCount > 1
-        ? '$parentCount caregivers connected'
-        : '${user?.parentName?.trim().isNotEmpty == true ? user!.parentName!.trim() : 'You'} · Primary parent';
+        ? AppLocale.trStatic(
+            LocaleKeys.caregiversConnectedCount,
+            '$parentCount caregivers connected',
+            namedArgs: <String, String>{'count': parentCount.toString()},
+          )
+        : AppLocale.trStatic(
+            LocaleKeys.primaryParentWithName,
+            '$selfName · Primary parent',
+            namedArgs: <String, String>{'name': selfName},
+          );
 
     if ((user?.partnerUserId?.trim().isNotEmpty ?? false)) {
       try {
@@ -111,7 +124,16 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
         final String pName = partner?.parentName?.trim() ?? '';
         final String rel = partner?.relationshipToChild?.trim() ?? '';
         if (pName.isNotEmpty) {
-          connectedLabel = rel.isNotEmpty ? '$pName · $rel' : pName;
+          connectedLabel = rel.isNotEmpty
+              ? AppLocale.trStatic(
+                  LocaleKeys.nameWithRelation,
+                  '$pName · $rel',
+                  namedArgs: <String, String>{
+                    'name': pName,
+                    'relation': _localizeRelationName(rel),
+                  },
+                )
+              : pName;
         }
       } catch (_) {}
     }
@@ -177,7 +199,10 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
             : null;
         if (booked != null) {
           visitText = DateFormat('d MMM · Follow-up reminder').format(booked);
-          visitBadge = 'Shared';
+          visitBadge = AppLocale.trStatic(
+            LocaleKeys.sharedStatusLabel,
+            'Shared',
+          );
         } else if (allowVaccination && snap.careEvents.isNotEmpty) {
           final ChildCareEventModel firstOpen = snap.careEvents.firstWhere(
             (ChildCareEventModel e) => !e.isFullyDone,
@@ -189,7 +214,10 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
           if (target != null) {
             visitText =
                 '${DateFormat('d MMM').format(target)} · ${firstOpen.displayLabel}';
-            visitBadge = 'Shared';
+            visitBadge = AppLocale.trStatic(
+              LocaleKeys.sharedStatusLabel,
+              'Shared',
+            );
           }
         }
       }
@@ -207,6 +235,38 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
     );
   }
 
+  String _localizeRelationName(String raw) {
+    switch (raw.trim()) {
+      case 'Partner':
+        return AppLocale.trStatic(LocaleKeys.rolePartner, 'Partner');
+      case 'Parent':
+        return AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
+      case 'Co-Parent':
+        return AppLocale.trStatic(LocaleKeys.roleCoParent, 'Co-Parent');
+      case 'Primary Parent':
+        return AppLocale.trStatic(
+          LocaleKeys.rolePrimaryParent,
+          'Primary Parent',
+        );
+      case 'Mother':
+        return AppLocale.trStatic(LocaleKeys.roleMother, 'Mother');
+      case 'Father':
+        return AppLocale.trStatic(LocaleKeys.roleFather, 'Father');
+      case 'Guardian':
+        return AppLocale.trStatic(LocaleKeys.roleGuardian, 'Guardian');
+      case 'Caregiver':
+        return AppLocale.trStatic(LocaleKeys.roleCaregiver, 'Caregiver');
+      case 'Grandparent':
+        return AppLocale.trStatic(LocaleKeys.roleGrandparent, 'Grandparent');
+      case 'Nanny':
+        return AppLocale.trStatic(LocaleKeys.roleNanny, 'Nanny');
+      case 'Other':
+        return AppLocale.trStatic(LocaleKeys.other, 'Other');
+      default:
+        return raw;
+    }
+  }
+
   Future<bool> addFamilyNote(String noteText) async {
     final String cid = state.childId.isNotEmpty
         ? state.childId
@@ -217,7 +277,12 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
     if (clean.isEmpty) {
       changeProps(
         noteSaveStatus: ApiResultStatus.error(
-          error: Exception('Please write a short note for your family.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.writeShortFamilyNoteError,
+              'Please write a short note for your family.',
+            ),
+          ),
         ),
       );
       return false;

@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
@@ -76,7 +78,12 @@ class RestTogetherCubit extends Cubit<RestTogetherState> {
         .toggleRestTogetherStep(stepNumber);
     changeProps(
       membership: updated,
-      actionStatus: const ApiResultStatus.data(data: 'Step updated.'),
+      actionStatus: ApiResultStatus.data(
+        data: AppLocale.trStatic(
+          LocaleKeys.stepUpdatedToast,
+          'Step updated.',
+        ),
+      ),
     );
   }
 }

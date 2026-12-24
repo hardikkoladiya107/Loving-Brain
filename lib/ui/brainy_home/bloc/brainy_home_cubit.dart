@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/ai_data_tools.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -12,33 +14,78 @@ import 'brainy_home_state.dart';
 class BrainyHomeCubit extends Cubit<BrainyHomeState> {
   BrainyHomeCubit() : super(const BrainyHomeState());
 
-  static const List<String> defaultQuestions = <String>[
-    'Why is bedtime harder lately?',
-    'What can I try tonight?',
-    'How to handle evening meltdowns?',
+  static List<String> get defaultQuestions => <String>[
+    AppLocale.trStatic(
+      LocaleKeys.defaultQuestionBedtimeHarder,
+      'Why is bedtime harder lately?',
+    ),
+    AppLocale.trStatic(
+      LocaleKeys.qWhatCanITryTonight,
+      'What can I try tonight?',
+    ),
+    AppLocale.trStatic(
+      LocaleKeys.qEveningMeltdowns,
+      'How to handle evening meltdowns?',
+    ),
   ];
 
-  static const Map<String, List<String>> _topicQuestions =
+  static Map<String, List<String>> get _topicQuestions =>
       <String, List<String>>{
         'Behaviour': <String>[
-          'What helps when they\'re overwhelmed?',
-          'Why do sudden meltdowns happen?',
-          'How do I handle public tantrums?',
+          AppLocale.trStatic(
+            LocaleKeys.qWhatHelpsOverwhelmed,
+            'What helps when they\'re overwhelmed?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qSuddenMeltdowns,
+            'Why do sudden meltdowns happen?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qPublicTantrums,
+            'How do I handle public tantrums?',
+          ),
         ],
         'Sleep': <String>[
-          'What\'s a typical bedtime for this age?',
-          'How can I make winding down smoother?',
-          'What should I do during night wakings?',
+          AppLocale.trStatic(
+            LocaleKeys.qTypicalBedtimeAge,
+            'What\'s a typical bedtime for this age?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qWindingDownSmoother,
+            'How can I make winding down smoother?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qNightWakings,
+            'What should I do during night wakings?',
+          ),
         ],
         'Routines': <String>[
-          'How do I start a simple evening routine?',
-          'Tips for smoother morning transitions?',
-          'How to handle routine disruptions?',
+          AppLocale.trStatic(
+            LocaleKeys.qSimpleEveningRoutine,
+            'How do I start a simple evening routine?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qMorningTransitions,
+            'Tips for smoother morning transitions?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qRoutineDisruptions,
+            'How to handle routine disruptions?',
+          ),
         ],
         'Milestones': <String>[
-          'Is this normal for my child\'s age?',
-          'What can I try tonight?',
-          'How can I build a calmer evening routine?',
+          AppLocale.trStatic(
+            LocaleKeys.qIsNormalForChildAge,
+            'Is this normal for my child\'s age?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qWhatCanITryTonight,
+            'What can I try tonight?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qCalmerEveningRoutine,
+            'How can I build a calmer evening routine?',
+          ),
         ],
       };
 
@@ -77,13 +124,13 @@ class BrainyHomeCubit extends Cubit<BrainyHomeState> {
     final String pName =
         (user?.parentName != null && user!.parentName!.trim().isNotEmpty)
         ? user.parentName!.trim()
-        : 'Parent';
+        : AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
     final String cName =
         (child?.childName != null && child!.childName!.trim().isNotEmpty)
         ? child.childName!.trim()
         : (user?.childName != null && user!.childName!.trim().isNotEmpty)
         ? user.childName!.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final List<String> contextQuestions = await _questionsFromRecentContext(
       child,
@@ -132,10 +179,19 @@ class BrainyHomeCubit extends Cubit<BrainyHomeState> {
         return List<String>.from(_topicQuestions['Behaviour']!);
       }
       if (summary.hasSleepSignals && summary.hasBehaviourSignals) {
-        return const <String>[
-          'Why is bedtime harder lately?',
-          'What helps when they\'re overwhelmed?',
-          'What can I try tonight?',
+        return <String>[
+          AppLocale.trStatic(
+            LocaleKeys.defaultQuestionBedtimeHarder,
+            'Why is bedtime harder lately?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qWhatHelpsOverwhelmed,
+            'What helps when they\'re overwhelmed?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qWhatCanITryTonight,
+            'What can I try tonight?',
+          ),
         ];
       }
     } catch (_) {}

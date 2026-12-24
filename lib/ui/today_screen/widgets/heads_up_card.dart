@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -38,7 +40,19 @@ class HeadsUpCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InfoChip(chipTitle: isHealthNote ? 'Health note' : 'Calm heads-up'),
+          InfoChip(
+            chipTitle: isHealthNote
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.healthNoteChip,
+                    'Health note',
+                  )
+                : AppLocale.tr(
+                    context,
+                    LocaleKeys.calmHeadsUpChip,
+                    'Calm heads-up',
+                  ),
+          ),
           InkWell(
             borderRadius: BorderRadius.circular(16.r),
             onTap: isHealthNote
@@ -85,14 +99,22 @@ class HeadsUpCard extends StatelessWidget {
           if (!isHealthNote) ...[
             16.spaceH,
             AppButton(
-              title: 'See calm plan',
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.seeCalmPlanButton,
+                'See calm plan',
+              ),
               onTap: () {
                 context.push(RoutePaths.calmPlan);
               },
             ),
             12.spaceH,
             AppButton(
-              title: 'Play audio',
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.playAudioButton,
+                'Play audio',
+              ),
               backgroundColor: Colors.white,
               textColor: greyColor9,
               onTap: () {

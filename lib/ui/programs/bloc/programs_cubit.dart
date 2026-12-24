@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/programs_catalog.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -125,8 +127,11 @@ class ProgramsCubit extends Cubit<ProgramsState> {
     if (res is Data<ProgramProgressModel>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        progressStatus: const ApiResultStatus.data(
-          data: 'Lesson progress saved.',
+        progressStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.lessonProgressSaved,
+            'Lesson progress saved.',
+          ),
         ),
       );
     } else if (res is Error<ProgramProgressModel>) {

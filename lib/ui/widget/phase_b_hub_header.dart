@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -35,7 +37,7 @@ class PhaseBHubHeader extends StatelessWidget {
         ? childName!.trim()
         : (activeChild?.childName?.trim().isNotEmpty ?? false)
         ? activeChild!.childName!.trim()
-        : 'Child';
+        : AppLocale.tr(context, LocaleKeys.child, 'Child');
     final String resolvedSubtitle = (subtitle != null)
         ? subtitle!
         : AgeUtils.childAgeSubtitle(activeChild);

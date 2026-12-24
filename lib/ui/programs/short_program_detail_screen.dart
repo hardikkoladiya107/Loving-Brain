@@ -102,7 +102,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                   ),
                   if (lesson.keyTakeaways.isNotEmpty) ...<Widget>[
                     14.spaceH,
-                    'Key takeaways'.appText(
+                    AppLocale.tr(
+                      sheetContext,
+                      LocaleKeys.keyTakeawaysHeading,
+                      'Key takeaways',
+                    ).appText(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
@@ -136,7 +140,17 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                   AppButton(
                     height: 48.h,
                     padding: EdgeInsets.zero,
-                    title: isDone ? 'Completed' : 'Mark lesson complete',
+                    title: isDone
+                        ? AppLocale.tr(
+                            sheetContext,
+                            LocaleKeys.completedLabel,
+                            'Completed',
+                          )
+                        : AppLocale.tr(
+                            sheetContext,
+                            LocaleKeys.markLessonComplete,
+                            'Mark lesson complete',
+                          ),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
                       if (!isDone) {
@@ -147,13 +161,16 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                     },
                   ),
                 ] else ...<Widget>[
-                  'This full lesson is included with LovingBrain Plus. Clinic Care Pass covers clinic care and vaccination; short programs are an optional Plus upgrade.'
-                      .appText(
-                        fontSize: 14,
-                        color: greyColor6,
-                        height: 1.4,
-                        textAlign: TextAlign.start,
-                      ),
+                  AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.lessonIncludedWithPlusNotice,
+                    'This full lesson is included with LovingBrain Plus. Clinic Care Pass covers clinic care and vaccination; short programs are an optional Plus upgrade.',
+                  ).appText(
+                    fontSize: 14,
+                    color: greyColor6,
+                    height: 1.4,
+                    textAlign: TextAlign.start,
+                  ),
                   if (PilotFeatureFlags
                       .instance
                       .enablePaidSubscriptions) ...<Widget>[
@@ -161,7 +178,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                     AppButton(
                       height: 48.h,
                       padding: EdgeInsets.zero,
-                      title: 'Explore membership',
+                      title: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.exploreMembershipAction,
+                        'Explore membership',
+                      ),
                       onTap: () async {
                         Navigator.of(sheetContext).pop();
                         await context.push(RoutePaths.membership);
@@ -282,7 +303,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               _buildTogglePill(
-                label: 'Overview',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.overviewTab,
+                  'Overview',
+                ),
                 active: !state.startedLearningView,
                 onTap: () => cubit.enterLearningView(false),
               ),
@@ -418,12 +443,24 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
               Expanded(
                 child:
                     (MembershipRepo.instance.hasPlusContentAccess()
-                            ? 'Included with your LovingBrain Plus membership.'
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.includedWithYourPlusMembership,
+                                'Included with your LovingBrain Plus membership.',
+                              )
                             : !PilotFeatureFlags
                                   .instance
                                   .enablePaidSubscriptions
-                            ? 'Unlocked during preview · All guides are open right now.'
-                            : 'Preview the first guide free · Full guides are included with LovingBrain Plus.')
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.unlockedDuringPreviewNotice,
+                                'Unlocked during preview · All guides are open right now.',
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.previewFirstGuidePlusRest,
+                                'Preview the first guide free · Full guides are included with LovingBrain Plus.',
+                              ))
                         .appText(
                           fontSize: 12.5,
                           color: greyColor,
@@ -451,8 +488,14 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                   child: Row(
                     children: <Widget>[
                       Expanded(
-                        child: 'Course plan (${program.lessons.length} guides)'
-                            .appText(
+                        child: AppLocale.tr(
+                          context,
+                          LocaleKeys.coursePlanGuidesCount,
+                          'Course plan (${program.lessons.length} guides)',
+                          namedArgs: <String, String>{
+                            'count': program.lessons.length.toString(),
+                          },
+                        ).appText(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: darkBlue,
@@ -522,7 +565,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             ),
           ),
           onPressed: () => _openLessonSheet(context, modeData, previewLesson),
-          child: 'Preview a lesson'.appText(
+          child: AppLocale.tr(
+            context,
+            LocaleKeys.previewALessonButton,
+            'Preview a lesson',
+          ).appText(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
             color: darkBlue,
@@ -579,7 +626,15 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                 textAlign: TextAlign.start,
               ),
               4.spaceH,
-              '$doneCount of $total lessons completed'.appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.lessonsCompletedFraction,
+                '$doneCount of $total lessons completed',
+                namedArgs: <String, String>{
+                  'done': doneCount.toString(),
+                  'total': total.toString(),
+                },
+              ).appText(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: Color(program.accentColorHex),
@@ -616,7 +671,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
           children: <Widget>[
             Expanded(
               child: _buildWorkspaceTab(
-                label: 'Lessons',
+                label: AppLocale.tr(context, LocaleKeys.lessonsTab, 'Lessons'),
                 selected: state.activeTabIndex == 0,
                 onTap: () => cubit.setTab(0),
               ),
@@ -624,7 +679,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             8.spaceW,
             Expanded(
               child: _buildWorkspaceTab(
-                label: 'Resources',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.resourcesTab,
+                  'Resources',
+                ),
                 selected: state.activeTabIndex == 1,
                 onTap: () => cubit.setTab(1),
               ),
@@ -632,7 +691,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             8.spaceW,
             Expanded(
               child: _buildWorkspaceTab(
-                label: 'Action plan',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.actionPlanTab,
+                  'Action plan',
+                ),
                 selected: state.activeTabIndex == 2,
                 onTap: () => cubit.setTab(2),
               ),
@@ -648,9 +711,9 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             state.completedLessonIds,
           )
         else if (state.activeTabIndex == 1)
-          _buildResourcesTab(program)
+          _buildResourcesTab(context, program)
         else
-          _buildActionPlanTab(program),
+          _buildActionPlanTab(context, program),
       ],
     );
   }
@@ -747,7 +810,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                         color: const Color(0xFFF3F2FF),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: 'Free'.appText(
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.freeBadge,
+                        'Free',
+                      ).appText(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: secondaryColor,
@@ -764,7 +831,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                         color: const Color(0xFFFFF4E5),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: 'Plus'.appText(
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.plusBadge,
+                        'Plus',
+                      ).appText(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: primaryColor,
@@ -780,7 +851,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
     );
   }
 
-  Widget _buildResourcesTab(ShortProgramItem program) {
+  Widget _buildResourcesTab(BuildContext context, ShortProgramItem program) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
@@ -792,20 +863,27 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          'Everyday reference checklist'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.everydayReferenceChecklistTitle,
+            'Everyday reference checklist',
+          ).appText(
             fontSize: 16,
             fraunces: true,
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
           8.spaceH,
-          'Use these short notes to prepare calm questions before routine pediatrician or family check-ins.'
-              .appText(
-                fontSize: 13,
-                color: greyColor6,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.referenceChecklistDesc,
+            'Use these short notes to prepare calm questions before routine pediatrician or family check-ins.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor6,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
           10.spaceH,
           program.reviewerNote.appText(
             fontSize: 12,
@@ -818,7 +896,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
     );
   }
 
-  Widget _buildActionPlanTab(ShortProgramItem program) {
+  Widget _buildActionPlanTab(BuildContext context, ShortProgramItem program) {
     final List<String> takeaways = <String>[
       for (final ShortProgramLessonItem lesson in program.lessons)
         ...lesson.keyTakeaways,
@@ -834,7 +912,11 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          'Gentle action plan'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.gentleActionPlanTitle,
+            'Gentle action plan',
+          ).appText(
             fontSize: 16,
             fraunces: true,
             color: darkBlue,

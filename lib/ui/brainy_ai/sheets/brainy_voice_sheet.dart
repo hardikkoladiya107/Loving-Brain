@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
@@ -198,10 +200,13 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                         maxLines: 4,
                         onChanged: cubit.setPreviewText,
                         style: getTextStyle(fontSize: 14.sp, color: darkBlue),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           border: InputBorder.none,
-                          hintText:
-                              'Edit what Brainy heard (optional), or send voice note',
+                          hintText: AppLocale.tr(
+                            context,
+                            LocaleKeys.editBrainyHeardHint,
+                            'Edit what Brainy heard (optional), or send voice note',
+                          ),
                         ),
                       ),
                     ),
@@ -239,7 +244,11 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                             ),
                             10.spaceW,
                             Expanded(
-                              child: "Speak Brainy's reply aloud".appText(
+                              child: AppLocale.tr(
+                                context,
+                                LocaleKeys.speakBrainyReplyAloud,
+                                "Speak Brainy's reply aloud",
+                              ).appText(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: darkBlue,
@@ -257,14 +266,25 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                                     : Colors.white,
                                 borderRadius: BorderRadius.circular(12.r),
                               ),
-                              child: (state.autoSpeakReply ? 'On' : 'Off')
-                                  .appText(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: state.autoSpeakReply
-                                        ? Colors.white
-                                        : greyColor6,
-                                  ),
+                              child:
+                                  (state.autoSpeakReply
+                                          ? AppLocale.tr(
+                                              context,
+                                              LocaleKeys.voiceToggleOn,
+                                              'On',
+                                            )
+                                          : AppLocale.tr(
+                                              context,
+                                              LocaleKeys.voiceToggleOff,
+                                              'Off',
+                                            ))
+                                      .appText(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: state.autoSpeakReply
+                                            ? Colors.white
+                                            : greyColor6,
+                                      ),
                             ),
                           ],
                         ),
@@ -285,8 +305,16 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                       Expanded(
                         child: AppButton(
                           title: state.awaitingConfirm
-                              ? 'Record again'
-                              : 'Cancel',
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.recordAgain,
+                                  'Record again',
+                                )
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.cancel,
+                                  'Cancel',
+                                ),
                           onTap: () async {
                             if (state.awaitingConfirm) {
                               await cubit.retryRecording();
@@ -467,12 +495,32 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
   }
 
   String _headline(BrainyVoiceState state) {
-    if (state.recordingFailed) return 'Microphone unavailable';
-    if (state.isProcessing) return 'Listening to your question';
+    if (state.recordingFailed) {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.microphoneUnavailable,
+        'Microphone unavailable',
+      );
+    }
+    if (state.isProcessing) {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.listeningToQuestion,
+        'Listening to your question',
+      );
+    }
     if (state.awaitingConfirm) {
       return state.previewText.trim().isNotEmpty
-          ? 'Ready to ask Brainy'
-          : 'Voice question ready';
+          ? AppLocale.tr(
+              context,
+              LocaleKeys.readyToAskBrainy,
+              'Ready to ask Brainy',
+            )
+          : AppLocale.tr(
+              context,
+              LocaleKeys.voiceQuestionReady,
+              'Voice question ready',
+            );
     }
     return _clock(state.elapsedSeconds);
   }
@@ -481,23 +529,49 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
     if (state.recordingFailed) {
       return state.errorMessage.trim().isNotEmpty
           ? state.errorMessage
-          : 'You can still type your message.';
+          : AppLocale.tr(
+              context,
+              LocaleKeys.youCanStillTypeMessage,
+              'You can still type your message.',
+            );
     }
     if (state.isProcessing) {
-      return 'Transcribing what you said…';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.transcribingWhatYouSaid,
+        'Transcribing what you said…',
+      );
     }
     if (state.awaitingConfirm) {
-      return 'Review or edit what Brainy heard, then send.';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.reviewOrEditHeard,
+        'Review or edit what Brainy heard, then send.',
+      );
     }
-    return 'Speak your question in English, Malayalam, Hindi, or Tamil. Tap Done when finished.';
+    return AppLocale.tr(
+      context,
+      LocaleKeys.speakQuestionMultilingualHint,
+      'Speak your question in English, Malayalam, Hindi, or Tamil. Tap Done when finished.',
+    );
   }
 
   String _primaryTitle(BrainyVoiceState state) {
-    if (state.isProcessing) return 'Transcribing...';
-    if (!state.awaitingConfirm) return 'Done';
+    if (state.isProcessing) {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.transcribingLoading,
+        'Transcribing...',
+      );
+    }
+    if (!state.awaitingConfirm) {
+      return AppLocale.tr(context, LocaleKeys.done, 'Done');
+    }
     final String custom = (widget.actionButtonTitle ?? '').trim();
     if (custom.isNotEmpty) return custom;
-    return widget.addsToMessage ? 'Add to message' : 'Ask Brainy';
+    return widget.addsToMessage
+        ? AppLocale.tr(context, LocaleKeys.addToMessage, 'Add to message')
+        : AppLocale.tr(context, LocaleKeys.askBrainyAction, 'Ask Brainy');
   }
 
   String _clock(int totalSeconds) {

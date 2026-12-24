@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -84,7 +86,11 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                       ),
                     ),
                     32.spaceH,
-                    "Saved Guidance".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.savedGuidanceTitle,
+                      "Saved Guidance",
+                    ).appText(
                       fontSize: 28,
                       color: darkBlue,
                       fraunces: true,
@@ -101,14 +107,22 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                         ),
                         child: Column(
                           children: [
-                            'Could not load saved guidance'.appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.brainySavedLoadError,
+                              'Could not load saved guidance',
+                            ).appText(
                               fontSize: 16,
                               color: darkBlue,
                               fontWeight: FontWeight.w700,
                             ),
                             12.spaceH,
                             AppButton(
-                              title: 'Try again',
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.tryAgainAction,
+                                'Try again',
+                              ),
                               onTap: () {
                                 context
                                     .read<BrainySavedGuidanceCubit>()
@@ -140,26 +154,39 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                               color: primaryColor,
                             ),
                             16.spaceH,
-                            "No saved guidance yet".appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.noSavedGuidanceYet,
+                              "No saved guidance yet",
+                            ).appText(
                               fontSize: 18,
                               color: darkBlue,
                               fontWeight: FontWeight.bold,
                             ),
                             8.spaceH,
-                            "Tap the bookmark icon on any Brainy answer to save it here for quick reference."
-                                .appText(
-                                  fontSize: 13,
-                                  color: greyColor,
-                                  textAlign: TextAlign.center,
-                                  height: 1.4,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.tapBookmarkToSaveDesc,
+                              "Tap the bookmark icon on any Brainy answer to save it here for quick reference.",
+                            ).appText(
+                              fontSize: 13,
+                              color: greyColor,
+                              textAlign: TextAlign.center,
+                              height: 1.4,
+                            ),
                           ],
                         ),
                       ),
                     ],
                     if (state.sleepItems.isNotEmpty) ...[
                       32.spaceH,
-                      _buildSectionTitle("SLEEP"),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.sleepUpper,
+                          "SLEEP",
+                        ),
+                      ),
                       12.spaceH,
                       ...state.sleepItems.map((BrainySavedItem item) {
                         return Padding(
@@ -170,7 +197,14 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     ],
                     if (state.behaviourItems.isNotEmpty) ...[
                       32.spaceH,
-                      _buildSectionTitle("BEHAVIOUR", color: greyColor11),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.behaviourUpper,
+                          "BEHAVIOUR",
+                        ),
+                        color: greyColor11,
+                      ),
                       12.spaceH,
                       ...state.behaviourItems.map((BrainySavedItem item) {
                         return Padding(
@@ -181,7 +215,13 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     ],
                     if (state.parentWellbeingItems.isNotEmpty) ...[
                       32.spaceH,
-                      _buildSectionTitle("PARENT WELLBEING"),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.parentWellbeingUpper,
+                          "PARENT WELLBEING",
+                        ),
+                      ),
                       12.spaceH,
                       ...state.parentWellbeingItems.map((BrainySavedItem item) {
                         return Padding(
@@ -303,14 +343,22 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  'Saved answer'.appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.savedAnswerLabel,
+                    'Saved answer',
+                  ).appText(
                     fontSize: 20,
                     fraunces: true,
                     color: darkBlue,
                   ),
                   16.spaceH,
                   if ((item.whatMayBeHappeningHeadline ?? '').isNotEmpty) ...[
-                    'What may be happening'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.chipWhatMayBeHappening,
+                      'What may be happening',
+                    ).appText(
                       fontSize: 12,
                       color: primaryColor,
                       fontWeight: FontWeight.w700,
@@ -331,7 +379,11 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     16.spaceH,
                   ],
                   if ((item.whatToTryNowHeadline ?? '').isNotEmpty) ...[
-                    'What to try now'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.chipWhatToTryNow,
+                      'What to try now',
+                    ).appText(
                       fontSize: 12,
                       color: secondaryColor,
                       fontWeight: FontWeight.w700,
@@ -352,7 +404,11 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     16.spaceH,
                   ],
                   if ((item.whenToGetHelpHeadline ?? '').isNotEmpty) ...[
-                    'When to get help'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.chipWhenToGetHelp,
+                      'When to get help',
+                    ).appText(
                       fontSize: 12,
                       color: secondaryColor,
                       fontWeight: FontWeight.w700,

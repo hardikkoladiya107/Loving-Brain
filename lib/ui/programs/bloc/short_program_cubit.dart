@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
@@ -89,7 +91,12 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
     if (!unlocked) {
       changeProps(
         lessonStatus: ApiResultStatus.error(
-          error: Exception('Unlock full lessons with LovingBrain Plus.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.unlockFullLessonsWithPlus,
+              'Unlock full lessons with LovingBrain Plus.',
+            ),
+          ),
         ),
       );
       return;
@@ -102,7 +109,12 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
     changeProps(
       completedLessonIds: updated,
       startedLearningView: true,
-      lessonStatus: const ApiResultStatus.data(data: 'Lesson completed.'),
+      lessonStatus: ApiResultStatus.data(
+        data: AppLocale.trStatic(
+          LocaleKeys.lessonCompletedToast,
+          'Lesson completed.',
+        ),
+      ),
     );
   }
 }

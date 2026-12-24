@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 
 class StatusPill extends StatelessWidget {
   final String text;
+  final String? localeKey;
   final Color textColor;
   final Color backgroundColor;
   final Widget? leading;
@@ -13,6 +16,7 @@ class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
     required this.text,
+    this.localeKey,
     required this.textColor,
     required this.backgroundColor,
     this.leading,
@@ -21,7 +25,8 @@ class StatusPill extends StatelessWidget {
 
   factory StatusPill.linked() {
     return StatusPill(
-      text: "Linked",
+      text: 'Linked',
+      localeKey: LocaleKeys.linkedStatusLabel,
       textColor: greenColor,
       backgroundColor: lightGreenColor,
       leading: Container(
@@ -37,7 +42,8 @@ class StatusPill extends StatelessWidget {
 
   factory StatusPill.awaitingResponse() {
     return StatusPill(
-      text: "Awaiting response",
+      text: 'Awaiting response',
+      localeKey: LocaleKeys.awaitingResponseStatus,
       textColor: yellowColor1,
       backgroundColor: lightYellowColor,
       leading: Container(
@@ -53,7 +59,8 @@ class StatusPill extends StatelessWidget {
 
   factory StatusPill.pending() {
     return StatusPill(
-      text: "Pending",
+      text: 'Pending',
+      localeKey: LocaleKeys.pending,
       textColor: yellowColor1,
       backgroundColor: lightYellowColor,
       leading: Icon(Icons.stars, color: yellowColor1, size: 14.sp),
@@ -62,7 +69,8 @@ class StatusPill extends StatelessWidget {
 
   factory StatusPill.accepted() {
     return StatusPill(
-      text: "Accepted",
+      text: 'Accepted',
+      localeKey: LocaleKeys.statusAccepted,
       textColor: const Color(0xFF2E7D32),
       backgroundColor: const Color(0xFFE8F5E9),
       leading: Icon(
@@ -87,7 +95,10 @@ class StatusPill extends StatelessWidget {
         children: [
           if (leading != null) ...[leading!, 6.spaceW],
           Flexible(
-            child: text.appText(
+            child: (localeKey != null
+                    ? AppLocale.tr(context, localeKey!, text)
+                    : text)
+                .appText(
               fontSize: 12,
               color: textColor,
               fontWeight: FontWeight.w500,

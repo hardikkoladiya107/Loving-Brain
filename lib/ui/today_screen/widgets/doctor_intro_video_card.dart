@@ -1,7 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -28,10 +30,18 @@ class DoctorIntroVideoCard extends StatelessWidget {
 
     final String title = config.doctorIntroTitle.trim().isNotEmpty
         ? config.doctorIntroTitle.trim()
-        : 'A welcome from our doctor';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.welcomeFromDoctorTitle,
+            'A welcome from our doctor',
+          );
     final String subtitle = config.doctorIntroSubtitle.trim().isNotEmpty
         ? config.doctorIntroSubtitle.trim()
-        : 'Get to know LovingBrain in 60 seconds.';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.getToKnowLovingBrain60s,
+            'Get to know LovingBrain in 60 seconds.',
+          );
     final String duration = config.doctorIntroDurationLabel.trim().isNotEmpty
         ? config.doctorIntroDurationLabel.trim()
         : '1:00';
@@ -143,7 +153,14 @@ class DoctorIntroVideoCard extends StatelessWidget {
               ),
               if (config.doctorIntroDoctorName.trim().isNotEmpty) ...<Widget>[
                 8.spaceH,
-                'with ${config.doctorIntroDoctorName.trim()}'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.withDoctorName,
+                  'with ${config.doctorIntroDoctorName.trim()}',
+                  namedArgs: <String, String>{
+                    'doctorName': config.doctorIntroDoctorName.trim(),
+                  },
+                ).appText(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: secondaryColor,
@@ -332,7 +349,11 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
   Widget build(BuildContext context) {
     final String title = widget.config.doctorIntroTitle.trim().isNotEmpty
         ? widget.config.doctorIntroTitle.trim()
-        : 'A welcome from our doctor';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.welcomeFromDoctorTitle,
+            'A welcome from our doctor',
+          );
     final String doctorName = widget.config.doctorIntroDoctorName.trim();
     final String videoUrl = widget.config.doctorIntroVideoUrl.trim();
 
@@ -431,13 +452,16 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
               ),
             ],
             14.spaceH,
-            'LovingBrain works alongside your pediatrician with practical daily tracking, sleep forecasts, and calm parent guidance.'
-                .appText(
-                  fontSize: 13,
-                  color: greyColor6,
-                  height: 1.4,
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.doctorIntroAlongsidePediatricianDesc,
+              'LovingBrain works alongside your pediatrician with practical daily tracking, sleep forecasts, and calm parent guidance.',
+            ).appText(
+              fontSize: 13,
+              color: greyColor6,
+              height: 1.4,
+              textAlign: TextAlign.start,
+            ),
           ],
         ),
       ),
@@ -477,14 +501,17 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
                   size: 40.sp,
                 ),
                 8.spaceH,
-                'Doctor welcome video will play here as soon as the video link is published in remote config.'
-                    .appText(
-                      fontSize: 12.5,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      textAlign: TextAlign.center,
-                      height: 1.35,
-                    ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.doctorVideoRemoteConfigPlaceholder,
+                  'Doctor welcome video will play here as soon as the video link is published in remote config.',
+                ).appText(
+                  fontSize: 12.5,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  textAlign: TextAlign.center,
+                  height: 1.35,
+                ),
               ],
             ),
           ),
@@ -498,7 +525,11 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              'Could not load the video inside the app right now.'.appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.couldNotLoadVideoInApp,
+                'Could not load the video inside the app right now.',
+              ).appText(
                 fontSize: 13,
                 color: Colors.white,
                 textAlign: TextAlign.center,
@@ -515,7 +546,11 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
                     launchUrl(uri, mode: LaunchMode.externalApplication);
                   }
                 },
-                child: 'Open video link'.appText(
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.openVideoLinkAction,
+                  'Open video link',
+                ).appText(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,

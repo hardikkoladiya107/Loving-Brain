@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
@@ -26,7 +28,14 @@ class NiceWorkCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const InfoChip(iconData: Icons.stars_rounded, chipTitle: 'Nice work'),
+          InfoChip(
+            iconData: Icons.stars_rounded,
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.niceWorkChip,
+              'Nice work',
+            ),
+          ),
           10.spaceH,
           state.niceWorkTitle.appText(
             fontSize: 16,

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -68,15 +70,30 @@ class ViewSupportSheet extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    'A guided sleep journey may help'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.guidedSleepJourneyTitle,
+                      'A guided sleep journey may help',
+                    ).appText(
                       fontSize: 28,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     SizedBox(height: 8.h),
                     (daysCount >= 3
-                            ? 'Sleep has been inconsistent for $daysCount days · a guided sleep journey may help you build a more consistent routine.'
-                            : 'A guided sleep journey can help support your child\'s emerging sleep rhythm and build a calm, consistent routine.')
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.guidedSleepJourneyInconsistentDesc,
+                                'Sleep has been inconsistent for $daysCount days · a guided sleep journey may help you build a more consistent routine.',
+                                namedArgs: <String, String>{
+                                  'days': daysCount.toString(),
+                                },
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.guidedSleepJourneyGeneralDesc,
+                                "A guided sleep journey can help support your child's emerging sleep rhythm and build a calm, consistent routine.",
+                              ))
                         .appText(
                           fontSize: 12,
                           color: greyColor6,
@@ -88,7 +105,11 @@ class ViewSupportSheet extends StatelessWidget {
               ).appPadding(all: 16),
               12.spaceH,
               AppButton(
-                title: 'View support',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.viewSupportButton,
+                  'View support',
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   context.push(RoutePaths.programRecommendation);
@@ -96,7 +117,11 @@ class ViewSupportSheet extends StatelessWidget {
               ),
               12.spaceH,
               AppButton(
-                title: 'Join waitlist',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.joinWaitlistButton,
+                  'Join waitlist',
+                ),
                 onTap: () async {
                   final TodayCubit cubit = context.read<TodayCubit>();
                   final String userId = preferences.getUserModel()?.uid ?? '';
@@ -112,9 +137,13 @@ class ViewSupportSheet extends StatelessWidget {
                   // Same cooling-off as "Not now" so the offer does not reappear
                   // on every Today open after joining (Screen 15).
                   await cubit.dismissSupportOffer();
+                  if (!context.mounted) return;
                   showSnackBar(
-                    message:
-                        'You have joined the waitlist. We\'ll let you know when a guided sleep journey opens.',
+                    message: AppLocale.tr(
+                      context,
+                      LocaleKeys.joinedSleepWaitlistToast,
+                      "You have joined the waitlist. We'll let you know when a guided sleep journey opens.",
+                    ),
                     type: SnackBarType.SUCCESS,
                   );
                 },
@@ -122,7 +151,11 @@ class ViewSupportSheet extends StatelessWidget {
                 textColor: greyColor9,
               ),
               AppButton(
-                title: 'Not now',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.notNow,
+                  'Not now',
+                ),
                 onTap: () async {
                   final TodayCubit cubit = context.read<TodayCubit>();
                   await cubit.dismissSupportOffer();

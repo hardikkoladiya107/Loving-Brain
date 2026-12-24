@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
@@ -59,7 +61,13 @@ class NoticedRow extends StatelessWidget {
                             ),
                           ),
                           14.spaceH,
-                          const InfoChip(chipTitle: 'Heads-up'),
+                          InfoChip(
+                            chipTitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.headsUpChip,
+                              'Heads-up',
+                            ),
+                          ),
                           12.spaceH,
                           state.headsUpHeadline.appText(
                             fontSize: 14,
@@ -99,7 +107,13 @@ class NoticedRow extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const InfoChip(chipTitle: 'Noticed'),
+                          InfoChip(
+                            chipTitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.noticedBadge,
+                              'Noticed',
+                            ),
+                          ),
                           10.spaceH,
                           state.noticedTitle.appText(
                             fontSize: 14,

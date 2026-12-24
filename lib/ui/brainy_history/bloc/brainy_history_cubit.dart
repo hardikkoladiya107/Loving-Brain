@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 
@@ -80,7 +82,10 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
               final String title =
                   (data['first_message']?.toString() ?? '').trim().isNotEmpty
                   ? data['first_message'].toString().trim()
-                  : 'Conversation with Brainy';
+                  : AppLocale.trStatic(
+                      LocaleKeys.conversationWithBrainy,
+                      'Conversation with Brainy',
+                    );
               final String? topic = data['topic']?.toString();
 
               DateTime createdAt = now;
@@ -167,12 +172,28 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
       now.month,
       now.day,
     ).difference(DateTime(date.year, date.month, date.day)).inDays;
-    if (days <= 0) return 'Today';
-    if (days == 1) return 'Yesterday';
-    if (days < 7) return '$days days ago';
-    if (days < 14) return 'Last week';
+    if (days <= 0) {
+      return AppLocale.trStatic(LocaleKeys.todayLabel, 'Today');
+    }
+    if (days == 1) {
+      return AppLocale.trStatic(LocaleKeys.yesterdayLabel, 'Yesterday');
+    }
+    if (days < 7) {
+      return AppLocale.trStatic(
+        LocaleKeys.daysAgoCount,
+        '$days days ago',
+        namedArgs: <String, String>{'count': '$days'},
+      );
+    }
+    if (days < 14) {
+      return AppLocale.trStatic(LocaleKeys.lastWeekLabel, 'Last week');
+    }
     final int weeks = (days / 7).floor();
-    return '$weeks weeks ago';
+    return AppLocale.trStatic(
+      LocaleKeys.weeksAgoCount,
+      '$weeks weeks ago',
+      namedArgs: <String, String>{'count': '$weeks'},
+    );
   }
 
   Future<void> deleteConversation(String conversationId) async {

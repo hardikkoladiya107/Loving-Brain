@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 
@@ -83,7 +85,11 @@ class BrainySavedGuidanceCubit extends Cubit<BrainySavedGuidanceState> {
               final Map<String, dynamic> data = doc.data();
               final String topic = data['topic']?.toString().trim() ?? 'Sleep';
               final String title =
-                  data['title']?.toString().trim() ?? 'Saved guidance';
+                  data['title']?.toString().trim() ??
+                  AppLocale.trStatic(
+                    LocaleKeys.savedGuidanceDefaultTitle,
+                    'Saved guidance',
+                  );
               final String? convId = data['conversation_id']?.toString();
 
               DateTime savedAt = now;
@@ -193,13 +199,43 @@ class BrainySavedGuidanceCubit extends Cubit<BrainySavedGuidanceState> {
       now.month,
       now.day,
     ).difference(DateTime(savedAt.year, savedAt.month, savedAt.day)).inDays;
-    if (days <= 0) return 'Saved today';
-    if (days == 1) return 'Saved yesterday';
-    if (days < 7) return 'Saved $days days ago';
-    if (days < 14) return 'Saved 1 week ago';
+    if (days <= 0) {
+      return AppLocale.trStatic(LocaleKeys.savedTodayLabel, 'Saved today');
+    }
+    if (days == 1) {
+      return AppLocale.trStatic(
+        LocaleKeys.savedYesterdayLabel,
+        'Saved yesterday',
+      );
+    }
+    if (days < 7) {
+      return AppLocale.trStatic(
+        LocaleKeys.savedDaysAgoLabel,
+        'Saved $days days ago',
+        namedArgs: <String, String>{'count': '$days'},
+      );
+    }
+    if (days < 14) {
+      return AppLocale.trStatic(
+        LocaleKeys.savedOneWeekAgoLabel,
+        'Saved 1 week ago',
+      );
+    }
     final int weeks = (days / 7).floor();
-    if (weeks < 8) return 'Saved $weeks weeks ago';
-    return 'Saved on ${savedAt.year}-${savedAt.month.toString().padLeft(2, '0')}-${savedAt.day.toString().padLeft(2, '0')}';
+    if (weeks < 8) {
+      return AppLocale.trStatic(
+        LocaleKeys.savedWeeksAgoLabel,
+        'Saved $weeks weeks ago',
+        namedArgs: <String, String>{'count': '$weeks'},
+      );
+    }
+    final String dateStr =
+        '${savedAt.year}-${savedAt.month.toString().padLeft(2, '0')}-${savedAt.day.toString().padLeft(2, '0')}';
+    return AppLocale.trStatic(
+      LocaleKeys.savedOnDateLabel,
+      'Saved on $dateStr',
+      namedArgs: <String, String>{'date': dateStr},
+    );
   }
 
   @override

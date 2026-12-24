@@ -183,7 +183,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      (isRestTogether ? 'Rest Together' : 'LovingBrain Plus')
+                      (isRestTogether
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.restTogetherTitle,
+                                  'Rest Together',
+                                )
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.lovingBrainPlusName,
+                                  'LovingBrain Plus',
+                                ))
                           .appText(
                             fontSize: 22,
                             fraunces: true,
@@ -192,8 +202,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                       4.spaceH,
                       (isRestTogether
-                              ? '21-day guided sleep program · mentor support'
-                              : 'Monthly membership · self-paced library & Q&A allowance')
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.restTogetherSummarySubtitle,
+                                  '21-day guided sleep program · mentor support',
+                                )
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.plusSummarySubtitle,
+                                  'Monthly membership · self-paced library & Q&A allowance',
+                                ))
                           .appText(
                             fontSize: 13.5,
                             color: greyColor6,
@@ -205,14 +223,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Row(
                         children: <Widget>[
                           Expanded(
-                            child: 'Total due today'.appText(
+                            child: AppLocale.tr(
+                              context,
+                              LocaleKeys.totalDueTodayLabel,
+                              'Total due today',
+                            ).appText(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: greyColor,
                               textAlign: TextAlign.start,
                             ),
                           ),
-                          (isRestTogether ? '₹$amount' : '₹$amount / month')
+                          (isRestTogether
+                                  ? '₹$amount'
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.inrAmountPerMonth,
+                                      '₹$amount / month',
+                                      namedArgs: <String, String>{
+                                        'amount': amount.toString(),
+                                      },
+                                    ))
                               .appText(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
@@ -234,8 +265,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                         child:
                             (isRestTogether
-                                    ? 'No recurring charge · One-time enrollment'
-                                    : 'Renews monthly · Cancel anytime before renewal')
+                                    ? AppLocale.tr(
+                                        context,
+                                        LocaleKeys.noRecurringOneTime,
+                                        'No recurring charge · One-time enrollment',
+                                      )
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys.renewsMonthlyCancelAnytime,
+                                        'Renews monthly · Cancel anytime before renewal',
+                                      ))
                                 .appText(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -261,7 +300,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        'Payment did not complete'.appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.paymentDidNotComplete,
+                          'Payment did not complete',
+                        ).appText(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: darkBlue,
@@ -295,7 +338,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           child: Row(
                             children: <Widget>[
                               Expanded(
-                                child: 'Terms & cancellation notice'.appText(
+                                child: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.termsAndCancellationNotice,
+                                  'Terms & cancellation notice',
+                                ).appText(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   color: darkBlue,
@@ -317,8 +364,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
                           child:
                               (isRestTogether
-                                      ? 'One-time enrollment grants access to Rest Together modules and mentor Q&A. Does not auto-renew. Educational coaching is not personal medical advice.'
-                                      : 'Plus renews monthly until cancelled. Cancelling stops future charges while keeping access until period end. Educational guidance is not personal medical advice.')
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys.restTogetherTermsBody,
+                                          'One-time enrollment grants access to Rest Together modules and mentor Q&A. Does not auto-renew. Educational coaching is not personal medical advice.',
+                                        )
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.plusTermsBody,
+                                          'Plus renews monthly until cancelled. Cancelling stops future charges while keeping access until period end. Educational guidance is not personal medical advice.',
+                                        ))
                                   .appText(
                                     fontSize: 12.5,
                                     color: greyColor6,

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -32,7 +34,7 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
     final String? childName = child?.childName?.trim();
     final String cName = (childName != null && childName.isNotEmpty)
         ? childName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     changeProps(childName: cName, fetchStatus: const ApiResultStatus.loading());
     await _loadCaregivers();
@@ -306,21 +308,24 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
           ? rawEmail.split('@')[0].toLowerCase()
           : '';
 
-      String name = 'Partner';
+      String name = AppLocale.trStatic(LocaleKeys.rolePartner, 'Partner');
       if (partnerName != null &&
           partnerName.isNotEmpty &&
           partnerName.toLowerCase() != emailLocal) {
         name = partnerName;
       } else if (rel != null && rel.isNotEmpty) {
-        name = rel;
+        name = _localizeRoleDisplay(rel);
       } else if (dispName != null &&
           dispName.isNotEmpty &&
           !dispName.contains('@') &&
           dispName.toLowerCase() != emailLocal &&
-          dispName != 'Parent') {
+          dispName != 'Parent' &&
+          dispName != AppLocale.trStatic(LocaleKeys.roleParent, 'Parent')) {
         name = dispName;
       } else {
-        name = rel?.isNotEmpty == true ? rel! : 'Co-Parent';
+        name = rel?.isNotEmpty == true
+            ? _localizeRoleDisplay(rel!)
+            : AppLocale.trStatic(LocaleKeys.roleCoParent, 'Co-Parent');
       }
       final bool isPartnerOwner = pid == ownerUid;
 
@@ -360,7 +365,13 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
         ? fromParent
         : (toEmail.isNotEmpty
               ? toEmail
-              : (inviteCode.isNotEmpty ? 'Code: $inviteCode' : ''));
+              : (inviteCode.isNotEmpty
+                    ? AppLocale.trStatic(
+                        LocaleKeys.codeColonValue,
+                        'Code: $inviteCode',
+                        namedArgs: <String, String>{'code': inviteCode},
+                      )
+                    : ''));
     int daysRemaining = 14;
     final DateTime now = DateTime.now();
     if (item['expires_at'] != null) {
@@ -383,16 +394,57 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
     return CaregiverItem(
       id: id,
       name: status == 'Respond'
-          ? (fromParent.isNotEmpty ? fromParent : 'Family invite')
+          ? (fromParent.isNotEmpty
+                ? fromParent
+                : AppLocale.trStatic(
+                    LocaleKeys.familyInviteDefaultTitle,
+                    'Family invite',
+                  ))
           : (inviteCode.isNotEmpty && toEmail.isEmpty
-                ? 'Partner invite code ($inviteCode)'
-                : (role.isNotEmpty ? role : toEmail)),
+                ? AppLocale.trStatic(
+                    LocaleKeys.partnerInviteCodeParens,
+                    'Partner invite code ($inviteCode)',
+                    namedArgs: <String, String>{'code': inviteCode},
+                  )
+                : (role.isNotEmpty ? _localizeRoleDisplay(role) : toEmail)),
       email: displayEmail,
       role: role,
       status: status,
       daysRemaining: daysRemaining,
       inviteCode: inviteCode,
     );
+  }
+
+  String _localizeRoleDisplay(String raw) {
+    switch (raw.trim()) {
+      case 'Partner':
+        return AppLocale.trStatic(LocaleKeys.rolePartner, 'Partner');
+      case 'Parent':
+        return AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
+      case 'Co-Parent':
+        return AppLocale.trStatic(LocaleKeys.roleCoParent, 'Co-Parent');
+      case 'Primary Parent':
+        return AppLocale.trStatic(
+          LocaleKeys.rolePrimaryParent,
+          'Primary Parent',
+        );
+      case 'Grandparent':
+        return AppLocale.trStatic(LocaleKeys.roleGrandparent, 'Grandparent');
+      case 'Nanny':
+        return AppLocale.trStatic(LocaleKeys.roleNanny, 'Nanny');
+      case 'Mother':
+        return AppLocale.trStatic(LocaleKeys.roleMother, 'Mother');
+      case 'Father':
+        return AppLocale.trStatic(LocaleKeys.roleFather, 'Father');
+      case 'Guardian':
+        return AppLocale.trStatic(LocaleKeys.roleGuardian, 'Guardian');
+      case 'Caregiver':
+        return AppLocale.trStatic(LocaleKeys.roleCaregiver, 'Caregiver');
+      case 'Other':
+        return AppLocale.trStatic(LocaleKeys.other, 'Other');
+      default:
+        return raw;
+    }
   }
 
   Future<void> leaveFamily() async {

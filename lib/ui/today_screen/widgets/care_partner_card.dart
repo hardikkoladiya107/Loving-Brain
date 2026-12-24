@@ -51,7 +51,11 @@ class CarePartnerCard extends StatelessWidget {
         ? const Color(0xFFFFF3E0)
         : const Color(0xFFEAF7EF);
     final String statusText = isExpiringSoon
-        ? 'Pass Expiring Soon'
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.passExpiringSoon,
+            'Pass Expiring Soon',
+          )
         : AppLocale.tr(
             context,
             LocaleKeys.carePassActiveLabel,

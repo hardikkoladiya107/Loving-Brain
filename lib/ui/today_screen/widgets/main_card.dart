@@ -85,7 +85,11 @@ class MainCard extends StatelessWidget {
     final String confidenceText = state.confidenceLevel.isNotEmpty
         ? state.confidenceLevel[0].toUpperCase() +
               state.confidenceLevel.substring(1)
-        : 'Learning';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.learningConfidenceLabel,
+            'Learning',
+          );
 
     return Container(
       width: double.infinity,
@@ -121,9 +125,16 @@ class MainCard extends StatelessWidget {
                           textAlign: TextAlign.start,
                         ),
                     8.spaceH,
-                    (state.forecastSubtitle.startsWith("Bedtime estimate")
-                            ? state.forecastSubtitle
-                            : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime: {time}', namedArgs: <String, String>{'time': state.bedtimeEstimate})}. ${state.forecastSubtitle}")
+                    (state.forecastSubtitle.startsWith('Bedtime estimate') ||
+                            state.forecastSubtitle.startsWith(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.bedtimeEstimateLabelPrefix,
+                                'Bedtime estimate',
+                              ),
+                            )
+                        ? state.forecastSubtitle
+                        : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime: {time}', namedArgs: <String, String>{'time': state.bedtimeEstimate})}. ${state.forecastSubtitle}")
                         .appText(
                           fontSize: 12,
                           color: greyColor6,
@@ -159,7 +170,12 @@ class MainCard extends StatelessWidget {
                 if (i < 2) 4.spaceW,
               ],
               8.spaceW,
-              "Confidence: $confidenceText".appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.confidenceWithLevel,
+                'Confidence: $confidenceText',
+                namedArgs: <String, String>{'level': confidenceText},
+              ).appText(
                 fontSize: 12,
                 color: greyColor6,
               ),
