@@ -244,16 +244,17 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                             ),
                             10.spaceW,
                             Expanded(
-                              child: AppLocale.tr(
-                                context,
-                                LocaleKeys.speakBrainyReplyAloud,
-                                "Speak Brainy's reply aloud",
-                              ).appText(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: darkBlue,
-                                textAlign: TextAlign.start,
-                              ),
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.speakBrainyReplyAloud,
+                                    "Speak Brainy's reply aloud",
+                                  ).appText(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: darkBlue,
+                                    textAlign: TextAlign.start,
+                                  ),
                             ),
                             Container(
                               padding: EdgeInsets.symmetric(
@@ -349,8 +350,11 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                                         text.trim().isEmpty) {
                                       if (!context.mounted) return;
                                       showSnackBar(
-                                        message:
-                                            'No audio was recorded. Please speak and try again.',
+                                        message: AppLocale.tr(
+                                          context,
+                                          LocaleKeys.brainyNoAudioRecorded,
+                                          'No audio was recorded. Please speak and try again.',
+                                        ),
                                         type: SnackBarType.ERROR,
                                       );
                                       return;
@@ -386,9 +390,13 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                                       : text.trim();
                                   if ((file == null || !await file.exists()) &&
                                       resolvedText.isEmpty) {
+                                    if (!context.mounted) return;
                                     showSnackBar(
-                                      message:
-                                          'No audio was recorded. Please speak and try again.',
+                                      message: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.brainyNoAudioRecorded,
+                                        'No audio was recorded. Please speak and try again.',
+                                      ),
                                       type: SnackBarType.ERROR,
                                     );
                                     return;

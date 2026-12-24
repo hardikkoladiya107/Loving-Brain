@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
@@ -61,7 +63,7 @@ class FeedingCubit extends Cubit<FeedingState> {
         '';
     final String cName = (child?.childName?.trim().isNotEmpty ?? false)
         ? child!.childName!.trim()
-        : 'Child';
+        : AppLocale.trStatic(LocaleKeys.preOpdChildFallback, 'Child');
     final int? ageMonths = AgeUtils.ageInMonthsFromDob(
       child?.childDob ?? child?.expectedDueDate,
     );
@@ -142,11 +144,11 @@ class FeedingCubit extends Cubit<FeedingState> {
       if (log.type == FeedingType.breastfeed && log.breastSide != null) {
         switch (log.breastSide!) {
           case BreastSide.left:
-            return 'Left';
+            return AppLocale.trStatic(LocaleKeys.leftLabel, 'Left');
           case BreastSide.right:
-            return 'Right';
+            return AppLocale.trStatic(LocaleKeys.rightLabel, 'Right');
           case BreastSide.both:
-            return 'Both';
+            return AppLocale.trStatic(LocaleKeys.bothLabel, 'Both');
         }
       }
     }
@@ -182,7 +184,12 @@ class FeedingCubit extends Cubit<FeedingState> {
     if (cid.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Please select a child profile first.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         ),
       );
       return false;

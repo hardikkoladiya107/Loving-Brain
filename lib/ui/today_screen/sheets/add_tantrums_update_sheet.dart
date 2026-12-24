@@ -537,11 +537,11 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                     'Please select an approximate time',
                   ))
               .appText(
-            fontSize: 12,
-            color: Colors.red,
-            fontWeight: FontWeight.w500,
-            textAlign: TextAlign.start,
-          ),
+                fontSize: 12,
+                color: Colors.red,
+                fontWeight: FontWeight.w500,
+                textAlign: TextAlign.start,
+              ),
         ],
       ],
     );

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -59,7 +61,11 @@ class _FamilySnapshotScreenState extends State<FamilySnapshotScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           270.spaceH,
-                          "Here’s your\nfamily snapshot".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.heresYourFamilySnapshotTitle,
+                            'Here’s your\nfamily snapshot',
+                          ).appText(
                             textStyle: getTextStyle(
                               fraunces: true,
                               fontSize: 30,
@@ -67,21 +73,41 @@ class _FamilySnapshotScreenState extends State<FamilySnapshotScreen> {
                             ),
                           ),
                           10.spaceH,
-                          "Based on what you’ve told us about ${state.childName}."
-                              .appText(color: greyColor),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.basedOnWhatToldUsAboutChildDesc,
+                            'Based on what you’ve told us about ${state.childName}.',
+                            namedArgs: <String, String>{
+                              'childName': state.childName,
+                            },
+                          ).appText(color: greyColor),
                           16.spaceH,
                           AppCard(
-                            chipTitle: "What we noticed",
+                            chipTitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.whatWeNoticedHeading,
+                              'What we noticed',
+                            ),
                             title: state.whatWeNoticed,
-                            subtitle:
-                                "We’ll shape your calm routines and daytime rhythms around this window.",
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.shapeCalmRoutinesAroundWindowSub,
+                              'We’ll shape your calm routines and daytime rhythms around this window.',
+                            ),
                           ),
                           16.spaceH,
                           AppCard(
-                            chipTitle: "Try this first",
+                            chipTitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.tryThisFirstHeading,
+                              'Try this first',
+                            ),
                             title: state.tryThisFirst,
-                            subtitle:
-                                "Small consistent shifts help bedtime and routines feel predictable.",
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.smallConsistentShiftsDesc,
+                              'Small consistent shifts help bedtime and routines feel predictable.',
+                            ),
                           ),
                           20.spaceH,
                         ],
@@ -95,7 +121,11 @@ class _FamilySnapshotScreenState extends State<FamilySnapshotScreen> {
                           preferences.putBool(SharedPreference.isLogin, true);
                           context.go(RoutePaths.base);
                         },
-                        title: "Go to Today",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.goToToday,
+                          'Go to Today',
+                        ),
                       ),
                     ),
                   ],

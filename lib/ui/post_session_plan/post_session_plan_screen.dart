@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
@@ -175,7 +176,11 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Your plan".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.yourPlanTitle,
+                            "Your plan",
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -212,7 +217,12 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: "Agreed with ${plan.guideName.toLowerCase()}",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.agreedWithGuideLabel,
+              "Agreed with ${plan.guideName.toLowerCase()}",
+              namedArgs: <String, String>{'name': plan.guideName.toLowerCase()},
+            ),
             iconData: Icons.stars,
             color: secondaryColor,
             bgColor: const Color(0xFFF1EEFF),
@@ -289,7 +299,11 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
 
   Widget _buildNegativeGuidanceCard(PostSessionPlanModel plan) {
     return CommonInfoCard(
-      chipTitle: 'In the meantime',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.inTheMeantimeChip,
+        'In the meantime',
+      ),
       chipIcon: Icons.cancel,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
@@ -329,19 +343,28 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                title: "Back to Journey",
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.journeyBackToJourney,
+                  "Back to Journey",
+                ),
                 onTap: () {
                   context.pop();
                 },
               ),
               16.spaceH,
               BaseButton(
-                child: "View your request".appText(
-                  fontSize: 14,
-                  color: greyColor,
-                  fontWeight: FontWeight.w500,
-                  textAlign: TextAlign.center,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.viewYourRequestBtn,
+                      "View your request",
+                    ).appText(
+                      fontSize: 14,
+                      color: greyColor,
+                      fontWeight: FontWeight.w500,
+                      textAlign: TextAlign.center,
+                    ),
                 onTap: () {
                   context.push(RoutePaths.parentSuccessGuide);
                 },

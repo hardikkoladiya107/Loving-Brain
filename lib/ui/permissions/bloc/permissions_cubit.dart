@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -33,7 +35,9 @@ class PermissionsCubit extends Cubit<PermissionsState> {
     _caregiverId = caregiverId;
     _caregiverEmail = caregiverEmail;
     final String cleanRole = role ?? 'Partner';
-    final String name = caregiverName ?? 'Caregiver';
+    final String name =
+        caregiverName ??
+        AppLocale.trStatic(LocaleKeys.roleCaregiver, 'Caregiver');
     final String email =
         (caregiverEmail != null && caregiverEmail.trim().isNotEmpty)
         ? caregiverEmail.trim()
@@ -241,7 +245,12 @@ class PermissionsCubit extends Cubit<PermissionsState> {
       changeProps(
         isSaving: false,
         saveStatus: ApiResultStatus.error(
-          error: Exception("Cannot modify the primary parent's access."),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.cannotModifyPrimaryParentAccess,
+              "Cannot modify the primary parent's access.",
+            ),
+          ),
         ),
       );
       return false;
@@ -330,7 +339,10 @@ class PermissionsCubit extends Cubit<PermissionsState> {
           isSaving: false,
           saveStatus: ApiResultStatus.error(
             error: Exception(
-              'Failed to sync permissions to cloud. Please try again.',
+              AppLocale.trStatic(
+                LocaleKeys.failedToSyncPermissionsCloud,
+                'Failed to sync permissions to cloud. Please try again.',
+              ),
             ),
           ),
         );
@@ -360,7 +372,12 @@ class PermissionsCubit extends Cubit<PermissionsState> {
       changeProps(
         isSaving: false,
         saveStatus: ApiResultStatus.error(
-          error: Exception("Cannot revoke the primary parent's access."),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.cannotRevokePrimaryParentAccess,
+              "Cannot revoke the primary parent's access.",
+            ),
+          ),
         ),
       );
       return false;
@@ -405,7 +422,12 @@ class PermissionsCubit extends Cubit<PermissionsState> {
       changeProps(
         isSaving: false,
         saveStatus: ApiResultStatus.error(
-          error: Exception('Missing caregiver or child.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.missingCaregiverOrChild,
+              'Missing caregiver or child.',
+            ),
+          ),
         ),
       );
       return false;

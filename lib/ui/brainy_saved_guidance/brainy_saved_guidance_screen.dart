@@ -181,11 +181,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     if (state.sleepItems.isNotEmpty) ...[
                       32.spaceH,
                       _buildSectionTitle(
-                        AppLocale.tr(
-                          context,
-                          LocaleKeys.sleepUpper,
-                          "SLEEP",
-                        ),
+                        AppLocale.tr(context, LocaleKeys.sleepUpper, "SLEEP"),
                       ),
                       12.spaceH,
                       ...state.sleepItems.map((BrainySavedItem item) {
@@ -347,11 +343,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     context,
                     LocaleKeys.savedAnswerLabel,
                     'Saved answer',
-                  ).appText(
-                    fontSize: 20,
-                    fraunces: true,
-                    color: darkBlue,
-                  ),
+                  ).appText(fontSize: 20, fraunces: true, color: darkBlue),
                   16.spaceH,
                   if ((item.whatMayBeHappeningHeadline ?? '').isNotEmpty) ...[
                     AppLocale.tr(

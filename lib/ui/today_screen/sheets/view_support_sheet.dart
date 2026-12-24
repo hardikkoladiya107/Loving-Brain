@@ -151,11 +151,7 @@ class ViewSupportSheet extends StatelessWidget {
                 textColor: greyColor9,
               ),
               AppButton(
-                title: AppLocale.tr(
-                  context,
-                  LocaleKeys.notNow,
-                  'Not now',
-                ),
+                title: AppLocale.tr(context, LocaleKeys.notNow, 'Not now'),
                 onTap: () async {
                   final TodayCubit cubit = context.read<TodayCubit>();
                   await cubit.dismissSupportOffer();

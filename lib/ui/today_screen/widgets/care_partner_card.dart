@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
@@ -67,7 +66,11 @@ class CarePartnerCard extends StatelessWidget {
             LocaleKeys.carePassUntilLabel,
             'Until {date}',
             namedArgs: <String, String>{
-              'date': DateFormat('d MMM yyyy').format(pass.expiresAt!),
+              'date': AppLocale.formatDate(
+                pass.expiresAt!,
+                'd MMM yyyy',
+                context: context,
+              ),
             },
           )
         : '';

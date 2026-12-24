@@ -50,7 +50,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
     if (prefName != null && prefName.isNotEmpty) {
       return prefName;
     }
-    return 'Child';
+    return AppLocale.tr(context, LocaleKeys.preOpdChildFallback, 'Child');
   }
 
   String _milestoneStatusText(
@@ -107,8 +107,16 @@ class _JourneyScreenState extends State<JourneyScreen> {
                   icon: Icons.nightlight_round,
                   iconBg: const Color(0xFFF3F1FC),
                   iconColor: secondaryColor,
-                  title: 'Sleep this week',
-                  subtitle: 'Recorded bedtimes and gentle weekly insights',
+                  title: AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.sleepThisWeekTitle,
+                    'Sleep this week',
+                  ),
+                  subtitle: AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.recordedBedtimesGentleInsightsSub,
+                    'Recorded bedtimes and gentle weekly insights',
+                  ),
                   onTap: () {
                     Navigator.pop(sheetContext);
                     context.push(RoutePaths.sleepPattern);
@@ -119,8 +127,16 @@ class _JourneyScreenState extends State<JourneyScreen> {
                   icon: Icons.auto_graph_rounded,
                   iconBg: const Color(0xFFFFEFE9),
                   iconColor: const Color(0xFFD96443),
-                  title: 'Behaviour patterns',
-                  subtitle: 'Patterns from your recorded difficult moments',
+                  title: AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.behaviourPatternsTitle,
+                    'Behaviour patterns',
+                  ),
+                  subtitle: AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.patternsFromDifficultMomentsSub,
+                    'Patterns from your recorded difficult moments',
+                  ),
                   onTap: () {
                     Navigator.pop(sheetContext);
                     context.push(RoutePaths.behaviourPattern);
@@ -254,19 +270,26 @@ class _JourneyScreenState extends State<JourneyScreen> {
                           ],
                         ),
                         14.spaceH,
-                        'Journey'.appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.navJourney,
+                          'Journey',
+                        ).appText(
                           fontSize: 30,
                           color: darkBlue,
                           fraunces: true,
                           textAlign: TextAlign.start,
                         ),
                         4.spaceH,
-                        'How things have been changing for your family.'
-                            .appText(
-                              fontSize: 14,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.howThingsChangingFamilySub,
+                          'How things have been changing for your family.',
+                        ).appText(
+                          fontSize: 14,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                         16.spaceH,
                         _buildWeeklyReviewCard(context, state),
                         16.spaceH,
@@ -286,7 +309,11 @@ class _JourneyScreenState extends State<JourneyScreen> {
                             LocaleKeys.sleepAndBehaviourPatternsTitle,
                             'Sleep & behaviour patterns',
                           ),
-                          subtitle: 'See weekly sleep windows & calm moments',
+                          subtitle: AppLocale.tr(
+                            context,
+                            LocaleKeys.seeWeeklySleepCalmSub,
+                            'See weekly sleep windows & calm moments',
+                          ),
                           onTap: () => _openPatternsChooser(context),
                         ),
                         12.spaceH,
@@ -301,8 +328,11 @@ class _JourneyScreenState extends State<JourneyScreen> {
                             LocaleKeys.familyTitle,
                             'Family',
                           ),
-                          subtitle:
-                              'Shared updates, family notes & permissions',
+                          subtitle: AppLocale.tr(
+                            context,
+                            LocaleKeys.sharedUpdatesFamilyNotesPermSub,
+                            'Shared updates, family notes & permissions',
+                          ),
                           onTap: () async {
                             await context.push(RoutePaths.family);
                             if (context.mounted) {
@@ -330,8 +360,16 @@ class _JourneyScreenState extends State<JourneyScreen> {
                             icon: Icons.support_agent_rounded,
                             iconBg: const Color(0xFFFFF0E5),
                             iconColor: primaryColor,
-                            title: 'My Experts (1-on-1)',
-                            subtitle: 'Lactation · Sleep & Routine · Coach',
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.myExpertsOneOnOneTitle,
+                              'My Experts (1-on-1)',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.lactationSleepRoutineCoachSub,
+                              'Lactation · Sleep & Routine · Coach',
+                            ),
                             onTap: () async {
                               await context.push(RoutePaths.myExperts);
                               if (context.mounted) {
@@ -346,10 +384,18 @@ class _JourneyScreenState extends State<JourneyScreen> {
                             icon: Icons.assignment_turned_in_rounded,
                             iconBg: const Color(0xFFF1EEFF),
                             iconColor: secondaryColor,
-                            title: 'Specialist Follow-Through Plan',
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.specialistFollowThroughPlanTitle,
+                              'Specialist Follow-Through Plan',
+                            ),
                             subtitle:
                                 state.postSessionPlan?.summary ??
-                                'View agreed non-medical plan',
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.viewAgreedNonMedicalPlanSub,
+                                  'View agreed non-medical plan',
+                                ),
                             onTap: () async {
                               await context.push(RoutePaths.postSessionPlan);
                               if (context.mounted) {
@@ -372,40 +418,108 @@ class _JourneyScreenState extends State<JourneyScreen> {
 
   Widget _buildWeeklyReviewCard(BuildContext context, JourneyState state) {
     final bool insightsReady = state.weeklyInsights != null;
-    String chipTitle = 'Weekly review';
+    String chipTitle = AppLocale.tr(
+      context,
+      LocaleKeys.journeyWeeklyReviewChip,
+      'Weekly review',
+    );
     String titleText = insightsReady
-        ? 'This week’s review is ready'
-        : 'Building this week’s review';
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.thisWeeksReviewIsReadyTitle,
+            'This week’s review is ready',
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.buildingThisWeeksReviewTitle,
+            'Building this week’s review',
+          );
     String subtitleText = insightsReady
-        ? 'See what changed and one small thing to try.'
-        : 'Add a few daily updates to see how your week is shifting.';
-    String buttonText = 'Open review';
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.seeWhatChangedOneSmallTrySub,
+            'See what changed and one small thing to try.',
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.addFewDailyUpdatesSeeShiftSub,
+            'Add a few daily updates to see how your week is shifting.',
+          );
+    String buttonText = AppLocale.tr(
+      context,
+      LocaleKeys.journeyOpenReview,
+      'Open review',
+    );
     String imagePath = Assets.v2.images.imgJournyWeeklyReview.path;
     String targetRoute = RoutePaths.weeklyReview;
 
     if (state.mode == JourneyMode.learning) {
-      chipTitle = 'Weekly review';
-      titleText = 'This week’s review is ready';
-      subtitleText = 'See what changed and one small thing to try.';
-      buttonText = 'Open review';
+      chipTitle = AppLocale.tr(
+        context,
+        LocaleKeys.journeyWeeklyReviewChip,
+        'Weekly review',
+      );
+      titleText = AppLocale.tr(
+        context,
+        LocaleKeys.thisWeeksReviewIsReadyTitle,
+        'This week’s review is ready',
+      );
+      subtitleText = AppLocale.tr(
+        context,
+        LocaleKeys.seeWhatChangedOneSmallTrySub,
+        'See what changed and one small thing to try.',
+      );
+      buttonText = AppLocale.tr(
+        context,
+        LocaleKeys.journeyOpenReview,
+        'Open review',
+      );
       targetRoute = RoutePaths.weeklyReview;
     } else if (state.mode == JourneyMode.harder) {
-      chipTitle = 'Disrupted week';
-      titleText = 'This week took more out of you';
+      chipTitle = AppLocale.tr(
+        context,
+        LocaleKeys.journeyDisruptedWeekChip,
+        'Disrupted week',
+      );
+      titleText = AppLocale.tr(
+        context,
+        LocaleKeys.thisWeekTookMoreOutOfYouTitle,
+        'This week took more out of you',
+      );
       subtitleText =
           state.weeklyInsights?.harderExplanation ??
-          'Routines can wobble during illness or travel.';
+          AppLocale.tr(
+            context,
+            LocaleKeys.routinesWobbleIllnessTravelSub,
+            'Routines can wobble during illness or travel.',
+          );
       imagePath = Assets.v2.images.imgJourneyThisWeek.path;
       targetRoute = RoutePaths.harderWeek;
     } else if (state.mode == JourneyMode.trying) {
-      chipTitle = 'Active focus';
-      titleText = 'Trying one small change';
+      chipTitle = AppLocale.tr(
+        context,
+        LocaleKeys.activeFocusBadge,
+        'Active focus',
+      );
+      titleText = AppLocale.tr(
+        context,
+        LocaleKeys.tryingOneSmallChangeTitle,
+        'Trying one small change',
+      );
       final String experimentTitle =
           state.activeExperiment?.changeTitle.trim() ?? '';
       subtitleText = experimentTitle.isNotEmpty
           ? experimentTitle
-          : 'Noticing how your evening focus feels this week.';
-      buttonText = 'View progress';
+          : AppLocale.tr(
+              context,
+              LocaleKeys.noticingEveningFocusSub,
+              'Noticing how your evening focus feels this week.',
+            );
+      buttonText = AppLocale.tr(
+        context,
+        LocaleKeys.journeyViewProgress,
+        'View progress',
+      );
       imagePath = Assets.v2.images.imgSprout.path;
       targetRoute = RoutePaths.tryingThisWeek;
     }
@@ -499,8 +613,19 @@ class _JourneyScreenState extends State<JourneyScreen> {
   ) {
     final int? ageMonths = state.childAgeMonths;
     final String ageTitle = ageMonths != null
-        ? (ageMonths == 1 ? '1 month old' : '$ageMonths months old')
-        : 'Growing step by step';
+        ? (ageMonths == 1
+              ? AppLocale.tr(context, LocaleKeys.ageOneMonthOld, '1 month old')
+              : AppLocale.tr(
+                  context,
+                  LocaleKeys.ageMonthsOld,
+                  '$ageMonths months old',
+                  namedArgs: <String, String>{'months': '$ageMonths'},
+                ))
+        : AppLocale.tr(
+            context,
+            LocaleKeys.growingStepByStepSubtitle,
+            'Growing step by step',
+          );
     final List<MilestoneDefinition> topTwo = state.milestonePrompts
         .take(2)
         .toList();
@@ -578,7 +703,11 @@ class _JourneyScreenState extends State<JourneyScreen> {
           ),
           14.spaceH,
           if (topTwo.isEmpty)
-            'Tap below to explore age-based developmental prompts.'.appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.tapExploreDevelopmentalPromptsSub,
+              'Tap below to explore age-based developmental prompts.',
+            ).appText(
               fontSize: 13,
               color: greyColor6,
               textAlign: TextAlign.start,
@@ -701,13 +830,26 @@ class _JourneyScreenState extends State<JourneyScreen> {
 
   Widget _buildSavedGuidanceCard(BuildContext context, JourneyState state) {
     final String countLabel = state.savedGuidanceCount == 1
-        ? '1 saved answer'
-        : '${state.savedGuidanceCount} saved answers';
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.oneSavedAnswerLabel,
+            '1 saved answer',
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.multipleSavedAnswersCount,
+            '${state.savedGuidanceCount} saved answers',
+            namedArgs: <String, String>{'count': '${state.savedGuidanceCount}'},
+          );
     return _NavListCard(
       icon: Icons.bookmark_border_rounded,
       iconBg: const Color(0xFFF3F1FC),
       iconColor: secondaryColor,
-      title: 'Saved guidance',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.savedGuidanceDefaultTitle,
+        'Saved guidance',
+      ),
       subtitle: countLabel,
       onTap: () async {
         await context.push(RoutePaths.brainySaved);
@@ -720,14 +862,30 @@ class _JourneyScreenState extends State<JourneyScreen> {
 
   Widget _buildConsistencyCard(BuildContext context, JourneyState state) {
     final int days = state.weeklyInsights?.daysCheckedIn ?? 0;
+    final String unitLabel = days == 1
+        ? AppLocale.tr(context, LocaleKeys.daySingular, 'day')
+        : AppLocale.tr(context, LocaleKeys.daysPlural, 'days');
     return _NavListCard(
       icon: Icons.favorite_border_rounded,
       iconBg: const Color(0xFFFFF0E5),
       iconColor: primaryColor,
-      title: 'Consistency recognition',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.consistencyRecognitionChip,
+        'Consistency recognition',
+      ),
       subtitle: days > 0
-          ? "Checked in $days ${days == 1 ? 'day' : 'days'} this week"
-          : 'Showing up for your family',
+          ? AppLocale.tr(
+              context,
+              LocaleKeys.checkedInDaysThisWeekTitle,
+              "Checked in $days ${days == 1 ? 'day' : 'days'} this week",
+              namedArgs: <String, String>{'days': '$days', 'unit': unitLabel},
+            )
+          : AppLocale.tr(
+              context,
+              LocaleKeys.showingUpForFamilySub,
+              'Showing up for your family',
+            ),
       onTap: () {
         context.push('${RoutePaths.consistencyRecognition}?days=$days');
       },
@@ -736,8 +894,17 @@ class _JourneyScreenState extends State<JourneyScreen> {
 
   Widget _buildRestTogetherCard(BuildContext context, JourneyState state) {
     final String subtitle = state.isRestTogetherEnrolled
-        ? 'Day ${state.restTogetherDay} of 21 · Active cohort'
-        : '21-day mentor-led sleep program';
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.dayOf21ActiveCohortTitle,
+            'Day ${state.restTogetherDay} of 21 · Active cohort',
+            namedArgs: <String, String>{'day': '${state.restTogetherDay}'},
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.twentyOneDayMentorSleepProgramSub,
+            '21-day mentor-led sleep program',
+          );
     return _NavListCard(
       icon: Icons.nights_stay_outlined,
       iconBg: const Color(0xFFF1EEFF),
@@ -762,9 +929,20 @@ class _JourneyScreenState extends State<JourneyScreen> {
       icon: Icons.self_improvement_rounded,
       iconBg: const Color(0xFFF1EEFF),
       iconColor: secondaryColor,
-      title: '6-Week Sleep Journey',
-      subtitle:
-          'Week ${state.sleepJourneyWeek} of ${state.sleepJourneyTotalWeeks}',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.sixWeekSleepJourneyTitle,
+        '6-Week Sleep Journey',
+      ),
+      subtitle: AppLocale.tr(
+        context,
+        LocaleKeys.weekXOfY,
+        'Week ${state.sleepJourneyWeek} of ${state.sleepJourneyTotalWeeks}',
+        namedArgs: <String, String>{
+          'current': '${state.sleepJourneyWeek}',
+          'total': '${state.sleepJourneyTotalWeeks}',
+        },
+      ),
       onTap: () async {
         await context.push(RoutePaths.enrolledJourney);
         if (context.mounted) {
@@ -779,8 +957,16 @@ class _JourneyScreenState extends State<JourneyScreen> {
       icon: Icons.vaccines_outlined,
       iconBg: const Color(0xFFEAF7EF),
       iconColor: greenColor,
-      title: 'Clinic Care Pass & Visits',
-      subtitle: 'Next visit reminder, summary & past visits',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.clinicCarePassAndVisitsTitle,
+        'Clinic Care Pass & Visits',
+      ),
+      subtitle: AppLocale.tr(
+        context,
+        LocaleKeys.nextVisitSummaryPastVisitsSub,
+        'Next visit reminder, summary & past visits',
+      ),
       onTap: () async {
         await context.push(RoutePaths.clinicCarePass);
         if (context.mounted) {

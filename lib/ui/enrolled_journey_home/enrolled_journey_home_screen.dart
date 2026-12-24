@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -202,9 +203,19 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                             iconPath: Assets.v2.icons.icNextSession.path,
                             iconBgColor: orangeLightColor,
                             iconColor: primaryColor,
-                            title: "Next session",
-                            subtitle:
-                                "Confirmed with ${program.guideName}. Details sent by email.",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.nextSessionTitle,
+                              "Next session",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.confirmedWithGuideEmailDesc,
+                              "Confirmed with ${program.guideName}. Details sent by email.",
+                              namedArgs: <String, String>{
+                                'guideName': program.guideName,
+                              },
+                            ),
                             onTap: () {
                               context.push(RoutePaths.requestSession);
                             },
@@ -214,9 +225,19 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                             iconData: Icons.check_circle_outline,
                             iconBgColor: const Color(0xFFF1EEFF),
                             iconColor: secondaryColor,
-                            title: "Post-session plan",
-                            subtitle:
-                                "Action items agreed with ${program.guideName}",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.postSessionPlanTitle,
+                              "Post-session plan",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.actionItemsAgreedWithGuide,
+                              "Action items agreed with ${program.guideName}",
+                              namedArgs: <String, String>{
+                                'guideName': program.guideName,
+                              },
+                            ),
                             onTap: () {
                               context.push(RoutePaths.postSessionPlan);
                             },
@@ -227,12 +248,21 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                             iconBgColor: const Color(0xFFFCE4EC),
                             iconColor: const Color(0xFFE91E63),
                             title: program.recordedModuleTitle,
-                            subtitle:
-                                "Recorded module · ${program.recordedModuleDuration}",
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.recordedModuleDuration,
+                              "Recorded module · ${program.recordedModuleDuration}",
+                              namedArgs: <String, String>{
+                                'duration': program.recordedModuleDuration,
+                              },
+                            ),
                             onTap: () {
                               showSnackBar(
-                                message:
-                                    'Audio for this module will be available in an upcoming update.',
+                                message: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.audioModuleUpcomingUpdateDesc,
+                                  'Audio for this module will be available in an upcoming update.',
+                                ),
                                 type: SnackBarType.None,
                               );
                             },
@@ -265,7 +295,11 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: "One small thing to try",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.oneSmallThingToTryHeading,
+              "One small thing to try",
+            ),
             iconData: Icons.stars,
             color: primaryColor,
             bgColor: orangeLightColor,
@@ -287,11 +321,15 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
             borderRadius: BorderRadius.circular(4.r),
           ),
           8.spaceH,
-          "Week ${program.currentWeek} of ${program.totalWeeks}".appText(
-            fontSize: 12,
-            color: greyColor,
-            textAlign: TextAlign.start,
-          ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.weekXOfY,
+            "Week ${program.currentWeek} of ${program.totalWeeks}",
+            namedArgs: <String, String>{
+              'current': '${program.currentWeek}',
+              'total': '${program.totalWeeks}',
+            },
+          ).appText(fontSize: 12, color: greyColor, textAlign: TextAlign.start),
         ],
       ),
     );

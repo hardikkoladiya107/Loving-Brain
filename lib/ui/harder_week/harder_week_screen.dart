@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -36,7 +38,9 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
     return BlocConsumer<HarderWeekCubit, HarderWeekState>(
       listener: (BuildContext context, HarderWeekState state) {},
       builder: (BuildContext context, HarderWeekState state) {
-        final String dateLabel = state.insights?.dateRangeLabel ?? 'This week';
+        final String dateLabel =
+            state.insights?.dateRangeLabel ??
+            AppLocale.tr(context, LocaleKeys.thisWeekLabel, 'This week');
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -94,7 +98,11 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          'This week'.appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.thisWeekLabel,
+                            'This week',
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -107,11 +115,11 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                             textAlign: TextAlign.start,
                           ),
                           24.spaceH,
-                          _buildThisWeekCard(state),
+                          _buildThisWeekCard(context, state),
                           16.spaceH,
-                          _buildWhatWeNoticedCard(state),
+                          _buildWhatWeNoticedCard(context, state),
                           16.spaceH,
-                          _buildSmallThingToTryCard(state),
+                          _buildSmallThingToTryCard(context, state),
                           200.spaceH,
                         ],
                       ),
@@ -127,10 +135,14 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
     );
   }
 
-  Widget _buildThisWeekCard(HarderWeekState state) {
+  Widget _buildThisWeekCard(BuildContext context, HarderWeekState state) {
     final String explanation =
         state.insights?.harderExplanation ??
-        "Travel disrupted the routine. That's expected, and it isn't a setback routines take a few days to settle again.";
+        AppLocale.tr(
+          context,
+          LocaleKeys.harderWeekBannerDefault,
+          "Travel disrupted the routine. That's expected, and it isn't a setback routines take a few days to settle again.",
+        );
 
     return Container(
       width: double.infinity,
@@ -143,7 +155,11 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: 'This week',
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.thisWeekLabel,
+              'This week',
+            ),
             iconData: Icons.stars,
             color: secondaryColor,
             bgColor: const Color(0xFFF1EEFF),
@@ -165,7 +181,11 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    'This week\nwas harder'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.thisWeekWasHarderMultiline,
+                      'This week\nwas harder',
+                    ).appText(
                       fontSize: 20,
                       color: greyColor9,
                       fraunces: true,
@@ -189,16 +209,28 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
     );
   }
 
-  Widget _buildWhatWeNoticedCard(HarderWeekState state) {
+  Widget _buildWhatWeNoticedCard(BuildContext context, HarderWeekState state) {
     final String title =
         state.insights?.harderNoticedTitle ??
-        'Sleep windows shifted later most nights';
+        AppLocale.tr(
+          context,
+          LocaleKeys.sleepWindowsShiftedLater,
+          'Sleep windows shifted later most nights',
+        );
     final String detail =
         state.insights?.harderNoticedDetail ??
-        'Bedtime averaged later than usual during the disrupted days.';
+        AppLocale.tr(
+          context,
+          LocaleKeys.bedtimeAveragedLaterDetail,
+          'Bedtime averaged later than usual during the disrupted days.',
+        );
 
     return CommonInfoCard(
-      chipTitle: 'What we noticed',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.whatWeNoticedHeading,
+        'What we noticed',
+      ),
       chipIcon: Icons.info,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
@@ -208,9 +240,17 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
     );
   }
 
-  Widget _buildSmallThingToTryCard(HarderWeekState state) {
+  Widget _buildSmallThingToTryCard(
+    BuildContext context,
+    HarderWeekState state,
+  ) {
     final String suggestion =
-        state.insights?.harderSmallThingToTry ?? 'Focus on morning sunlight';
+        state.insights?.harderSmallThingToTry ??
+        AppLocale.tr(
+          context,
+          LocaleKeys.focusMorningSunlightTitle,
+          'Focus on morning sunlight',
+        );
 
     return Container(
       width: double.infinity,
@@ -224,7 +264,11 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: 'One small thing to try',
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.oneSmallThingToTryHeading,
+              'One small thing to try',
+            ),
             iconData: Icons.stars,
             color: primaryColor,
             bgColor: orangeLightColor,
@@ -238,13 +282,16 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
             height: 1.2,
           ),
           8.spaceH,
-          "A small daily shift to help reset sleep timing naturally without pressure."
-              .appText(
-                fontSize: 14,
-                color: greyColor,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.morningSunlightResetDetail,
+            'A small daily shift to help reset sleep timing naturally without pressure.',
+          ).appText(
+            fontSize: 14,
+            color: greyColor,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
         ],
       ),
     );
@@ -269,7 +316,11 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                title: 'Talk to Brainy about this',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.talkToBrainyAboutThis,
+                  'Talk to Brainy about this',
+                ),
                 onTap: () {
                   final HarderWeekCubit cubit = context.read<HarderWeekCubit>();
                   final String prompt = cubit.buildBrainyDisruptionPrompt();
@@ -290,7 +341,11 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
               ),
               12.spaceH,
               AppButton(
-                title: 'Talk to an expert mentor',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.talkToExpertMentor,
+                  'Talk to an expert mentor',
+                ),
                 backgroundColor: Colors.white,
                 textColor: darkBlue,
                 onTap: () {
@@ -299,12 +354,17 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
               ),
               16.spaceH,
               BaseButton(
-                child: 'Back to Journey'.appText(
-                  fontSize: 14,
-                  color: greyColor,
-                  fontWeight: FontWeight.w500,
-                  textAlign: TextAlign.center,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.journeyBackToJourney,
+                      'Back to Journey',
+                    ).appText(
+                      fontSize: 14,
+                      color: greyColor,
+                      fontWeight: FontWeight.w500,
+                      textAlign: TextAlign.center,
+                    ),
                 onTap: () {
                   context.pop();
                 },

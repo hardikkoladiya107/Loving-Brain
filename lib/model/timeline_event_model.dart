@@ -102,7 +102,10 @@ class TimelineEventModel {
     final String trimmed = raw.trim();
     final String lower = trimmed.toLowerCase();
     if (lower == 'sleep update') {
-      return AppLocale.trStatic(LocaleKeys.sleepUpdateSheetTitle, 'Sleep update');
+      return AppLocale.trStatic(
+        LocaleKeys.sleepUpdateSheetTitle,
+        'Sleep update',
+      );
     }
     if (lower == 'tantrum update') {
       return AppLocale.trStatic(

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -46,7 +48,12 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
             (partnerUser?.parentName != null &&
                 partnerUser!.parentName!.trim().isNotEmpty)
             ? partnerUser.parentName!.trim()
-            : (partnerUser?.relationshipToChild ?? 'Co-parent');
+            : (partnerUser?.relationshipToChild ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.coParentFallbackRole,
+                    'Co-parent',
+                  ));
         if (name.isNotEmpty && mounted) {
           setState(() {
             _coParentName = name;
@@ -79,10 +86,18 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
       listener: (BuildContext context, ChildEssentialsState state) {},
       builder: (BuildContext context, ChildEssentialsState state) {
         final String allergiesSubtitle = state.allergies.isEmpty
-            ? "None recorded"
+            ? AppLocale.tr(
+                context,
+                LocaleKeys.noneRecordedLabel,
+                'None recorded',
+              )
             : state.allergies.join(", ");
         final String medicationsSubtitle = state.medications.isEmpty
-            ? "None recorded"
+            ? AppLocale.tr(
+                context,
+                LocaleKeys.noneRecordedLabel,
+                'None recorded',
+              )
             : state.medications.join(", ");
 
         return Scaffold(
@@ -158,25 +173,36 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Child essentials".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.childEssentialsTitle,
+                            'Child essentials',
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "The few things someone would need in a hurry."
-                              .appText(
-                                fontSize: 14,
-                                color: greyColor,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.fewThingsNeedInHurryDesc,
+                            'The few things someone would need in a hurry.',
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor,
+                            textAlign: TextAlign.start,
+                          ),
                           24.spaceH,
                           _buildListItem(
                             iconPath: Assets.v2.icons.icAllergies.path,
                             iconBgColor: const Color(0xFFFCE4EC),
                             iconColor: const Color(0xFFE91E63),
-                            title: "Allergies",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.allergiesTitle,
+                              'Allergies',
+                            ),
                             subtitle: allergiesSubtitle,
                             onTap: () {
                               context.push(RoutePaths.allergies);
@@ -187,7 +213,11 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                             iconPath: Assets.v2.icons.icMedications.path,
                             iconBgColor: orangeLightColor,
                             iconColor: primaryColor,
-                            title: "Medications",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.medicationsTitle,
+                              'Medications',
+                            ),
                             subtitle: medicationsSubtitle,
                             onTap: () {
                               context.push(RoutePaths.medications);
@@ -208,7 +238,11 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                                   size: 20.sp,
                                 ),
                                 8.spaceW,
-                                "Add another item".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.addAnotherItemBtn,
+                                  'Add another item',
+                                ).appText(
                                   fontSize: 18,
                                   color: greyColor14,
                                   fontWeight: FontWeight.w500,
@@ -234,7 +268,11 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                                       size: 20.sp,
                                     ),
                                     8.spaceW,
-                                    "Who can see this".appText(
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.whoCanSeeThisHeading,
+                                      'Who can see this',
+                                    ).appText(
                                       fontSize: 14,
                                       color: greyColor9,
                                       fontWeight: FontWeight.w600,
@@ -244,8 +282,21 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                                 8.spaceH,
                                 ((_coParentName != null &&
                                             _coParentName!.trim().isNotEmpty)
-                                        ? "$_coParentName, and anyone else you give access to. Keep it to what a carer or clinician would need quickly not a full medical record."
-                                        : "Your linked co-parents, and anyone else you give access to. Keep it to what a carer or clinician would need quickly not a full medical record.")
+                                        ? AppLocale.tr(
+                                            context,
+                                            LocaleKeys
+                                                .coParentNamedEssentialsScopeDesc,
+                                            '$_coParentName, and anyone else you give access to. Keep it to what a carer or clinician would need quickly not a full medical record.',
+                                            namedArgs: <String, String>{
+                                              'name': _coParentName!,
+                                            },
+                                          )
+                                        : AppLocale.tr(
+                                            context,
+                                            LocaleKeys
+                                                .linkedCoParentsEssentialsScopeDesc,
+                                            'Your linked co-parents, and anyone else you give access to. Keep it to what a carer or clinician would need quickly not a full medical record.',
+                                          ))
                                     .appText(
                                       fontSize: 14,
                                       color: greyColor9,
@@ -366,18 +417,27 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
     return AlertDialog(
       backgroundColor: const Color(0xFFFEF8F4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-      title: "Add Essential Item".appText(
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-        color: darkBlue,
-        textAlign: TextAlign.start,
-      ),
+      title:
+          AppLocale.tr(
+            context,
+            LocaleKeys.addEssentialItemTitle,
+            'Add Essential Item',
+          ).appText(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            "Select category:".appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.selectCategoryColon,
+              'Select category:',
+            ).appText(
               fontSize: 14,
               color: greyColor,
               textAlign: TextAlign.start,
@@ -387,7 +447,11 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
               children: [
                 ChoiceChip(
                   label: Text(
-                    "Allergy",
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.allergySingularLabel,
+                      'Allergy',
+                    ),
                     style: TextStyle(fontFamily: 'Nunito', fontSize: 12.sp),
                   ),
                   selected: _selectedCategory == "Allergies",
@@ -399,7 +463,11 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
                 8.spaceW,
                 ChoiceChip(
                   label: Text(
-                    "Medication",
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.symptomMedication,
+                      'Medication',
+                    ),
                     style: TextStyle(fontFamily: 'Nunito', fontSize: 12.sp),
                   ),
                   selected: _selectedCategory == "Medications",
@@ -420,7 +488,11 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
                 fontWeight: FontWeight.w500,
               ),
               decoration: InputDecoration(
-                hintText: "e.g., Peanuts, Ibuprofen 5ml",
+                hintText: AppLocale.tr(
+                  context,
+                  LocaleKeys.essentialItemExampleHint,
+                  'e.g., Peanuts, Ibuprofen 5ml',
+                ),
                 hintStyle: getTextStyle(
                   fontSize: 14.sp,
                   color: greyColor4,
@@ -442,7 +514,11 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: "Cancel".appText(fontSize: 14, color: greyColor),
+          child: AppLocale.tr(
+            context,
+            LocaleKeys.cancel,
+            'Cancel',
+          ).appText(fontSize: 14, color: greyColor),
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
@@ -458,7 +534,7 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
             }
             Navigator.pop(context);
           },
-          child: "Add".appText(
+          child: AppLocale.tr(context, LocaleKeys.addButton, 'Add').appText(
             fontSize: 14,
             color: Colors.white,
             fontWeight: FontWeight.bold,

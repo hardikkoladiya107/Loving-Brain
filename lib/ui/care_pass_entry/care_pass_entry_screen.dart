@@ -115,24 +115,36 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                'Unlink $clinicName?'.appText(
-                  fontSize: 20,
-                  fraunces: true,
-                  color: darkBlue,
-                ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.unlinkClinicConfirmTitle,
+                  'Unlink $clinicName?',
+                  namedArgs: <String, String>{'clinicName': clinicName},
+                ).appText(fontSize: 20, fraunces: true, color: darkBlue),
                 10.spaceH,
-                'Removing this clinic relationship may end clinic-sponsored program access. Your child logs, Journey history, and Brainy notes stay saved.'
-                    .appText(fontSize: 13, color: greyColor6, height: 1.4),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.unlinkClinicConfirmBody,
+                  'Removing this clinic relationship may end clinic-sponsored program access. Your child logs, Journey history, and Brainy notes stay saved.',
+                ).appText(fontSize: 13, color: greyColor6, height: 1.4),
                 20.spaceH,
                 AppButton(
-                  title: 'Yes, unlink clinic',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.yesUnlinkClinicBtn,
+                    'Yes, unlink clinic',
+                  ),
                   backgroundColor: const Color(0xFFD84315),
                   borderColor: const Color(0xFFD84315),
                   onTap: () => Navigator.of(dialogContext).pop(true),
                 ),
                 10.spaceH,
                 AppButton(
-                  title: 'Keep clinic linked',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.keepClinicLinkedBtn,
+                    'Keep clinic linked',
+                  ),
                   backgroundColor: const Color(0xFFF8F5F2),
                   borderColor: const Color(0xFFE9E2DC),
                   textColor: greyColor9,
@@ -154,7 +166,13 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
     return BlocConsumer<CarePassEntryCubit, CarePassEntryState>(
       listener: (BuildContext context, CarePassEntryState state) {
         state.previewStatus.whenOrNull(
-          loading: () => EasyLoading.show(status: 'Checking clinic invite...'),
+          loading: () => EasyLoading.show(
+            status: AppLocale.tr(
+              context,
+              LocaleKeys.checkingClinicInviteLoading,
+              'Checking clinic invite...',
+            ),
+          ),
           data: (_) {
             EasyLoading.dismiss();
           },
@@ -178,11 +196,23 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
         );
 
         state.submitStatus.whenOrNull(
-          loading: () => EasyLoading.show(status: 'Checking Care Pass...'),
+          loading: () => EasyLoading.show(
+            status: AppLocale.tr(
+              context,
+              LocaleKeys.checkingCarePassLoading,
+              'Checking Care Pass...',
+            ),
+          ),
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Your Care Pass is active',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.yourCarePassIsActive,
+                    'Your Care Pass is active',
+                  ),
               type: SnackBarType.SUCCESS,
             );
             if (widget.fromOnboarding || widget.initialCode.trim().isNotEmpty) {
@@ -199,11 +229,23 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
         );
 
         state.personalPassStatus.whenOrNull(
-          loading: () => EasyLoading.show(status: 'Activating pass...'),
+          loading: () => EasyLoading.show(
+            status: AppLocale.tr(
+              context,
+              LocaleKeys.activatingPassLoading,
+              'Activating pass...',
+            ),
+          ),
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Personal Care Pass is active',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.personalCarePassActiveStatus,
+                    'Personal Care Pass is active',
+                  ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -221,7 +263,13 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Clinic unlinked',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.clinicUnlinkedToast,
+                    'Clinic unlinked',
+                  ),
               type: SnackBarType.SUCCESS,
             );
             if (context.canPop()) {
@@ -319,17 +367,31 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         8.spaceH,
-                        const InfoChip(chipTitle: 'CARE PASS'),
+                        InfoChip(
+                          chipTitle: AppLocale.tr(
+                            context,
+                            LocaleKeys.carePassUpper,
+                            'CARE PASS',
+                          ),
+                        ),
                         12.spaceH,
                         (isClinicLinked
-                                ? 'Your Clinic Care Partner'
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.yourClinicCarePartnerHeading,
+                                    'Your Clinic Care Partner',
+                                  )
                                 : showConfirmationMode
                                 ? AppLocale.tr(
                                     context,
                                     LocaleKeys.connectYourClinicTitle,
                                     'Connect your clinic',
                                   )
-                                : 'Do you have a Clinic or Hospital Care Pass?')
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.doYouHaveCarePassQuestion,
+                                    'Do you have a Clinic or Hospital Care Pass?',
+                                  ))
                             .appText(
                               fontSize: 28,
                               fraunces: true,
@@ -339,14 +401,22 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                             ),
                         10.spaceH,
                         (isClinicLinked
-                                ? 'Your pediatrician or clinic Care Pass is linked below. Open Care Timeline for visits and schedules, or unlink anytime without losing any family history.'
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.linkedCarePassIntroDesc,
+                                    'Your pediatrician or clinic Care Pass is linked below. Open Care Timeline for visits and schedules, or unlink anytime without losing any family history.',
+                                  )
                                 : showConfirmationMode
                                 ? AppLocale.tr(
                                     context,
                                     LocaleKeys.connectYourClinicSubtitle,
                                     'Your pediatrician invited your family to a free Loving Brain Care Pass.',
                                   )
-                                : 'Enter or scan the partner code from your pediatrician to unlock Care Pass clinic features—without losing any existing history.')
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.enterOrScanPartnerCodeDesc,
+                                    'Enter or scan the partner code from your pediatrician to unlock Care Pass clinic features—without losing any existing history.',
+                                  ))
                             .appText(
                               fontSize: 14,
                               color: greyColor6,
@@ -398,7 +468,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                'Clinic or Hospital Partner Code'.appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.clinicOrHospitalPartnerCodeLabel,
+                                  'Clinic or Hospital Partner Code',
+                                ).appText(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: darkBlue,
@@ -407,8 +481,16 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                                 12.spaceH,
                                 AppTextField(
                                   controller: _codeController,
-                                  title: 'Partner Code',
-                                  hint: 'e.g. KOCHI-ARUN150',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.partnerCodeTitle,
+                                    'Partner Code',
+                                  ),
+                                  hint: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.partnerCodeExampleHint,
+                                    'e.g. KOCHI-ARUN150',
+                                  ),
                                   error: state.codeError,
                                   border: Border.all(
                                     color: state.codeError.isNotEmpty
@@ -448,7 +530,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                                                   color: secondaryColor,
                                                 ),
                                                 6.spaceW,
-                                                'Scan QR'.appText(
+                                                AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.scanQrBtn,
+                                                  'Scan QR',
+                                                ).appText(
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w700,
                                                   color: secondaryColor,
@@ -473,12 +559,18 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                                           ),
                                           child: FittedBox(
                                             fit: BoxFit.scaleDown,
-                                            child: 'Activate Care Pass'.appText(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.white,
-                                              maxLines: 1,
-                                            ),
+                                            child:
+                                                AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys
+                                                      .activateCarePassBtn,
+                                                  'Activate Care Pass',
+                                                ).appText(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: Colors.white,
+                                                  maxLines: 1,
+                                                ),
                                           ),
                                         ),
                                         onTap: cubit.redeemCode,
@@ -543,7 +635,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                     child: AppButton(
                       padding: EdgeInsets.zero,
                       title: state.isActivatedBannerVisible
-                          ? 'Continue'
+                          ? AppLocale.tr(
+                              context,
+                              LocaleKeys.continueBtn,
+                              'Continue',
+                            )
                           : AppLocale.tr(context, LocaleKeys.notNow, 'Not now'),
                       backgroundColor: state.isActivatedBannerVisible
                           ? primaryColor
@@ -580,14 +676,18 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
   ) {
     final String childDisplayName = state.selectedChildName.isNotEmpty
         ? state.selectedChildName
-        : 'Child';
+        : AppLocale.tr(context, LocaleKeys.child, 'Child');
+    final String localeCode = Localizations.localeOf(context).languageCode;
     final String validUntilText = state.previewExpiresAt != null
         ? AppLocale.tr(
             context,
             LocaleKeys.carePassValidUntil,
             'Valid until {date}',
             namedArgs: <String, String>{
-              'date': DateFormat('d MMM yyyy').format(state.previewExpiresAt!),
+              'date': DateFormat(
+                'd MMM yyyy',
+                localeCode,
+              ).format(state.previewExpiresAt!),
             },
           )
         : '';
@@ -688,11 +788,18 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                                 : const Color(0xFFE7DFD7),
                           ),
                         ),
-                        child: (child.childName ?? 'Child').appText(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: selected ? secondaryColor : darkBlue,
-                        ),
+                        child:
+                            (child.childName ??
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.child,
+                                      'Child',
+                                    ))
+                                .appText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: selected ? secondaryColor : darkBlue,
+                                ),
                       ),
                     );
                   }).toList(),
@@ -835,9 +942,24 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
     ClinicPartnerModel clinic,
     CarePassModel? pass,
   ) {
+    final String localeCode = Localizations.localeOf(context).languageCode;
     final String validUntil = pass?.expiresAt != null
-        ? 'Valid until ${DateFormat('d MMM yyyy').format(pass!.expiresAt!)}'
-        : 'Sponsored 0-3 program access unlocked';
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.carePassValidUntil,
+            'Valid until {date}',
+            namedArgs: <String, String>{
+              'date': DateFormat(
+                'd MMM yyyy',
+                localeCode,
+              ).format(pass!.expiresAt!),
+            },
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.sponsoredProgramAccessUnlocked,
+            'Sponsored 0-3 program access unlocked',
+          );
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(18.w),
@@ -854,17 +976,27 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
               Icon(Icons.verified_rounded, color: greenColor, size: 24.sp),
               10.spaceW,
               Expanded(
-                child: 'Your Care Pass is active'.appText(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.yourCarePassIsActive,
+                      'Your Care Pass is active',
+                    ).appText(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
               ),
             ],
           ),
           8.spaceH,
-          'Linked Care Partner: ${clinic.name}'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.linkedCarePartnerName,
+            'Linked Care Partner: ${clinic.name}',
+            namedArgs: <String, String>{'name': clinic.name},
+          ).appText(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: greyColor9,
@@ -911,14 +1043,19 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                 context.read<CarePassEntryCubit>().refreshSnapshot();
               }
             },
-            child: 'Open Care Timeline'.appText(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: primaryColor,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.start,
-            ),
+            child:
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.openCareTimelineBtn,
+                  'Open Care Timeline',
+                ).appText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: primaryColor,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.start,
+                ),
           ),
         ),
         8.spaceW,
@@ -930,14 +1067,19 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             onPressed: () => _confirmUnlinkClinic(context, clinicName),
-            child: 'Unlink clinic'.appText(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFFD84315),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-            ),
+            child:
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.unlinkClinicBtn,
+                  'Unlink clinic',
+                ).appText(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFFD84315),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
           ),
         ),
       ],
@@ -951,8 +1093,19 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
   ) {
     final CarePassStatus eff = pass.effectiveStatus();
     final String statusLabel = eff == CarePassStatus.expiringSoon
-        ? 'Pass Expiring Soon'
-        : (eff == CarePassStatus.expired ? 'Sponsored Pass Expired' : 'Active');
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.passExpiringSoon,
+            'Pass Expiring Soon',
+          )
+        : (eff == CarePassStatus.expired
+              ? AppLocale.tr(
+                  context,
+                  LocaleKeys.sponsoredPassExpiredLabel,
+                  'Sponsored Pass Expired',
+                )
+              : AppLocale.tr(context, LocaleKeys.activeStatusBadge, 'Active'));
+    final String localeCode = Localizations.localeOf(context).languageCode;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(18.w),
@@ -982,13 +1135,22 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
           ],
           if (pass.expiresAt != null) ...<Widget>[
             6.spaceH,
-            'Valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}'
-                .appText(
-                  fontSize: 13,
-                  color: secondaryColor,
-                  fontWeight: FontWeight.w600,
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.carePassValidUntil,
+              'Valid until {date}',
+              namedArgs: <String, String>{
+                'date': DateFormat(
+                  'd MMM yyyy',
+                  localeCode,
+                ).format(pass.expiresAt!),
+              },
+            ).appText(
+              fontSize: 13,
+              color: secondaryColor,
+              fontWeight: FontWeight.w600,
+              textAlign: TextAlign.start,
+            ),
           ],
           12.spaceH,
           _buildClinicActionsRow(context, clinic.name),
@@ -1012,27 +1174,44 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const InfoChip(chipTitle: 'PERSONAL CARE PASS'),
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.personalCarePassUpper,
+              'PERSONAL CARE PASS',
+            ),
+          ),
           10.spaceH,
-          'Unlock all 0-3 programs yourself'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.unlockAllProgramsYourselfTitle,
+            'Unlock all 0-3 programs yourself',
+          ).appText(
             fontSize: 18,
             fraunces: true,
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          'No clinic code? Activate a Personal Care Pass for 6 months of full Foundations & Growth programs while keeping any linked pediatrician visible.'
-              .appText(
-                fontSize: 13,
-                color: greyColor6,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.noClinicCodeActivatePersonalDesc,
+            'No clinic code? Activate a Personal Care Pass for 6 months of full Foundations & Growth programs while keeping any linked pediatrician visible.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
           14.spaceH,
           AppButton(
             padding: EdgeInsets.zero,
             height: 48.h,
-            title: 'Get Personal Care Pass',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.getPersonalCarePassBtn,
+              'Get Personal Care Pass',
+            ),
             backgroundColor: secondaryColor,
             borderColor: secondaryColor,
             onTap: cubit.activatePersonalPass,

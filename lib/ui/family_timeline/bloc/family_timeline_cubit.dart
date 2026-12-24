@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
@@ -152,23 +154,44 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
           }
         }
         final String title = switch (pType) {
-          'note' => 'Quick Note',
-          'sleep' => 'Sleep Log',
-          'tantrum' || 'behaviour' => 'Tantrum update',
-          'health' => 'Health update',
-          'feeding' => 'Feeding update',
+          'note' => AppLocale.trStatic(
+            LocaleKeys.quickNoteEventType,
+            'Quick Note',
+          ),
+          'sleep' => AppLocale.trStatic(
+            LocaleKeys.sleepLogEventType,
+            'Sleep Log',
+          ),
+          'tantrum' || 'behaviour' => AppLocale.trStatic(
+            LocaleKeys.tantrumUpdateSheetTitle,
+            'Tantrum update',
+          ),
+          'health' => AppLocale.trStatic(
+            LocaleKeys.healthUpdateSheetTitle,
+            'Health update',
+          ),
+          'feeding' => AppLocale.trStatic(
+            LocaleKeys.feedingUpdateEventType,
+            'Feeding update',
+          ),
           'mood' =>
             (p.payload['childMood'] ??
                     p.payload['child_mood'] ??
-                    'Mood check-in')
+                    AppLocale.trStatic(
+                      LocaleKeys.timelineMoodCheckIn,
+                      'Mood check-in',
+                    ))
                 .toString(),
-          _ => 'Update',
+          _ => AppLocale.trStatic(LocaleKeys.genericUpdateEventType, 'Update'),
         };
         final String subtitle =
             (p.payload['note'] ??
                     p.payload['whatHappened'] ??
                     p.payload['subtitle'] ??
-                    'Saved offline (pending sync)')
+                    AppLocale.trStatic(
+                      LocaleKeys.savedOfflinePendingSyncNote,
+                      'Saved offline (pending sync)',
+                    ))
                 .toString();
         final String? author =
             (p.payload['authorName'] as String?) ??

@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/journey_insights_engine.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -159,7 +161,12 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
     if (childId.isEmpty || expId.isEmpty || expId == 'default_exp') {
       changeProps(
         finishStatus: ApiResultStatus.error(
-          error: Exception('No active experiment to finish.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.noActiveExperimentFinishError,
+              'No active experiment to finish.',
+            ),
+          ),
         ),
       );
       return;

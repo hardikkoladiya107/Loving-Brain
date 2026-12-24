@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -31,7 +33,12 @@ class PostSessionPlanCubit extends Cubit<PostSessionPlanState> {
         isLoading: false,
         clearPlan: true,
         fetchStatus: ApiResultStatus.error(
-          error: Exception('Please select a child profile first.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         ),
       );
       return;

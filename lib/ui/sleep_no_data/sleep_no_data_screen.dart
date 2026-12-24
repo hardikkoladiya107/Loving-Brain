@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -45,7 +47,7 @@ class _SleepNoDataScreenState extends State<SleepNoDataScreen> {
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: const BackButton(color: Color(0xFF1E293B)),
-            title: "Sleep".appText(
+            title: AppLocale.tr(context, LocaleKeys.sleep, 'Sleep').appText(
               color: const Color(0xFF1E293B),
               fontSize: 28,
               fraunces: true,
@@ -84,7 +86,11 @@ class _SleepNoDataScreenState extends State<SleepNoDataScreen> {
                               size: 16.sp,
                             ),
                             6.spaceW,
-                            "No sleep data yet".appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.noSleepDataYetTitle,
+                              'No sleep data yet',
+                            ).appText(
                               color: const Color(0xFFD97706),
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
@@ -93,24 +99,38 @@ class _SleepNoDataScreenState extends State<SleepNoDataScreen> {
                         ),
                       ),
                       24.spaceH,
-                      "Typical for $cAge: bedtime around 8 PM".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.typicalForAgeBedtime8Pm,
+                        'Typical for $cAge: bedtime around 8 PM',
+                        namedArgs: <String, String>{'age': cAge},
+                      ).appText(
                         fontSize: 24,
                         color: const Color(0xFF1E293B),
                         fraunces: true,
                         height: 1.2,
                       ),
                       12.spaceH,
-                      "This is a general guide, not $cName's own pattern. One update starts personalising it."
-                          .appText(
-                            fontSize: 16,
-                            color: const Color(0xFF64748B),
-                            height: 1.4,
-                          ),
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.sleepGeneralGuideReason,
+                        "This is a general guide, not $cName's own pattern. One update starts personalising it.",
+                        namedArgs: <String, String>{'childName': cName},
+                      ).appText(
+                        fontSize: 16,
+                        color: const Color(0xFF64748B),
+                        height: 1.4,
+                      ),
                       16.spaceH,
                       PersonCard(
                         avatar: Image.asset(Assets.v2.images.imgHealth.path),
                         name: cName,
-                        subtitle: "$cAge old",
+                        subtitle: AppLocale.tr(
+                          context,
+                          LocaleKeys.ageValueOld,
+                          '$cAge old',
+                          namedArgs: <String, String>{'age': cAge},
+                        ),
                         onTap: () {
                           context.push(
                             RoutePaths.childProfilePath(
@@ -121,7 +141,11 @@ class _SleepNoDataScreenState extends State<SleepNoDataScreen> {
                       ),
                       24.spaceH,
                       AppButton(
-                        title: "Add a sleep update",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.addASleepUpdateBtn,
+                          'Add a sleep update',
+                        ),
                         onTap: () {
                           showAddSleepUpdateSheet(context);
                         },
@@ -137,12 +161,16 @@ class _SleepNoDataScreenState extends State<SleepNoDataScreen> {
                     borderRadius: BorderRadius.circular(24.r),
                   ),
                   child:
-                      "Two or three updates is usually enough for us to show $cName's own window."
-                          .appText(
-                            fontSize: 16,
-                            color: const Color(0xFF1E293B),
-                            height: 1.4,
-                          ),
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.twoThreeUpdatesShowWindow,
+                        "Two or three updates is usually enough for us to show $cName's own window.",
+                        namedArgs: <String, String>{'childName': cName},
+                      ).appText(
+                        fontSize: 16,
+                        color: const Color(0xFF1E293B),
+                        height: 1.4,
+                      ),
                 ),
               ],
             ),

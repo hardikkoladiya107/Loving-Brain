@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -38,77 +40,128 @@ class _FaqScreenState extends State<FaqScreen> {
     'Medical',
   ];
 
-  static const List<FaqItem> _allFaqs = <FaqItem>[
-    FaqItem(
+  static const List<_FaqSpec> _allFaqs = <_FaqSpec>[
+    _FaqSpec(
       category: 'Sleep',
-      question: 'How does the sleep forecast predict bedtime and wake windows?',
-      answer:
+      questionKey: LocaleKeys.faqSleepForecastQ,
+      questionFallback:
+          'How does the sleep forecast predict bedtime and wake windows?',
+      answerKey: LocaleKeys.faqSleepForecastA,
+      answerFallback:
           'Loving Brain uses your child’s age in months and today’s logged naps to calculate healthy wake windows. When a nap is delayed or shorter than 45 minutes, our energy bridge prediction engine automatically shifts the recommended bedtime earlier to avoid overtiredness.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Sleep',
-      question: 'What should I do if my child takes a short nap (<45 minutes)?',
-      answer:
+      questionKey: LocaleKeys.faqShortNapQ,
+      questionFallback:
+          'What should I do if my child takes a short nap (<45 minutes)?',
+      answerKey: LocaleKeys.faqShortNapA,
+      answerFallback:
           'Short "catnaps" provide less restorative rest than full sleep cycles. Loving Brain automatically shortens the subsequent wake window and suggests beginning your wind-down routine 15 to 30 minutes earlier to prevent cortisol spikes and bedtime struggles.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Sleep',
-      question:
+      questionKey: LocaleKeys.faqHighConfidenceLogsQ,
+      questionFallback:
           'How many sleep logs are needed for high prediction confidence?',
-      answer:
+      answerKey: LocaleKeys.faqHighConfidenceLogsA,
+      answerFallback:
           '3 to 9 logged sleep events achieve moderate confidence with 2 indicator dots. Once you log 10 or more sleeps, the forecast achieves high confidence with 3 dots and individualized prediction precision tailored to your child’s circadian rhythms.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Tantrums',
-      question:
+      questionKey: LocaleKeys.faqTantrumVsMeltdownQ,
+      questionFallback:
           'What is the difference between a tantrum and a sensory meltdown?',
-      answer:
+      answerKey: LocaleKeys.faqTantrumVsMeltdownA,
+      answerFallback:
           'Tantrums are typically goal-oriented protests against a boundary where the child remains conscious of safety. A meltdown is nervous system sensory or emotional overload where logic and reasoning cannot be processed. Loving Brain helps you recognize early stress cues before overload occurs.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Tantrums',
-      question: 'How does the Calm Plan guide me during high stress moments?',
-      answer:
+      questionKey: LocaleKeys.faqCalmPlanQ,
+      questionFallback:
+          'How does the Calm Plan guide me during high stress moments?',
+      answerKey: LocaleKeys.faqCalmPlanA,
+      answerFallback:
           'The Calm Plan is an evidence-based co-regulation protocol. It walks you through regulating your own nervous system first (calm breathing, slow vocal tone), reducing sensory stimulation, and offering grounding physical reassurance without overwhelming the child with verbal lectures.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Tantrums',
-      question: 'Can I track behavioural triggers and calming tools?',
-      answer:
+      questionKey: LocaleKeys.faqTrackBehaviourQ,
+      questionFallback: 'Can I track behavioural triggers and calming tools?',
+      answerKey: LocaleKeys.faqTrackBehaviourA,
+      answerFallback:
           'Yes! When logging a tantrum or emotional peak, you can record triggers (hunger, fatigue, transitions, overstimulation) and log what helped soothe your child. Loving Brain highlights repeating patterns over time to help you prevent future meltdowns.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Family sharing',
-      question: 'How do I invite a co-parent, spouse, or caregiver?',
-      answer:
+      questionKey: LocaleKeys.faqInviteCoParentQ,
+      questionFallback: 'How do I invite a co-parent, spouse, or caregiver?',
+      answerKey: LocaleKeys.faqInviteCoParentA,
+      answerFallback:
           'Navigate to Parent Profile, select "Invite Co-Parent", and enter their email address. They will receive an invitation link allowing them to join your family snapshot and view your child’s profile seamlessly.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Family sharing',
-      question: 'Can multiple caregivers log sleep and meals simultaneously?',
-      answer:
+      questionKey: LocaleKeys.faqSimultaneousLoggingQ,
+      questionFallback:
+          'Can multiple caregivers log sleep and meals simultaneously?',
+      answerKey: LocaleKeys.faqSimultaneousLoggingA,
+      answerFallback:
           'Yes. Loving Brain syncs data across all linked family members in real-time. If one parent logs offline without an internet connection, our offline sync engine automatically merges the log once connectivity is restored.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Family sharing',
-      question: 'Do co-parents or caregivers need their own login?',
-      answer:
+      questionKey: LocaleKeys.faqCoParentOwnLoginQ,
+      questionFallback: 'Do co-parents or caregivers need their own login?',
+      answerKey: LocaleKeys.faqCoParentOwnLoginA,
+      answerFallback:
           'Yes. Each adult signs in with their own Loving Brain account. An invited co-parent joins the same family and can see the shared child profile. This version of the app does not charge a subscription for that.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Medical',
-      question:
+      questionKey: LocaleKeys.faqReplaceMedicalQ,
+      questionFallback:
           'Does Loving Brain replace professional pediatric medical advice?',
-      answer:
+      answerKey: LocaleKeys.faqReplaceMedicalA,
+      answerFallback:
           'No. Loving Brain offers clinically informed, evidence-based developmental and behavioural guidance. It does not provide medical diagnoses or replace consultations with pediatricians, therapists, or healthcare professionals.',
     ),
-    FaqItem(
+    _FaqSpec(
       category: 'Medical',
-      question: 'What should I do in an acute emergency?',
-      answer:
+      questionKey: LocaleKeys.faqAcuteEmergencyQ,
+      questionFallback: 'What should I do in an acute emergency?',
+      answerKey: LocaleKeys.faqAcuteEmergencyA,
+      answerFallback:
           'If your child experiences breathing distress, turning blue, seizures, or acute trauma, immediately call your local emergency services (911 or local emergency number). Loving Brain is not an emergency monitoring service.',
     ),
   ];
+
+  String _localizedCategory(BuildContext context, String cat) {
+    switch (cat) {
+      case 'All':
+        return AppLocale.tr(context, LocaleKeys.allFilterLabel, 'All');
+      case 'Sleep':
+        return AppLocale.tr(context, LocaleKeys.sleep, 'Sleep');
+      case 'Tantrums':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.concernTantrumsTitle,
+          'Tantrums',
+        );
+      case 'Family sharing':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.familySharingCategory,
+          'Family sharing',
+        );
+      case 'Medical':
+        return AppLocale.tr(context, LocaleKeys.medicalCategory, 'Medical');
+      default:
+        return cat;
+    }
+  }
 
   @override
   void dispose() {
@@ -116,18 +169,31 @@ class _FaqScreenState extends State<FaqScreen> {
     super.dispose();
   }
 
-  List<FaqItem> get _filteredFaqs {
+  List<FaqItem> _filteredFaqs(BuildContext context) {
     final String query = _searchController.text.trim().toLowerCase();
-    return _allFaqs.where((FaqItem item) {
-      final bool matchesCategory =
-          _selectedCategory == 'All' ||
-          item.category.toLowerCase() == _selectedCategory.toLowerCase();
-      final bool matchesQuery =
-          query.isEmpty ||
-          item.question.toLowerCase().contains(query) ||
-          item.answer.toLowerCase().contains(query);
-      return matchesCategory && matchesQuery;
-    }).toList();
+    return _allFaqs
+        .map(
+          (_FaqSpec spec) => FaqItem(
+            category: spec.category,
+            question: AppLocale.tr(
+              context,
+              spec.questionKey,
+              spec.questionFallback,
+            ),
+            answer: AppLocale.tr(context, spec.answerKey, spec.answerFallback),
+          ),
+        )
+        .where((FaqItem item) {
+          final bool matchesCategory =
+              _selectedCategory == 'All' ||
+              item.category.toLowerCase() == _selectedCategory.toLowerCase();
+          final bool matchesQuery =
+              query.isEmpty ||
+              item.question.toLowerCase().contains(query) ||
+              item.answer.toLowerCase().contains(query);
+          return matchesCategory && matchesQuery;
+        })
+        .toList();
   }
 
   void _toggleExpanded(int index) {
@@ -151,7 +217,7 @@ class _FaqScreenState extends State<FaqScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<FaqItem> faqs = _filteredFaqs;
+    final List<FaqItem> faqs = _filteredFaqs(context);
 
     return Scaffold(
       backgroundColor: const Color(0xFFFEF8F4),
@@ -217,24 +283,35 @@ class _FaqScreenState extends State<FaqScreen> {
                     child: ListView(
                       padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 40.h),
                       children: <Widget>[
-                        'Frequently asked questions'.appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.faqHeading,
+                          'Frequently asked questions',
+                        ).appText(
                           fontSize: 28,
                           color: greyColor9,
                           fraunces: true,
                           textAlign: TextAlign.start,
                         ),
                         6.spaceH,
-                        'Find clear answers to common questions about sleep forecasting, tantrums, family sharing, and billing.'
-                            .appText(
-                              fontSize: 13,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.faqHeroSubtitle,
+                          'Find clear answers to common questions about sleep forecasting, tantrums, family sharing, and billing.',
+                        ).appText(
+                          fontSize: 13,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                         16.spaceH,
                         // Search bar
                         AppTextField(
                           controller: _searchController,
-                          hint: 'Search questions or keywords...',
+                          hint: AppLocale.tr(
+                            context,
+                            LocaleKeys.searchQuestionsHint,
+                            'Search questions or keywords...',
+                          ),
                           prefixIcon: Icon(
                             Icons.search,
                             color: greyColor4,
@@ -290,15 +367,16 @@ class _FaqScreenState extends State<FaqScreen> {
                                         width: 1,
                                       ),
                                     ),
-                                    child: cat.appText(
-                                      fontSize: 12,
-                                      fontWeight: isSelected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: isSelected
-                                          ? Colors.white
-                                          : greyColor9,
-                                    ),
+                                    child: _localizedCategory(context, cat)
+                                        .appText(
+                                          fontSize: 12,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: isSelected
+                                              ? Colors.white
+                                              : greyColor9,
+                                        ),
                                   ),
                                 ),
                               );
@@ -324,18 +402,25 @@ class _FaqScreenState extends State<FaqScreen> {
                                   color: greyColor4,
                                 ),
                                 12.spaceH,
-                                'No matching questions found'.appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.noMatchingQuestionsFound,
+                                  'No matching questions found',
+                                ).appText(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: greyColor9,
                                 ),
                                 6.spaceH,
-                                'Try another search term or select "All" categories.'
-                                    .appText(
-                                      fontSize: 13,
-                                      color: greyColor6,
-                                      textAlign: TextAlign.center,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.tryAnotherSearchTermOrAll,
+                                  'Try another search term or select "All" categories.',
+                                ).appText(
+                                  fontSize: 13,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.center,
+                                ),
                               ],
                             ),
                           ),
@@ -395,11 +480,16 @@ class _FaqScreenState extends State<FaqScreen> {
                                                           8.r,
                                                         ),
                                                   ),
-                                                  child: item.category.appText(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: primaryColor,
-                                                  ),
+                                                  child:
+                                                      _localizedCategory(
+                                                        context,
+                                                        item.category,
+                                                      ).appText(
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: primaryColor,
+                                                      ),
                                                 ),
                                                 8.spaceH,
                                                 item.question.appText(
@@ -477,22 +567,33 @@ class _FaqScreenState extends State<FaqScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              'Still have questions?'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.stillHaveQuestionsTitle,
+                                'Still have questions?',
+                              ).appText(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: darkBlue,
                                 fraunces: true,
                               ),
                               6.spaceH,
-                              'Our team is here to support you and your family. Reach out directly anytime.'
-                                  .appText(
-                                    fontSize: 12,
-                                    color: greyColor,
-                                    textAlign: TextAlign.start,
-                                  ),
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.ourTeamIsHereSupportDesc,
+                                'Our team is here to support you and your family. Reach out directly anytime.',
+                              ).appText(
+                                fontSize: 12,
+                                color: greyColor,
+                                textAlign: TextAlign.start,
+                              ),
                               16.spaceH,
                               AppButton(
-                                title: 'Contact support',
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.contactSupportBtn,
+                                  'Contact support',
+                                ),
                                 backgroundColor: primaryColor,
                                 textColor: Colors.white,
                                 onTap: _contactSupport,
@@ -511,4 +612,20 @@ class _FaqScreenState extends State<FaqScreen> {
       ),
     );
   }
+}
+
+class _FaqSpec {
+  final String category;
+  final String questionKey;
+  final String questionFallback;
+  final String answerKey;
+  final String answerFallback;
+
+  const _FaqSpec({
+    required this.category,
+    required this.questionKey,
+    required this.questionFallback,
+    required this.answerKey,
+    required this.answerFallback,
+  });
 }

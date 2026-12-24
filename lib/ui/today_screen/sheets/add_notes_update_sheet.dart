@@ -357,11 +357,7 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                   dialogContext,
                   LocaleKeys.deleteVoiceNoteTitle,
                   'Delete voice note?',
-                ).appText(
-                  fontSize: 22,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                ).appText(fontSize: 22, color: greyColor9, fraunces: true),
                 10.spaceH,
                 AppLocale.tr(
                   dialogContext,
@@ -734,15 +730,16 @@ class _AddNotesUpdateSheetState extends State<AddNotesUpdateSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.quickNoteTitle,
-                        'Quick note',
-                      ).appText(
-                        fontSize: 28,
-                        fraunces: true,
-                        textAlign: TextAlign.start,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.quickNoteTitle,
+                            'Quick note',
+                          ).appText(
+                            fontSize: 28,
+                            fraunces: true,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
                     if (isError) ...[
                       8.spaceW,

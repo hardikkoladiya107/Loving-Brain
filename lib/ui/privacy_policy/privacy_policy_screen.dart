@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/legal_urls.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -118,21 +120,35 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                               color: greyColor,
                             ),
                             16.spaceH,
-                            "Unable to load Privacy Policy".appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.unableToLoadPrivacyPolicyTitle,
+                              "Unable to load Privacy Policy",
+                            ).appText(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                               color: darkBlue,
                             ),
                             8.spaceH,
-                            "Please check your connection and try again."
-                                .appText(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
-                                  color: greyColor,
-                                  textAlign: TextAlign.center,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.checkConnectionTryAgainSub,
+                              "Please check your connection and try again.",
+                            ).appText(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              color: greyColor,
+                              textAlign: TextAlign.center,
+                            ),
                             24.spaceH,
-                            AppButton(title: "Retry", onTap: _loadContent),
+                            AppButton(
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.retryBtn,
+                                "Retry",
+                              ),
+                              onTap: _loadContent,
+                            ),
                           ],
                         ),
                       ),

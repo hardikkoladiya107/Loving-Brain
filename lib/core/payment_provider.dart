@@ -1,3 +1,6 @@
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
+
 /// Clean PaymentProvider abstraction for Personal Care Pass and My Experts
 /// 1-on-1 bookings. Ready to swap in Razorpay / Stripe / IAP without UI changes.
 class PaymentCheckoutRequest {
@@ -48,7 +51,10 @@ class StubExternalPaymentProvider implements PaymentProvider {
           ? 'external_checkout'
           : 'paid',
       referenceId: ref,
-      message: 'Checkout recorded cleanly.',
+      message: AppLocale.trStatic(
+        LocaleKeys.checkoutRecordedCleanlyToast,
+        'Checkout recorded cleanly.',
+      ),
     );
   }
 }

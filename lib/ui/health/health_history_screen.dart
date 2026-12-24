@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -37,14 +36,28 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime day = DateTime(dt.year, dt.month, dt.day);
-    final String formatted = DateFormat('d MMM').format(dt);
+    final String formatted = AppLocale.formatDate(
+      dt,
+      'd MMM',
+      context: context,
+    );
     if (day == today) {
-      return 'Today, $formatted';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayCommaTime,
+        'Today, $formatted',
+        namedArgs: <String, String>{'time': formatted},
+      );
     }
     if (day == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday, $formatted';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.yesterdayCommaTime,
+        'Yesterday, $formatted',
+        namedArgs: <String, String>{'time': formatted},
+      );
     }
-    return DateFormat('EEEE, d MMM').format(dt);
+    return AppLocale.formatDate(dt, 'EEEE, d MMM', context: context);
   }
 
   @override
@@ -102,18 +115,36 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                             child: DropdownButton<int>(
                               value: state.selectedRangeDays,
                               isExpanded: true,
-                              items: const <DropdownMenuItem<int>>[
+                              items: <DropdownMenuItem<int>>[
                                 DropdownMenuItem<int>(
                                   value: 7,
-                                  child: Text('Last 7 days'),
+                                  child: Text(
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.last7DaysFilter,
+                                      'Last 7 days',
+                                    ),
+                                  ),
                                 ),
                                 DropdownMenuItem<int>(
                                   value: 30,
-                                  child: Text('Last 30 days'),
+                                  child: Text(
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.last30DaysFilter,
+                                      'Last 30 days',
+                                    ),
+                                  ),
                                 ),
                                 DropdownMenuItem<int>(
                                   value: 0,
-                                  child: Text('All records'),
+                                  child: Text(
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.allRecordsFilter,
+                                      'All records',
+                                    ),
+                                  ),
                                 ),
                               ],
                               onChanged: (int? val) {
@@ -136,8 +167,12 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                 color: const Color(0xFFF0E9E2),
                               ),
                             ),
-                            child: 'No health updates saved in this period.'
-                                .appText(
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.noHealthUpdatesPeriod,
+                                  'No health updates saved in this period.',
+                                ).appText(
                                   fontSize: 14,
                                   color: greyColor6,
                                   textAlign: TextAlign.start,
@@ -238,12 +273,15 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                         textAlign: TextAlign.start,
                                       ),
                                       2.spaceH,
-                                      'Review these updates before sharing.'
-                                          .appText(
-                                            fontSize: 12.5,
-                                            color: greyColor6,
-                                            textAlign: TextAlign.start,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.reviewUpdatesBeforeSharing,
+                                        'Review these updates before sharing.',
+                                      ).appText(
+                                        fontSize: 12.5,
+                                        color: greyColor6,
+                                        textAlign: TextAlign.start,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -296,7 +334,11 @@ class _HealthHistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String meta = log.formatMetadataLine();
-    final String timeStr = DateFormat('h:mm a').format(log.timestamp);
+    final String timeStr = AppLocale.formatDate(
+      log.timestamp,
+      'h:mm a',
+      context: context,
+    );
     return Padding(
       padding: EdgeInsets.all(14.w),
       child: Row(
@@ -323,8 +365,14 @@ class _HealthHistoryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 (log.issues.isNotEmpty
-                        ? log.issues.join(', ')
-                        : 'Health update')
+                        ? log.issues
+                              .map(HealthLogModel.localizeIssue)
+                              .join(', ')
+                        : AppLocale.tr(
+                            context,
+                            LocaleKeys.healthUpdateSheetTitle,
+                            'Health update',
+                          ))
                     .appText(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,

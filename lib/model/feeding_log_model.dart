@@ -101,21 +101,21 @@ class FeedingLogModel {
   String get displayTitle {
     switch (type) {
       case FeedingType.breastfeed:
-        return AppLocale.trStatic(LocaleKeys.breastfeedLabel, 'Breastfeed');
+        return AppLocale.trStatic(LocaleKeys.breastfeedOption, 'Breastfeed');
       case FeedingType.bottle:
-        return AppLocale.trStatic(LocaleKeys.bottleLabel, 'Bottle');
+        return AppLocale.trStatic(LocaleKeys.bottleOption, 'Bottle');
       case FeedingType.food:
         switch (mealType) {
           case MealType.breakfast:
-            return AppLocale.trStatic(LocaleKeys.mealBreakfast, 'Breakfast');
+            return AppLocale.trStatic(LocaleKeys.breakfastLabel, 'Breakfast');
           case MealType.lunch:
-            return AppLocale.trStatic(LocaleKeys.mealLunch, 'Lunch');
+            return AppLocale.trStatic(LocaleKeys.lunchLabel, 'Lunch');
           case MealType.dinner:
-            return AppLocale.trStatic(LocaleKeys.mealDinner, 'Dinner');
+            return AppLocale.trStatic(LocaleKeys.dinnerLabel, 'Dinner');
           case MealType.snack:
-            return AppLocale.trStatic(LocaleKeys.mealSnack, 'Snack');
+            return AppLocale.trStatic(LocaleKeys.snackLabel, 'Snack');
           case null:
-            return AppLocale.trStatic(LocaleKeys.foodLabel, 'Food');
+            return AppLocale.trStatic(LocaleKeys.foodOption, 'Food');
         }
     }
   }
@@ -190,11 +190,11 @@ class FeedingLogModel {
   static String _breastSideLabel(BreastSide side) {
     switch (side) {
       case BreastSide.left:
-        return AppLocale.trStatic(LocaleKeys.leftSideLabel, 'Left');
+        return AppLocale.trStatic(LocaleKeys.leftLabel, 'Left');
       case BreastSide.right:
-        return AppLocale.trStatic(LocaleKeys.rightSideLabel, 'Right');
+        return AppLocale.trStatic(LocaleKeys.rightLabel, 'Right');
       case BreastSide.both:
-        return AppLocale.trStatic(LocaleKeys.bothSidesLabel, 'Both');
+        return AppLocale.trStatic(LocaleKeys.bothLabel, 'Both');
     }
   }
 
@@ -212,11 +212,11 @@ class FeedingLogModel {
   static String _foodAmountLabel(FoodAmount amt) {
     switch (amt) {
       case FoodAmount.little:
-        return AppLocale.trStatic(LocaleKeys.foodAmountLittle, 'Little');
+        return AppLocale.trStatic(LocaleKeys.littleLabel, 'Little');
       case FoodAmount.some:
-        return AppLocale.trStatic(LocaleKeys.foodAmountSome, 'Some');
+        return AppLocale.trStatic(LocaleKeys.someLabel, 'Some');
       case FoodAmount.most:
-        return AppLocale.trStatic(LocaleKeys.foodAmountMost, 'Most');
+        return AppLocale.trStatic(LocaleKeys.mostLabel, 'Most');
     }
   }
 

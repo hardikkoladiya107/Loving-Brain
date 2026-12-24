@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -19,51 +21,83 @@ class _ProgramRecommendationScreenState
     extends State<ProgramRecommendationScreen> {
   String selectedCategory = 'All';
 
-  final List<Map<String, String>> _allPrograms = [
-    {
-      'image': Assets.v2.images.imgSleepRestore01.path,
-      'title': "Sleep Restore",
-      'subtitle': "6-week guided sleep programme",
-      'duration': "6-week guided journey",
-      'category': "Sleep",
-    },
-    {
-      'image': Assets.v2.images.imgSleepRestore02.path,
-      'title': "Gentle Awakening",
-      'subtitle': "4-week guided sleep programme",
-      'duration': "4-week guided journey",
-      'category': "Sleep",
-    },
-    {
-      'image': Assets.v2.images.imgSleepRestore03.path,
-      'title': "Calm Moments",
-      'subtitle': "Manage anxiety in toddlers",
-      'duration': "6-week guided journey",
-      'category': "Anxiety",
-    },
-    {
-      'image': Assets.v2.images.imgSleepRestore04.path,
-      'title': "Positive Discipline",
-      'subtitle': "Effective parenting strategies",
-      'duration': "8-week guided journey",
-      'category': "Parenting",
-    },
-    {
-      'image': Assets.v2.images.imgSleepRestore01.path,
-      'title': "Tantrum Tamer",
-      'subtitle': "Understanding big emotions",
-      'duration': "4-week guided journey",
-      'category': "Behaviour",
-    },
+  final List<_RecommendedProgramSpec> _allPrograms = <_RecommendedProgramSpec>[
+    _RecommendedProgramSpec(
+      image: Assets.v2.images.imgSleepRestore01.path,
+      titleKey: LocaleKeys.sleepRestoreTitle,
+      titleFallback: "Sleep Restore",
+      subtitleKey: LocaleKeys.sixWeekGuidedSleepProgrammeSub,
+      subtitleFallback: "6-week guided sleep programme",
+      durationKey: LocaleKeys.sixWeekGuidedJourneyBadge,
+      durationFallback: "6-week guided journey",
+      category: "Sleep",
+    ),
+    _RecommendedProgramSpec(
+      image: Assets.v2.images.imgSleepRestore02.path,
+      titleKey: LocaleKeys.gentleAwakeningTitle,
+      titleFallback: "Gentle Awakening",
+      subtitleKey: LocaleKeys.fourWeekGuidedSleepProgrammeSub,
+      subtitleFallback: "4-week guided sleep programme",
+      durationKey: LocaleKeys.fourWeekGuidedJourneyBadge,
+      durationFallback: "4-week guided journey",
+      category: "Sleep",
+    ),
+    _RecommendedProgramSpec(
+      image: Assets.v2.images.imgSleepRestore03.path,
+      titleKey: LocaleKeys.calmMomentsTitle,
+      titleFallback: "Calm Moments",
+      subtitleKey: LocaleKeys.manageAnxietyToddlersSub,
+      subtitleFallback: "Manage anxiety in toddlers",
+      durationKey: LocaleKeys.sixWeekGuidedJourneyBadge,
+      durationFallback: "6-week guided journey",
+      category: "Anxiety",
+    ),
+    _RecommendedProgramSpec(
+      image: Assets.v2.images.imgSleepRestore04.path,
+      titleKey: LocaleKeys.positiveDisciplineTitle,
+      titleFallback: "Positive Discipline",
+      subtitleKey: LocaleKeys.effectiveParentingStrategiesSub,
+      subtitleFallback: "Effective parenting strategies",
+      durationKey: LocaleKeys.eightWeekGuidedJourneyBadge,
+      durationFallback: "8-week guided journey",
+      category: "Parenting",
+    ),
+    _RecommendedProgramSpec(
+      image: Assets.v2.images.imgSleepRestore01.path,
+      titleKey: LocaleKeys.tantrumTamerTitle,
+      titleFallback: "Tantrum Tamer",
+      subtitleKey: LocaleKeys.understandingBigEmotionsSub,
+      subtitleFallback: "Understanding big emotions",
+      durationKey: LocaleKeys.fourWeekGuidedJourneyBadge,
+      durationFallback: "4-week guided journey",
+      category: "Behaviour",
+    ),
   ];
+
+  String _localizedCategory(BuildContext context, String category) {
+    switch (category) {
+      case 'All':
+        return AppLocale.tr(context, LocaleKeys.allFilterLabel, 'All');
+      case 'Sleep':
+        return AppLocale.tr(context, LocaleKeys.sleep, 'Sleep');
+      case 'Behaviour':
+        return AppLocale.tr(context, LocaleKeys.behaviourTitle, 'Behaviour');
+      case 'Parenting':
+        return AppLocale.tr(context, LocaleKeys.parentingCat, 'Parenting');
+      case 'Anxiety':
+        return AppLocale.tr(context, LocaleKeys.anxietyCat, 'Anxiety');
+      default:
+        return category;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final List<Map<String, String>> filteredPrograms = _allPrograms.where((
-      Map<String, String> prog,
+    final List<_RecommendedProgramSpec> filteredPrograms = _allPrograms.where((
+      _RecommendedProgramSpec prog,
     ) {
       if (selectedCategory == 'All') return true;
-      return prog['category'] == selectedCategory;
+      return prog.category == selectedCategory;
     }).toList();
 
     return Scaffold(
@@ -82,36 +116,69 @@ class _ProgramRecommendationScreenState
                 if (filteredPrograms.isEmpty)
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 32.h),
-                    child: "No programs available in this category.".appText(
-                      color: greyColor,
-                      fontSize: 14,
-                    ),
+                    child: AppLocale.tr(
+                      context,
+                      LocaleKeys.noProgramsInCategoryEmpty,
+                      "No programs available in this category.",
+                    ).appText(color: greyColor, fontSize: 14),
                   )
                 else
                   ...filteredPrograms.map(
-                    (prog) => Padding(
+                    (_RecommendedProgramSpec prog) => Padding(
                       padding: EdgeInsets.only(bottom: 12.h),
                       child: _buildProgramCard(
-                        prog['image']!,
-                        prog['title']!,
-                        prog['subtitle']!,
-                        prog['duration']!,
+                        prog.image,
+                        AppLocale.tr(
+                          context,
+                          prog.titleKey,
+                          prog.titleFallback,
+                        ),
+                        AppLocale.tr(
+                          context,
+                          prog.subtitleKey,
+                          prog.subtitleFallback,
+                        ),
+                        AppLocale.tr(
+                          context,
+                          prog.durationKey,
+                          prog.durationFallback,
+                        ),
                       ),
                     ),
                   ),
                 12.spaceH,
                 _buildInfoCard(
-                  "Why this is recommended",
-                  "The changes you've tried haven't settled into a pattern yet. A guided sleep journey may help you build a more consistent routine.",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.whyThisIsRecommendedHeading,
+                    "Why this is recommended",
+                  ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.whyRecommendedSleepProgramDesc,
+                    "The changes you've tried haven't settled into a pattern yet. A guided sleep journey may help you build a more consistent routine.",
+                  ),
                 ),
                 16.spaceH,
                 _buildInfoCard(
-                  "What's included",
-                  "A weekly plan, two sessions with a guide, and check-ins between them over six weeks.",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.whatsIncludedHeading,
+                    "What's included",
+                  ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.sixWeekPlanTwoSessionsDesc,
+                    "A weekly plan, two sessions with a guide, and check-ins between them over six weeks.",
+                  ),
                 ),
                 32.spaceH,
                 AppButton(
-                  title: "View All programs",
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.viewAllProgramsLink,
+                    "View All programs",
+                  ),
                   onTap: () {
                     context.push(RoutePaths.mentorshipLanding);
                   },
@@ -121,11 +188,12 @@ class _ProgramRecommendationScreenState
                 16.spaceH,
                 TextButton(
                   onPressed: () => context.pop(),
-                  child: "Not now".appText(
-                    fontSize: 16,
-                    color: greyColor,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  child: AppLocale.tr(context, LocaleKeys.notNow, "Not now")
+                      .appText(
+                        fontSize: 16,
+                        color: greyColor,
+                        fontWeight: FontWeight.w500,
+                      ),
                 ),
                 100.spaceH,
               ],
@@ -193,14 +261,22 @@ class _ProgramRecommendationScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    "Would some guided support help?".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.wouldSomeGuidedSupportHelpTitle,
+                      "Would some guided support help?",
+                    ).appText(
                       fontSize: 28,
                       color: Colors.white,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     16.spaceH,
-                    "Bedtime has been unsettled for two weeks now.".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.bedtimeUnsettledTwoWeeksSub,
+                      "Bedtime has been unsettled for two weeks now.",
+                    ).appText(
                       fontSize: 14,
                       color: Colors.white.withValues(alpha: 0.8),
                       textAlign: TextAlign.start,
@@ -245,7 +321,7 @@ class _ProgramRecommendationScreenState
                   color: isSelected ? Colors.transparent : primaryColor,
                 ),
               ),
-              child: cat.appText(
+              child: _localizedCategory(context, cat).appText(
                 color: primaryColor,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -324,11 +400,16 @@ class _ProgramRecommendationScreenState
                           color: primaryColor,
                           borderRadius: BorderRadius.circular(50),
                         ),
-                        child: "View program".appText(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.journeyViewProgram,
+                              "View program",
+                            ).appText(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                     ],
                   ),
@@ -375,4 +456,26 @@ class _ProgramRecommendationScreenState
       ),
     );
   }
+}
+
+class _RecommendedProgramSpec {
+  final String image;
+  final String titleKey;
+  final String titleFallback;
+  final String subtitleKey;
+  final String subtitleFallback;
+  final String durationKey;
+  final String durationFallback;
+  final String category;
+
+  const _RecommendedProgramSpec({
+    required this.image,
+    required this.titleKey,
+    required this.titleFallback,
+    required this.subtitleKey,
+    required this.subtitleFallback,
+    required this.durationKey,
+    required this.durationFallback,
+    required this.category,
+  });
 }

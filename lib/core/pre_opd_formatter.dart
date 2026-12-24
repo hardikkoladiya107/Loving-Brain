@@ -51,7 +51,10 @@ class PreOpdFormatter {
       AppLocale.trStatic(
         LocaleKeys.preOpdBulletSleep,
         'Sleep ($safeName): $cleanSleep',
-        namedArgs: <String, String>{'childName': safeName, 'detail': cleanSleep},
+        namedArgs: <String, String>{
+          'childName': safeName,
+          'detail': cleanSleep,
+        },
       ),
       AppLocale.trStatic(
         LocaleKeys.preOpdBulletFeeding,
@@ -175,12 +178,12 @@ class PreOpdFormatter {
           issueCounts[issue] = (issueCounts[issue] ?? 0) + 1;
         }
       }
-      final List<String> summaryParts = issueCounts.entries
-          .map((MapEntry<String, int> e) {
-            final String localized = HealthLogModel.localizeIssue(e.key);
-            return e.value == 1 ? localized : '$localized (${e.value}x)';
-          })
-          .toList();
+      final List<String> summaryParts = issueCounts.entries.map((
+        MapEntry<String, int> e,
+      ) {
+        final String localized = HealthLogModel.localizeIssue(e.key);
+        return e.value == 1 ? localized : '$localized (${e.value}x)';
+      }).toList();
       healthLine = summaryParts.isEmpty
           ? AppLocale.trStatic(
               LocaleKeys.preOpdHealthCount,

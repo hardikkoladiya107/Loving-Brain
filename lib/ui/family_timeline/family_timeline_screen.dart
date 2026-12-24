@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -110,7 +111,11 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                       ),
                     ),
                     24.spaceH,
-                    'Family timeline'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.familyTimelineTitle,
+                      'Family timeline',
+                    ).appText(
                       fontSize: 28,
                       color: greyColor9,
                       fraunces: true,
@@ -247,6 +252,7 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
 
   Widget _buildFilterChip(String title, FamilyTimelineState state) {
     final bool isSelected = title == state.selectedFilter;
+    final String displayLabel = _localizedFilterLabel(context, title);
     return GestureDetector(
       onTap: () => context.read<FamilyTimelineCubit>().setFilter(title),
       child: Container(
@@ -259,13 +265,34 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
             width: 1,
           ),
         ),
-        child: title.appText(
+        child: displayLabel.appText(
           fontSize: 16,
           color: isSelected ? secondaryColor : greyColor9,
           fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
         ),
       ),
     );
+  }
+
+  String _localizedFilterLabel(BuildContext context, String canonical) {
+    switch (canonical) {
+      case 'All':
+        return AppLocale.tr(context, LocaleKeys.allFilterLabel, 'All');
+      case 'Sleep':
+        return AppLocale.tr(context, LocaleKeys.sleep, 'Sleep');
+      case 'Behaviour':
+        return AppLocale.tr(context, LocaleKeys.behaviourTitle, 'Behaviour');
+      case 'Notes':
+        return AppLocale.tr(context, LocaleKeys.notes, 'Notes');
+      case 'Mentorship':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.mentorshipFilterLabel,
+          'Mentorship',
+        );
+      default:
+        return canonical;
+    }
   }
 
   void _openRelatedDetail(BuildContext context, TimelineEventModel event) {
@@ -358,7 +385,14 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                             if (event.authorName != null &&
                                 event.authorName!.trim().isNotEmpty) ...[
                               2.spaceH,
-                              "by ${event.authorName!.trim()}".appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.byAuthorLabel,
+                                "by ${event.authorName!.trim()}",
+                                namedArgs: <String, String>{
+                                  'author': event.authorName!.trim(),
+                                },
+                              ).appText(
                                 fontSize: 12,
                                 color: greyColor,
                                 fontWeight: FontWeight.w400,
@@ -369,7 +403,10 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                         ),
                       ),
                       8.spaceW,
-                      DateFormat('MMM d · h:mm a')
+                      DateFormat(
+                            'MMM d · h:mm a',
+                            Localizations.localeOf(context).languageCode,
+                          )
                           .format(event.timestamp.toLocal())
                           .appText(
                             fontSize: 11,
@@ -571,7 +608,11 @@ class _TimelineAudioPlayerState extends State<TimelineAudioPlayer> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    "Voice note".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.chipVoiceNote,
+                      "Voice note",
+                    ).appText(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: darkBlue,

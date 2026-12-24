@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -132,7 +131,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
         final MembershipConfig config = state.config;
         final bool hasCarePass = cubit.hasCarePassAccess;
         final String renewalText = membership.nextRenewalAt != null
-            ? DateFormat('d MMM yyyy').format(membership.nextRenewalAt!)
+            ? AppLocale.formatDate(
+                membership.nextRenewalAt!,
+                'd MMM yyyy',
+                context: context,
+              )
             : AppLocale.tr(
                 context,
                 LocaleKeys.monthlyBillingCycle,
@@ -283,17 +286,18 @@ class _MembershipScreenState extends State<MembershipScreen> {
               Icon(Icons.verified_rounded, color: greenColor, size: 20.sp),
               8.spaceW,
               Expanded(
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.includedWithClinicCarePass,
-                  'Included with $clinicName Care Pass',
-                  namedArgs: <String, String>{'clinicName': clinicName},
-                ).appText(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.includedWithClinicCarePass,
+                      'Included with $clinicName Care Pass',
+                      namedArgs: <String, String>{'clinicName': clinicName},
+                    ).appText(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
               ),
             ],
           ),
@@ -364,16 +368,17 @@ class _MembershipScreenState extends State<MembershipScreen> {
           Row(
             children: <Widget>[
               Expanded(
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.lovingBrainPlusName,
-                  'LovingBrain Plus',
-                ).appText(
-                  fontSize: 22,
-                  fraunces: true,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.lovingBrainPlusName,
+                      'LovingBrain Plus',
+                    ).appText(
+                      fontSize: 22,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
@@ -381,18 +386,19 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   color: const Color(0xFFF3F2FF),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.inrPricePerMonthSpaced,
-                  '₹${config.plusMonthlyPriceInr} / month',
-                  namedArgs: <String, String>{
-                    'price': config.plusMonthlyPriceInr.toString(),
-                  },
-                ).appText(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: secondaryColor,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.inrPricePerMonthSpaced,
+                      '₹${config.plusMonthlyPriceInr} / month',
+                      namedArgs: <String, String>{
+                        'price': config.plusMonthlyPriceInr.toString(),
+                      },
+                    ).appText(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: secondaryColor,
+                    ),
               ),
             ],
           ),
@@ -460,15 +466,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   ),
                 ),
                 onPressed: () => _confirmCancelRenewal(cubit),
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.cancelFutureRenewalButton,
-                  'Cancel future renewal',
-                ).appText(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.cancelFutureRenewalButton,
+                      'Cancel future renewal',
+                    ).appText(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                    ),
               )
             else
               OutlinedButton(
@@ -482,15 +489,16 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   ),
                 ),
                 onPressed: () => cubit.resumePlusRenewal(),
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.resumeFutureRenewalButton,
-                  'Resume future renewal',
-                ).appText(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: secondaryColor,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.resumeFutureRenewalButton,
+                      'Resume future renewal',
+                    ).appText(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: secondaryColor,
+                    ),
               ),
           ] else ...<Widget>[
             if (!PilotFeatureFlags
@@ -503,16 +511,17 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   color: const Color(0xFFF3F2FF),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.previewUiBillingNotActive,
-                  'Preview UI · Billing is not active yet and features remain unlocked.',
-                ).appText(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: secondaryColor,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.previewUiBillingNotActive,
+                      'Preview UI · Billing is not active yet and features remain unlocked.',
+                    ).appText(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: secondaryColor,
+                      textAlign: TextAlign.start,
+                    ),
               ),
               8.spaceH,
             ],
@@ -564,16 +573,17 @@ class _MembershipScreenState extends State<MembershipScreen> {
           Row(
             children: <Widget>[
               Expanded(
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.restTogetherTitle,
-                  'Rest Together',
-                ).appText(
-                  fontSize: 19,
-                  fraunces: true,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.restTogetherTitle,
+                      'Rest Together',
+                    ).appText(
+                      fontSize: 19,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
               ),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),

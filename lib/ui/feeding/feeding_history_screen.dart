@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
@@ -36,13 +35,28 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime d = date ?? today;
     final DateTime target = DateTime(d.year, d.month, d.day);
+    final String formatted = AppLocale.formatDate(
+      target,
+      'd MMM',
+      context: context,
+    );
     if (target == today) {
-      return 'Today, ${DateFormat('d MMM').format(target)}';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayCommaTime,
+        'Today, $formatted',
+        namedArgs: <String, String>{'time': formatted},
+      );
     }
     if (target == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday, ${DateFormat('d MMM').format(target)}';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.yesterdayCommaTime,
+        'Yesterday, $formatted',
+        namedArgs: <String, String>{'time': formatted},
+      );
     }
-    return DateFormat('EEE, d MMM').format(target);
+    return AppLocale.formatDate(target, 'EEE, d MMM', context: context);
   }
 
   @override
@@ -120,13 +134,22 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                           ),
                         ),
                         16.spaceH,
-                        '${dayLogs.length} feed${dayLogs.length == 1 ? '' : 's'} recorded'
-                            .appText(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          dayLogs.length == 1
+                              ? LocaleKeys.feedsRecordedOne
+                              : LocaleKeys.feedsRecordedMany,
+                          '${dayLogs.length} feed${dayLogs.length == 1 ? '' : 's'} recorded',
+                          namedArgs: <String, String>{
+                            if (dayLogs.length != 1)
+                              'count': '${dayLogs.length}',
+                          },
+                        ).appText(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                         10.spaceH,
                         if (dayLogs.isEmpty)
                           Container(
@@ -139,8 +162,12 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                                 color: const Color(0xFFF0E9E2),
                               ),
                             ),
-                            child: 'No feeding updates recorded for this day.'
-                                .appText(
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.noFeedingUpdatesThisDay,
+                                  'No feeding updates recorded for this day.',
+                                ).appText(
                                   fontSize: 14,
                                   color: greyColor6,
                                   textAlign: TextAlign.start,
@@ -200,7 +227,11 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                                 textAlign: TextAlign.start,
                               ),
                               2.spaceH,
-                              'From your saved feeds'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.fromYourSavedFeeds,
+                                'From your saved feeds',
+                              ).appText(
                                 fontSize: 12.5,
                                 color: greyColor6,
                                 textAlign: TextAlign.start,
@@ -280,7 +311,11 @@ class _FeedingHistoryItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String detail = log.formatDetailSummary();
-    final String timeStr = DateFormat('h:mm a').format(log.timestamp);
+    final String timeStr = AppLocale.formatDate(
+      log.timestamp,
+      'h:mm a',
+      context: context,
+    );
     return Padding(
       padding: EdgeInsets.all(14.w),
       child: Row(
@@ -328,7 +363,12 @@ class _FeedingHistoryItem extends StatelessWidget {
                 ],
                 if (log.caregiverName.trim().isNotEmpty) ...<Widget>[
                   2.spaceH,
-                  'Added by ${log.caregiverName}'.appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.addedByCaregiver,
+                    'Added by ${log.caregiverName}',
+                    namedArgs: <String, String>{'name': log.caregiverName},
+                  ).appText(
                     fontSize: 12,
                     color: greyColor6,
                     textAlign: TextAlign.start,

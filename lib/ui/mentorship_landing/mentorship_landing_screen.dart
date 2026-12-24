@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -116,20 +118,27 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                       ),
                     ),
                     24.spaceH,
-                    "Guided mentorship".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.guidedMentorshipTitle,
+                      "Guided mentorship",
+                    ).appText(
                       fontSize: 28,
                       color: greyColor9,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     8.spaceH,
-                    "Talk to our expert mentors who are deeply trained on Loving Brain methodologies and child psychology."
-                        .appText(
-                          fontSize: 16,
-                          color: greyColor9,
-                          textAlign: TextAlign.start,
-                          height: 1.4,
-                        ),
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.talkToExpertMentorsDesc,
+                      "Talk to our expert mentors who are deeply trained on Loving Brain methodologies and child psychology.",
+                    ).appText(
+                      fontSize: 16,
+                      color: greyColor9,
+                      textAlign: TextAlign.start,
+                      height: 1.4,
+                    ),
                     24.spaceH,
                     _buildMainMentorshipCard(context),
                     14.spaceH,
@@ -147,11 +156,21 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                         ),
                         child: Row(
                           children: <Widget>[
-                            const InfoChip(chipTitle: 'MY EXPERTS'),
+                            InfoChip(
+                              chipTitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.myExpertsUpper,
+                                'MY EXPERTS',
+                              ),
+                            ),
                             10.spaceW,
                             Expanded(
-                              child: '1-on-1 Lactation, Sleep & Parent Coach'
-                                  .appText(
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.oneOnOneLactationSleepCoachSub,
+                                    '1-on-1 Lactation, Sleep & Parent Coach',
+                                  ).appText(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: darkBlue,
@@ -168,7 +187,11 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                       ),
                     ),
                     24.spaceH,
-                    "MORE GUIDANCE OPTIONS".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.moreGuidanceOptionsUpper,
+                      "MORE GUIDANCE OPTIONS",
+                    ).appText(
                       fontSize: 12,
                       color: secondaryColor,
                       fontWeight: FontWeight.w700,
@@ -189,8 +212,16 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                                   .images
                                   .imgGuidedMentorshipSleepReset
                                   .path,
-                              title: "Sleep Reset",
-                              subtitle: "For returning back to better sleep",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.sleepResetTitle,
+                                "Sleep Reset",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.sleepResetSubtitle,
+                                "For returning back to better sleep",
+                              ),
                               isSelected: false,
                             ),
                           ),
@@ -208,8 +239,16 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                                   .images
                                   .imgGuidedMentorshipTantrumUnderstanding
                                   .path,
-                              title: "Tantrum Understanding",
-                              subtitle: "For big feelings that keep repeating",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.tantrumUnderstandingTitle,
+                                "Tantrum Understanding",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.tantrumUnderstandingSubtitle,
+                                "For big feelings that keep repeating",
+                              ),
                               isSelected: false,
                             ),
                           ),
@@ -234,8 +273,16 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                                   .images
                                   .imgGuidedMentorshipParentCalm
                                   .path,
-                              title: "Parent Calm & Confidence",
-                              subtitle: "Support for you, not just your child",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.parentCalmAndConfidenceTitle,
+                                "Parent Calm & Confidence",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.parentCalmConfidenceSubtitle,
+                                "Support for you, not just your child",
+                              ),
                               isSelected: false,
                             ),
                           ),
@@ -253,8 +300,16 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                                   .images
                                   .imgGuidedMentorshipParentingSupport
                                   .path,
-                              title: "Co-parenting Support",
-                              subtitle: "Getting on the same page together",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.coparentingSupportTitle,
+                                "Co-parenting Support",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.coparentingSupportSubtitle,
+                                "Getting on the same page together",
+                              ),
                               isSelected: false,
                             ),
                           ),
@@ -290,14 +345,22 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const InfoChip(
-                    chipTitle: "Popular",
+                  InfoChip(
+                    chipTitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.popularBadge,
+                      "Popular",
+                    ),
                     iconData: Icons.star,
-                    color: Color(0xFFF5A623),
-                    bgColor: Color(0xFFFFF7EB),
+                    color: const Color(0xFFF5A623),
+                    bgColor: const Color(0xFFFFF7EB),
                   ),
                   12.spaceH,
-                  "Parenting Support & Troubleshooting".appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.parentingSupportTroubleshootingTitle,
+                    "Parenting Support & Troubleshooting",
+                  ).appText(
                     fontSize: 22,
                     color: darkBlue,
                     fraunces: true,
@@ -305,13 +368,16 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                     height: 1.2,
                   ),
                   8.spaceH,
-                  "A single session or short series to tackle a specific challenge like nap transitions, ongoing tantrums, or adjusting to childcare."
-                      .appText(
-                        fontSize: 14,
-                        color: greyColor,
-                        textAlign: TextAlign.start,
-                        height: 1.4,
-                      ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.parentingSupportTroubleshootingDesc,
+                    "A single session or short series to tackle a specific challenge like nap transitions, ongoing tantrums, or adjusting to childcare.",
+                  ).appText(
+                    fontSize: 14,
+                    color: greyColor,
+                    textAlign: TextAlign.start,
+                    height: 1.4,
+                  ),
                 ],
               ),
             ),
@@ -401,10 +467,11 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
               child: Container(
                 padding: EdgeInsets.all(8.r),
                 color: Colors.transparent,
-                child: "Tap here to toggle available".appText(
-                  color: Colors.grey,
-                  fontSize: 10,
-                ),
+                child: AppLocale.tr(
+                  context,
+                  LocaleKeys.tapHereToToggleAvailable,
+                  "Tap here to toggle available",
+                ).appText(color: Colors.grey, fontSize: 10),
               ),
             ),
           ),

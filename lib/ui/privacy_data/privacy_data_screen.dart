@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -68,14 +70,17 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                   ),
                 ),
                 18.spaceH,
-                "Delete account?".appText(
-                  fontSize: 22,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.deleteAccountConfirmTitle,
+                  "Delete account?",
+                ).appText(fontSize: 22, color: greyColor9, fraunces: true),
                 10.spaceH,
-                "Are you sure you want to permanently delete your account and all associated data? This action cannot be undone."
-                    .appText(fontSize: 14, color: greyColor, height: 1.4),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.deleteAccountPermanentlyConfirmDesc,
+                  "Are you sure you want to permanently delete your account and all associated data? This action cannot be undone.",
+                ).appText(fontSize: 14, color: greyColor, height: 1.4),
                 24.spaceH,
                 Row(
                   children: [
@@ -83,7 +88,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: "Cancel",
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.cancel,
+                          "Cancel",
+                        ),
                         backgroundColor: const Color(0xFFF8F5F2),
                         borderColor: const Color(0xFFE9E2DC),
                         textColor: greyColor9,
@@ -95,7 +104,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: "Delete",
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.delete,
+                          "Delete",
+                        ),
                         backgroundColor: const Color(0xFFD84315),
                         borderColor: const Color(0xFFD84315),
                         textColor: Colors.white,
@@ -146,11 +159,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                   ),
                 ),
                 16.spaceH,
-                "Sign-in required".appText(
-                  fontSize: 20,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.signInRequiredTitle,
+                  "Sign-in required",
+                ).appText(fontSize: 20, color: greyColor9, fraunces: true),
                 10.spaceH,
                 message.appText(
                   fontSize: 14,
@@ -165,7 +178,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: 'Cancel',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.cancel,
+                          'Cancel',
+                        ),
                         backgroundColor: const Color(0xFFF8F5F2),
                         borderColor: const Color(0xFFE9E2DC),
                         textColor: greyColor9,
@@ -177,7 +194,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       child: AppButton(
                         height: 48.h,
                         padding: EdgeInsets.zero,
-                        title: 'Sign out',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.signOutAction,
+                          'Sign out',
+                        ),
                         backgroundColor: primaryColor,
                         borderColor: primaryColor,
                         textColor: Colors.white,
@@ -245,7 +266,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                           ),
                         ),
                         20.spaceH,
-                        "Offline sync".appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.offlineSyncLabel,
+                          "Offline sync",
+                        ).appText(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                           fraunces: true,
@@ -253,7 +278,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                           textAlign: TextAlign.start,
                         ),
                         6.spaceH,
-                        "Cloud synchronization & offline storage".appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.cloudSyncOfflineStorageTitle,
+                          "Cloud synchronization & offline storage",
+                        ).appText(
                           fontSize: 14,
                           color: greyColor,
                           textAlign: TextAlign.start,
@@ -298,8 +327,36 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     (state.pendingOfflineUpdatesCount > 0
-                                            ? "${state.pendingOfflineUpdatesCount} ${state.pendingOfflineUpdatesCount == 1 ? 'update' : 'updates'} waiting to sync"
-                                            : "All data is up to date")
+                                            ? AppLocale.tr(
+                                                context,
+                                                LocaleKeys
+                                                    .pendingOfflineUpdatesWaitingMsg,
+                                                "${state.pendingOfflineUpdatesCount} ${state.pendingOfflineUpdatesCount == 1 ? 'update' : 'updates'} waiting to sync",
+                                                namedArgs: <String, String>{
+                                                  'count':
+                                                      '${state.pendingOfflineUpdatesCount}',
+                                                  'unit':
+                                                      state.pendingOfflineUpdatesCount ==
+                                                          1
+                                                      ? AppLocale.tr(
+                                                          context,
+                                                          LocaleKeys
+                                                              .updateSingular,
+                                                          'update',
+                                                        )
+                                                      : AppLocale.tr(
+                                                          context,
+                                                          LocaleKeys
+                                                              .updatesPlural,
+                                                          'updates',
+                                                        ),
+                                                },
+                                              )
+                                            : AppLocale.tr(
+                                                context,
+                                                LocaleKeys.allDataUpToDateLabel,
+                                                "All data is up to date",
+                                              ))
                                         .appText(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
@@ -307,8 +364,29 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                         ),
                                     4.spaceH,
                                     (state.isSyncing
-                                            ? "Syncing in progress..."
-                                            : "Last synced: ${state.lastSyncedTime.isNotEmpty ? state.lastSyncedTime : 'Just now'}")
+                                            ? AppLocale.tr(
+                                                context,
+                                                LocaleKeys.syncingInProgressSub,
+                                                "Syncing in progress...",
+                                              )
+                                            : AppLocale.tr(
+                                                context,
+                                                LocaleKeys.lastSyncedColonTime,
+                                                "Last synced: ${state.lastSyncedTime.isNotEmpty ? state.lastSyncedTime : AppLocale.tr(context, LocaleKeys.justNowLabel, 'Just now')}",
+                                                namedArgs: <String, String>{
+                                                  'time':
+                                                      state
+                                                          .lastSyncedTime
+                                                          .isNotEmpty
+                                                      ? state.lastSyncedTime
+                                                      : AppLocale.tr(
+                                                          context,
+                                                          LocaleKeys
+                                                              .justNowLabel,
+                                                          'Just now',
+                                                        ),
+                                                },
+                                              ))
                                         .appText(
                                           fontSize: 13,
                                           color: greyColor,
@@ -340,8 +418,13 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                   ),
                                   8.spaceW,
                                   Expanded(
-                                    child: "Offline Resilience Guarantee"
-                                        .appText(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys
+                                              .offlineResilienceGuaranteeTitle,
+                                          "Offline Resilience Guarantee",
+                                        ).appText(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: greyColor9,
@@ -350,19 +433,32 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                 ],
                               ),
                               8.spaceH,
-                              "Loving Brain automatically saves all logs, sleep forecasts, and parent notes locally on your device. When your phone reconnects to the internet, pending logs are seamlessly uploaded so nothing typed is ever lost."
-                                  .appText(
-                                    fontSize: 13,
-                                    color: greyColor,
-                                    height: 1.4,
-                                    textAlign: TextAlign.start,
-                                  ),
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.offlineResilienceGuaranteeDesc,
+                                "Loving Brain automatically saves all logs, sleep forecasts, and parent notes locally on your device. When your phone reconnects to the internet, pending logs are seamlessly uploaded so nothing typed is ever lost.",
+                              ).appText(
+                                fontSize: 13,
+                                color: greyColor,
+                                height: 1.4,
+                                textAlign: TextAlign.start,
+                              ),
                             ],
                           ),
                         ),
                         24.spaceH,
                         AppButton(
-                          title: state.isSyncing ? "Syncing..." : "Sync now",
+                          title: state.isSyncing
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.syncingBtn,
+                                  "Syncing...",
+                                )
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.syncNowBtn,
+                                  "Sync now",
+                                ),
                           isLoading: state.isSyncing,
                           backgroundColor: primaryColor,
                           textColor: Colors.white,
@@ -438,14 +534,22 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        "Export your data".appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.exportYourDataSheetTitle,
+                          "Export your data",
+                        ).appText(
                           fontSize: 20,
                           color: greyColor9,
                           fraunces: true,
                           textAlign: TextAlign.start,
                         ),
                         4.spaceH,
-                        "GDPR & CCPA Data Portability".appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.gdprCcpaPortabilityBadge,
+                          "GDPR & CCPA Data Portability",
+                        ).appText(
                           fontSize: 12,
                           color: greyColor,
                           fontWeight: FontWeight.w600,
@@ -457,13 +561,16 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                 ],
               ),
               18.spaceH,
-              "Download a complete, machine-readable backup of your family's records. You can save this anywhere on your device file manager, Google Drive, or iCloud."
-                  .appText(
-                    fontSize: 14,
-                    color: greyColor,
-                    height: 1.45,
-                    textAlign: TextAlign.start,
-                  ),
+              AppLocale.tr(
+                sheetContext,
+                LocaleKeys.downloadBackupPortabilityDesc,
+                "Download a complete, machine-readable backup of your family's records. You can save this anywhere on your device file manager, Google Drive, or iCloud.",
+              ).appText(
+                fontSize: 14,
+                color: greyColor,
+                height: 1.45,
+                textAlign: TextAlign.start,
+              ),
               16.spaceH,
               Container(
                 width: double.infinity,
@@ -478,29 +585,55 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                   children: [
                     _exportDetailRow(
                       icon: Icons.data_object_rounded,
-                      title: "File Format",
-                      value: "Standard structured JSON (.json)",
+                      title: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.fileFormatTitle,
+                        "File Format",
+                      ),
+                      value: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.standardJsonSubtitle,
+                        "Standard structured JSON (.json)",
+                      ),
                     ),
                     12.spaceH,
                     _exportDetailRow(
                       icon: Icons.checklist_rounded,
-                      title: "Contents Included",
-                      value:
-                          "Child baseline profile, sleep logs, mood, tantrum records, health notes, and routines.",
+                      title: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.contentsIncludedTitle,
+                        "Contents Included",
+                      ),
+                      value: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.contentsIncludedDesc,
+                        "Child baseline profile, sleep logs, mood, tantrum records, health notes, and routines.",
+                      ),
                     ),
                     12.spaceH,
                     _exportDetailRow(
                       icon: Icons.shield_outlined,
-                      title: "Privacy & Storage",
-                      value:
-                          "Exported securely on-device. Save anywhere via file manager or share via apps.",
+                      title: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.privacyAndStorageTitle,
+                        "Privacy & Storage",
+                      ),
+                      value: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.privacyAndStorageDesc,
+                        "Exported securely on-device. Save anywhere via file manager or share via apps.",
+                      ),
                     ),
                   ],
                 ),
               ),
               22.spaceH,
               AppButton(
-                title: "Save to File Manager",
+                title: AppLocale.tr(
+                  sheetContext,
+                  LocaleKeys.saveToFileManagerBtn,
+                  "Save to File Manager",
+                ),
                 widget: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -510,7 +643,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       color: Colors.white,
                     ),
                     8.spaceW,
-                    "Save to File Manager".appText(
+                    AppLocale.tr(
+                      sheetContext,
+                      LocaleKeys.saveToFileManagerBtn,
+                      "Save to File Manager",
+                    ).appText(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -524,7 +661,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               ),
               10.spaceH,
               AppButton(
-                title: "Share or Send Export",
+                title: AppLocale.tr(
+                  sheetContext,
+                  LocaleKeys.shareOrSendExportTitle,
+                  "Share or Send Export",
+                ),
                 backgroundColor: Colors.white,
                 borderColor: greyColor.withValues(alpha: 0.25),
                 widget: Row(
@@ -532,7 +673,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                   children: [
                     Icon(Icons.share_outlined, size: 20.sp, color: greyColor9),
                     8.spaceW,
-                    "Share / Send File".appText(
+                    AppLocale.tr(
+                      sheetContext,
+                      LocaleKeys.shareSendFileBtn,
+                      "Share / Send File",
+                    ).appText(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: greyColor9,
@@ -548,11 +693,12 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pop(sheetContext),
-                  child: "Cancel".appText(
-                    fontSize: 14,
-                    color: greyColor,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  child: AppLocale.tr(sheetContext, LocaleKeys.cancel, "Cancel")
+                      .appText(
+                        fontSize: 14,
+                        color: greyColor,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
             ],
@@ -610,14 +756,22 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        "Import backup data".appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.importBackupDataSheetTitle,
+                          "Import backup data",
+                        ).appText(
                           fontSize: 20,
                           color: greyColor9,
                           fraunces: true,
                           textAlign: TextAlign.start,
                         ),
                         4.spaceH,
-                        "Restore from Loving Brain JSON".appText(
+                        AppLocale.tr(
+                          sheetContext,
+                          LocaleKeys.restoreFromLovingBrainJsonBadge,
+                          "Restore from Loving Brain JSON",
+                        ).appText(
                           fontSize: 12,
                           color: greyColor,
                           fontWeight: FontWeight.w600,
@@ -629,13 +783,16 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                 ],
               ),
               18.spaceH,
-              "Select a previously exported Loving Brain (.json) backup file from your device or cloud folder to restore child routines and logs."
-                  .appText(
-                    fontSize: 14,
-                    color: greyColor,
-                    height: 1.45,
-                    textAlign: TextAlign.start,
-                  ),
+              AppLocale.tr(
+                sheetContext,
+                LocaleKeys.selectExportedBackupToRestoreDesc,
+                "Select a previously exported Loving Brain (.json) backup file from your device or cloud folder to restore child routines and logs.",
+              ).appText(
+                fontSize: 14,
+                color: greyColor,
+                height: 1.45,
+                textAlign: TextAlign.start,
+              ),
               16.spaceH,
               Container(
                 width: double.infinity,
@@ -650,23 +807,41 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                   children: [
                     _exportDetailRow(
                       icon: Icons.merge_type_rounded,
-                      title: "Safe Record Merging",
-                      value:
-                          "Logs and child profile will be safely imported. Existing logs are preserved.",
+                      title: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.safeRecordMergingTitle,
+                        "Safe Record Merging",
+                      ),
+                      value: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.safeRecordMergingDesc,
+                        "Logs and child profile will be safely imported. Existing logs are preserved.",
+                      ),
                     ),
                     12.spaceH,
                     _exportDetailRow(
                       icon: Icons.description_outlined,
-                      title: "Expected Format",
-                      value:
-                          "A valid .json export file produced by Loving Brain.",
+                      title: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.expectedFormatTitle,
+                        "Expected Format",
+                      ),
+                      value: AppLocale.tr(
+                        sheetContext,
+                        LocaleKeys.expectedFormatJsonDesc,
+                        "A valid .json export file produced by Loving Brain.",
+                      ),
                     ),
                   ],
                 ),
               ),
               22.spaceH,
               AppButton(
-                title: "Select Backup from Files",
+                title: AppLocale.tr(
+                  sheetContext,
+                  LocaleKeys.selectBackupFromFilesBtn,
+                  "Select Backup from Files",
+                ),
                 backgroundColor: const Color(0xFF665FCE),
                 widget: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -677,7 +852,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                       color: Colors.white,
                     ),
                     8.spaceW,
-                    "Select Backup File".appText(
+                    AppLocale.tr(
+                      sheetContext,
+                      LocaleKeys.selectBackupFileDialogTitle,
+                      "Select Backup File",
+                    ).appText(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -693,11 +872,12 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pop(sheetContext),
-                  child: "Cancel".appText(
-                    fontSize: 14,
-                    color: greyColor,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  child: AppLocale.tr(sheetContext, LocaleKeys.cancel, "Cancel")
+                      .appText(
+                        fontSize: 14,
+                        color: greyColor,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
             ],
@@ -750,8 +930,17 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
             final int count = (data is int) ? data : 0;
             showSnackBar(
               message: count > 0
-                  ? "Synced $count pending update(s) to cloud successfully."
-                  : "All data is up to date. Cloud storage is synchronized.",
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.syncedPendingUpdatesSuccessToast,
+                      "Synced $count pending update(s) to cloud successfully.",
+                      namedArgs: <String, String>{'count': '$count'},
+                    )
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.allDataUpToDateCloudToast,
+                      "All data is up to date. Cloud storage is synchronized.",
+                    ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -774,12 +963,29 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               EasyLoading.dismiss();
             }
           },
-          loading: () => EasyLoading.show(status: 'Generating export...'),
+          loading: () => EasyLoading.show(
+            status: AppLocale.tr(
+              context,
+              LocaleKeys.generatingExportLoading,
+              'Generating export...',
+            ),
+          ),
           data: (_) {
             EasyLoading.dismiss();
             final String note = state.lastExportedPath != null
-                ? "Data exported successfully! Saved to ${state.lastExportedPath!.split('/').last}"
-                : "Your data has been exported successfully.";
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.dataExportedSavedToToast,
+                    "Data exported successfully! Saved to ${state.lastExportedPath!.split('/').last}",
+                    namedArgs: <String, String>{
+                      'file': state.lastExportedPath!.split('/').last,
+                    },
+                  )
+                : AppLocale.tr(
+                    context,
+                    LocaleKeys.dataExportedSuccessToast,
+                    "Your data has been exported successfully.",
+                  );
             showSnackBar(message: note, type: SnackBarType.SUCCESS);
           },
           error: (Exception error) {
@@ -804,13 +1010,23 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               EasyLoading.dismiss();
             }
           },
-          loading: () => EasyLoading.show(status: 'Restoring backup data...'),
+          loading: () => EasyLoading.show(
+            status: AppLocale.tr(
+              context,
+              LocaleKeys.restoringBackupLoading,
+              'Restoring backup data...',
+            ),
+          ),
           data: (dynamic data) {
             EasyLoading.dismiss();
             final int count = (data is int) ? data : state.importedCount;
             showSnackBar(
-              message:
-                  "Backup restored successfully! ($count records imported)",
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.backupRestoredCountToast,
+                "Backup restored successfully! ($count records imported)",
+                namedArgs: <String, String>{'count': '$count'},
+              ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -831,11 +1047,21 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
         );
 
         state.deleteStatus.whenOrNull(
-          loading: () => EasyLoading.show(status: 'Deleting account...'),
+          loading: () => EasyLoading.show(
+            status: AppLocale.tr(
+              context,
+              LocaleKeys.deletingAccountLoading,
+              'Deleting account...',
+            ),
+          ),
           data: (_) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: "Account deleted successfully.",
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.accountDeletedSuccessToast,
+                "Account deleted successfully.",
+              ),
               type: SnackBarType.SUCCESS,
             );
             context.go(RoutePaths.welcome);
@@ -933,7 +1159,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                         ),
                         children: [
                           16.spaceH,
-                          "Privacy & data".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.privacyDataScreenTitle,
+                            "Privacy & data",
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -951,7 +1181,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 StatusPill(
-                                  text: "In short",
+                                  text: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.inShortChip,
+                                    "In short",
+                                  ),
                                   textColor: yellowColor1,
                                   backgroundColor: lightYellowColor,
                                   leading: Icon(
@@ -961,19 +1195,29 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                   ),
                                 ),
                                 16.spaceH,
-                                "Your data stays protected".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.yourDataStaysProtectedTitle,
+                                  "Your data stays protected",
+                                ).appText(
                                   fontSize: 20,
                                   color: greyColor9,
                                   fraunces: true,
                                   textAlign: TextAlign.start,
                                 ),
                                 8.spaceH,
-                                "Loving Brain keeps ${state.childName}'s reflections, health notes, and family logs private and secure."
-                                    .appText(
-                                      fontSize: 14,
-                                      color: greyColor,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.lovingBrainKeepsDataPrivateDesc,
+                                  "Loving Brain keeps ${state.childName}'s reflections, health notes, and family logs private and secure.",
+                                  namedArgs: <String, String>{
+                                    'childName': state.childName,
+                                  },
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor,
+                                  textAlign: TextAlign.start,
+                                ),
                               ],
                             ),
                           ),
@@ -985,12 +1229,44 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                               color: const Color(0xFF665FCE),
                             ),
                             iconBackgroundColor: const Color(0xFFF3F2FE),
-                            title: "Offline sync",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.offlineSyncLabel,
+                              "Offline sync",
+                            ),
                             subtitle: state.isSyncing
-                                ? "Syncing pending updates..."
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.syncingPendingUpdatesLabel,
+                                    "Syncing pending updates...",
+                                  )
                                 : state.pendingOfflineUpdatesCount > 0
-                                ? "${state.pendingOfflineUpdatesCount} ${state.pendingOfflineUpdatesCount == 1 ? 'update' : 'updates'} waiting to sync"
-                                : "All data is up to date",
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.pendingOfflineUpdatesWaitingMsg,
+                                    "${state.pendingOfflineUpdatesCount} ${state.pendingOfflineUpdatesCount == 1 ? 'update' : 'updates'} waiting to sync",
+                                    namedArgs: <String, String>{
+                                      'count':
+                                          '${state.pendingOfflineUpdatesCount}',
+                                      'unit':
+                                          state.pendingOfflineUpdatesCount == 1
+                                          ? AppLocale.tr(
+                                              context,
+                                              LocaleKeys.updateSingular,
+                                              'update',
+                                            )
+                                          : AppLocale.tr(
+                                              context,
+                                              LocaleKeys.updatesPlural,
+                                              'updates',
+                                            ),
+                                    },
+                                  )
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.allDataUpToDateLabel,
+                                    "All data is up to date",
+                                  ),
                             onTap: () => _showOfflineSyncSheet(context),
                           ),
                           12.spaceH,
@@ -1001,8 +1277,16 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                               height: 24.sp,
                             ),
                             iconBackgroundColor: const Color(0xFFFCF4FF),
-                            title: "Linked caregivers",
-                            subtitle: "Manage linked caregivers & permissions",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.linkedCaregiversTitle,
+                              "Linked caregivers",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.manageLinkedCaregiversPermsSub,
+                              "Manage linked caregivers & permissions",
+                            ),
                             onTap: () {
                               context.push(RoutePaths.familyMenu);
                             },
@@ -1015,15 +1299,27 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                               height: 24.sp,
                             ),
                             iconBackgroundColor: const Color(0xFFF0F6FF),
-                            title: "Read the full privacy policy",
-                            subtitle: "Updated October 2026",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.readFullPrivacyPolicyTitle,
+                              "Read the full privacy policy",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.updatedOctober2026Sub,
+                              "Updated October 2026",
+                            ),
                             onTap: () {
                               context.push(RoutePaths.privacy);
                             },
                           ),
                           24.spaceH,
                           AppButton(
-                            title: "Export my data",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.exportMyDataBtn,
+                              "Export my data",
+                            ),
                             backgroundColor: Colors.white,
                             textColor: greyColor9,
                             borderColor: greyColor.withValues(alpha: 0.2),
@@ -1036,7 +1332,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                   color: greyColor9,
                                 ),
                                 8.spaceW,
-                                "Export my data".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.exportMyDataBtn,
+                                  "Export my data",
+                                ).appText(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: greyColor9,
@@ -1047,7 +1347,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                           ),
                           12.spaceH,
                           AppButton(
-                            title: "Import data",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.importDataBtn,
+                              "Import data",
+                            ),
                             backgroundColor: Colors.white,
                             textColor: greyColor9,
                             borderColor: greyColor.withValues(alpha: 0.2),
@@ -1060,7 +1364,11 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                                   color: greyColor9,
                                 ),
                                 8.spaceW,
-                                "Import data".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.importDataBtn,
+                                  "Import data",
+                                ).appText(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   color: greyColor9,
@@ -1071,15 +1379,33 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                           ),
                           24.spaceH,
                           WarningBox(
-                            label: "Permanent",
-                            body:
-                                "Deleting removes ${state.childName}'s profile, every update and all guidance. Linked caregivers lose access immediately. This can't be undone.",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.permanentBadge,
+                              "Permanent",
+                            ),
+                            body: AppLocale.tr(
+                              context,
+                              LocaleKeys.deletingRemovesProfilePermanentDesc,
+                              "Deleting removes ${state.childName}'s profile, every update and all guidance. Linked caregivers lose access immediately. This can't be undone.",
+                              namedArgs: <String, String>{
+                                'childName': state.childName,
+                              },
+                            ),
                           ),
                           24.spaceH,
                           AppButton(
                             title: state.isDeletingAccount
-                                ? "Deleting..."
-                                : "Delete account",
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.deletingBtn,
+                                    "Deleting...",
+                                  )
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.deleteAccountTitle,
+                                    "Delete account",
+                                  ),
                             backgroundColor: Colors.white,
                             textColor: const Color(0xFFD84315), // Red
                             borderColor: const Color(0xFFD84315),

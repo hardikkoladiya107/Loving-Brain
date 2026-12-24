@@ -27,15 +27,11 @@ class NotificationUtil {
   static const String channelDesc =
       'Loving Brain mobile app notifications for bedtime, routines, sleep, and family updates';
 
-  static String get localizedChannelName => AppLocale.trStatic(
-    LocaleKeys.notifChannelName,
-    channelName,
-  );
+  static String get localizedChannelName =>
+      AppLocale.trStatic(LocaleKeys.notifChannelName, channelName);
 
-  static String get localizedChannelDesc => AppLocale.trStatic(
-    LocaleKeys.notifChannelDesc,
-    channelDesc,
-  );
+  static String get localizedChannelDesc =>
+      AppLocale.trStatic(LocaleKeys.notifChannelDesc, channelDesc);
 
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();

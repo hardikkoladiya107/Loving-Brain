@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/repo/ask_expert_repo.dart';
@@ -173,8 +175,11 @@ class AskExpertCubit extends Cubit<AskExpertState> {
           myQuestions: updatedQuestions,
           remainingMonthlyQuestions: remaining,
           selectedTabIndex: 1,
-          submitStatus: const ApiResultStatus.data(
-            data: 'Question added to review queue.',
+          submitStatus: ApiResultStatus.data(
+            data: AppLocale.trStatic(
+              LocaleKeys.questionAddedToReviewQueue,
+              'Question added to review queue.',
+            ),
           ),
         );
         return true;

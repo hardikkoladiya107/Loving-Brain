@@ -47,8 +47,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       listener: (context, state) {
         state.saveStatus.whenOrNull(
           loading: () => EasyLoading.show(
-          status: AppLocale.tr(context, LocaleKeys.savingLoading, 'Saving...'),
-        ),
+            status: AppLocale.tr(
+              context,
+              LocaleKeys.savingLoading,
+              'Saving...',
+            ),
+          ),
           data: (dynamic message) async {
             EasyLoading.dismiss();
             if (state.language.isNotEmpty) {
@@ -226,15 +230,16 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           ),
                           Expanded(
                             child: Center(
-                              child: AppLocale.tr(
-                                context,
-                                LocaleKeys.yourProfileTitle,
-                                "Your profile",
-                              ).appText(
-                                fontSize: 24,
-                                color: greyColor9,
-                                fraunces: true,
-                              ),
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.yourProfileTitle,
+                                    "Your profile",
+                                  ).appText(
+                                    fontSize: 24,
+                                    color: greyColor9,
+                                    fraunces: true,
+                                  ),
                             ),
                           ),
                           PopupMenuButton<String>(
@@ -561,7 +566,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                         )
                                       : AppLocale.tr(
                                           context,
-                                          LocaleKeys.enterClinicPartnerCodeShort,
+                                          LocaleKeys
+                                              .enterClinicPartnerCodeShort,
                                           "Enter clinic partner code",
                                         )),
                             onTap: () async {
@@ -834,11 +840,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       icon: Icons.logout_rounded,
       iconColor: primaryColor,
       iconBgColor: const Color(0xFFFFF0E5),
-      title: AppLocale.tr(
-        context,
-        LocaleKeys.logOutConfirmTitle,
-        'Log out?',
-      ),
+      title: AppLocale.tr(context, LocaleKeys.logOutConfirmTitle, 'Log out?'),
       message: AppLocale.tr(
         context,
         LocaleKeys.logOutConfirmMessage,
@@ -909,11 +911,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                   context,
                   LocaleKeys.signInRequiredTitle,
                   "Sign-in required",
-                ).appText(
-                  fontSize: 20,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                ).appText(fontSize: 20, color: greyColor9, fraunces: true),
                 10.spaceH,
                 message.appText(
                   fontSize: 14,

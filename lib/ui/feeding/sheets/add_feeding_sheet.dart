@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
@@ -139,43 +138,61 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
               (BuildContext scopeCtx, List<TextEditingController> controllers) {
                 final TextEditingController ctrl = controllers.first;
                 return AlertDialog(
-                  title: 'Duration (minutes)'.appText(
-                    fontSize: 18,
-                    fraunces: true,
-                    color: darkBlue,
-                  ),
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.durationMinutesTitle,
+                    'Duration (minutes)',
+                  ).appText(fontSize: 18, fraunces: true, color: darkBlue),
                   content: TextField(
                     controller: ctrl,
                     keyboardType: TextInputType.number,
                     autofocus: true,
-                    decoration: const InputDecoration(hintText: 'e.g. 25'),
+                    decoration: InputDecoration(
+                      hintText: AppLocale.tr(
+                        context,
+                        LocaleKeys.hintEg25,
+                        'e.g. 25',
+                      ),
+                    ),
                   ),
                   actions: <Widget>[
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext, -1),
-                      child: 'Clear'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.clearAction,
+                        'Clear',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      child: 'Cancel'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.cancel,
+                        'Cancel',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () {
                         final int? parsed = int.tryParse(ctrl.text.trim());
                         if (parsed == null || parsed < 1 || parsed > 180) {
                           showSnackBar(
-                            message:
-                                'Enter a duration between 1 and 180 minutes.',
+                            message: AppLocale.tr(
+                              context,
+                              LocaleKeys.enterDuration1to180Error,
+                              'Enter a duration between 1 and 180 minutes.',
+                            ),
                             type: SnackBarType.ERROR,
                           );
                           return;
                         }
                         Navigator.pop(dialogContext, parsed);
                       },
-                      child: 'Done'.appText(
-                        color: secondaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      child: AppLocale.tr(context, LocaleKeys.done, 'Done')
+                          .appText(
+                            color: secondaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ],
                 );
@@ -198,42 +215,61 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
               (BuildContext scopeCtx, List<TextEditingController> controllers) {
                 final TextEditingController ctrl = controllers.first;
                 return AlertDialog(
-                  title: 'Amount (ml)'.appText(
-                    fontSize: 18,
-                    fraunces: true,
-                    color: darkBlue,
-                  ),
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.amountMlTitle,
+                    'Amount (ml)',
+                  ).appText(fontSize: 18, fraunces: true, color: darkBlue),
                   content: TextField(
                     controller: ctrl,
                     keyboardType: TextInputType.number,
                     autofocus: true,
-                    decoration: const InputDecoration(hintText: 'e.g. 120'),
+                    decoration: InputDecoration(
+                      hintText: AppLocale.tr(
+                        context,
+                        LocaleKeys.hintEg120,
+                        'e.g. 120',
+                      ),
+                    ),
                   ),
                   actions: <Widget>[
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext, -1),
-                      child: 'Clear'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.clearAction,
+                        'Clear',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      child: 'Cancel'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.cancel,
+                        'Cancel',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () {
                         final int? parsed = int.tryParse(ctrl.text.trim());
                         if (parsed == null || parsed < 1 || parsed > 1000) {
                           showSnackBar(
-                            message: 'Enter an amount between 1 and 1000 ml.',
+                            message: AppLocale.tr(
+                              context,
+                              LocaleKeys.enterAmount1to1000Error,
+                              'Enter an amount between 1 and 1000 ml.',
+                            ),
                             type: SnackBarType.ERROR,
                           );
                           return;
                         }
                         Navigator.pop(dialogContext, parsed);
                       },
-                      child: 'Done'.appText(
-                        color: secondaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      child: AppLocale.tr(context, LocaleKeys.done, 'Done')
+                          .appText(
+                            color: secondaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ],
                 );
@@ -256,31 +292,40 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
               (BuildContext scopeCtx, List<TextEditingController> controllers) {
                 final TextEditingController ctrl = controllers.first;
                 return AlertDialog(
-                  title: 'Add food item'.appText(
-                    fontSize: 18,
-                    fraunces: true,
-                    color: darkBlue,
-                  ),
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.addFoodItemTitle,
+                    'Add food item',
+                  ).appText(fontSize: 18, fraunces: true, color: darkBlue),
                   content: TextField(
                     controller: ctrl,
                     autofocus: true,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. Ragi porridge',
+                    decoration: InputDecoration(
+                      hintText: AppLocale.tr(
+                        context,
+                        LocaleKeys.hintEgRagiPorridge,
+                        'e.g. Ragi porridge',
+                      ),
                     ),
                   ),
                   actions: <Widget>[
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      child: 'Cancel'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.cancel,
+                        'Cancel',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () =>
                           Navigator.pop(dialogContext, ctrl.text.trim()),
-                      child: 'Add'.appText(
-                        color: secondaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      child: AppLocale.tr(context, LocaleKeys.addButton, 'Add')
+                          .appText(
+                            color: secondaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ],
                 );
@@ -308,14 +353,28 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
       _timestamp.month,
       _timestamp.day,
     );
-    final String timeStr = DateFormat('h:mm a').format(_timestamp);
+    final String timeStr = AppLocale.formatDate(
+      _timestamp,
+      'h:mm a',
+      context: context,
+    );
     if (targetDay == today) {
-      return 'Today · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayDotTime,
+        'Today · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
     if (targetDay == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.yesterdayDotTime,
+        'Yesterday · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
-    return '${DateFormat('d MMM').format(_timestamp)} · $timeStr';
+    return '${AppLocale.formatDate(_timestamp, 'd MMM', context: context)} · $timeStr';
   }
 
   Future<void> _save() async {
@@ -355,10 +414,21 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
     }
     setState(() => _isSaving = false);
     if (ok) {
-      showSnackBar(message: 'Feeding saved', type: SnackBarType.SUCCESS);
+      showSnackBar(
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.feedingSaved,
+          'Feeding saved',
+        ),
+        type: SnackBarType.SUCCESS,
+      );
       Navigator.of(context).pop(true);
     } else {
-      String errMsg = 'Unable to save feeding update.';
+      String errMsg = AppLocale.tr(
+        context,
+        LocaleKeys.unableSaveFeedingError,
+        'Unable to save feeding update.',
+      );
       final ApiResultStatus status = cubit.state.saveStatus;
       if (status is Error<dynamic>) {
         errMsg = status.error.toString().replaceAll('Exception: ', '');
@@ -443,11 +513,16 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                   8.spaceW,
                   TextButton(
                     onPressed: _pickTimestamp,
-                    child: 'Change'.appText(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: secondaryColor,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.changeAction,
+                          'Change',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: secondaryColor,
+                        ),
                   ),
                 ],
               ),
@@ -512,7 +587,11 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 backgroundColor: const Color(0xFF4F467A),
                 borderColor: const Color(0xFF4F467A),
                 title: _isSaving
-                    ? 'Saving...'
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.savingLoading,
+                        'Saving...',
+                      )
                     : AppLocale.tr(
                         context,
                         LocaleKeys.saveFeedingBtn,
@@ -534,7 +613,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
       children: <Widget>[
         _sectionHeader(
           AppLocale.tr(context, LocaleKeys.whichSideLabel, 'Which side?'),
-          trailing: 'Optional',
+          trailing: AppLocale.tr(context, LocaleKeys.optionalLabel, 'Optional'),
         ),
         10.spaceH,
         Row(
@@ -579,7 +658,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
         16.spaceH,
         _sectionHeader(
           AppLocale.tr(context, LocaleKeys.durationLabel, 'Duration'),
-          trailing: 'Optional',
+          trailing: AppLocale.tr(context, LocaleKeys.optionalLabel, 'Optional'),
         ),
         10.spaceH,
         Wrap(
@@ -588,7 +667,12 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
           children: <Widget>[
             ...quickDurations.map((int mins) {
               return _CompactChip(
-                label: '$mins min',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.durationMinutesUnit,
+                  '$mins min',
+                  namedArgs: <String, String>{'minutes': '$mins'},
+                ),
                 selected: _durationMinutes == mins,
                 onTap: () => setState(
                   () =>
@@ -600,7 +684,14 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
               label:
                   (_durationMinutes != null &&
                       !quickDurations.contains(_durationMinutes))
-                  ? '${_durationMinutes!} min'
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.durationMinutesUnit,
+                      '${_durationMinutes!} min',
+                      namedArgs: <String, String>{
+                        'minutes': '${_durationMinutes!}',
+                      },
+                    )
                   : AppLocale.tr(context, LocaleKeys.otherLabel, 'Other'),
               selected:
                   _durationMinutes != null &&
@@ -633,7 +724,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
       children: <Widget>[
         _sectionHeader(
           AppLocale.tr(context, LocaleKeys.milkTypeLabel, 'Milk type'),
-          trailing: 'Optional',
+          trailing: AppLocale.tr(context, LocaleKeys.optionalLabel, 'Optional'),
         ),
         10.spaceH,
         Row(
@@ -698,11 +789,12 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
             ),
             TextButton(
               onPressed: () => setState(() => _bottleAmountMl = null),
-              child: 'Clear'.appText(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: secondaryColor,
-              ),
+              child: AppLocale.tr(context, LocaleKeys.clearAction, 'Clear')
+                  .appText(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: secondaryColor,
+                  ),
             ),
           ],
         ),
@@ -727,17 +819,29 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 child: Column(
                   children: <Widget>[
                     (_bottleAmountMl != null
-                            ? '${_bottleAmountMl!} ml'
-                            : 'Not set')
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.amountMlUnit,
+                                '${_bottleAmountMl!} ml',
+                                namedArgs: <String, String>{
+                                  'amount': '${_bottleAmountMl!}',
+                                },
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.notSetLabel,
+                                'Not set',
+                              ))
                         .appText(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
                           color: darkBlue,
                         ),
-                    'Tap amount to edit'.appText(
-                      fontSize: 11.5,
-                      color: greyColor6,
-                    ),
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.tapAmountToEdit,
+                      'Tap amount to edit',
+                    ).appText(fontSize: 11.5, color: greyColor6),
                   ],
                 ),
               ),
@@ -810,7 +914,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
             LocaleKeys.whatDidTheyEatLabel,
             'What did they eat?',
           ),
-          trailing: 'Optional',
+          trailing: AppLocale.tr(context, LocaleKeys.optionalLabel, 'Optional'),
         ),
         10.spaceH,
         Wrap(
@@ -820,7 +924,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
             ..._availableFoods.map((String food) {
               final bool selected = _selectedFoods.contains(food);
               return _CompactChip(
-                label: food,
+                label: FeedingLogModel.localizeFoodItem(food),
                 selected: selected,
                 onTap: () {
                   setState(() {
@@ -834,7 +938,11 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
               );
             }),
             _CompactChip(
-              label: '+ Other',
+              label: AppLocale.tr(
+                context,
+                LocaleKeys.plusOtherButton,
+                '+ Other',
+              ),
               selected: false,
               onTap: _promptCustomFood,
             ),
@@ -843,7 +951,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
         16.spaceH,
         _sectionHeader(
           AppLocale.tr(context, LocaleKeys.howMuchLabel, 'How much?'),
-          trailing: 'Optional',
+          trailing: AppLocale.tr(context, LocaleKeys.optionalLabel, 'Optional'),
         ),
         10.spaceH,
         Row(

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
@@ -59,7 +60,12 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
     if (id.isEmpty) {
       changeProps(
         previewStatus: ApiResultStatus.error(
-          error: Exception('Missing invitation id'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.missingInvitationIdError,
+              'Missing invitation id',
+            ),
+          ),
         ),
       );
       return;
@@ -96,7 +102,9 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
             fromParentName: data['fromParentName']?.toString() ?? '',
             childNames: names.map((dynamic e) => e.toString()).join(' & '),
             invitedEmailMasked: data['invitedEmailMasked']?.toString() ?? '',
-            role: data['role']?.toString() ?? 'Co-Parent',
+            role:
+                data['role']?.toString() ??
+                AppLocale.trStatic(LocaleKeys.roleCoParent, 'Co-Parent'),
             status: data['status']?.toString() ?? '',
             previewStatus: result,
           );
@@ -104,7 +112,12 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
           changeProps(
             isLoadingPreview: false,
             previewStatus: ApiResultStatus.error(
-              error: Exception('Invalid invitation preview'),
+              error: Exception(
+                AppLocale.trStatic(
+                  LocaleKeys.invalidInvitationPreviewError,
+                  'Invalid invitation preview',
+                ),
+              ),
             ),
           );
         }

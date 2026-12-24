@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -55,7 +57,12 @@ class ParentSuccessGuideCubit extends Cubit<ParentSuccessGuideState> {
       fetchStatus: matched != null
           ? ApiResultStatus.data(data: matched)
           : ApiResultStatus.error(
-              error: Exception('Guide is no longer available'),
+              error: Exception(
+                AppLocale.trStatic(
+                  LocaleKeys.guideNoLongerAvailable,
+                  'Guide is no longer available',
+                ),
+              ),
             ),
     );
   }
@@ -87,7 +94,9 @@ class ParentSuccessGuideCubit extends Cubit<ParentSuccessGuideState> {
     V2NotificationScheduler.cancelMentorshipReminders(requestId);
     V2NotificationScheduler.notifyMentorshipBookingEvent(
       sessionId: requestId,
-      mentorName: state.guide?.name ?? 'Your mentor',
+      mentorName:
+          state.guide?.name ??
+          AppLocale.trStatic(LocaleKeys.yourMentorFallback, 'Your mentor'),
       statusText: 'cancelled',
     );
 

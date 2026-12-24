@@ -147,9 +147,10 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                       LocaleKeys.dayOf21Enrolled,
                       'Day ${(_membership.restTogetherCompletedDays.length + 1).clamp(1, 21)} of 21 · Enrolled',
                       namedArgs: <String, String>{
-                        'day': (_membership.restTogetherCompletedDays.length + 1)
-                            .clamp(1, 21)
-                            .toString(),
+                        'day':
+                            (_membership.restTogetherCompletedDays.length + 1)
+                                .clamp(1, 21)
+                                .toString(),
                       },
                     ),
                     tint: const Color(0xFFFFEFE6),
@@ -233,11 +234,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                           LocaleKeys.exploreProgramsPrompt,
                           'Explore Rest Together or open any short guide below to begin at your own pace.',
                         ).appText(
-                              fontSize: 13,
-                              color: greyColor6,
-                              height: 1.4,
-                              textAlign: TextAlign.start,
-                            ),
+                          fontSize: 13,
+                          color: greyColor6,
+                          height: 1.4,
+                          textAlign: TextAlign.start,
+                        ),
                       ],
                     ),
                   ),
@@ -428,10 +429,10 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                                 LocaleKeys.calmSelfPacedPreviewSubtitle,
                                 'Calm, self-paced parent guides · preview first',
                               ).appText(
-                                    fontSize: 12.5,
-                                    color: greyColor6,
-                                    textAlign: TextAlign.start,
-                                  ),
+                                fontSize: 12.5,
+                                color: greyColor6,
+                                textAlign: TextAlign.start,
+                              ),
                             ],
                           ),
                         ),
@@ -634,15 +635,16 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                         color: const Color(0xFFF3F2FF),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.samplePortraitsReviewPending,
-                        'Sample portraits · review pending',
-                      ).appText(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: secondaryColor,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.samplePortraitsReviewPending,
+                            'Sample portraits · review pending',
+                          ).appText(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: secondaryColor,
+                          ),
                     ),
                   ],
                 ),
@@ -652,11 +654,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   LocaleKeys.doctorReviewedProgramsDesc,
                   'Practical, steady support prepared with pediatric and maternal educators. Educational guidance, not personal medical care.',
                 ).appText(
-                      fontSize: 12.5,
-                      color: greyColor6,
-                      height: 1.4,
-                      textAlign: TextAlign.start,
-                    ),
+                  fontSize: 12.5,
+                  color: greyColor6,
+                  height: 1.4,
+                  textAlign: TextAlign.start,
+                ),
               ],
             ),
           ),
@@ -851,11 +853,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   LocaleKeys.askExpertProgramBannerDesc,
                   'Browse reviewed answers & submit a private written question · expected reply 1 working day* (not live chat).',
                 ).appText(
-                      fontSize: 12.5,
-                      color: greyColor,
-                      height: 1.4,
-                      textAlign: TextAlign.start,
-                    ),
+                  fontSize: 12.5,
+                  color: greyColor,
+                  height: 1.4,
+                  textAlign: TextAlign.start,
+                ),
                 12.spaceH,
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
@@ -1054,17 +1056,18 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
               Icon(Icons.verified_rounded, color: greenColor, size: 18.sp),
               8.spaceW,
               Expanded(
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.includedWithClinicCarePass,
-                  'Included with $clinicName Care Pass',
-                  namedArgs: <String, String>{'clinicName': clinicName},
-                ).appText(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.includedWithClinicCarePass,
+                      'Included with $clinicName Care Pass',
+                      namedArgs: <String, String>{'clinicName': clinicName},
+                    ).appText(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
               ),
             ],
           ),

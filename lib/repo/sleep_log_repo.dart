@@ -102,11 +102,21 @@ class SleepLogRepo {
       return ApiResultStatus.data(data: null);
     } on FirebaseException catch (_) {
       return ApiResultStatus.error(
-        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
       );
     } catch (_) {
       return ApiResultStatus.error(
-        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
       );
     }
   }
@@ -152,11 +162,21 @@ class SleepLogRepo {
       return ApiResultStatus.data(data: logs);
     } on FirebaseException catch (_) {
       return ApiResultStatus.error(
-        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
       );
     } catch (_) {
       return ApiResultStatus.error(
-        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
       );
     }
   }
@@ -244,7 +264,14 @@ class SleepLogRepo {
       final List<WeekRange> weeks = getWeeksWithLogsOffline(logs);
       return ApiResultStatus.data(data: weeks);
     } catch (e) {
-      return ApiResultStatus.error(error: Exception('Something went wrong'));
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
+      );
     }
   }
 
@@ -256,7 +283,14 @@ class SleepLogRepo {
       final List<double> hours = getWeeklySleepHoursOffline(logs, week);
       return ApiResultStatus.data(data: hours);
     } catch (e) {
-      return ApiResultStatus.error(error: Exception('Something went wrong'));
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
+      );
     }
   }
 

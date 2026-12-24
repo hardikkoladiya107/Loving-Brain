@@ -111,15 +111,16 @@ class AddHealthUpdateSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.healthUpdateSheetTitle,
-                        'Health update',
-                      ).appText(
-                        fontSize: 28,
-                        fraunces: true,
-                        textAlign: TextAlign.start,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.healthUpdateSheetTitle,
+                            'Health update',
+                          ).appText(
+                            fontSize: 28,
+                            fraunces: true,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
                     if (isError)
                       Icon(Icons.error, color: Colors.red, size: 24.sp),
@@ -309,8 +310,8 @@ class AddHealthUpdateSheet extends StatelessWidget {
                                   LocaleKeys.callEmergencyServicesNumber,
                                   'Call emergency services (${EmergencyDetector.getEmergencyDisplayNumber()})',
                                   namedArgs: <String, String>{
-                                    'number': EmergencyDetector
-                                        .getEmergencyDisplayNumber(),
+                                    'number':
+                                        EmergencyDetector.getEmergencyDisplayNumber(),
                                   },
                                 ).appText(
                                   color: Colors.white,
@@ -331,15 +332,16 @@ class AddHealthUpdateSheet extends StatelessWidget {
                       Icon(Icons.error, color: primaryColor, size: 16.sp),
                       8.spaceW,
                       Expanded(
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.notEmergencyContactIfWorried,
-                          "This doesn't look like an emergency, but contact a health professional if you're worried.",
-                        ).appText(
-                          color: greyColor,
-                          fontSize: 12,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.notEmergencyContactIfWorried,
+                              "This doesn't look like an emergency, but contact a health professional if you're worried.",
+                            ).appText(
+                              color: greyColor,
+                              fontSize: 12,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                     ],
                   ),

@@ -440,7 +440,12 @@ class MentorshipRepo {
           .get();
       if (!doc.exists || doc.data() == null) {
         return ApiResultStatus.error(
-          error: Exception('Guide is no longer available'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.guideNoLongerAvailable,
+              'Guide is no longer available',
+            ),
+          ),
         );
       }
       final Map<String, dynamic> data = Map<String, dynamic>.from(doc.data()!);
@@ -577,14 +582,18 @@ class MentorshipRepo {
       } catch (_) {}
 
       if (updatedRequest != null) {
+        final String fallbackGuide = AppLocale.trStatic(
+          LocaleKeys.yourGuideDefault,
+          'Your Guide',
+        );
         await V2NotificationScheduler.scheduleMentorshipReminders(
           sessionId: requestId,
-          mentorName: updatedRequest.guideName ?? 'Your Guide',
+          mentorName: updatedRequest.guideName ?? fallbackGuide,
           sessionTime: confirmedTime,
         );
         await V2NotificationScheduler.notifyMentorshipBookingEvent(
           sessionId: requestId,
-          mentorName: updatedRequest.guideName ?? 'Your Guide',
+          mentorName: updatedRequest.guideName ?? fallbackGuide,
           statusText: 'confirmed',
         );
         final String concern = updatedRequest.mainConcern.toLowerCase();
@@ -810,7 +819,12 @@ class MentorshipRepo {
           await getPostSessionPlan(childId);
       if (current is! Data<PostSessionPlanModel?> || current.data == null) {
         return ApiResultStatus.error(
-          error: Exception('No post-session plan is saved yet.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.journeyNoPostSessionPlan,
+              'No post-session plan is saved yet.',
+            ),
+          ),
         );
       }
       final PostSessionPlanModel plan = current.data!;

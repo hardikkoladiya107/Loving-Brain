@@ -75,7 +75,13 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
     );
     await cubit.saveParentClinicVisit(
       visitId: existingBooked?.visitId ?? '',
-      title: existingBooked?.title ?? 'Scheduled OPD visit',
+      title:
+          existingBooked?.title ??
+          AppLocale.tr(
+            context,
+            LocaleKeys.scheduledOpdVisitLabel,
+            'Scheduled OPD visit',
+          ),
       status: 'booked',
       bookedAt: bookedAt,
       dueAt: bookedAt,
@@ -106,7 +112,13 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
     }
     await cubit.saveParentClinicVisit(
       visitId: visitWithSuggestion?.visitId ?? '',
-      title: visitWithSuggestion?.title ?? 'Follow-up visit',
+      title:
+          visitWithSuggestion?.title ??
+          AppLocale.tr(
+            context,
+            LocaleKeys.followUpVisitLabel,
+            'Follow-up visit',
+          ),
       status: visitWithSuggestion?.status ?? 'upcoming',
       completedAt: visitWithSuggestion?.completedAt,
       doctorAdvice: visitWithSuggestion?.doctorAdvice ?? '',
@@ -124,7 +136,13 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Updated',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.updatedGenericToast,
+                    'Updated',
+                  ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -292,7 +310,11 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           (hasConfirmed
-                  ? 'Your upcoming appointment'
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.yourUpcomingAppointmentTitle,
+                      'Your upcoming appointment',
+                    )
                   : AppLocale.tr(
                       context,
                       LocaleKeys.bookYourNextVisitTitle,
@@ -333,7 +355,10 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        DateFormat('EEE, d MMM · h:mm a')
+                        DateFormat(
+                              'EEE, d MMM · h:mm a',
+                              Localizations.localeOf(context).languageCode,
+                            )
                             .format(confirmedAppointment)
                             .appText(
                               fontSize: 16,
@@ -343,8 +368,16 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                             ),
                         2.spaceH,
                         (bookedVisit?.isClinicVerified == true
-                                ? 'Confirmed by clinic'
-                                : 'Saved by you')
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.confirmedByClinicBadge,
+                                    'Confirmed by clinic',
+                                  )
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.savedByYouBadge,
+                                    'Saved by you',
+                                  ))
                             .appText(
                               fontSize: 12.5,
                               color: greenColor,
@@ -416,7 +449,11 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                             textAlign: TextAlign.start,
                           ),
                           if (visitWithSuggestion?.isClinicVerified != true)
-                            'Added by you'.appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.addedByYouLabel,
+                              'Added by you',
+                            ).appText(
                               fontSize: 11.5,
                               color: greyColor6,
                               textAlign: TextAlign.start,
@@ -485,10 +522,11 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
           ),
           8.spaceH,
           Center(
-            child: 'Book online or call the clinic.'.appText(
-              fontSize: 12,
-              color: const Color(0xFF6B5924),
-            ),
+            child: AppLocale.tr(
+              context,
+              LocaleKeys.bookOnlineOrCallClinicDesc,
+              'Book online or call the clinic.',
+            ).appText(fontSize: 12, color: const Color(0xFF6B5924)),
           ),
           Center(
             child: TextButton(
@@ -516,8 +554,17 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
     ClinicPartnerModel clinic,
     CarePassModel? pass,
   ) {
-    final String validText = pass?.expiresAt != null
-        ? 'Valid until ${DateFormat('d MMM yyyy').format(pass!.expiresAt!)}'
+    final String localeCode = Localizations.localeOf(context).languageCode;
+    final String formattedValidDate = pass?.expiresAt != null
+        ? DateFormat('d MMM yyyy', localeCode).format(pass!.expiresAt!)
+        : '';
+    final String validText = formattedValidDate.isNotEmpty
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.carePassValidUntil,
+            'Valid until $formattedValidDate',
+            namedArgs: <String, String>{'date': formattedValidDate},
+          )
         : '';
     return Container(
       width: double.infinity,

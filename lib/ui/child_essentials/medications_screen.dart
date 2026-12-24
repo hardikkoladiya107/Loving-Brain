@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -51,7 +53,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              "Add medication".appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.addMedicationTitle,
+                                'Add medication',
+                              ).appText(
                                 fontSize: 20,
                                 fraunces: true,
                                 color: greyColor9,
@@ -67,16 +73,23 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             ],
                           ),
                           8.spaceH,
-                          "Record any regular medication, vitamin, or dose to track."
-                              .appText(
-                                fontSize: 13,
-                                color: greyColor,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.recordRegularMedicationDesc,
+                            'Record any regular medication, vitamin, or dose to track.',
+                          ).appText(
+                            fontSize: 13,
+                            color: greyColor,
+                            textAlign: TextAlign.start,
+                          ),
                           20.spaceH,
                           AppTextField(
                             controller: textController,
-                            hint: "e.g., Vitamin D3, Inhaler, Amoxicillin...",
+                            hint: AppLocale.tr(
+                              context,
+                              LocaleKeys.medicationExamplesHint,
+                              'e.g., Vitamin D3, Inhaler, Amoxicillin...',
+                            ),
                             onChanged: (_) {
                               if (localError != null) {
                                 setState(() => localError = null);
@@ -90,8 +103,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                 Navigator.pop(dialogContext);
                               } else {
                                 setState(
-                                  () => localError =
-                                      "Please enter a medication name",
+                                  () => localError = AppLocale.tr(
+                                    context,
+                                    LocaleKeys.pleaseEnterMedicationNameError,
+                                    'Please enter a medication name',
+                                  ),
                                 );
                               }
                             },
@@ -111,7 +127,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                 child: AppButton(
                                   height: 48.h,
                                   padding: EdgeInsets.zero,
-                                  title: 'Cancel',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.cancel,
+                                    'Cancel',
+                                  ),
                                   backgroundColor: const Color(0xFFF8F5F2),
                                   borderColor: const Color(0xFFE9E2DC),
                                   textColor: greyColor9,
@@ -123,7 +143,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                 child: AppButton(
                                   height: 48.h,
                                   padding: EdgeInsets.zero,
-                                  title: 'Add',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.addButton,
+                                    'Add',
+                                  ),
                                   backgroundColor: primaryColor,
                                   borderColor: primaryColor,
                                   textColor: Colors.white,
@@ -137,8 +161,12 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                       Navigator.pop(dialogContext);
                                     } else {
                                       setState(
-                                        () => localError =
-                                            "Please enter a medication name",
+                                        () => localError = AppLocale.tr(
+                                          context,
+                                          LocaleKeys
+                                              .pleaseEnterMedicationNameError,
+                                          'Please enter a medication name',
+                                        ),
                                       );
                                     }
                                   },
@@ -193,7 +221,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              "Edit medication".appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.editMedicationTitle,
+                                'Edit medication',
+                              ).appText(
                                 fontSize: 20,
                                 fraunces: true,
                                 color: greyColor9,
@@ -209,16 +241,23 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                             ],
                           ),
                           8.spaceH,
-                          "Update regular medication, vitamin, or dose to track."
-                              .appText(
-                                fontSize: 13,
-                                color: greyColor,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.updateRegularMedicationDesc,
+                            'Update regular medication, vitamin, or dose to track.',
+                          ).appText(
+                            fontSize: 13,
+                            color: greyColor,
+                            textAlign: TextAlign.start,
+                          ),
                           20.spaceH,
                           AppTextField(
                             controller: textController,
-                            hint: "e.g., Vitamin D3, Inhaler, Amoxicillin...",
+                            hint: AppLocale.tr(
+                              context,
+                              LocaleKeys.medicationExamplesHint,
+                              'e.g., Vitamin D3, Inhaler, Amoxicillin...',
+                            ),
                             onChanged: (_) {
                               if (localError != null) {
                                 setState(() => localError = null);
@@ -232,8 +271,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                 Navigator.pop(dialogContext);
                               } else {
                                 setState(
-                                  () => localError =
-                                      "Please enter a medication name",
+                                  () => localError = AppLocale.tr(
+                                    context,
+                                    LocaleKeys.pleaseEnterMedicationNameError,
+                                    'Please enter a medication name',
+                                  ),
                                 );
                               }
                             },
@@ -253,7 +295,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                 child: AppButton(
                                   height: 48.h,
                                   padding: EdgeInsets.zero,
-                                  title: 'Cancel',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.cancel,
+                                    'Cancel',
+                                  ),
                                   backgroundColor: const Color(0xFFF8F5F2),
                                   borderColor: const Color(0xFFE9E2DC),
                                   textColor: greyColor9,
@@ -265,7 +311,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                 child: AppButton(
                                   height: 48.h,
                                   padding: EdgeInsets.zero,
-                                  title: 'Save',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.save,
+                                    'Save',
+                                  ),
                                   backgroundColor: primaryColor,
                                   borderColor: primaryColor,
                                   textColor: Colors.white,
@@ -279,8 +329,12 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                       Navigator.pop(dialogContext);
                                     } else {
                                       setState(
-                                        () => localError =
-                                            "Please enter a medication name",
+                                        () => localError = AppLocale.tr(
+                                          context,
+                                          LocaleKeys
+                                              .pleaseEnterMedicationNameError,
+                                          'Please enter a medication name',
+                                        ),
                                       );
                                     }
                                   },
@@ -337,19 +391,23 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                     ),
                   ),
                   18.spaceH,
-                  "Remove medication?".appText(
-                    fontSize: 22,
-                    color: greyColor9,
-                    fraunces: true,
-                  ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.removeMedicationQuestion,
+                    'Remove medication?',
+                  ).appText(fontSize: 22, color: greyColor9, fraunces: true),
                   10.spaceH,
-                  "Are you sure you want to remove \"$medication\" from your child's medications list?"
-                      .appText(
-                        fontSize: 14,
-                        color: greyColor,
-                        height: 1.4,
-                        textAlign: TextAlign.center,
-                      ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.removeMedicationConfirmDesc,
+                    'Are you sure you want to remove "$medication" from your child\'s medications list?',
+                    namedArgs: <String, String>{'medication': medication},
+                  ).appText(
+                    fontSize: 14,
+                    color: greyColor,
+                    height: 1.4,
+                    textAlign: TextAlign.center,
+                  ),
                   24.spaceH,
                   Row(
                     children: [
@@ -357,7 +415,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                         child: AppButton(
                           height: 48.h,
                           padding: EdgeInsets.zero,
-                          title: 'Cancel',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ),
                           backgroundColor: const Color(0xFFF8F5F2),
                           borderColor: const Color(0xFFE9E2DC),
                           textColor: greyColor9,
@@ -369,7 +431,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                         child: AppButton(
                           height: 48.h,
                           padding: EdgeInsets.zero,
-                          title: 'Remove',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.removeAction,
+                            'Remove',
+                          ),
                           backgroundColor: const Color(0xFFE53935),
                           borderColor: const Color(0xFFE53935),
                           textColor: Colors.white,
@@ -470,19 +536,26 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Medications".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.medicationsTitle,
+                            'Medications',
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "The few medications someone would need to know in a hurry."
-                              .appText(
-                                fontSize: 14,
-                                color: greyColor,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.fewMedicationsNeedInHurryDesc,
+                            'The few medications someone would need to know in a hurry.',
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor,
+                            textAlign: TextAlign.start,
+                          ),
                           24.spaceH,
                           if (state.medications.isEmpty)
                             Container(
@@ -510,19 +583,27 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                     ),
                                   ),
                                   16.spaceH,
-                                  "No medications recorded yet".appText(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.noMedicationsRecordedYet,
+                                    'No medications recorded yet',
+                                  ).appText(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     color: greyColor9,
                                   ),
                                   8.spaceH,
-                                  "Add any daily medications, doses, or vitamins to keep carers and family informed."
-                                      .appText(
-                                        fontSize: 13,
-                                        color: greyColor,
-                                        textAlign: TextAlign.center,
-                                        height: 1.4,
-                                      ),
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys
+                                        .addDailyMedicationsKeepInformedDesc,
+                                    'Add any daily medications, doses, or vitamins to keep carers and family informed.',
+                                  ).appText(
+                                    fontSize: 13,
+                                    color: greyColor,
+                                    textAlign: TextAlign.center,
+                                    height: 1.4,
+                                  ),
                                 ],
                               ),
                             )
@@ -631,7 +712,11 @@ class _MedicationsScreenState extends State<MedicationsScreen> {
                                   size: 20.sp,
                                 ),
                                 8.spaceW,
-                                "Add medication".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.addMedicationTitle,
+                                  'Add medication',
+                                ).appText(
                                   fontSize: 16,
                                   color: greyColor14,
                                   fontWeight: FontWeight.w500,

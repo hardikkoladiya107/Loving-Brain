@@ -163,7 +163,12 @@ class RegisterCubit extends Cubit<RegisterState> {
     if (!state.isTermsAndConditionAccepted) {
       changeProps(
         apiResultStatus: ApiResultStatus.error(
-          error: Exception('Please accept Terms and Conditions'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseAcceptTermsAndConditions,
+              'Please accept Terms and Conditions',
+            ),
+          ),
         ),
       );
       valid = false;

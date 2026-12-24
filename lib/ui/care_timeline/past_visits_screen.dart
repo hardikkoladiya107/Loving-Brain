@@ -54,7 +54,12 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
       builder: (BuildContext sheetContext) {
         return TextControllerScope(
           initialTexts: <String>[
-            existingVisit?.title ?? 'Follow-up visit',
+            existingVisit?.title ??
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.followUpVisitLabel,
+                  'Follow-up visit',
+                ),
             existingVisit?.doctorAdvice ?? '',
           ],
           builder: (BuildContext scopeCtx, List<TextEditingController> controllers) {
@@ -83,8 +88,18 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                     Expanded(
                                       child:
                                           (existingVisit != null
-                                                  ? 'Edit visit notes'
-                                                  : 'Add a past visit')
+                                                  ? AppLocale.tr(
+                                                      context,
+                                                      LocaleKeys
+                                                          .editVisitNotesTitle,
+                                                      'Edit visit notes',
+                                                    )
+                                                  : AppLocale.tr(
+                                                      context,
+                                                      LocaleKeys
+                                                          .addPastVisitBtn,
+                                                      'Add a past visit',
+                                                    ))
                                               .appText(
                                                 fontSize: 22,
                                                 fraunces: true,
@@ -100,7 +115,11 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                   ],
                                 ),
                                 12.spaceH,
-                                'Visit type or reason'.appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.visitTypeOrReasonLabel,
+                                  'Visit type or reason',
+                                ).appText(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: darkBlue,
@@ -108,14 +127,21 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                 6.spaceH,
                                 TextField(
                                   controller: titleCtrl,
-                                  decoration: const InputDecoration(
-                                    border: OutlineInputBorder(),
-                                    hintText:
-                                        'e.g. Follow-up visit, Routine check-up',
+                                  decoration: InputDecoration(
+                                    border: const OutlineInputBorder(),
+                                    hintText: AppLocale.tr(
+                                      context,
+                                      LocaleKeys.visitReasonExampleHint,
+                                      'e.g. Follow-up visit, Routine check-up',
+                                    ),
                                   ),
                                 ),
                                 12.spaceH,
-                                'Visit date'.appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.visitDateLabel,
+                                  'Visit date',
+                                ).appText(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: darkBlue,
@@ -145,16 +171,24 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                     Icons.calendar_today_outlined,
                                   ),
                                   label: Text(
-                                    DateFormat('d MMM yyyy').format(visitDate),
+                                    DateFormat(
+                                      'd MMM yyyy',
+                                      Localizations.localeOf(
+                                        context,
+                                      ).languageCode,
+                                    ).format(visitDate),
                                   ),
                                 ),
                                 12.spaceH,
-                                'Next visit suggested by doctor (optional)'
-                                    .appText(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: darkBlue,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.nextVisitSuggestedByDoctorOpt,
+                                  'Next visit suggested by doctor (optional)',
+                                ).appText(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
+                                ),
                                 6.spaceH,
                                 Row(
                                   children: <Widget>[
@@ -188,8 +222,15 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                         suggestedNextDate != null
                                             ? DateFormat(
                                                 'd MMM yyyy',
+                                                Localizations.localeOf(
+                                                  context,
+                                                ).languageCode,
                                               ).format(suggestedNextDate!)
-                                            : 'Add suggested date',
+                                            : AppLocale.tr(
+                                                context,
+                                                LocaleKeys.addSuggestedDateBtn,
+                                                'Add suggested date',
+                                              ),
                                       ),
                                     ),
                                     if (suggestedNextDate != null)
@@ -197,14 +238,20 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                         onPressed: () => setModalState(
                                           () => suggestedNextDate = null,
                                         ),
-                                        child: 'Clear'.appText(
-                                          color: greyColor6,
-                                        ),
+                                        child: AppLocale.tr(
+                                          context,
+                                          LocaleKeys.clearAction,
+                                          'Clear',
+                                        ).appText(color: greyColor6),
                                       ),
                                   ],
                                 ),
                                 12.spaceH,
-                                'Doctor’s advice (your note)'.appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.doctorsAdviceYourNote,
+                                  'Doctor’s advice (your note)',
+                                ).appText(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: darkBlue,
@@ -213,16 +260,23 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                 TextField(
                                   controller: adviceCtrl,
                                   maxLines: 3,
-                                  decoration: const InputDecoration(
-                                    border: OutlineInputBorder(),
-                                    hintText:
-                                        'e.g. Bring sleep notes to the next visit.',
+                                  decoration: InputDecoration(
+                                    border: const OutlineInputBorder(),
+                                    hintText: AppLocale.tr(
+                                      context,
+                                      LocaleKeys.visitAdviceExampleHint,
+                                      'e.g. Bring sleep notes to the next visit.',
+                                    ),
                                   ),
                                 ),
                                 18.spaceH,
                                 AppButton(
                                   padding: EdgeInsets.zero,
-                                  title: 'Save visit note',
+                                  title: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.saveVisitNoteBtn,
+                                    'Save visit note',
+                                  ),
                                   onTap: () => Navigator.of(sheetContext).pop((
                                     title: titleCtrl.text.trim(),
                                     advice: adviceCtrl.text.trim(),
@@ -271,7 +325,10 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
         for (final ClinicVisitModel v in pastVisits) {
           final DateTime date =
               v.completedAt ?? v.dueAt ?? v.bookedAt ?? DateTime.now();
-          final String monthKey = DateFormat('MMMM yyyy').format(date);
+          final String monthKey = DateFormat(
+            'MMMM yyyy',
+            Localizations.localeOf(context).languageCode,
+          ).format(date);
           grouped.putIfAbsent(monthKey, () => <ClinicVisitModel>[]).add(v);
         }
 
@@ -292,8 +349,14 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                             LocaleKeys.pastVisitsTitle,
                             'Past visits',
                           ),
-                          subtitle:
-                              'Visits you’ve added for ${state.childName}',
+                          subtitle: AppLocale.tr(
+                            context,
+                            LocaleKeys.visitsAddedForChild,
+                            'Visits you’ve added for ${state.childName}',
+                            namedArgs: <String, String>{
+                              'childName': state.childName,
+                            },
+                          ),
                           childName: state.childName,
                           onChildChanged: cubit.init,
                         ),
@@ -310,13 +373,16 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                               ),
                             ),
                             child:
-                                'No past clinic visit notes added yet. Tap "Add a past visit" below to save doctor advice and follow-up suggestions.'
-                                    .appText(
-                                      fontSize: 13.5,
-                                      color: greyColor6,
-                                      height: 1.4,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.noPastClinicVisitsAddedYet,
+                                  'No past clinic visit notes added yet. Tap "Add a past visit" below to save doctor advice and follow-up suggestions.',
+                                ).appText(
+                                  fontSize: 13.5,
+                                  color: greyColor6,
+                                  height: 1.4,
+                                  textAlign: TextAlign.start,
+                                ),
                           )
                         else
                           ...grouped.entries.map((
@@ -424,10 +490,18 @@ class _PastVisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final DateTime date =
         visit.completedAt ?? visit.dueAt ?? visit.bookedAt ?? DateTime.now();
-    final String dateText = DateFormat('d MMM yyyy').format(date);
+    final String localeCode = Localizations.localeOf(context).languageCode;
+    final String dateText = DateFormat('d MMM yyyy', localeCode).format(date);
     final String suggestedText = visit.suggestedNextVisitAt != null
-        ? DateFormat('d MMM yyyy').format(visit.suggestedNextVisitAt!)
-        : 'No next visit suggested';
+        ? DateFormat(
+            'd MMM yyyy',
+            localeCode,
+          ).format(visit.suggestedNextVisitAt!)
+        : AppLocale.tr(
+            context,
+            LocaleKeys.noNextVisitSuggestedLabel,
+            'No next visit suggested',
+          );
 
     return Container(
       width: double.infinity,
@@ -491,7 +565,11 @@ class _PastVisitCard extends StatelessWidget {
                       color: greenColor,
                     ),
                     4.spaceW,
-                    'Visited'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.visitedStatusLabel,
+                      'Visited',
+                    ).appText(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: greenColor,
@@ -510,7 +588,11 @@ class _PastVisitCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    'Next visit suggested by doctor'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.nextVisitSuggestedByDoctorLabel,
+                      'Next visit suggested by doctor',
+                    ).appText(
                       fontSize: 12.5,
                       color: greyColor6,
                       textAlign: TextAlign.start,

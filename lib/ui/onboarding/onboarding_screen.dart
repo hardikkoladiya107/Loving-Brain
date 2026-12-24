@@ -303,13 +303,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       context,
                       LocaleKeys.enterInvitationCodeDesc,
                       "If another parent invited you to care for their child, enter their 6-character partner code or invite link.",
-                    )
-                        .appText(
-                          fontSize: 14,
-                          color: greyColor,
-                          textAlign: TextAlign.center,
-                          height: 1.4,
-                        ),
+                    ).appText(
+                      fontSize: 14,
+                      color: greyColor,
+                      textAlign: TextAlign.center,
+                      height: 1.4,
+                    ),
                     20.spaceH,
                     AppTextField(
                       controller: codeController,
@@ -601,15 +600,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onTap: () => _showEnterInviteCodeDialog(context),
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 8.h, horizontal: 8.w),
-                  child: AppLocale.tr(
-                    context,
-                    LocaleKeys.joiningAsCoParentCodeLink,
-                    'Joining as a co-parent? Enter invite code',
-                  ).appText(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: _accentPurple,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.joiningAsCoParentCodeLink,
+                        'Joining as a co-parent? Enter invite code',
+                      ).appText(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _accentPurple,
+                      ),
                 ),
               ),
             ),

@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -55,15 +57,29 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
               children: [
                 SleepHeader(
                   showBackButton: true,
-                  titleWidget: "Sleep details".appText(
-                    fontSize: 24,
-                    color: Colors.white,
-                    fraunces: true,
-                    textAlign: TextAlign.start,
+                  titleWidget:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.sleepDetailsTitle,
+                        'Sleep details',
+                      ).appText(
+                        fontSize: 24,
+                        color: Colors.white,
+                        fraunces: true,
+                        textAlign: TextAlign.start,
+                      ),
+                  chipText: AppLocale.tr(
+                    context,
+                    LocaleKeys.tonightTitle,
+                    'Tonight',
                   ),
-                  chipText: "Tonight",
                   timeText: "${state.windowStart} - ${state.windowEnd}",
-                  estimateText: "Bedtime estimate ${state.bedtimeEstimate}",
+                  estimateText: AppLocale.tr(
+                    context,
+                    LocaleKeys.bedtimeEstimateLabel,
+                    'Bedtime estimate ${state.bedtimeEstimate}',
+                    namedArgs: <String, String>{'time': state.bedtimeEstimate},
+                  ),
                   cloudImagePath: Assets.v2.images.imgNoriSleepDetails.path,
                 ),
                 Padding(
@@ -72,14 +88,18 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       16.spaceH,
-                      _buildConfidenceRow(state),
+                      _buildConfidenceRow(context, state),
                       24.spaceH,
-                      _buildInfoCardsRow(state),
+                      _buildInfoCardsRow(context, state),
                       24.spaceH,
-                      _buildLastSleepInfoCard(state),
+                      _buildLastSleepInfoCard(context, state),
                       32.spaceH,
                       AppButton(
-                        title: "Update sleep",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.updateSleepBtn,
+                          'Update sleep',
+                        ),
                         onTap: () async {
                           await showAddSleepUpdateSheet(context);
                           if (context.mounted) {
@@ -91,7 +111,11 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
                       ),
                       12.spaceH,
                       AppButton(
-                        title: "View tonight's plan",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.viewTonightsPlanBtn,
+                          "View tonight's plan",
+                        ),
                         onTap: () {
                           context.push(RoutePaths.tonightsPlan);
                         },
@@ -110,7 +134,7 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
     );
   }
 
-  Widget _buildConfidenceRow(SleepDetailsState state) {
+  Widget _buildConfidenceRow(BuildContext context, SleepDetailsState state) {
     return Row(
       children: [
         for (int i = 0; i < 3; i++) ...[
@@ -124,7 +148,12 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
           if (i < 2) 4.spaceW,
         ],
         8.spaceW,
-        "${state.confidenceLabel} confidence".appText(
+        AppLocale.tr(
+          context,
+          LocaleKeys.confidenceLevelSuffix,
+          '${state.confidenceLabel} confidence',
+          namedArgs: <String, String>{'level': state.confidenceLabel},
+        ).appText(
           fontSize: 14,
           fontWeight: FontWeight.w600,
           color: Colors.black87,
@@ -133,32 +162,50 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
     );
   }
 
-  Widget _buildInfoCardsRow(SleepDetailsState state) {
+  Widget _buildInfoCardsRow(BuildContext context, SleepDetailsState state) {
     return Row(
       children: [
         Expanded(
           child: _buildSmallInfoCard(
-            "WOKE",
+            AppLocale.tr(context, LocaleKeys.wokeUpperLabel, 'WOKE'),
             state.wakeUpTime,
-            state.hasRealLogs ? "Logged wake" : "Expected",
+            state.hasRealLogs
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.loggedWakeLabel,
+                    'Logged wake',
+                  )
+                : AppLocale.tr(context, LocaleKeys.expectedLabel, 'Expected'),
             false,
           ),
         ),
         8.spaceW,
         Expanded(
           child: _buildSmallInfoCard(
-            "BEDTIME",
+            AppLocale.tr(context, LocaleKeys.bedtimeUpperLabel, 'BEDTIME'),
             state.wentToBed,
-            state.hasRealLogs ? "Last logged" : "Target",
+            state.hasRealLogs
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.lastLoggedLabel,
+                    'Last logged',
+                  )
+                : AppLocale.tr(context, LocaleKeys.targetLabel, 'Target'),
             true,
           ),
         ),
         8.spaceW,
         Expanded(
           child: _buildSmallInfoCard(
-            "QUALITY",
+            AppLocale.tr(context, LocaleKeys.qualityUpperLabel, 'QUALITY'),
             state.sleepQuality,
-            state.hasRealLogs ? "Rest rating" : "Baseline",
+            state.hasRealLogs
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.restRatingLabel,
+                    'Rest rating',
+                  )
+                : AppLocale.tr(context, LocaleKeys.baselineLabel, 'Baseline'),
             false,
           ),
         ),
@@ -203,7 +250,10 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
     );
   }
 
-  Widget _buildLastSleepInfoCard(SleepDetailsState state) {
+  Widget _buildLastSleepInfoCard(
+    BuildContext context,
+    SleepDetailsState state,
+  ) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(24.w),
@@ -214,11 +264,11 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          "Last sleep information".appText(
-            fontSize: 20,
-            color: Colors.white,
-            fraunces: true,
-          ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.lastSleepInfoTitle,
+            'Last sleep information',
+          ).appText(fontSize: 20, color: Colors.white, fraunces: true),
           24.spaceH,
           Row(
             children: [
@@ -226,14 +276,22 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
                 child: _buildSleepInfoItem(
                   Assets.v2.icons.icTimeInSleep.path,
                   state.timeInSleep,
-                  "Time in sleep",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.timeInSleepLabel,
+                    'Time in sleep',
+                  ),
                 ),
               ),
               Expanded(
                 child: _buildSleepInfoItem(
                   Assets.v2.icons.icWakeUpTime.path,
                   state.wakeUpTime,
-                  "Wake up time",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.wakeUpTimeLabel,
+                    'Wake up time',
+                  ),
                 ),
               ),
             ],
@@ -245,14 +303,22 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
                 child: _buildSleepInfoItem(
                   Assets.v2.icons.icWentToBed.path,
                   state.wentToBed,
-                  "Went to bed",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.wentToBedLabel,
+                    'Went to bed',
+                  ),
                 ),
               ),
               Expanded(
                 child: _buildSleepInfoItem(
                   Assets.v2.icons.icFellAsleep.path,
                   state.fellAsleepTime,
-                  "Night wakings",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.nightWakingsLabel,
+                    'Night wakings',
+                  ),
                 ),
               ),
             ],

@@ -102,8 +102,14 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                   : AppButton(
                       height: 48.h,
                       padding: EdgeInsets.zero,
-                      title:
-                          'Unlock with LovingBrain Plus · ₹${state.config.plusMonthlyPriceInr}/mo',
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.unlockWithLovingBrainPlusPrice,
+                        'Unlock with LovingBrain Plus · ₹${state.config.plusMonthlyPriceInr}/mo',
+                        namedArgs: <String, String>{
+                          'price': '${state.config.plusMonthlyPriceInr}',
+                        },
+                      ),
                       onTap: () async {
                         await context.push(RoutePaths.membership);
                         if (context.mounted) {
@@ -131,13 +137,16 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                   height: 1.12,
                 ),
                 4.spaceH,
-                'Reviewed parent guidance · expected reply: 1 working day* · not live chat'
-                    .appText(
-                      fontSize: 13,
-                      color: greyColor6,
-                      height: 1.35,
-                      textAlign: TextAlign.start,
-                    ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.reviewedParentGuidanceBanner,
+                  'Reviewed parent guidance · expected reply: 1 working day* · not live chat',
+                ).appText(
+                  fontSize: 13,
+                  color: greyColor6,
+                  height: 1.35,
+                  textAlign: TextAlign.start,
+                ),
                 12.spaceH,
                 _buildAllowanceBanner(context, state),
                 14.spaceH,
@@ -206,7 +215,11 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                   size: 15.sp,
                 ),
                 5.spaceW,
-                'Urgent help'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.urgentHelpBtn,
+                  'Urgent help',
+                ).appText(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: primaryColor,
@@ -219,8 +232,25 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
     );
   }
 
+  String _localizeLanguage(BuildContext context, String lang) {
+    switch (lang.trim().toLowerCase()) {
+      case 'english':
+        return AppLocale.tr(context, LocaleKeys.languageEnglish, 'English');
+      case 'hindi':
+        return AppLocale.tr(context, LocaleKeys.languageHindi, 'Hindi');
+      case 'malayalam':
+        return AppLocale.tr(context, LocaleKeys.languageMalayalam, 'Malayalam');
+      case 'tamil':
+        return AppLocale.tr(context, LocaleKeys.languageTamil, 'Tamil');
+      default:
+        return lang;
+    }
+  }
+
   Widget _buildAllowanceBanner(BuildContext context, AskExpertState state) {
-    final String languages = state.config.supportedReplyLanguages.join(', ');
+    final String languages = state.config.supportedReplyLanguages
+        .map((String lang) => _localizeLanguage(context, lang))
+        .join(', ');
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(14.w),
@@ -237,15 +267,27 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                '${state.remainingMonthlyQuestions} of ${state.config.monthlyQuestionAllowance} monthly questions remaining · private by default'
-                    .appText(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: darkBlue,
-                      textAlign: TextAlign.start,
-                    ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.remainingMonthlyQuestionsPrivate,
+                  '${state.remainingMonthlyQuestions} of ${state.config.monthlyQuestionAllowance} monthly questions remaining · private by default',
+                  namedArgs: <String, String>{
+                    'remaining': '${state.remainingMonthlyQuestions}',
+                    'total': '${state.config.monthlyQuestionAllowance}',
+                  },
+                ).appText(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                ),
                 4.spaceH,
-                'Mentor replies supported in: $languages'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.mentorRepliesSupportedIn,
+                  'Mentor replies supported in: $languages',
+                  namedArgs: <String, String>{'languages': languages},
+                ).appText(
                   fontSize: 11.5,
                   color: greyColor6,
                   textAlign: TextAlign.start,
@@ -263,7 +305,11 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
       children: <Widget>[
         Expanded(
           child: _buildTabChip(
-            label: 'Explore answers',
+            label: AppLocale.tr(
+              context,
+              LocaleKeys.exploreAnswersTab,
+              'Explore answers',
+            ),
             selected: state.selectedTabIndex == 0,
             onTap: () => cubit.setTab(0),
           ),
@@ -271,7 +317,14 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
         6.spaceW,
         Expanded(
           child: _buildTabChip(
-            label: 'My questions (${state.myQuestions.length})',
+            label: AppLocale.tr(
+              context,
+              LocaleKeys.myQuestionsCountTab,
+              'My questions (${state.myQuestions.length})',
+              namedArgs: <String, String>{
+                'count': '${state.myQuestions.length}',
+              },
+            ),
             selected: state.selectedTabIndex == 1,
             onTap: () => cubit.setTab(1),
           ),
@@ -279,7 +332,14 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
         6.spaceW,
         Expanded(
           child: _buildTabChip(
-            label: 'Saved (${state.savedAnswerIds.length})',
+            label: AppLocale.tr(
+              context,
+              LocaleKeys.savedCountTab,
+              'Saved (${state.savedAnswerIds.length})',
+              namedArgs: <String, String>{
+                'count': '${state.savedAnswerIds.length}',
+              },
+            ),
             selected: state.selectedTabIndex == 2,
             onTap: () => cubit.setTab(2),
           ),
@@ -324,11 +384,34 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
     final List<ExpertAnswerItem> answers = cubit.filteredAnswers();
     final List<({ExpertTopic topic, String label})> topics =
         <({ExpertTopic topic, String label})>[
-          (topic: ExpertTopic.all, label: 'All'),
-          (topic: ExpertTopic.sleep, label: 'Sleep'),
-          (topic: ExpertTopic.feeding, label: 'Feeding'),
-          (topic: ExpertTopic.behaviour, label: 'Behaviour'),
-          (topic: ExpertTopic.wellbeing, label: 'Wellbeing'),
+          (
+            topic: ExpertTopic.all,
+            label: AppLocale.tr(context, LocaleKeys.allFilterLabel, 'All'),
+          ),
+          (
+            topic: ExpertTopic.sleep,
+            label: AppLocale.tr(context, LocaleKeys.sleepTitle, 'Sleep'),
+          ),
+          (
+            topic: ExpertTopic.feeding,
+            label: AppLocale.tr(context, LocaleKeys.feedingTitle, 'Feeding'),
+          ),
+          (
+            topic: ExpertTopic.behaviour,
+            label: AppLocale.tr(
+              context,
+              LocaleKeys.behaviourTitle,
+              'Behaviour',
+            ),
+          ),
+          (
+            topic: ExpertTopic.wellbeing,
+            label: AppLocale.tr(
+              context,
+              LocaleKeys.wellbeingTopicLabel,
+              'Wellbeing',
+            ),
+          ),
         ];
 
     return Column(
@@ -338,7 +421,11 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
           controller: _searchController,
           onChanged: cubit.setSearchQuery,
           decoration: InputDecoration(
-            hintText: 'Search common parenting questions...',
+            hintText: AppLocale.tr(
+              context,
+              LocaleKeys.searchCommonParentingQuestionsHint,
+              'Search common parenting questions...',
+            ),
             prefixIcon: Icon(Icons.search_rounded, size: 20.sp),
             suffixIcon: state.searchQuery.isNotEmpty
                 ? IconButton(
@@ -394,8 +481,16 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
         14.spaceH,
         if (answers.isEmpty)
           _buildEmptyStateCard(
-            'No matching answers',
-            'Try clearing your search or ask our human mentor team directly below.',
+            AppLocale.tr(
+              context,
+              LocaleKeys.noMatchingAnswersTitle,
+              'No matching answers',
+            ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.noMatchingAnswersDesc,
+              'Try clearing your search or ask our human mentor team directly below.',
+            ),
           )
         else
           for (final ExpertAnswerItem item in answers)
@@ -407,8 +502,16 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
   Widget _buildMyQuestionsTab(AskExpertState state) {
     if (state.myQuestions.isEmpty) {
       return _buildEmptyStateCard(
-        'No questions submitted yet',
-        'Ask a non-urgent question using the button below. Expected reply: 1 working day*.',
+        AppLocale.tr(
+          context,
+          LocaleKeys.noQuestionsSubmittedYet,
+          'No questions submitted yet',
+        ),
+        AppLocale.tr(
+          context,
+          LocaleKeys.noQuestionsSubmittedDesc,
+          'Ask a non-urgent question using the button below. Expected reply: 1 working day*.',
+        ),
       );
     }
 
@@ -469,7 +572,11 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        'Mentor response'.appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.mentorResponseLabel,
+                          'Mentor response',
+                        ).appText(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: greenColor,
@@ -487,7 +594,12 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                   ),
                 ],
                 8.spaceH,
-                'Expected reply: ${q.expectedReplyWindow}'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.expectedReplyValue,
+                  'Expected reply: ${q.expectedReplyWindow}',
+                  namedArgs: <String, String>{'window': q.expectedReplyWindow},
+                ).appText(
                   fontSize: 12,
                   color: greyColor6,
                   textAlign: TextAlign.start,
@@ -507,8 +619,16 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
     final List<ExpertAnswerItem> saved = cubit.filteredAnswers(savedOnly: true);
     if (saved.isEmpty) {
       return _buildEmptyStateCard(
-        'No saved answers yet',
-        'Bookmark reviewed guidance in Explore answers to keep it handy anytime.',
+        AppLocale.tr(
+          context,
+          LocaleKeys.noSavedAnswersYet,
+          'No saved answers yet',
+        ),
+        AppLocale.tr(
+          context,
+          LocaleKeys.noSavedAnswersDesc,
+          'Bookmark reviewed guidance in Explore answers to keep it handy anytime.',
+        ),
       );
     }
 
@@ -593,7 +713,7 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                     textAlign: TextAlign.start,
                   ),
                 ),
-                'Read'.appText(
+                AppLocale.tr(context, LocaleKeys.readAction, 'Read').appText(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
                   color: primaryColor,
@@ -612,15 +732,27 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
     final Color fg;
     switch (status) {
       case ExpertQuestionStatus.answerReady:
-        label = 'Answer ready';
+        label = AppLocale.tr(
+          context,
+          LocaleKeys.answerReadyStatus,
+          'Answer ready',
+        );
         bg = lightGreenColor;
         fg = greenColor;
       case ExpertQuestionStatus.blockedUrgent:
-        label = 'Urgent redirect';
+        label = AppLocale.tr(
+          context,
+          LocaleKeys.urgentRedirectStatus,
+          'Urgent redirect',
+        );
         bg = const Color(0xFFFFEFE9);
         fg = primaryColor;
       case ExpertQuestionStatus.awaitingReview:
-        label = 'Awaiting review';
+        label = AppLocale.tr(
+          context,
+          LocaleKeys.awaitingReviewStatus,
+          'Awaiting review',
+        );
         bg = const Color(0xFFF3F2FF);
         fg = secondaryColor;
     }
@@ -646,11 +778,23 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
         color: const Color(0xFFFAF6F1),
         borderRadius: BorderRadius.circular(10.r),
       ),
-      child: (allowAnonymisedLibrary ? 'Anonymised opt-in' : 'Private').appText(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        color: greyColor,
-      ),
+      child:
+          (allowAnonymisedLibrary
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.anonymisedOptInLabel,
+                      'Anonymised opt-in',
+                    )
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.privateStatusLabel,
+                      'Private',
+                    ))
+              .appText(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: greyColor,
+              ),
     );
   }
 

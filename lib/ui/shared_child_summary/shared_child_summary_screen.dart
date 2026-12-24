@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -119,11 +121,16 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(20.r),
                               ),
-                              child: "Manage access".appText(
-                                fontSize: 14,
-                                color: greyColor9,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.manageAccessBtn,
+                                    "Manage access",
+                                  ).appText(
+                                    fontSize: 14,
+                                    color: greyColor9,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                             ),
                           ),
                         ],
@@ -134,34 +141,51 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Shared with ${state.partnerName}".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.sharedWithPartnerTitle,
+                            "Shared with ${state.partnerName}",
+                            namedArgs: <String, String>{
+                              'partnerName': state.partnerName,
+                            },
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "You're both seeing the same picture of ${state.childName}'s week."
-                              .appText(
-                                fontSize: 14,
-                                color: greyColor,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.bothSeeingSamePictureChildWeekSub,
+                            "You're both seeing the same picture of ${state.childName}'s week.",
+                            namedArgs: <String, String>{
+                              'childName': state.childName,
+                            },
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor,
+                            textAlign: TextAlign.start,
+                          ),
                           24.spaceH,
-                          _buildTodaysPlanCard(state),
+                          _buildTodaysPlanCard(context, state),
                           24.spaceH,
-                          "RECENT UPDATES".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.recentUpdatesUpper,
+                            "RECENT UPDATES",
+                          ).appText(
                             fontSize: 16,
                             color: greyColor11,
                             fontWeight: FontWeight.w700,
                             textAlign: TextAlign.start,
                           ),
                           12.spaceH,
-                          _buildUpdatesCard(state),
+                          _buildUpdatesCard(context, state),
                           16.spaceH,
-                          _buildWhatWereTryingCard(state),
+                          _buildWhatWereTryingCard(context, state),
                           16.spaceH,
-                          _buildInfoCard(state),
+                          _buildInfoCard(context, state),
                           140.spaceH,
                         ],
                       ),
@@ -177,19 +201,44 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
     );
   }
 
-  Widget _buildTodaysPlanCard(SharedChildSummaryState state) {
+  Widget _buildTodaysPlanCard(
+    BuildContext context,
+    SharedChildSummaryState state,
+  ) {
+    final String planTitle = state.todaysPlanTitle == 'Wind-down at 7:30 PM'
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.windDownAt730Default,
+            state.todaysPlanTitle,
+          )
+        : state.todaysPlanTitle;
+    final String planSubtitle =
+        state.todaysPlanSubtitle == 'Sleep window 7:45 – 8:15 PM.'
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.sleepWindow745to815Default,
+            state.todaysPlanSubtitle,
+          )
+        : state.todaysPlanSubtitle;
     return CommonInfoCard(
-      chipTitle: 'Today’s plan',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.todaysPlanCurlyChip,
+        'Today’s plan',
+      ),
       chipIcon: Icons.stars_rounded,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
-      title: state.todaysPlanTitle,
+      title: planTitle,
       titleFontSize: 20.sp,
-      subtitle: state.todaysPlanSubtitle,
+      subtitle: planSubtitle,
     );
   }
 
-  Widget _buildUpdatesCard(SharedChildSummaryState state) {
+  Widget _buildUpdatesCard(
+    BuildContext context,
+    SharedChildSummaryState state,
+  ) {
     if (state.recentUpdates.isEmpty) {
       return Container(
         width: double.infinity,
@@ -201,19 +250,26 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            "No updates yet today".appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.noUpdatesYetTodayTitle,
+              "No updates yet today",
+            ).appText(
               fontSize: 22,
               color: greyColor9,
               fraunces: true,
               textAlign: TextAlign.start,
             ),
             8.spaceH,
-            "When either parent logs sleep or bedtime, updates will appear here."
-                .appText(
-                  fontSize: 14,
-                  color: greyColor,
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.whenEitherParentLogsAppearHereDesc,
+              "When either parent logs sleep or bedtime, updates will appear here.",
+            ).appText(
+              fontSize: 14,
+              color: greyColor,
+              textAlign: TextAlign.start,
+            ),
           ],
         ),
       );
@@ -221,8 +277,17 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
 
     final int count = state.recentUpdates.length;
     final String updateTitle = count == 1
-        ? "One sleep update today"
-        : "$count sleep updates today";
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.oneSleepUpdateTodayTitle,
+            "One sleep update today",
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.countSleepUpdatesTodayTitle,
+            "$count sleep updates today",
+            namedArgs: <String, String>{'count': '$count'},
+          );
 
     return Container(
       width: double.infinity,
@@ -307,7 +372,19 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
     );
   }
 
-  Widget _buildWhatWereTryingCard(SharedChildSummaryState state) {
+  Widget _buildWhatWereTryingCard(
+    BuildContext context,
+    SharedChildSummaryState state,
+  ) {
+    final String weeklyFocus =
+        state.activeWeeklyFocus ==
+            'Move bedtime 15 minutes earlier and protect calm wind-down.'
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.moveBedtime15MinProtectWindDownDefault,
+            state.activeWeeklyFocus,
+          )
+        : state.activeWeeklyFocus;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(24.r),
@@ -319,13 +396,17 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: "What you’re trying together",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.whatYoureTryingTogetherChip,
+              "What you’re trying together",
+            ),
             iconData: Icons.stars,
             color: secondaryColor,
             bgColor: Colors.white,
           ),
           16.spaceH,
-          state.activeWeeklyFocus.appText(
+          weeklyFocus.appText(
             fontSize: 18,
             color: greyColor9,
             fraunces: true,
@@ -337,7 +418,16 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
     );
   }
 
-  Widget _buildInfoCard(SharedChildSummaryState state) {
+  Widget _buildInfoCard(BuildContext context, SharedChildSummaryState state) {
+    final String handoverNote =
+        state.handoverNote ==
+            'Both seeing the same picture. Health notes and private reflections remain private by default.'
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.bothSeeingSamePictureHealthPrivateDefault,
+            state.handoverNote,
+          )
+        : state.handoverNote;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.r),
@@ -345,7 +435,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
         color: softPeachOrange,
         borderRadius: BorderRadius.circular(16.r),
       ),
-      child: state.handoverNote.appText(
+      child: handoverNote.appText(
         fontSize: 14,
         color: greyColor9,
         textAlign: TextAlign.start,
@@ -381,7 +471,11 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
             ),
           ),
           child: AppButton(
-            title: "View child essentials",
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.viewChildEssentialsBtn,
+              "View child essentials",
+            ),
             onTap: () {
               context.push(RoutePaths.essentials);
             },

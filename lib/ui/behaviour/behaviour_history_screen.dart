@@ -166,15 +166,16 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
                                 color: const Color(0xFFF0E9E2),
                               ),
                             ),
-                            child: AppLocale.tr(
-                              context,
-                              LocaleKeys.noDifficultMomentsSavedPeriod,
-                              'No difficult moments saved in this period.',
-                            ).appText(
-                              fontSize: 14,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.noDifficultMomentsSavedPeriod,
+                                  'No difficult moments saved in this period.',
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
                           )
                         else
                           ...grouped.entries.map((

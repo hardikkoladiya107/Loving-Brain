@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -43,8 +45,11 @@ class _MentorshipUnavailableScreenState
         state.waitlistStatus.whenOrNull(
           data: (_) {
             showSnackBar(
-              message:
-                  "You have joined the waitlist! We'll notify you as soon as a slot opens.",
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.joinedWaitlistSuccessToast,
+                "You have joined the waitlist! We'll notify you as soon as a slot opens.",
+              ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -70,7 +75,11 @@ class _MentorshipUnavailableScreenState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 16.spaceH,
-                "Available guides".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.availableGuidesTitle,
+                  "Available guides",
+                ).appText(
                   fontSize: 32,
                   color: const Color(0xFF1E293B),
                   fraunces: true,
@@ -86,16 +95,28 @@ class _MentorshipUnavailableScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       InfoBox(
-                        title: "Fully booked",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.fullyBookedBadge,
+                          "Fully booked",
+                        ),
                         body:
                             widget.detail ??
-                            "Our sleep guides are booked for the next two weeks. We’ll let you know as soon as something opens up.",
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.sleepGuidesBookedNextTwoWeeksDesc,
+                              "Our sleep guides are booked for the next two weeks. We’ll let you know as soon as something opens up.",
+                            ),
                         backgroundColor: lightYellowColor,
                         textColor: yellowColor1,
                         iconColor: yellowColor1,
                       ),
                       24.spaceH,
-                      "No suitable times right now".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.noSuitableTimesRightNowTitle,
+                        "No suitable times right now",
+                      ).appText(
                         fontSize: 20,
                         color: const Color(0xFF1E293B),
                         fraunces: true,
@@ -103,7 +124,11 @@ class _MentorshipUnavailableScreenState
                       ),
                       12.spaceH,
                       (widget.detail ??
-                              "Our sleep guides are booked for the next two weeks. We'll let you know as soon as something opens up.")
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.sleepGuidesBookedNextTwoWeeksDesc,
+                                "Our sleep guides are booked for the next two weeks. We’ll let you know as soon as something opens up.",
+                              ))
                           .appText(
                             fontSize: 16,
                             color: const Color(0xFF64748B),
@@ -122,23 +147,34 @@ class _MentorshipUnavailableScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const InfoBox(
+                      InfoBox(
                         body: "",
-                        title: "Another option",
-                        backgroundColor: Color(0xFFD1FAE5),
-                        textColor: Color(0xFF059669),
-                        iconColor: Color(0xFF059669),
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.anotherOptionBadge,
+                          "Another option",
+                        ),
+                        backgroundColor: const Color(0xFFD1FAE5),
+                        textColor: const Color(0xFF059669),
+                        iconColor: const Color(0xFF059669),
                       ),
                       24.spaceH,
-                      "Two guides cover behaviour and general parenting"
-                          .appText(
-                            fontSize: 20,
-                            color: const Color(0xFF1E293B),
-                            fraunces: true,
-                            height: 1.2,
-                          ),
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.twoGuidesCoverBehaviourTitle,
+                        "Two guides cover behaviour and general parenting",
+                      ).appText(
+                        fontSize: 20,
+                        color: const Color(0xFF1E293B),
+                        fraunces: true,
+                        height: 1.2,
+                      ),
                       12.spaceH,
-                      "They can still help with evening routines.".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.stillHelpEveningRoutinesDesc,
+                        "They can still help with evening routines.",
+                      ).appText(
                         fontSize: 16,
                         color: const Color(0xFF64748B),
                         height: 1.4,
@@ -154,18 +190,29 @@ class _MentorshipUnavailableScreenState
                     borderRadius: BorderRadius.circular(24.r),
                   ),
                   child:
-                      "Nothing has been charged, and joining the waitlist doesn't commit you to anything."
-                          .appText(
-                            fontSize: 16,
-                            color: const Color(0xFF1E293B),
-                            height: 1.4,
-                          ),
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.nothingChargedWaitlistNoCommitNote,
+                        "Nothing has been charged, and joining the waitlist doesn't commit you to anything.",
+                      ).appText(
+                        fontSize: 16,
+                        color: const Color(0xFF1E293B),
+                        height: 1.4,
+                      ),
                 ),
                 32.spaceH,
                 AppButton(
                   title: state.isWaitlistJoined
-                      ? "Waitlist joined"
-                      : "Join the waitlist",
+                      ? AppLocale.tr(
+                          context,
+                          LocaleKeys.waitlistJoinedBtn,
+                          "Waitlist joined",
+                        )
+                      : AppLocale.tr(
+                          context,
+                          LocaleKeys.joinWaitlistBtn,
+                          "Join the waitlist",
+                        ),
                   isLoading: state.isLoading,
                   backgroundColor: state.isWaitlistJoined
                       ? const Color(0xFFD1FAE5)
@@ -184,7 +231,11 @@ class _MentorshipUnavailableScreenState
                 ),
                 12.spaceH,
                 AppButton(
-                  title: "See other guides",
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.seeOtherGuidesBtn,
+                    "See other guides",
+                  ),
                   backgroundColor: Colors.transparent,
                   textColor: const Color(0xFF1E293B),
                   borderColor: const Color(0xFFE2E8F0),
@@ -203,11 +254,16 @@ class _MentorshipUnavailableScreenState
                     },
                     child: Padding(
                       padding: EdgeInsets.all(8.w),
-                      child: "Ask Brainy instead".appText(
-                        fontSize: 16,
-                        color: const Color(0xFF64748B),
-                        fontWeight: FontWeight.w500,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.askBrainyInsteadLink,
+                            "Ask Brainy instead",
+                          ).appText(
+                            fontSize: 16,
+                            color: const Color(0xFF64748B),
+                            fontWeight: FontWeight.w500,
+                          ),
                     ),
                   ),
                 ),

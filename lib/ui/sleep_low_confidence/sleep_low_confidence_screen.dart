@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -50,7 +52,7 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
               backgroundColor: Colors.transparent,
               elevation: 0,
               leading: const BackButton(color: Color(0xFF1E293B)),
-              title: "Sleep".appText(
+              title: AppLocale.tr(context, LocaleKeys.sleep, 'Sleep').appText(
                 color: const Color(0xFF1E293B),
                 fontSize: 28,
                 fraunces: true,
@@ -100,7 +102,14 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                                 ],
                               ),
                               8.spaceW,
-                              "Confidence: ${state.confidence}".appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.confidenceColonValue,
+                                'Confidence: ${state.confidence}',
+                                namedArgs: <String, String>{
+                                  'value': state.confidence,
+                                },
+                              ).appText(
                                 fontSize: 14,
                                 color: const Color(0xFF64748B),
                                 fontWeight: FontWeight.w500,
@@ -121,7 +130,11 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                           children: [
                             InfoBox(
                               body: Assets.v2.icons.icFaqs.path,
-                              title: "Next window",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.nextWindowLabel,
+                                'Next window',
+                              ),
                               backgroundColor: const Color(0xFFF1F5F9),
                               textColor: const Color(0xFF64748B),
                               iconColor: const Color(0xFF64748B),
@@ -172,28 +185,44 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const InfoBox(
-                              title: "Still learning this pattern",
-                              body:
-                                  "A few more updates will sharpen this estimate. Around ten nights is usually enough.",
-                              backgroundColor: Color(0xFFF1F5F9),
-                              textColor: Color(0xFF64748B),
-                              iconColor: Color(0xFF64748B),
+                            InfoBox(
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.stillLearningPatternTitle,
+                                'Still learning this pattern',
+                              ),
+                              body: AppLocale.tr(
+                                context,
+                                LocaleKeys.moreUpdatesSharpenEstimate,
+                                'A few more updates will sharpen this estimate. Around ten nights is usually enough.',
+                              ),
+                              backgroundColor: const Color(0xFFF1F5F9),
+                              textColor: const Color(0xFF64748B),
+                              iconColor: const Color(0xFF64748B),
                             ),
                             24.spaceH,
-                            "Based on ${state.nightsCount} nights so far"
-                                .appText(
-                                  fontSize: 20,
-                                  color: const Color(0xFF1E293B),
-                                  fraunces: true,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.basedOnNightsCount,
+                              'Based on ${state.nightsCount} nights so far',
+                              namedArgs: <String, String>{
+                                'count': '${state.nightsCount}',
+                              },
+                            ).appText(
+                              fontSize: 20,
+                              color: const Color(0xFF1E293B),
+                              fraunces: true,
+                            ),
                             8.spaceH,
-                            "A few more updates will sharpen this estimate. Around ten nights is usually enough."
-                                .appText(
-                                  fontSize: 16,
-                                  color: const Color(0xFF64748B),
-                                  height: 1.4,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.moreUpdatesSharpenEstimate,
+                              'A few more updates will sharpen this estimate. Around ten nights is usually enough.',
+                            ).appText(
+                              fontSize: 16,
+                              color: const Color(0xFF64748B),
+                              height: 1.4,
+                            ),
                           ],
                         ),
                       ),
@@ -205,12 +234,15 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                           borderRadius: BorderRadius.circular(24.r),
                         ),
                         child:
-                            "We'd rather show a wide window honestly than a precise time we can't stand behind."
-                                .appText(
-                                  fontSize: 16,
-                                  color: const Color(0xFF1E293B),
-                                  height: 1.4,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.ratherWideThanWrongSub,
+                              "We'd rather show a wide window honestly than a precise time we can't stand behind.",
+                            ).appText(
+                              fontSize: 16,
+                              color: const Color(0xFF1E293B),
+                              height: 1.4,
+                            ),
                       ),
                       120.spaceH,
                     ],
@@ -236,7 +268,11 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                       ),
                     ),
                     child: AppButton(
-                      title: "Add tonight's update",
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.addTonightsUpdateBtn,
+                        "Add tonight's update",
+                      ),
                       onTap: () => Navigator.pop(context),
                     ),
                   ),

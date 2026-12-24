@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
@@ -54,7 +56,7 @@ class BehaviourCubit extends Cubit<BehaviourState> {
         '';
     final String cName = (child?.childName?.trim().isNotEmpty ?? false)
         ? child!.childName!.trim()
-        : 'Child';
+        : AppLocale.trStatic(LocaleKeys.preOpdChildFallback, 'Child');
 
     changeProps(isLoading: true, childId: childId, childName: cName);
 
@@ -115,23 +117,47 @@ class BehaviourCubit extends Cubit<BehaviourState> {
     final List<({String title, String windowLabel, int count})> buckets =
         <({String title, String windowLabel, int count})>[
           (
-            title: 'Mornings have been harder',
-            windowLabel: '6 AM and 12 PM',
+            title: AppLocale.trStatic(
+              LocaleKeys.morningsHarderTitle,
+              'Mornings have been harder',
+            ),
+            windowLabel: AppLocale.trStatic(
+              LocaleKeys.window6AmTo12Pm,
+              '6 AM and 12 PM',
+            ),
             count: morning,
           ),
           (
-            title: 'Afternoons have been harder',
-            windowLabel: '12 PM and 4 PM',
+            title: AppLocale.trStatic(
+              LocaleKeys.afternoonsHarderTitle,
+              'Afternoons have been harder',
+            ),
+            windowLabel: AppLocale.trStatic(
+              LocaleKeys.window12PmTo4Pm,
+              '12 PM and 4 PM',
+            ),
             count: afternoon,
           ),
           (
-            title: 'Evenings have been harder',
-            windowLabel: '4 PM and 9 PM',
+            title: AppLocale.trStatic(
+              LocaleKeys.eveningsHarderTitle,
+              'Evenings have been harder',
+            ),
+            windowLabel: AppLocale.trStatic(
+              LocaleKeys.window4PmTo9Pm,
+              '4 PM and 9 PM',
+            ),
             count: evening,
           ),
           (
-            title: 'Nights have been harder',
-            windowLabel: '9 PM and 6 AM',
+            title: AppLocale.trStatic(
+              LocaleKeys.nightsHarderTitle,
+              'Nights have been harder',
+            ),
+            windowLabel: AppLocale.trStatic(
+              LocaleKeys.window9PmTo6Am,
+              '9 PM and 6 AM',
+            ),
             count: night,
           ),
         ];
@@ -154,8 +180,17 @@ class BehaviourCubit extends Cubit<BehaviourState> {
           helpedCounts.entries.toList()
             ..sort((a, b) => b.value.compareTo(a.value));
       if (sortedHelp.first.value >= 2) {
-        topHelped =
-            '${sortedHelp.first.key} · recorded ${sortedHelp.first.value} times';
+        final String localizedStrategy = TantrumLogModel.localizeWhatHelped(
+          sortedHelp.first.key,
+        );
+        topHelped = AppLocale.trStatic(
+          LocaleKeys.recordedTimesSummary,
+          '$localizedStrategy · recorded ${sortedHelp.first.value} times',
+          namedArgs: <String, String>{
+            'strategy': localizedStrategy,
+            'count': '${sortedHelp.first.value}',
+          },
+        );
       }
     }
 
@@ -166,7 +201,15 @@ class BehaviourCubit extends Cubit<BehaviourState> {
       hasSufficientPatterns: hasClearCluster,
       timePatternTitle: hasClearCluster ? topBucket.title : '',
       timePatternBody: hasClearCluster
-          ? '${topBucket.count} of your last ${sample.length} recorded moments were between ${topBucket.windowLabel}.'
+          ? AppLocale.trStatic(
+              LocaleKeys.recordedMomentsWindowSummary,
+              '${topBucket.count} of your last ${sample.length} recorded moments were between ${topBucket.windowLabel}.',
+              namedArgs: <String, String>{
+                'count': '${topBucket.count}',
+                'total': '${sample.length}',
+                'window': topBucket.windowLabel,
+              },
+            )
           : '',
       whatHelpedSummary: topHelped,
     );
@@ -193,7 +236,12 @@ class BehaviourCubit extends Cubit<BehaviourState> {
     if (cid.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Please select a child profile first.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         ),
       );
       return false;

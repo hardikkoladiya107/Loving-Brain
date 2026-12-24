@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/content/feeding_guidance_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
@@ -38,17 +37,37 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
   String _relativeTimeLabel(DateTime timestamp) {
     final Duration diff = DateTime.now().difference(timestamp);
     if (diff.inMinutes < 2) {
-      return 'Just now';
+      return AppLocale.tr(context, LocaleKeys.justNowLabel, 'Just now');
     }
     if (diff.inMinutes < 60) {
-      return '${diff.inMinutes}m ago';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.minutesAgoShort,
+        '${diff.inMinutes}m ago',
+        namedArgs: <String, String>{'minutes': '${diff.inMinutes}'},
+      );
     }
     final int hours = diff.inHours;
     final int mins = diff.inMinutes % 60;
     if (hours < 24) {
-      return mins > 0 ? '${hours}h ${mins}m ago' : '${hours}h ago';
+      return mins > 0
+          ? AppLocale.tr(
+              context,
+              LocaleKeys.hoursMinutesAgoShort,
+              '${hours}h ${mins}m ago',
+              namedArgs: <String, String>{
+                'hours': '$hours',
+                'minutes': '$mins',
+              },
+            )
+          : AppLocale.tr(
+              context,
+              LocaleKeys.hoursAgoShort,
+              '${hours}h ago',
+              namedArgs: <String, String>{'hours': '$hours'},
+            );
     }
-    return DateFormat('d MMM').format(timestamp);
+    return AppLocale.formatDate(timestamp, 'd MMM', context: context);
   }
 
   Future<void> _openFoodIdeasSheet(BuildContext context, FeedingState state) {
@@ -73,12 +92,20 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
                   Row(
                     children: <Widget>[
                       Expanded(
-                        child: 'Food ideas for ${state.childName}'.appText(
-                          fontSize: 22,
-                          fraunces: true,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.foodIdeasForChild,
+                              'Food ideas for ${state.childName}',
+                              namedArgs: <String, String>{
+                                'childName': state.childName,
+                              },
+                            ).appText(
+                              fontSize: 22,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(sheetContext).pop(),
@@ -340,7 +367,12 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
                   height: 1.2,
                 ),
                 8.spaceH,
-                'Simple food ideas for ${state.childName}’s age.'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.simpleFoodIdeasForAge,
+                  'Simple food ideas for ${state.childName}’s age.',
+                  namedArgs: <String, String>{'childName': state.childName},
+                ).appText(
                   fontSize: 13,
                   color: const Color(0xFF6B5924),
                   textAlign: TextAlign.start,
@@ -393,10 +425,18 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
   ) {
     final String summaryLine;
     if (latest != null) {
-      final String timeStr = DateFormat('h:mm a').format(latest.timestamp);
+      final String timeStr = AppLocale.formatDate(
+        latest.timestamp,
+        'h:mm a',
+        context: context,
+      );
       summaryLine = '$timeStr · ${latest.displayTitle}';
     } else {
-      summaryLine = 'No feeds recorded yet';
+      summaryLine = AppLocale.tr(
+        context,
+        LocaleKeys.noFeedsRecordedYet,
+        'No feeds recorded yet',
+      );
     }
 
     final String detailText = latest != null
@@ -404,9 +444,18 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
             if (latest.formatDetailSummary().isNotEmpty)
               latest.formatDetailSummary(),
             if (latest.caregiverName.isNotEmpty)
-              'Added by ${latest.caregiverName}',
+              AppLocale.tr(
+                context,
+                LocaleKeys.addedByCaregiver,
+                'Added by ${latest.caregiverName}',
+                namedArgs: <String, String>{'name': latest.caregiverName},
+              ),
           ].join(' · ')
-        : 'Add breastfeed, bottle, or solid food updates anytime.';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.addFeedUpdatesHint,
+            'Add breastfeed, bottle, or solid food updates anytime.',
+          );
 
     return Container(
       width: double.infinity,
@@ -468,11 +517,12 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
               ),
               TextButton(
                 onPressed: () => context.push(RoutePaths.feedingHistory),
-                child: 'History'.appText(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: secondaryColor,
-                ),
+                child: AppLocale.tr(context, LocaleKeys.history, 'History')
+                    .appText(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: secondaryColor,
+                    ),
               ),
             ],
           ),

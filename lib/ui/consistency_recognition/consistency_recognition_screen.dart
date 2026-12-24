@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -42,16 +44,42 @@ class _ConsistencyRecognitionScreenState
         final String headline = state.consistencyTitle.trim().isNotEmpty
             ? state.consistencyTitle
             : (state.daysCheckedIn == 0
-                  ? "Starting your family\njourney"
-                  : "You've checked in ${state.daysCheckedIn}\ndays this week");
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.startingFamilyJourneyMultiline,
+                      "Starting your family\njourney",
+                    )
+                  : AppLocale.tr(
+                      context,
+                      state.daysCheckedIn == 1
+                          ? LocaleKeys.checkedInOneDayMultiline
+                          : LocaleKeys.checkedInDaysMultiline,
+                      "You've checked in ${state.daysCheckedIn}\ndays this week",
+                      namedArgs: <String, String>{
+                        if (state.daysCheckedIn != 1)
+                          'days': '${state.daysCheckedIn}',
+                      },
+                    ));
         final String subtitle = state.consistencySubtitle.trim().isNotEmpty
             ? state.consistencySubtitle
-            : 'No streak to lose — we just wanted to notice the effort.';
+            : AppLocale.tr(
+                context,
+                LocaleKeys.noStreakToLoseSub,
+                'No streak to lose — we just wanted to notice the effort.',
+              );
         final String detail = state.consistencyDetail.trim().isNotEmpty
             ? state.consistencyDetail
             : (state.daysCheckedIn < 4
-                  ? 'Small, regular check-ins are what let us spot patterns. After 4 days, weekly reviews appear.'
-                  : "Small, regular check-ins are what let us spot patterns. Weeks where you don't manage it are fine too.");
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.smallCheckInsBefore4Days,
+                      'Small, regular check-ins are what let us spot patterns. After 4 days, weekly reviews appear.',
+                    )
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.smallCheckInsAnyWeek,
+                      "Small, regular check-ins are what let us spot patterns. Weeks where you don't manage it are fine too.",
+                    ));
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -196,7 +224,11 @@ class _ConsistencyRecognitionScreenState
             ),
           ),
           child: AppButton(
-            title: 'Back to Journey',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.journeyBackToJourney,
+              'Back to Journey',
+            ),
             onTap: () {
               Navigator.pop(context);
             },

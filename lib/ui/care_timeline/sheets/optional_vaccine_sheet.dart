@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -88,7 +90,11 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
     final String name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       setState(() {
-        _errorText = 'Please enter or select a vaccine name.';
+        _errorText = AppLocale.tr(
+          context,
+          LocaleKeys.pleaseEnterOrSelectVaccineName,
+          'Please enter or select a vaccine name.',
+        );
       });
       return;
     }
@@ -139,24 +145,35 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           InfoChip(
-                            chipTitle: 'OPTIONAL · ASK PEDIATRICIAN',
+                            chipTitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.optionalAskPediatricianUpper,
+                              'OPTIONAL · ASK PEDIATRICIAN',
+                            ),
                             bgColor: const Color(0xFFF3F2FF),
                             color: secondaryColor,
                           ),
                           8.spaceH,
-                          'Add optional vaccine note'.appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.addOptionalVaccineNoteTitle,
+                            'Add optional vaccine note',
+                          ).appText(
                             fontSize: 21,
                             fraunces: true,
                             color: darkBlue,
                             textAlign: TextAlign.start,
                           ),
                           4.spaceH,
-                          'Optional items are never marked overdue or mandatory.'
-                              .appText(
-                                fontSize: 12,
-                                color: greyColor6,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.optionalNeverMarkedOverdueDesc,
+                            'Optional items are never marked overdue or mandatory.',
+                          ).appText(
+                            fontSize: 12,
+                            color: greyColor6,
+                            textAlign: TextAlign.start,
+                          ),
                         ],
                       ),
                     ),
@@ -185,7 +202,11 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                   ],
                 ),
                 14.spaceH,
-                'Quick suggestions'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.quickSuggestionsLabel,
+                  'Quick suggestions',
+                ).appText(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: greyColor9,
@@ -198,14 +219,20 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                   children: OptionalChildVaccineModel.commonSuggestions.map((
                     String suggestion,
                   ) {
+                    final String displaySuggestion =
+                        OptionalChildVaccineModel.localizeSuggestion(
+                          suggestion,
+                        );
                     final bool isPicked =
                         _nameCtrl.text.trim().toLowerCase() ==
-                        suggestion.toLowerCase();
+                            suggestion.toLowerCase() ||
+                        _nameCtrl.text.trim().toLowerCase() ==
+                            displaySuggestion.toLowerCase();
                     return InkWell(
                       borderRadius: BorderRadius.circular(20.r),
                       onTap: () {
                         setState(() {
-                          _nameCtrl.text = suggestion;
+                          _nameCtrl.text = displaySuggestion;
                           _errorText = '';
                         });
                       },
@@ -225,7 +252,7 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                                 : const Color(0xFFE4DCD4),
                           ),
                         ),
-                        child: suggestion.appText(
+                        child: displaySuggestion.appText(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: isPicked ? secondaryColor : darkBlue,
@@ -236,8 +263,16 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                 ),
                 14.spaceH,
                 AppTextField(
-                  title: 'Vaccine name',
-                  hint: 'e.g. Influenza (Flu)',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.vaccineNameLabel,
+                    'Vaccine name',
+                  ),
+                  hint: AppLocale.tr(
+                    context,
+                    LocaleKeys.vaccineExampleFluHint,
+                    'e.g. Influenza (Flu)',
+                  ),
                   controller: _nameCtrl,
                   error: _errorText.isNotEmpty ? _errorText : null,
                   onChanged: (_) {
@@ -248,8 +283,16 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                 ),
                 10.spaceH,
                 AppTextField(
-                  title: 'Pediatrician / OP note (optional)',
-                  hint: 'e.g. Doctor suggested discussing at 6m check-in',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.pediatricianOpNoteOptionalLabel,
+                    'Pediatrician / OP note (optional)',
+                  ),
+                  hint: AppLocale.tr(
+                    context,
+                    LocaleKeys.vaccineOpNoteExampleHint,
+                    'e.g. Doctor suggested discussing at 6m check-in',
+                  ),
                   controller: _noteCtrl,
                   maxLines: 2,
                   minLines: 2,
@@ -273,19 +316,26 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                'Remind me (OFF by default)'.appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.remindMeOffByDefaultTitle,
+                                  'Remind me (OFF by default)',
+                                ).appText(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: darkBlue,
                                   textAlign: TextAlign.start,
                                 ),
                                 2.spaceH,
-                                'Turn on only if you want a personal note reminder.'
-                                    .appText(
-                                      fontSize: 11,
-                                      color: greyColor6,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.turnOnPersonalNoteReminderSub,
+                                  'Turn on only if you want a personal note reminder.',
+                                ).appText(
+                                  fontSize: 11,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
                               ],
                             ),
                           ),
@@ -314,8 +364,25 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                             ),
                             child:
                                 (_reminderDate != null
-                                        ? 'Reminder date: ${DateFormat('d MMM yyyy').format(_reminderDate!)}'
-                                        : 'Choose reminder date (optional)')
+                                        ? AppLocale.tr(
+                                            context,
+                                            LocaleKeys.reminderDateValue,
+                                            'Reminder date: ${DateFormat('d MMM yyyy').format(_reminderDate!)}',
+                                            namedArgs: <String, String>{
+                                              'date': DateFormat(
+                                                'd MMM yyyy',
+                                                Localizations.localeOf(
+                                                  context,
+                                                ).languageCode,
+                                              ).format(_reminderDate!),
+                                            },
+                                          )
+                                        : AppLocale.tr(
+                                            context,
+                                            LocaleKeys
+                                                .chooseReminderDateOptionalBtn,
+                                            'Choose reminder date (optional)',
+                                          ))
                                     .appText(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
@@ -331,7 +398,11 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                 AppButton(
                   key: const ValueKey<String>('save_optional_vaccine_button'),
                   padding: EdgeInsets.zero,
-                  title: 'Save Optional Vaccine',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.saveOptionalVaccineBtn,
+                    'Save Optional Vaccine',
+                  ),
                   onTap: _submit,
                 ),
               ],

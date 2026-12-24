@@ -85,15 +85,14 @@ class AiRepo {
         'transcribeAudio',
         options: HttpsCallableOptions(timeout: _callableTimeout),
       );
-      final HttpsCallableResult<dynamic> response = await callable.call(
-        <String, dynamic>{
-          'audioBase64': base64Encode(bytes),
-          'mimeType': mimeType,
-          'fileName': fileName,
-          if (activeLanguage.isNotEmpty && activeLanguage != 'en')
-            'language': activeLanguage,
-        },
-      );
+      final HttpsCallableResult<dynamic> response = await callable
+          .call(<String, dynamic>{
+            'audioBase64': base64Encode(bytes),
+            'mimeType': mimeType,
+            'fileName': fileName,
+            if (activeLanguage.isNotEmpty && activeLanguage != 'en')
+              'language': activeLanguage,
+          });
       final dynamic data = response.data;
       if (data is Map) {
         final String text = data['text']?.toString() ?? '';

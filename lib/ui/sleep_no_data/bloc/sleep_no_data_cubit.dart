@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -27,7 +29,7 @@ class SleepNoDataCubit extends Cubit<SleepNoDataState> {
         ? childName
         : (userChildName != null && userChildName.isNotEmpty)
         ? userChildName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final String? childAge = child?.childAge?.trim();
     final String? userChildAge = user?.childAge?.trim();
@@ -35,7 +37,11 @@ class SleepNoDataCubit extends Cubit<SleepNoDataState> {
         ? childAge
         : (userChildAge != null && userChildAge.isNotEmpty)
         ? userChildAge
-        : '17 months';
+        : AppLocale.trStatic(
+            LocaleKeys.ageMonthsLabel,
+            '17 months',
+            namedArgs: <String, String>{'months': '17'},
+          );
 
     changeProps(childName: name, childAge: age, isLoading: false);
   }

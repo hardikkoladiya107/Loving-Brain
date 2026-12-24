@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -110,11 +112,22 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                                 color: isSaved ? primaryColor : darkBlue,
                               ),
                               5.spaceW,
-                              (isSaved ? 'Saved' : 'Save').appText(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: darkBlue,
-                              ),
+                              (isSaved
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys.savedShortLabel,
+                                          'Saved',
+                                        )
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.save,
+                                          'Save',
+                                        ))
+                                  .appText(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: darkBlue,
+                                  ),
                             ],
                           ),
                         ),
@@ -145,7 +158,11 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                 ),
                 18.spaceH,
                 _buildDetailCard(
-                  title: 'Understanding the concern',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.understandingTheConcern,
+                    'Understanding the concern',
+                  ),
                   child: item.understanding.appText(
                     fontSize: 14,
                     color: greyColor,
@@ -155,7 +172,11 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                 ),
                 12.spaceH,
                 _buildDetailCard(
-                  title: 'What you can try',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.whatYouCanTryTitle,
+                    'What you can try',
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -198,7 +219,11 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      'When to seek professional care'.appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.whenToSeekProfessionalCare,
+                        'When to seek professional care',
+                      ).appText(
                         fontSize: 16,
                         fraunces: true,
                         color: darkBlue,
@@ -214,12 +239,17 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                       10.spaceH,
                       GestureDetector(
                         onTap: () => context.push(RoutePaths.safetyConcern),
-                        child: 'View urgent care guidance ->'.appText(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: primaryColor,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.viewUrgentCareGuidanceArrow,
+                              'View urgent care guidance ->',
+                            ).appText(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: primaryColor,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                     ],
                   ),
@@ -236,12 +266,18 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                   child: Row(
                     children: <Widget>[
                       Expanded(
-                        child: 'Was this helpful? · $count helpful'.appText(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.wasThisHelpfulCount,
+                              'Was this helpful? · $count helpful',
+                              namedArgs: <String, String>{'count': '$count'},
+                            ).appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -265,11 +301,23 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                           size: 16.sp,
                           color: isHelpful ? secondaryColor : darkBlue,
                         ),
-                        label: (isHelpful ? 'Helpful' : 'Yes').appText(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: isHelpful ? secondaryColor : darkBlue,
-                        ),
+                        label:
+                            (isHelpful
+                                    ? AppLocale.tr(
+                                        context,
+                                        LocaleKeys.helpfulBtn,
+                                        'Helpful',
+                                      )
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys.yes,
+                                        'Yes',
+                                      ))
+                                .appText(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isHelpful ? secondaryColor : darkBlue,
+                                ),
                       ),
                     ],
                   ),

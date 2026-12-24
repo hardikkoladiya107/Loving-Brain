@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -62,7 +64,11 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                     child: Center(
                       child: state.isLoading
                           ? const AppLoadingIndicator()
-                          : "This guide is no longer available.".appText(
+                          : AppLocale.tr(
+                              context,
+                              LocaleKeys.guideNoLongerAvailablePeriod,
+                              "This guide is no longer available.",
+                            ).appText(
                               fontSize: 16,
                               color: greyColor,
                               textAlign: TextAlign.center,
@@ -158,7 +164,11 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                           padding: EdgeInsets.symmetric(horizontal: 20.w),
                           children: [
                             16.spaceH,
-                            "Your Parent Success Guide".appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.yourParentSuccessGuideTitle,
+                              "Your Parent Success Guide",
+                            ).appText(
                               fontSize: 32,
                               color: greyColor9,
                               fraunces: true,
@@ -179,13 +189,20 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                                 Expanded(
                                   flex: 6,
                                   child:
-                                      "${guide.name} is your dedicated guide who stays with you across everything here so you never have to explain your family from scratch."
-                                          .appText(
-                                            fontSize: 14,
-                                            color: greyColor,
-                                            textAlign: TextAlign.start,
-                                            height: 1.4,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys
+                                            .guideDedicatedAcrossEverythingDesc,
+                                        "${guide.name} is your dedicated guide who stays with you across everything here so you never have to explain your family from scratch.",
+                                        namedArgs: <String, String>{
+                                          'name': guide.name,
+                                        },
+                                      ).appText(
+                                        fontSize: 14,
+                                        color: greyColor,
+                                        textAlign: TextAlign.start,
+                                        height: 1.4,
+                                      ),
                                 ),
                               ],
                             ),
@@ -217,7 +234,11 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                             if (state.recommendedNextStep != null &&
                                 state.recommendedNextStep!.isNotEmpty) ...[
                               CommonInfoCard(
-                                chipTitle: "Recommended next step",
+                                chipTitle: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.recommendedNextStepBadge,
+                                  "Recommended next step",
+                                ),
                                 title: state.recommendedNextStep!,
                                 subtitle:
                                     state.recommendedNextStepSubtitle ?? "",
@@ -256,34 +277,54 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: "Request pending",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.requestPendingBadge,
+              "Request pending",
+            ),
             iconData: Icons.schedule,
             color: secondaryColor,
             bgColor: const Color(0xFFF1EEFF),
             padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 8.w),
           ),
           12.spaceH,
-          "Session with ${guide.name}".appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.sessionWithGuideTitle,
+            "Session with ${guide.name}",
+            namedArgs: <String, String>{'name': guide.name},
+          ).appText(
             fontSize: 18,
             color: darkBlue,
             fontWeight: FontWeight.bold,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          "Concern: ${request.mainConcern}\nPreferred: ${request.preferredDays}"
-              .appText(
-                fontSize: 13,
-                color: greyColor,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.concernPreferredDaysLine,
+            "Concern: ${request.mainConcern}\nPreferred: ${request.preferredDays}",
+            namedArgs: <String, String>{
+              'concern': request.mainConcern,
+              'preferred': request.preferredDays,
+            },
+          ).appText(
+            fontSize: 13,
+            color: greyColor,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
           12.spaceH,
-          "We'll notify you as soon as ${guide.name} confirms your time."
-              .appText(
-                fontSize: 12,
-                color: greyColor6,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.wellNotifyWhenGuideConfirmsSub,
+            "We'll notify you as soon as ${guide.name} confirms your time.",
+            namedArgs: <String, String>{'name': guide.name},
+          ).appText(
+            fontSize: 12,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+          ),
         ],
       ),
     );
@@ -301,27 +342,39 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: "Get started",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.getStartedBadge,
+              "Get started",
+            ),
             iconData: Icons.emoji_objects_outlined,
             color: primaryColor,
             bgColor: const Color(0xFFFEF0E8),
             padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 8.w),
           ),
           12.spaceH,
-          "Connect with ${guide.name}".appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.connectWithGuideTitle,
+            "Connect with ${guide.name}",
+            namedArgs: <String, String>{'name': guide.name},
+          ).appText(
             fontSize: 18,
             color: darkBlue,
             fontWeight: FontWeight.bold,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          "Once you schedule a 1-on-1 check-in, your personalized goals, agreed routine shifts, and recommended journey steps will appear here."
-              .appText(
-                fontSize: 13,
-                color: greyColor,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.scheduleOneOnOneSeeGoalsDesc,
+            "Once you schedule a 1-on-1 check-in, your personalized goals, agreed routine shifts, and recommended journey steps will appear here.",
+          ).appText(
+            fontSize: 13,
+            color: greyColor,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
         ],
       ),
     );
@@ -342,7 +395,11 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: "Active goals",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.activeGoalsTitle,
+              "Active goals",
+            ),
             iconData: Icons.stars,
             color: secondaryColor,
             bgColor: const Color(0xFFF1EEFF),
@@ -356,7 +413,12 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
             );
           }),
           8.spaceH,
-          "Agreed with ${guide.name}. You can change these any time.".appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.agreedWithGuideChangeAnytimeDesc,
+            "Agreed with ${guide.name}. You can change these any time.",
+            namedArgs: <String, String>{'name': guide.name},
+          ).appText(
             fontSize: 14,
             color: greyColor6,
             textAlign: TextAlign.start,
@@ -413,7 +475,11 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                title: "Request a check-in",
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.requestCheckInBtn,
+                  "Request a check-in",
+                ),
                 onTap: () {
                   context.push(
                     RoutePaths.guideProfile,
@@ -423,12 +489,17 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
               ),
               16.spaceH,
               BaseButton(
-                child: "Cancel active request".appText(
-                  fontSize: 14,
-                  color: greyColor,
-                  fontWeight: FontWeight.w500,
-                  textAlign: TextAlign.center,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.cancelActiveRequestBtn,
+                      "Cancel active request",
+                    ).appText(
+                      fontSize: 14,
+                      color: greyColor,
+                      fontWeight: FontWeight.w500,
+                      textAlign: TextAlign.center,
+                    ),
                 onTap: () {
                   if (state.pendingRequests.isNotEmpty) {
                     final String reqId = state.pendingRequests.first.id;
@@ -436,12 +507,20 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                       reqId,
                     );
                     showSnackBar(
-                      message: "Mentorship request cancelled",
+                      message: AppLocale.tr(
+                        context,
+                        LocaleKeys.mentorshipRequestCancelledToast,
+                        "Mentorship request cancelled",
+                      ),
                       type: SnackBarType.SUCCESS,
                     );
                   } else {
                     showSnackBar(
-                      message: "No active mentorship request to cancel",
+                      message: AppLocale.tr(
+                        context,
+                        LocaleKeys.noActiveMentorshipRequestToCancelToast,
+                        "No active mentorship request to cancel",
+                      ),
                       type: SnackBarType.None,
                     );
                   }

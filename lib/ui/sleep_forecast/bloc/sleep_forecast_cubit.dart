@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -71,20 +73,31 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
 
   Future<void> init() async {
     final int hour = DateTime.now().hour;
-    String greeting = 'GOOD MORNING';
+    String greeting = AppLocale.trStatic(
+      LocaleKeys.homeGreetingGoodMorning,
+      'Good morning',
+    ).toUpperCase();
     if (hour >= 12 && hour < 17) {
-      greeting = 'GOOD AFTERNOON';
+      greeting = AppLocale.trStatic(
+        LocaleKeys.homeGreetingGoodAfternoon,
+        'Good afternoon',
+      ).toUpperCase();
     } else if (hour >= 17) {
-      greeting = 'GOOD EVENING';
+      greeting = AppLocale.trStatic(
+        LocaleKeys.homeGreetingGoodEvening,
+        'Good evening',
+      ).toUpperCase();
     }
 
-    final String pName = (preferences.getUserModel()?.parentName ?? 'Parent')
-        .toUpperCase();
+    final String pName =
+        (preferences.getUserModel()?.parentName ??
+                AppLocale.trStatic(LocaleKeys.roleParent, 'Parent'))
+            .toUpperCase();
     final ChildModel? child = preferences.getChildModel();
     final String? childName = child?.childName?.trim();
     final String cName = (childName != null && childName.isNotEmpty)
         ? childName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final DateTime now = DateTime.now();
     final int todayWeekdayIndex = (now.weekday - 1) % 7;

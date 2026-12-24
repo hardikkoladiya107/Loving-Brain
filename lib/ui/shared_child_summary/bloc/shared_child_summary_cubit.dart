@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -26,10 +28,10 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
     final String? childName = child?.childName?.trim();
     final String cName = (childName != null && childName.isNotEmpty)
         ? childName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final UserModel? user = preferences.getUserModel();
-    String pName = 'Co-Parent';
+    String pName = AppLocale.trStatic(LocaleKeys.roleCoParent, 'Co-Parent');
     final String? partnerId = user?.partnerUserId?.trim();
     if (partnerId != null && partnerId.isNotEmpty) {
       try {
@@ -42,7 +44,10 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
         } else if (partnerUser?.relationshipToChild?.isNotEmpty == true) {
           pName = partnerUser!.relationshipToChild!;
         } else {
-          pName = 'Co-parent';
+          pName = AppLocale.trStatic(
+            LocaleKeys.coParentFallbackRole,
+            'Co-parent',
+          );
         }
       } catch (_) {}
     }
@@ -65,12 +70,23 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
               (log.userId != null &&
               user?.uid != null &&
               log.userId != user!.uid);
-          final String authorName = isPartner ? pName : 'You';
+          final String authorName = isPartner
+              ? pName
+              : AppLocale.trStatic(LocaleKeys.you, 'You');
           final DateTime logTimestamp = log.createdAt ?? log.bedTime;
           final String timeAgo = _formatRelativeTime(logTimestamp);
           final String action = (log.durationMinutes ?? 0) > 0
-              ? 'logged sleep (${log.durationMinutes}m)'
-              : 'logged bedtime';
+              ? AppLocale.trStatic(
+                  LocaleKeys.loggedSleepMinutesAction,
+                  'logged sleep (${log.durationMinutes}m)',
+                  namedArgs: <String, String>{
+                    'minutes': '${log.durationMinutes}',
+                  },
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.loggedBedtimeAction,
+                  'logged bedtime',
+                );
 
           updates.add(
             HandoverLogItem(
@@ -121,18 +137,39 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
   }
 
   String _formatRelativeTime(DateTime? time) {
-    if (time == null) return 'recently';
+    if (time == null) {
+      return AppLocale.trStatic(LocaleKeys.recentlyLabel, 'recently');
+    }
     final Duration diff = DateTime.now().difference(time);
     if (diff.inMinutes < 60) {
       final int m = diff.inMinutes;
-      return m <= 1 ? 'just now' : '$m min ago';
+      return m <= 1
+          ? AppLocale.trStatic(LocaleKeys.justNowLower, 'just now')
+          : AppLocale.trStatic(
+              LocaleKeys.minutesAgoWordShort,
+              '$m min ago',
+              namedArgs: <String, String>{'m': '$m'},
+            );
     } else if (diff.inHours < 24) {
       final int h = diff.inHours;
-      return '$h hour${h == 1 ? '' : 's'} ago';
+      return h == 1
+          ? AppLocale.trStatic(LocaleKeys.timeAgoHourOne, '1 hour ago')
+          : AppLocale.trStatic(
+              LocaleKeys.timeAgoHours,
+              '$h hours ago',
+              namedArgs: <String, String>{'count': '$h'},
+            );
     } else if (diff.inDays == 1) {
-      return 'yesterday';
+      return AppLocale.trStatic(
+        LocaleKeys.yesterdayLabel,
+        'yesterday',
+      ).toLowerCase();
     } else {
-      return '${diff.inDays} days ago';
+      return AppLocale.trStatic(
+        LocaleKeys.daysAgoPlural,
+        '${diff.inDays} days ago',
+        namedArgs: <String, String>{'days': '${diff.inDays}'},
+      );
     }
   }
 }

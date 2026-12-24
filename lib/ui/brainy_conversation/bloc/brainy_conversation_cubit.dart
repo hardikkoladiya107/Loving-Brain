@@ -371,10 +371,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           BrainyMessage(
             id: 'default_user',
             type: MessageType.user,
-            chipTitle: AppLocale.trStatic(
-              LocaleKeys.chipYouAsked,
-              'You asked',
-            ),
+            chipTitle: AppLocale.trStatic(LocaleKeys.chipYouAsked, 'You asked'),
             headline: AppLocale.trStatic(
               LocaleKeys.defaultQuestionBedtimeHarder,
               'Why is bedtime harder lately?',
@@ -2055,10 +2052,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
   bool _isTryNowChip(String title) {
     return title == 'What to try now' ||
         title ==
-            AppLocale.trStatic(
-              LocaleKeys.chipWhatToTryNow,
-              'What to try now',
-            );
+            AppLocale.trStatic(LocaleKeys.chipWhatToTryNow, 'What to try now');
   }
 
   bool _isGetHelpChip(String title) {

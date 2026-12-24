@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -26,7 +28,7 @@ class FamilySharingConsentCubit extends Cubit<FamilySharingConsentState> {
         ? childName
         : (userChildName != null && userChildName.isNotEmpty)
         ? userChildName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     changeProps(childName: cName);
   }

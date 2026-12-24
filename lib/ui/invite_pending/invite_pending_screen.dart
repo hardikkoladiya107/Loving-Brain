@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -61,12 +63,21 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
             EasyLoading.dismiss();
             if (data == 'invite_resent') {
               showSnackBar(
-                message: "Invite resent to ${state.recipientEmail}",
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.inviteResentToEmailToast,
+                  "Invite resent to ${state.recipientEmail}",
+                  namedArgs: <String, String>{'email': state.recipientEmail},
+                ),
                 type: SnackBarType.SUCCESS,
               );
             } else if (data == 'invite_cancelled') {
               showSnackBar(
-                message: "Invitation cancelled",
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.invitationCancelledToast,
+                  "Invitation cancelled",
+                ),
                 type: SnackBarType.SUCCESS,
               );
               Navigator.pop(context);
@@ -157,7 +168,11 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Invite pending".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.invitePendingTitle,
+                            "Invite pending",
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -176,16 +191,41 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                               children: [
                                 StatusPill.pending(),
                                 16.spaceH,
-                                "Invite sent to ${state.role.isNotEmpty ? state.role : 'Caregiver'}"
-                                    .appText(
-                                      fontSize: 20,
-                                      color: greyColor9,
-                                      fraunces: true,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.inviteSentToRoleHeading,
+                                  "Invite sent to ${state.role.isNotEmpty ? state.role : AppLocale.tr(context, LocaleKeys.roleCaregiver, 'Caregiver')}",
+                                  namedArgs: <String, String>{
+                                    'role': state.role.isNotEmpty
+                                        ? state.role
+                                        : AppLocale.tr(
+                                            context,
+                                            LocaleKeys.roleCaregiver,
+                                            'Caregiver',
+                                          ),
+                                  },
+                                ).appText(
+                                  fontSize: 20,
+                                  color: greyColor9,
+                                  fraunces: true,
+                                ),
                                 8.spaceH,
                                 (state.recipientEmail.trim().isNotEmpty
-                                        ? "Sent to ${state.recipientEmail}. We'll let you know as soon as they accept."
-                                        : "We'll let you know as soon as they accept.")
+                                        ? AppLocale.tr(
+                                            context,
+                                            LocaleKeys
+                                                .sentToEmailLetKnowAcceptDesc,
+                                            "Sent to ${state.recipientEmail}. We'll let you know as soon as they accept.",
+                                            namedArgs: <String, String>{
+                                              'email': state.recipientEmail,
+                                            },
+                                          )
+                                        : AppLocale.tr(
+                                            context,
+                                            LocaleKeys
+                                                .wellLetKnowAsSoonAcceptDesc,
+                                            "We'll let you know as soon as they accept.",
+                                          ))
                                     .appText(
                                       fontSize: 14,
                                       color: greyColor6,
@@ -203,8 +243,11 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                                         ClipboardData(text: link),
                                       );
                                       showSnackBar(
-                                        message:
-                                            "Invite link copied to clipboard",
+                                        message: AppLocale.tr(
+                                          context,
+                                          LocaleKeys.inviteLinkCopiedToast,
+                                          "Invite link copied to clipboard",
+                                        ),
                                         type: SnackBarType.SUCCESS,
                                       );
                                     },
@@ -217,7 +260,11 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                                           color: primaryColor,
                                         ),
                                         6.spaceW,
-                                        "Copy invite link".appText(
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.copyInviteLinkBtn,
+                                          "Copy invite link",
+                                        ).appText(
                                           fontSize: 13,
                                           color: primaryColor,
                                           fontWeight: FontWeight.w600,
@@ -231,17 +278,30 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                           ),
                           12.spaceH,
                           InfoBox.white(
-                            title: "What they'll see when they join",
-                            body:
-                                "Sleep updates and today's plan. Nothing else, unless you change it.",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.whatTheyWillSeeWhenJoinHeading,
+                              "What they'll see when they join",
+                            ),
+                            body: AppLocale.tr(
+                              context,
+                              LocaleKeys.sleepUpdatesTodaysPlanNothingElseDesc,
+                              "Sleep updates and today's plan. Nothing else, unless you change it.",
+                            ),
                           ),
                           12.spaceH,
                           InfoBox(
                             iconData: null,
                             textColor: primaryColor,
                             backgroundColor: softPeachOrange,
-                            body:
-                                "Invites expire after ${state.daysUntilExpiry} days. Nothing is shared until they accept.",
+                            body: AppLocale.tr(
+                              context,
+                              LocaleKeys.invitesExpireInDaysNote,
+                              "Invites expire after ${state.daysUntilExpiry} days. Nothing is shared until they accept.",
+                              namedArgs: <String, String>{
+                                'days': '${state.daysUntilExpiry}',
+                              },
+                            ),
                           ),
                           180.spaceH,
                         ],
@@ -290,7 +350,11 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
           children: [
             if (state.invitationId.trim().isNotEmpty) ...[
               AppButton(
-                title: "Share invite link",
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.shareInviteLinkBtn,
+                  "Share invite link",
+                ),
                 onTap: () {
                   final String link =
                       CoParentInvitationHelpers.buildInvitationLink(
@@ -298,9 +362,20 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                       );
                   SharePlus.instance.share(
                     ShareParams(
-                      text:
-                          "Join me on Loving Brain to care for ${state.childName}: $link",
-                      subject: "Join me on Loving Brain",
+                      text: AppLocale.tr(
+                        context,
+                        LocaleKeys.shareInviteLinkMessageBody,
+                        "Join me on Loving Brain to care for ${state.childName}: $link",
+                        namedArgs: <String, String>{
+                          'childName': state.childName,
+                          'link': link,
+                        },
+                      ),
+                      subject: AppLocale.tr(
+                        context,
+                        LocaleKeys.joinMeOnLovingBrainInviteSubject,
+                        "Join me on Loving Brain",
+                      ),
                     ),
                   );
                 },
@@ -310,8 +385,16 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
             if (state.recipientEmail.trim().contains('@')) ...[
               AppButton(
                 title: state.isResending
-                    ? "Resending..."
-                    : "Resend email invite",
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.resendingBtn,
+                        "Resending...",
+                      )
+                    : AppLocale.tr(
+                        context,
+                        LocaleKeys.resendEmailInviteBtn,
+                        "Resend email invite",
+                      ),
                 backgroundColor: Colors.white,
                 textColor: greyColor9,
                 onTap: state.isResending
@@ -324,11 +407,16 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
             ],
             BaseButton(
               onTap: () => _showCancelInviteDialog(context, cubit),
-              child: "Cancel invite".appText(
-                fontSize: 16,
-                color: greyColor,
-                fontWeight: FontWeight.w500,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.cancelInviteBtn,
+                    "Cancel invite",
+                  ).appText(
+                    fontSize: 16,
+                    color: greyColor,
+                    fontWeight: FontWeight.w500,
+                  ),
             ),
           ],
         ),
@@ -367,19 +455,22 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                   ),
                 ),
                 16.spaceH,
-                "Cancel invite?".appText(
-                  fontSize: 20,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.cancelInviteQuestion,
+                  "Cancel invite?",
+                ).appText(fontSize: 20, color: greyColor9, fraunces: true),
                 8.spaceH,
-                "Are you sure you want to cancel this pending invitation? The invite link will no longer work."
-                    .appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      textAlign: TextAlign.center,
-                      height: 1.4,
-                    ),
+                AppLocale.tr(
+                  dialogContext,
+                  LocaleKeys.cancelInviteConfirmDesc,
+                  "Are you sure you want to cancel this pending invitation? The invite link will no longer work.",
+                ).appText(
+                  fontSize: 14,
+                  color: greyColor,
+                  textAlign: TextAlign.center,
+                  height: 1.4,
+                ),
                 20.spaceH,
                 Row(
                   children: [
@@ -389,7 +480,11 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                         padding: EdgeInsets.zero,
                         contentPadding: EdgeInsets.symmetric(horizontal: 8.w),
                         fontSize: 13.sp,
-                        title: 'Keep invite',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.keepInviteBtn,
+                          'Keep invite',
+                        ),
                         backgroundColor: const Color(0xFFF8F5F2),
                         borderColor: const Color(0xFFE9E2DC),
                         textColor: greyColor9,
@@ -403,7 +498,11 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                         padding: EdgeInsets.zero,
                         contentPadding: EdgeInsets.symmetric(horizontal: 8.w),
                         fontSize: 13.sp,
-                        title: 'Cancel invite',
+                        title: AppLocale.tr(
+                          dialogContext,
+                          LocaleKeys.cancelInviteBtn,
+                          'Cancel invite',
+                        ),
                         backgroundColor: const Color(0xFFD84315),
                         borderColor: const Color(0xFFD84315),
                         textColor: Colors.white,

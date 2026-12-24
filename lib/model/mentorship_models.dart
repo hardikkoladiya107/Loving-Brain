@@ -228,10 +228,7 @@ class GuideProfileModel {
       name: map['name']?.toString() ?? '',
       title:
           map['title']?.toString() ??
-          AppLocale.trStatic(
-            LocaleKeys.parentingGuideRole,
-            'Parenting Guide',
-          ),
+          AppLocale.trStatic(LocaleKeys.parentingGuideRole, 'Parenting Guide'),
       experienceYears: experienceYears,
       languages:
           (map['languages'] as List<dynamic>?)

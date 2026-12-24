@@ -324,10 +324,10 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                   LocaleKeys.selectPhotosGallerySubtitle,
                                   "Select one or multiple photos from gallery",
                                 ).appText(
-                                      fontSize: 12,
-                                      color: greyColor6,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                  fontSize: 12,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
                               ],
                             ),
                           ),
@@ -719,17 +719,18 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           ),
                           5.spaceW,
                           Flexible(
-                            child: AppLocale.tr(
-                              context,
-                              LocaleKeys.askByVoice,
-                              'Ask by voice',
-                            ).appText(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: secondaryColor,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.askByVoice,
+                                  'Ask by voice',
+                                ).appText(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: secondaryColor,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                           ),
                         ],
                       ),
@@ -770,32 +771,33 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           ),
                           5.spaceW,
                           Flexible(
-                            child: AppLocale.tr(
-                              context,
-                              LocaleKeys.voiceRepliesOnOffStatus,
-                              'Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}',
-                              namedArgs: <String, String>{
-                                'status': _voiceRepliesEnabled
-                                    ? AppLocale.tr(
-                                        context,
-                                        LocaleKeys.voiceToggleOn,
-                                        'On',
-                                      )
-                                    : AppLocale.tr(
-                                        context,
-                                        LocaleKeys.voiceToggleOff,
-                                        'Off',
-                                      ),
-                              },
-                            ).appText(
-                              fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: _voiceRepliesEnabled
-                                          ? Colors.white
-                                          : darkBlue,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.voiceRepliesOnOffStatus,
+                                  'Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}',
+                                  namedArgs: <String, String>{
+                                    'status': _voiceRepliesEnabled
+                                        ? AppLocale.tr(
+                                            context,
+                                            LocaleKeys.voiceToggleOn,
+                                            'On',
+                                          )
+                                        : AppLocale.tr(
+                                            context,
+                                            LocaleKeys.voiceToggleOff,
+                                            'Off',
+                                          ),
+                                  },
+                                ).appText(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: _voiceRepliesEnabled
+                                      ? Colors.white
+                                      : darkBlue,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                           ),
                         ],
                       ),

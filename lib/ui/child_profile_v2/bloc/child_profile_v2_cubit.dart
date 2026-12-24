@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/location_data_model.dart';
@@ -326,7 +328,12 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     if (!canDeleteChild) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Only the primary parent can delete this child.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.onlyPrimaryParentCanDeleteChildError,
+              'Only the primary parent can delete this child.',
+            ),
+          ),
         ),
       );
       return;
@@ -350,7 +357,12 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     if (trimmedName.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception("Please enter child's name"),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseEnterChildsName,
+              "Please enter child's name",
+            ),
+          ),
         ),
       );
       return;
@@ -359,7 +371,12 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     if (!isPrimaryParent && state.childModel != null) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Only the primary parent can edit identity fields.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.onlyPrimaryParentCanEditIdentityError,
+              'Only the primary parent can edit identity fields.',
+            ),
+          ),
         ),
       );
       return;
@@ -459,8 +476,11 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
                 ? DateFormat('d MMMM yyyy').format(selectedDate)
                 : formatDobWithAge(selectedDate, computedAge),
             isEdited: false,
-            saveStatus: const ApiResultStatus.data(
-              data: 'Profile saved successfully',
+            saveStatus: ApiResultStatus.data(
+              data: AppLocale.trStatic(
+                LocaleKeys.profileSavedSuccessfully,
+                'Profile saved successfully',
+              ),
             ),
           );
           return;
@@ -506,8 +526,11 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
                 ? DateFormat('d MMMM yyyy').format(selectedDate)
                 : formatDobWithAge(selectedDate, computedAge),
             isEdited: false,
-            saveStatus: const ApiResultStatus.data(
-              data: 'Profile saved successfully',
+            saveStatus: ApiResultStatus.data(
+              data: AppLocale.trStatic(
+                LocaleKeys.profileSavedSuccessfully,
+                'Profile saved successfully',
+              ),
             ),
           );
           return;
@@ -516,8 +539,11 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
 
       changeProps(
         isEdited: false,
-        saveStatus: const ApiResultStatus.data(
-          data: 'Profile saved successfully',
+        saveStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.profileSavedSuccessfully,
+            'Profile saved successfully',
+          ),
         ),
       );
     } catch (e) {

@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -48,7 +50,7 @@ class HealthCubit extends Cubit<HealthState> {
         '';
     final String cName = (child?.childName?.trim().isNotEmpty ?? false)
         ? child!.childName!.trim()
-        : 'Child';
+        : AppLocale.trStatic(LocaleKeys.preOpdChildFallback, 'Child');
     final bool canView = childId.isEmpty
         ? true
         : TodayLogRepo.instance.canCurrentCaregiverViewHealth();
@@ -125,7 +127,12 @@ class HealthCubit extends Cubit<HealthState> {
     if (cid.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Please select a child profile first.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         ),
       );
       return false;

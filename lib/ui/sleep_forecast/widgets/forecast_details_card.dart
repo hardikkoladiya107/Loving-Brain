@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -35,14 +37,22 @@ class ForecastDetailsCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const InfoChip(
-                  chipTitle: "Reason",
+                InfoChip(
+                  chipTitle: AppLocale.tr(
+                    context,
+                    LocaleKeys.reasonChipLabel,
+                    'Reason',
+                  ),
                   iconData: Icons.info_outline,
                   color: primaryColor,
                   bgColor: orangeLightColor,
                 ),
                 16.spaceH,
-                "Why this window".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.whyThisWindowTitle,
+                  'Why this window',
+                ).appText(
                   fontSize: 22,
                   fontWeight: FontWeight.w400,
                   fraunces: true,
@@ -95,12 +105,17 @@ class ForecastDetailsCard extends StatelessWidget {
             onTap: () {
               context.push(RoutePaths.tonightsPlan);
             },
-            child: "TONIGHT’S PLAN".appText(
-              color: secondaryColor,
-              fontWeight: FontWeight.w600,
-              fontSize: 16,
-              letterSpacing: 1.0,
-            ),
+            child:
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.tonightsPlanTitle,
+                  'Tonight’s plan',
+                ).toUpperCase().appText(
+                  color: secondaryColor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  letterSpacing: 1.0,
+                ),
           ),
           16.spaceH,
           if (steps.isNotEmpty)
@@ -109,11 +124,47 @@ class ForecastDetailsCard extends StatelessWidget {
               if (i < steps.length - 1) 12.spaceH,
             ]
           else ...[
-            _buildPlanItem(context, "Wind-down starts", "About 20 minutes"),
+            _buildPlanItem(
+              context,
+              AppLocale.tr(
+                context,
+                LocaleKeys.planStepWindDownTitle,
+                'Wind-down starts',
+              ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.planStepAbout20Min,
+                'About 20 minutes',
+              ),
+            ),
             12.spaceH,
-            _buildPlanItem(context, "Book in the bedroom", "About 20 minutes"),
+            _buildPlanItem(
+              context,
+              AppLocale.tr(
+                context,
+                LocaleKeys.planStepBookTitle,
+                'Book in the bedroom',
+              ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.planStepAbout20Min,
+                'About 20 minutes',
+              ),
+            ),
             12.spaceH,
-            _buildPlanItem(context, "Lights out", "Inside recommended window"),
+            _buildPlanItem(
+              context,
+              AppLocale.tr(
+                context,
+                LocaleKeys.planStepLightsOutTitle,
+                'Lights out',
+              ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.planStepInsideWindow,
+                'Inside recommended window',
+              ),
+            ),
           ],
         ],
       ),

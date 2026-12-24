@@ -1,25 +1,45 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 /// Parent-facing copy for a Firebase Auth failure during Sign in with Apple.
 String appleSignInFailureMessage(String code) {
   switch (code) {
     case 'network-request-failed':
-      return 'No internet connection. Check your network and try again.';
+      return AppLocale.trStatic(
+        LocaleKeys.noInternetConnectionTryAgain,
+        'No internet connection. Check your network and try again.',
+      );
     case 'invalid-credential':
     case 'invalid-verification-code':
     case 'missing-or-invalid-nonce':
-      return 'Apple sign-in could not be verified. Please try again.';
+      return AppLocale.trStatic(
+        LocaleKeys.appleSignInNotVerified,
+        'Apple sign-in could not be verified. Please try again.',
+      );
     case 'account-exists-with-different-credential':
-      return 'This Apple email is already used with another sign-in. Try that method, or use a different Apple ID.';
+      return AppLocale.trStatic(
+        LocaleKeys.appleEmailAlreadyUsedMethod,
+        'This Apple email is already used with another sign-in. Try that method, or use a different Apple ID.',
+      );
     case 'user-disabled':
-      return 'This account has been disabled.';
+      return AppLocale.trStatic(
+        LocaleKeys.thisAccountHasBeenDisabled,
+        'This account has been disabled.',
+      );
     case 'too-many-requests':
-      return 'Too many attempts. Wait a moment and try again.';
+      return AppLocale.trStatic(
+        LocaleKeys.tooManyAttemptsWaitMoment,
+        'Too many attempts. Wait a moment and try again.',
+      );
     default:
-      return 'Sign in with Apple failed. Please try again.';
+      return AppLocale.trStatic(
+        LocaleKeys.signInWithAppleFailed,
+        'Sign in with Apple failed. Please try again.',
+      );
   }
 }
 
@@ -50,8 +70,10 @@ String appleEmail({String? appleEmail, String? storedEmail}) {
   return (appleEmail ?? '').trim();
 }
 
-const String appleMissingTokenMessage =
-    'Apple did not return a sign-in token. Make sure this iPhone is signed in to iCloud, then try again.';
+String get appleMissingTokenMessage => AppLocale.trStatic(
+  LocaleKeys.appleNoTokenCheckICloud,
+  'Apple did not return a sign-in token. Make sure this iPhone is signed in to iCloud, then try again.',
+);
 
 const String appleCancelledMessage =
     'Apple Sign-In cancelled by the user (code=canceled)';
@@ -84,7 +106,10 @@ class AppleSignInManager {
     final bool available = await SignInWithApple.isAvailable();
     if (!available) {
       throw Exception(
-        'Sign in with Apple is only available on iOS/macOS devices.',
+        AppLocale.trStatic(
+          LocaleKeys.appleSignInIosMacOnly,
+          'Sign in with Apple is only available on iOS/macOS devices.',
+        ),
       );
     }
 
@@ -111,10 +136,18 @@ class AppleSignInManager {
       if (e.code == AuthorizationErrorCode.unknown ||
           e.code == AuthorizationErrorCode.notInteractive) {
         throw Exception(
-          'Sign in with Apple could not start. Make sure this iPhone is signed in to iCloud, then try again.',
+          AppLocale.trStatic(
+            LocaleKeys.appleSignInCouldNotStart,
+            'Sign in with Apple could not start. Make sure this iPhone is signed in to iCloud, then try again.',
+          ),
         );
       }
-      throw Exception('Sign in with Apple failed. Please try again.');
+      throw Exception(
+        AppLocale.trStatic(
+          LocaleKeys.signInWithAppleFailed,
+          'Sign in with Apple failed. Please try again.',
+        ),
+      );
     } on SignInWithAppleException catch (e) {
       throw Exception('Apple Sign-In failed: $e');
     }

@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
@@ -120,6 +122,105 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
     );
   }
 
+  String _localizedCategory(BuildContext context, String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'all':
+        return AppLocale.tr(context, LocaleKeys.allFilterLabel, 'All');
+      case 'lactation':
+        return AppLocale.tr(context, LocaleKeys.categoryLactation, 'Lactation');
+      case 'sleep & routine':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.categorySleepRoutine,
+          'Sleep & Routine',
+        );
+      case 'parent coach':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.parentCoachLabel,
+          'Parent Coach',
+        );
+      case 'sleep':
+        return AppLocale.tr(context, LocaleKeys.sleepTitle, 'Sleep');
+      case 'behaviour':
+        return AppLocale.tr(context, LocaleKeys.behaviourTitle, 'Behaviour');
+      case 'co-parenting':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.supportAreaCoParenting,
+          'Co-parenting',
+        );
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedLanguageName(BuildContext context, String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'english':
+        return AppLocale.tr(context, LocaleKeys.languageEnglish, 'English');
+      case 'malayalam':
+        return AppLocale.tr(context, LocaleKeys.languageMalayalam, 'Malayalam');
+      case 'hindi':
+        return AppLocale.tr(context, LocaleKeys.languageHindi, 'Hindi');
+      case 'tamil':
+        return AppLocale.tr(context, LocaleKeys.languageTamil, 'Tamil');
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedExpertTitle(BuildContext context, GuideProfileModel guide) {
+    if (guide.id == 'expert_lactation_ananya' ||
+        guide.title == 'Certified Lactation & Newborn Feeding Specialist') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.specialistTitleAnanya,
+        guide.title,
+      );
+    }
+    if (guide.id == 'expert_sleep_elena' ||
+        guide.title == 'Pediatric Sleep & Routine Specialist') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.specialistTitleElena,
+        guide.title,
+      );
+    }
+    if (guide.id == 'expert_coach_priya' ||
+        guide.title == 'Certified Parent Coach & Co-Regulation Mentor') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.specialistTitlePriya,
+        guide.title,
+      );
+    }
+    return guide.title;
+  }
+
+  String _localizedBookingStatus(BuildContext context, String status) {
+    switch (status.trim().toLowerCase()) {
+      case 'booked':
+        return AppLocale.tr(context, LocaleKeys.expertStatusBooked, 'Booked');
+      case 'confirmed':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.expertStatusConfirmed,
+          'Confirmed',
+        );
+      case 'completed':
+        return AppLocale.tr(context, LocaleKeys.completedLabel, 'Completed');
+      case 'cancelled':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.expertStatusCancelled,
+          'Cancelled',
+        );
+      default:
+        return status;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<MyExpertsCubit, MyExpertsState>(
@@ -129,7 +230,13 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Booking updated',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.bookingUpdatedToast,
+                    'Booking updated',
+                  ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -183,12 +290,17 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                       ),
                       12.spaceW,
                       Expanded(
-                        child: 'My Experts'.appText(
-                          fontSize: 20,
-                          fraunces: true,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.myExpertsScreenTitle,
+                              'My Experts',
+                            ).appText(
+                              fontSize: 20,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                     ],
                   ),
@@ -206,13 +318,16 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                 borderRadius: BorderRadius.circular(18.r),
                               ),
                               child:
-                                  'Book 1-on-1 non-medical specialists in Lactation, Sleep & Routine, or Parent Coaching. Your partner pediatrician remains your medical Care Partner.'
-                                      .appText(
-                                        fontSize: 12,
-                                        color: darkBlue,
-                                        textAlign: TextAlign.start,
-                                        height: 1.4,
-                                      ),
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.bookNonMedicalSpecialistsDesc,
+                                    'Book 1-on-1 non-medical specialists in Lactation, Sleep & Routine, or Parent Coaching. Your partner pediatrician remains your medical Care Partner.',
+                                  ).appText(
+                                    fontSize: 12,
+                                    color: darkBlue,
+                                    textAlign: TextAlign.start,
+                                    height: 1.4,
+                                  ),
                             ),
                             14.spaceH,
                             SingleChildScrollView(
@@ -246,13 +361,14 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                                 : const Color(0xFFE5DDD5),
                                           ),
                                         ),
-                                        child: cat.appText(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: selected
-                                              ? Colors.white
-                                              : darkBlue,
-                                        ),
+                                        child: _localizedCategory(context, cat)
+                                            .appText(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: selected
+                                                  ? Colors.white
+                                                  : darkBlue,
+                                            ),
                                       ),
                                     ),
                                   );
@@ -284,8 +400,16 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                             child: InfoChip(
                                               chipTitle:
                                                   guide.supportAreas.isNotEmpty
-                                                  ? guide.supportAreas.first
-                                                  : 'Specialist',
+                                                  ? _localizedCategory(
+                                                      context,
+                                                      guide.supportAreas.first,
+                                                    )
+                                                  : AppLocale.tr(
+                                                      context,
+                                                      LocaleKeys
+                                                          .specialistFallbackRole,
+                                                      'Specialist',
+                                                    ),
                                             ),
                                           ),
                                           8.spaceW,
@@ -305,24 +429,45 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                         textAlign: TextAlign.start,
                                       ),
                                       4.spaceH,
-                                      guide.title.appText(
+                                      _localizedExpertTitle(
+                                        context,
+                                        guide,
+                                      ).appText(
                                         fontSize: 13,
                                         color: greyColor6,
                                         textAlign: TextAlign.start,
                                       ),
                                       6.spaceH,
-                                      'Languages: ${guide.languages.join(', ')}'
-                                          .appText(
-                                            fontSize: 12,
-                                            color: greyColor4,
-                                            textAlign: TextAlign.start,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.languagesColonList,
+                                        'Languages: ${guide.languages.join(', ')}',
+                                        namedArgs: <String, String>{
+                                          'languages': guide.languages
+                                              .map(
+                                                (String l) =>
+                                                    _localizedLanguageName(
+                                                      context,
+                                                      l,
+                                                    ),
+                                              )
+                                              .join(', '),
+                                        },
+                                      ).appText(
+                                        fontSize: 12,
+                                        color: greyColor4,
+                                        textAlign: TextAlign.start,
+                                      ),
                                       12.spaceH,
                                       AppButton(
                                         padding: EdgeInsets.zero,
                                         height: 44.h,
                                         fontSize: 13,
-                                        title: 'Select slot & book',
+                                        title: AppLocale.tr(
+                                          context,
+                                          LocaleKeys.selectSlotAndBookBtn,
+                                          'Select slot & book',
+                                        ),
                                         onTap: () => _openBookingSheet(
                                           context,
                                           cubit,
@@ -336,7 +481,11 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                             ),
                             if (state.bookings.isNotEmpty) ...<Widget>[
                               16.spaceH,
-                              'YOUR EXPERT BOOKINGS'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.yourExpertBookingsUpper,
+                                'YOUR EXPERT BOOKINGS',
+                              ).appText(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: secondaryColor,
@@ -359,7 +508,7 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: <Widget>[
-                                              '${booking.specialistName} (${booking.category})'
+                                              '${booking.specialistName} (${_localizedCategory(context, booking.category)})'
                                                   .appText(
                                                     fontSize: 14,
                                                     fontWeight: FontWeight.w700,
@@ -367,7 +516,7 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                                     textAlign: TextAlign.start,
                                                   ),
                                               4.spaceH,
-                                              '${booking.slotLabel} · ${booking.status}'
+                                              '${_localizedSlotLabel(context, booking.slotLabel)} · ${_localizedBookingStatus(context, booking.status)}'
                                                   .appText(
                                                     fontSize: 12,
                                                     color: greyColor6,
@@ -384,11 +533,16 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                                                   cubit,
                                                   booking,
                                                 ),
-                                            child: 'Complete'.appText(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: secondaryColor,
-                                            ),
+                                            child:
+                                                AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.completeAction,
+                                                  'Complete',
+                                                ).appText(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: secondaryColor,
+                                                ),
                                           ),
                                       ],
                                     ),
@@ -428,32 +582,48 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
                   color: const Color(0xFFF3F2FF),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: 'Coming soon'.appText(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: secondaryColor,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.comingSoonBadge,
+                      'Coming soon',
+                    ).appText(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: secondaryColor,
+                    ),
               ),
               12.spaceH,
-              '1:1 specialist consultations'.appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.oneOnOneConsultationsHeading,
+                '1:1 specialist consultations',
+              ).appText(
                 fontSize: 24,
                 fraunces: true,
                 color: darkBlue,
                 textAlign: TextAlign.start,
               ),
               8.spaceH,
-              'Individual 1:1 bookings and specialist payments are not open during this pilot phase. Your partner clinic remains your primary clinical care contact.'
-                  .appText(
-                    fontSize: 13.5,
-                    color: greyColor6,
-                    height: 1.45,
-                    textAlign: TextAlign.start,
-                  ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.oneOnOnePilotClosedDesc,
+                'Individual 1:1 bookings and specialist payments are not open during this pilot phase. Your partner clinic remains your primary clinical care contact.',
+              ).appText(
+                fontSize: 13.5,
+                color: greyColor6,
+                height: 1.45,
+                textAlign: TextAlign.start,
+              ),
               18.spaceH,
               AppButton(
                 height: 48.h,
                 padding: EdgeInsets.zero,
-                title: 'Back to Journey',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.journeyBackToJourney,
+                  'Back to Journey',
+                ),
                 onTap: () {
                   if (Navigator.of(context).canPop()) {
                     Navigator.of(context).pop();
@@ -532,7 +702,7 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              InfoChip(chipTitle: category),
+              InfoChip(chipTitle: _localizedCategoryStatic(context, category)),
               10.spaceH,
               widget.guide.name.appText(
                 fontSize: 22,
@@ -541,21 +711,25 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
                 textAlign: TextAlign.start,
               ),
               4.spaceH,
-              '${widget.guide.title} · ${widget.guide.sessionDurationMinutes} min · ${widget.guide.currency} ${widget.guide.priceAmount.toStringAsFixed(0)}'
+              '${_localizedGuideTitle(context, widget.guide)} · ${widget.guide.sessionDurationMinutes} min · ${widget.guide.currency} ${widget.guide.priceAmount.toStringAsFixed(0)}'
                   .appText(
                     fontSize: 13,
                     color: greyColor6,
                     textAlign: TextAlign.start,
                   ),
               10.spaceH,
-              widget.guide.bio.appText(
+              _localizedGuideBio(context, widget.guide).appText(
                 fontSize: 13,
                 color: greyColor9,
                 textAlign: TextAlign.start,
                 height: 1.4,
               ),
               14.spaceH,
-              'SELECT SLOT'.appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.selectSlotUpper,
+                'SELECT SLOT',
+              ).appText(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: secondaryColor,
@@ -567,14 +741,18 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
                 runSpacing: 8.h,
                 children: widget.slots.map((String slot) {
                   return ChoiceChip(
-                    label: Text(slot),
+                    label: Text(_localizedSlotLabel(context, slot)),
                     selected: slot == _selectedSlot,
                     onSelected: (_) => setState(() => _selectedSlot = slot),
                   );
                 }).toList(),
               ),
               12.spaceH,
-              'LANGUAGE'.appText(
+              AppLocale.tr(
+                context,
+                LocaleKeys.languageUpper,
+                'LANGUAGE',
+              ).appText(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: secondaryColor,
@@ -585,7 +763,7 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
                 spacing: 8.w,
                 children: widget.guide.languages.map((String lang) {
                   return ChoiceChip(
-                    label: Text(lang),
+                    label: Text(_localizedLanguage(context, lang)),
                     selected: lang == _selectedLanguage,
                     onSelected: (_) => setState(() => _selectedLanguage = lang),
                   );
@@ -594,8 +772,16 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
               12.spaceH,
               AppTextField(
                 controller: _notesCtrl,
-                title: 'WHAT WOULD YOU LIKE TO FOCUS ON?',
-                hint: 'Non-medical sleep, feeding, or routine notes',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.whatWouldYouFocusOnUpper,
+                  'WHAT WOULD YOU LIKE TO FOCUS ON?',
+                ),
+                hint: AppLocale.tr(
+                  context,
+                  LocaleKeys.nonMedicalNotesHint,
+                  'Non-medical sleep, feeding, or routine notes',
+                ),
                 maxLines: 2,
                 border: Border.all(color: const Color(0xFFE5DDD5)),
                 borderRadius: BorderRadius.circular(16.r),
@@ -604,8 +790,15 @@ class _BookExpertSheetState extends State<_BookExpertSheet> {
               AppButton(
                 padding: EdgeInsets.zero,
                 isLoading: _submitting,
-                title:
-                    'Book & Pay · ${widget.guide.currency} ${widget.guide.priceAmount.toStringAsFixed(0)}',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.bookAndPayAmountBtn,
+                  'Book & Pay · ${widget.guide.currency} ${widget.guide.priceAmount.toStringAsFixed(0)}',
+                  namedArgs: <String, String>{
+                    'currency': widget.guide.currency,
+                    'price': widget.guide.priceAmount.toStringAsFixed(0),
+                  },
+                ),
                 onTap: () async {
                   if (_submitting) {
                     return;
@@ -670,23 +863,34 @@ class _CompleteSessionDialogState extends State<_CompleteSessionDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            'Complete session'.appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.completeSessionTitle,
+              'Complete session',
+            ).appText(
               fontSize: 20,
               fraunces: true,
               color: darkBlue,
               textAlign: TextAlign.start,
             ),
             8.spaceH,
-            'Add the agreed non-medical routine step so it appears in Journey.'
-                .appText(
-                  fontSize: 13,
-                  color: greyColor6,
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.addAgreedNonMedicalStepDesc,
+              'Add the agreed non-medical routine step so it appears in Journey.',
+            ).appText(
+              fontSize: 13,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
             12.spaceH,
             AppTextField(
               controller: _planCtrl,
-              hint: 'e.g. Shift bedtime 15 mins earlier for 5 nights',
+              hint: AppLocale.tr(
+                context,
+                LocaleKeys.shiftBedtimeExampleHint,
+                'e.g. Shift bedtime 15 mins earlier for 5 nights',
+              ),
               maxLines: 2,
               onChanged: (_) {
                 if (_errorText != null) {
@@ -708,7 +912,11 @@ class _CompleteSessionDialogState extends State<_CompleteSessionDialog> {
             AppButton(
               padding: EdgeInsets.zero,
               isLoading: _submitting,
-              title: 'Save & Complete',
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.saveAndCompleteBtn,
+                'Save & Complete',
+              ),
               onTap: () async {
                 if (_submitting) {
                   return;
@@ -716,8 +924,11 @@ class _CompleteSessionDialogState extends State<_CompleteSessionDialog> {
                 final String plan = _planCtrl.text.trim();
                 if (plan.length < 5) {
                   setState(
-                    () => _errorText =
-                        'Please enter at least 5 characters for the agreed step.',
+                    () => _errorText = AppLocale.tr(
+                      context,
+                      LocaleKeys.enterAtLeast5CharsAgreedStepError,
+                      'Please enter at least 5 characters for the agreed step.',
+                    ),
                   );
                   return;
                 }
@@ -736,4 +947,80 @@ class _CompleteSessionDialogState extends State<_CompleteSessionDialog> {
       ),
     );
   }
+}
+
+String _localizedSlotLabel(BuildContext context, String raw) {
+  switch (raw) {
+    case 'Tomorrow · 10:30 AM':
+      return AppLocale.tr(context, LocaleKeys.slotTomorrowMorning, raw);
+    case 'Tomorrow · 4:30 PM':
+      return AppLocale.tr(context, LocaleKeys.slotTomorrowEvening, raw);
+    case 'This Weekend · 11:00 AM':
+      return AppLocale.tr(context, LocaleKeys.slotWeekendMorning, raw);
+    default:
+      return raw;
+  }
+}
+
+String _localizedCategoryStatic(BuildContext context, String raw) {
+  switch (raw.trim().toLowerCase()) {
+    case 'lactation':
+      return AppLocale.tr(context, LocaleKeys.categoryLactation, raw);
+    case 'sleep & routine':
+    case 'sleep':
+      return AppLocale.tr(context, LocaleKeys.categorySleepRoutine, raw);
+    case 'parent coach':
+    case 'co-parenting':
+    case 'behaviour':
+      return AppLocale.tr(context, LocaleKeys.parentCoachLabel, raw);
+    default:
+      return raw;
+  }
+}
+
+String _localizedLanguage(BuildContext context, String raw) {
+  switch (raw.trim().toLowerCase()) {
+    case 'english':
+      return AppLocale.tr(context, LocaleKeys.languageEnglish, raw);
+    case 'malayalam':
+      return AppLocale.tr(context, LocaleKeys.languageMalayalam, raw);
+    case 'hindi':
+      return AppLocale.tr(context, LocaleKeys.languageHindi, raw);
+    case 'tamil':
+      return AppLocale.tr(context, LocaleKeys.languageTamil, raw);
+    default:
+      return raw;
+  }
+}
+
+String _localizedGuideTitle(BuildContext context, GuideProfileModel guide) {
+  if (guide.id == 'expert_lactation_ananya' ||
+      guide.title == 'Certified Lactation & Newborn Feeding Specialist') {
+    return AppLocale.tr(context, LocaleKeys.specialistTitleAnanya, guide.title);
+  }
+  if (guide.id == 'expert_sleep_elena' ||
+      guide.title == 'Pediatric Sleep & Routine Specialist') {
+    return AppLocale.tr(context, LocaleKeys.specialistTitleElena, guide.title);
+  }
+  if (guide.id == 'expert_coach_priya' ||
+      guide.title == 'Certified Parent Coach & Co-Regulation Mentor') {
+    return AppLocale.tr(context, LocaleKeys.specialistTitlePriya, guide.title);
+  }
+  return guide.title;
+}
+
+String _localizedGuideBio(BuildContext context, GuideProfileModel guide) {
+  if (guide.id == 'expert_lactation_ananya' ||
+      guide.bio.startsWith('Supports latch comfort')) {
+    return AppLocale.tr(context, LocaleKeys.specialistBioAnanya, guide.bio);
+  }
+  if (guide.id == 'expert_sleep_elena' ||
+      guide.bio.startsWith('Gentle, developmentally-attuned')) {
+    return AppLocale.tr(context, LocaleKeys.specialistBioElena, guide.bio);
+  }
+  if (guide.id == 'expert_coach_priya' ||
+      guide.bio.startsWith('Guides parents through tantrums')) {
+    return AppLocale.tr(context, LocaleKeys.specialistBioPriya, guide.bio);
+  }
+  return guide.bio;
 }

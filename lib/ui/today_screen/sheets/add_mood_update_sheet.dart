@@ -103,24 +103,25 @@ class AddMoodUpdateSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.howIsChildFeelingQuestion,
-                        'How is ${state.childName.isNotEmpty ? state.childName : AppLocale.tr(context, LocaleKeys.yourChild, 'your child')} feeling?',
-                        namedArgs: <String, String>{
-                          'childName': state.childName.isNotEmpty
-                              ? state.childName
-                              : AppLocale.tr(
-                                  context,
-                                  LocaleKeys.yourChild,
-                                  'your child',
-                                ),
-                        },
-                      ).appText(
-                        fontSize: 28,
-                        fraunces: true,
-                        textAlign: TextAlign.start,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.howIsChildFeelingQuestion,
+                            'How is ${state.childName.isNotEmpty ? state.childName : AppLocale.tr(context, LocaleKeys.yourChild, 'your child')} feeling?',
+                            namedArgs: <String, String>{
+                              'childName': state.childName.isNotEmpty
+                                  ? state.childName
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.yourChild,
+                                      'your child',
+                                    ),
+                            },
+                          ).appText(
+                            fontSize: 28,
+                            fraunces: true,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
                     if (isError) ...[
                       8.spaceW,
@@ -147,14 +148,14 @@ class AddMoodUpdateSheet extends StatelessWidget {
                   children: List.generate(images.length, (int index) {
                     final bool isSelected =
                         state.selectedChildMoodIndex == index;
-                    final List<({String fallback, String key})> moodLabels =
-                        const <({String fallback, String key})>[
-                          (fallback: 'Very happy', key: LocaleKeys.moodVeryHappy),
-                          (fallback: 'Content', key: LocaleKeys.moodContent),
-                          (fallback: 'Neutral', key: LocaleKeys.moodNeutral),
-                          (fallback: 'Unsettled', key: LocaleKeys.moodUnsettled),
-                          (fallback: 'Upset', key: LocaleKeys.moodUpset),
-                        ];
+                    final List<({String fallback, String key})>
+                    moodLabels = const <({String fallback, String key})>[
+                      (fallback: 'Very happy', key: LocaleKeys.moodVeryHappy),
+                      (fallback: 'Content', key: LocaleKeys.moodContent),
+                      (fallback: 'Neutral', key: LocaleKeys.moodNeutral),
+                      (fallback: 'Unsettled', key: LocaleKeys.moodUnsettled),
+                      (fallback: 'Upset', key: LocaleKeys.moodUpset),
+                    ];
                     final String moodLabel = AppLocale.tr(
                       context,
                       moodLabels[index].key,

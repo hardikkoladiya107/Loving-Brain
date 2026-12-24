@@ -130,10 +130,20 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
     );
     final String timeStr = DateFormat('h:mm a').format(_timestamp);
     if (day == today) {
-      return 'Today · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayDotTime,
+        'Today · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
     if (day == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.yesterdayDotTime,
+        'Yesterday · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
     return '${DateFormat('d MMM').format(_timestamp)} · $timeStr';
   }
@@ -145,11 +155,21 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
     setState(() => _isSaving = true);
 
     final String note = _noteCtrl.text.trim();
+    final String localizedBefore = _selectedBefore
+        .map(TantrumLogModel.localizeTrigger)
+        .join(', ');
     final String displaySummary = note.isNotEmpty
         ? note
         : (_selectedBefore.isNotEmpty
-              ? 'Difficult moment · ${_selectedBefore.join(', ')}'
-              : 'Difficult moment');
+              ? AppLocale.trStatic(
+                  LocaleKeys.difficultMomentWithBefore,
+                  'Difficult moment · $localizedBefore',
+                  namedArgs: <String, String>{'before': localizedBefore},
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.difficultMomentLabel,
+                  'Difficult moment',
+                ));
 
     final TantrumLogModel model = TantrumLogModel(
       id: widget.existingLog?.id,
@@ -175,7 +195,11 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
     setState(() => _isSaving = false);
     if (ok) {
       showSnackBar(
-        message: 'Behaviour moment saved',
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.behaviourMomentSaved,
+          'Behaviour moment saved',
+        ),
         type: SnackBarType.SUCCESS,
       );
       Navigator.of(context).pop(true);
@@ -251,11 +275,16 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                   const Spacer(),
                   TextButton(
                     onPressed: _pickTimestamp,
-                    child: 'Change'.appText(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: secondaryColor,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.changeAction,
+                          'Change',
+                        ).appText(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: secondaryColor,
+                        ),
                   ),
                 ],
               ),
@@ -272,7 +301,11 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                     fontWeight: FontWeight.w700,
                     color: darkBlue,
                   ),
-                  'Optional'.appText(fontSize: 12, color: greyColor6),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.optionalLabel,
+                    'Optional',
+                  ).appText(fontSize: 12, color: greyColor6),
                 ],
               ),
               10.spaceH,
@@ -307,7 +340,7 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                               : const Color(0xFFE6DFD8),
                         ),
                       ),
-                      child: item.appText(
+                      child: TantrumLogModel.localizeTrigger(item).appText(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: selected ? secondaryColor : darkBlue,
@@ -329,7 +362,11 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                     fontWeight: FontWeight.w700,
                     color: darkBlue,
                   ),
-                  'Optional'.appText(fontSize: 12, color: greyColor6),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.optionalLabel,
+                    'Optional',
+                  ).appText(fontSize: 12, color: greyColor6),
                 ],
               ),
               10.spaceH,
@@ -358,7 +395,7 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                               : const Color(0xFFE6DFD8),
                         ),
                       ),
-                      child: item.appText(
+                      child: TantrumLogModel.localizeWhatHelped(item).appText(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: selected ? secondaryColor : darkBlue,
@@ -383,12 +420,17 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                       borderRadius: BorderRadius.circular(14.r),
                       border: Border.all(color: const Color(0xFFEBE4DD)),
                     ),
-                    child: '+ Add note (optional)'.appText(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.addNoteOptionalBtn,
+                          '+ Add note (optional)',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
                 )
               else
@@ -396,7 +438,11 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                   controller: _noteCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: 'Add a quick note about what happened...',
+                    hintText: AppLocale.tr(
+                      context,
+                      LocaleKeys.quickNoteWhatHappenedHint,
+                      'Add a quick note about what happened...',
+                    ),
                     filled: true,
                     fillColor: const Color(0xFFFAF8F6),
                     border: OutlineInputBorder(
@@ -412,7 +458,11 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                 backgroundColor: const Color(0xFF4F467A),
                 borderColor: const Color(0xFF4F467A),
                 title: _isSaving
-                    ? 'Saving...'
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.savingLoading,
+                        'Saving...',
+                      )
                     : AppLocale.tr(
                         context,
                         LocaleKeys.saveMomentBtn,

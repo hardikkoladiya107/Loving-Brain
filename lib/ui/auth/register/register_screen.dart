@@ -152,10 +152,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 },
                               ),
                               AppLocale.tr(
-                                context,
-                                LocaleKeys.letsGetYouSetUp,
-                                "Let’s get you set up",
-                              )
+                                    context,
+                                    LocaleKeys.letsGetYouSetUp,
+                                    "Let’s get you set up",
+                                  )
                                   .appText(
                                     fraunces: true,
                                     fontSize: 28,
@@ -163,10 +163,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   )
                                   .appPadding(left: 20.r, right: 20.r),
                               AppLocale.tr(
-                                context,
-                                LocaleKeys.onlyAskWhatWeNeedSubtitle,
-                                "We only ask for what we need to make your first suggestion useful.",
-                              )
+                                    context,
+                                    LocaleKeys.onlyAskWhatWeNeedSubtitle,
+                                    "We only ask for what we need to make your first suggestion useful.",
+                                  )
                                   .appText(
                                     textAlign: TextAlign.start,
                                     fontSize: 14,

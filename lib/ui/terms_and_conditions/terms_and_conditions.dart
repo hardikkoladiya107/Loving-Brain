@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -100,13 +102,21 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen> {
                   children: <Widget>[
                     Icon(LucideIcons.wifiOff, size: 48.sp, color: greyColor),
                     16.spaceH,
-                    "Unable to load Terms of Service".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.unableToLoadTermsTitle,
+                      "Unable to load Terms of Service",
+                    ).appText(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
                       color: darkBlue,
                     ),
                     8.spaceH,
-                    "Please check your connection and try again.".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.checkConnectionTryAgainSub,
+                      "Please check your connection and try again.",
+                    ).appText(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
                       color: greyColor,
@@ -114,7 +124,11 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen> {
                     ),
                     24.spaceH,
                     AppButton(
-                      title: "Retry",
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.retryBtn,
+                        "Retry",
+                      ),
                       backgroundColor: secondaryColor,
                       onTap: _loadContent,
                     ),

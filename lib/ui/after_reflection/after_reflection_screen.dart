@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -49,7 +51,14 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
           loading: () => EasyLoading.show(),
           data: (_) {
             EasyLoading.dismiss();
-            context.go(RoutePaths.successScreen, extra: "Check-in Complete!");
+            context.go(
+              RoutePaths.successScreen,
+              extra: AppLocale.tr(
+                context,
+                LocaleKeys.checkInCompleteTitle,
+                "Check-in Complete!",
+              ),
+            );
           },
           error: (Exception error) {
             EasyLoading.dismiss();
@@ -112,25 +121,40 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                         ),
                       ),
                       24.spaceH,
-                      "How did it go?".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.howDidItGoTitle,
+                        'How did it go?',
+                      ).appText(
                         fontSize: 28,
                         color: greyColor9,
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
                       8.spaceH,
-                      "No wrong answers whatever you remember is enough."
-                          .appText(
-                            fontSize: 14,
-                            color: greyColor,
-                            height: 1.5,
-                            textAlign: TextAlign.start,
-                          ),
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.noWrongAnswersSubtitle,
+                        'No wrong answers whatever you remember is enough.',
+                      ).appText(
+                        fontSize: 14,
+                        color: greyColor,
+                        height: 1.5,
+                        textAlign: TextAlign.start,
+                      ),
                       24.spaceH,
                       _buildInputField(
                         controller: _beforeController,
-                        label: "WHAT HAPPENED BEFORE",
-                        hint: "E.g. Asked to put shoes on or transition",
+                        label: AppLocale.tr(
+                          context,
+                          LocaleKeys.whatHappenedBeforeUpper,
+                          'WHAT HAPPENED BEFORE',
+                        ),
+                        hint: AppLocale.tr(
+                          context,
+                          LocaleKeys.whatHappenedBeforeHint,
+                          'E.g. Asked to put shoes on or transition',
+                        ),
                         onChanged: (String v) => context
                             .read<AfterReflectionCubit>()
                             .setBeforeEvent(v),
@@ -138,13 +162,27 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                       12.spaceH,
                       _buildInputField(
                         controller: _durationController,
-                        label: "HOW LONG IT LASTED",
-                        hint: "E.g. About 10 minutes",
+                        label: AppLocale.tr(
+                          context,
+                          LocaleKeys.howLongItLastedUpper,
+                          'HOW LONG IT LASTED',
+                        ),
+                        hint: AppLocale.tr(
+                          context,
+                          LocaleKeys.howLongItLastedHint,
+                          'E.g. About 10 minutes',
+                        ),
                         onChanged: (String v) =>
                             context.read<AfterReflectionCubit>().setDuration(v),
                       ),
                       24.spaceH,
-                      _buildSectionTitle("INTENSITY"),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.intensityUpper,
+                          'INTENSITY',
+                        ),
+                      ),
                       16.spaceH,
                       Slider(
                         value: state.intensityValue,
@@ -157,12 +195,26 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          "Mild".appText(fontSize: 12, color: greyColor),
-                          "Intense".appText(fontSize: 12, color: greyColor),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.intensityMild,
+                            'Mild',
+                          ).appText(fontSize: 12, color: greyColor),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.intensityIntense,
+                            'Intense',
+                          ).appText(fontSize: 12, color: greyColor),
                         ],
                       ),
                       24.spaceH,
-                      _buildSectionTitle("WHAT HELPED"),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.whatHelpedUpper,
+                          'WHAT HELPED',
+                        ),
+                      ),
                       12.spaceH,
                       Wrap(
                         spacing: 8.w,
@@ -170,7 +222,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                         children: [
                           _buildChip(
                             context,
-                            "Distraction",
+                            'Distraction',
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.strategyDistraction,
+                              'Distraction',
+                            ),
                             state.selectedHelped,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -178,7 +235,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                           ),
                           _buildChip(
                             context,
-                            "Holding close",
+                            'Holding close',
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.strategyHoldingClose,
+                              'Holding close',
+                            ),
                             state.selectedHelped,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -186,7 +248,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                           ),
                           _buildChip(
                             context,
-                            "Quiet space",
+                            'Quiet space',
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.strategyQuietSpace,
+                              'Quiet space',
+                            ),
                             state.selectedHelped,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -194,7 +261,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                           ),
                           _buildChip(
                             context,
-                            "Waiting it out",
+                            'Waiting it out',
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.strategyWaitingItOut,
+                              'Waiting it out',
+                            ),
                             state.selectedHelped,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -203,7 +275,13 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                         ],
                       ),
                       24.spaceH,
-                      _buildSectionTitle("AND HOW ARE YOU FEELING?"),
+                      _buildSectionTitle(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.howAreYouFeelingUpper,
+                          'AND HOW ARE YOU FEELING?',
+                        ),
+                      ),
                       12.spaceH,
                       Wrap(
                         spacing: 8.w,
@@ -211,7 +289,8 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                         children: [
                           _buildChip(
                             context,
-                            "Calm",
+                            'Calm',
+                            AppLocale.tr(context, LocaleKeys.calm, 'Calm'),
                             state.selectedFeeling,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -219,7 +298,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                           ),
                           _buildChip(
                             context,
-                            "Tired",
+                            'Tired',
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.parentStateTired,
+                              'Tired',
+                            ),
                             state.selectedFeeling,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -227,7 +311,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                           ),
                           _buildChip(
                             context,
-                            "Frustrated",
+                            'Frustrated',
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.parentStateFrustrated,
+                              'Frustrated',
+                            ),
                             state.selectedFeeling,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -235,7 +324,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                           ),
                           _buildChip(
                             context,
-                            "Okay",
+                            'Okay',
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.parentStateOkay,
+                              'Okay',
+                            ),
                             state.selectedFeeling,
                             (String v) => context
                                 .read<AfterReflectionCubit>()
@@ -268,7 +362,11 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AppButton(
-                      title: "Save reflection",
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.saveReflectionBtn,
+                        'Save reflection',
+                      ),
                       onTap: () {
                         context.read<AfterReflectionCubit>().saveReflection();
                       },
@@ -280,11 +378,16 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                       onPressed: () {
                         context.pop();
                       },
-                      child: "Skip".appText(
-                        fontSize: 16,
-                        color: greyColor,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.skipButton,
+                            'Skip',
+                          ).appText(
+                            fontSize: 16,
+                            color: greyColor,
+                            fontWeight: FontWeight.w500,
+                          ),
                     ),
                   ],
                 ),
@@ -362,11 +465,12 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
 
   Widget _buildChip(
     BuildContext context,
+    String value,
     String label,
     String selectedValue,
     Function(String) onSelect,
   ) {
-    final bool isSelected = selectedValue == label;
+    final bool isSelected = selectedValue == value;
     return Material(
       color: Colors.transparent,
       child: Ink(
@@ -379,7 +483,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(20.r),
-          onTap: () => onSelect(isSelected ? '' : label),
+          onTap: () => onSelect(isSelected ? '' : value),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             child: label.appText(

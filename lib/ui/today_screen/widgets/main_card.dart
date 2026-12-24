@@ -72,11 +72,13 @@ class MainCard extends StatelessWidget {
     return fraction.clamp(0.05, 0.95);
   }
 
-  String _labelForMinutes(int totalMinutes) {
+  String _labelForMinutes(BuildContext context, int totalMinutes) {
     final int hour24 = (totalMinutes ~/ 60) % 24;
-    final int hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
-    final String suffix = hour24 >= 12 ? 'PM' : 'AM';
-    return '$hour12 $suffix';
+    return AppLocale.formatDate(
+      DateTime(2000, 1, 1, hour24, 0),
+      'h a',
+      context: context,
+    );
   }
 
   @override
@@ -85,11 +87,7 @@ class MainCard extends StatelessWidget {
     final String confidenceText = state.confidenceLevel.isNotEmpty
         ? state.confidenceLevel[0].toUpperCase() +
               state.confidenceLevel.substring(1)
-        : AppLocale.tr(
-            context,
-            LocaleKeys.learningConfidenceLabel,
-            'Learning',
-          );
+        : AppLocale.tr(context, LocaleKeys.learningConfidenceLabel, 'Learning');
 
     return Container(
       width: double.infinity,
@@ -126,15 +124,15 @@ class MainCard extends StatelessWidget {
                         ),
                     8.spaceH,
                     (state.forecastSubtitle.startsWith('Bedtime estimate') ||
-                            state.forecastSubtitle.startsWith(
-                              AppLocale.tr(
-                                context,
-                                LocaleKeys.bedtimeEstimateLabelPrefix,
-                                'Bedtime estimate',
-                              ),
-                            )
-                        ? state.forecastSubtitle
-                        : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime: {time}', namedArgs: <String, String>{'time': state.bedtimeEstimate})}. ${state.forecastSubtitle}")
+                                state.forecastSubtitle.startsWith(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.bedtimeEstimateLabelPrefix,
+                                    'Bedtime estimate',
+                                  ),
+                                )
+                            ? state.forecastSubtitle
+                            : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime: {time}', namedArgs: <String, String>{'time': state.bedtimeEstimate})}. ${state.forecastSubtitle}")
                         .appText(
                           fontSize: 12,
                           color: greyColor6,
@@ -175,10 +173,7 @@ class MainCard extends StatelessWidget {
                 LocaleKeys.confidenceWithLevel,
                 'Confidence: $confidenceText',
                 namedArgs: <String, String>{'level': confidenceText},
-              ).appText(
-                fontSize: 12,
-                color: greyColor6,
-              ),
+              ).appText(fontSize: 12, color: greyColor6),
             ],
           ),
           24.spaceH,
@@ -300,6 +295,7 @@ class MainCard extends StatelessWidget {
                   for (final int mins in labels) ...[
                     4.spaceW,
                     _labelForMinutes(
+                      context,
                       mins,
                     ).appText(color: greyColor4, fontSize: 14),
                     4.spaceW,

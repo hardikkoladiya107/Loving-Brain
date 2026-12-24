@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -144,27 +143,41 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
               (BuildContext scopeCtx, List<TextEditingController> controllers) {
                 final TextEditingController ctrl = controllers.first;
                 return AlertDialog(
-                  title: 'Temperature (°C)'.appText(
-                    fontSize: 18,
-                    fraunces: true,
-                    color: darkBlue,
-                  ),
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.temperatureCelsiusTitle,
+                    'Temperature (°C)',
+                  ).appText(fontSize: 18, fraunces: true, color: darkBlue),
                   content: TextField(
                     controller: ctrl,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                     autofocus: true,
-                    decoration: const InputDecoration(hintText: 'e.g. 38.2'),
+                    decoration: InputDecoration(
+                      hintText: AppLocale.tr(
+                        context,
+                        LocaleKeys.hintEg382,
+                        'e.g. 38.2',
+                      ),
+                    ),
                   ),
                   actions: <Widget>[
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext, -1.0),
-                      child: 'Clear'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.clearAction,
+                        'Clear',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      child: 'Cancel'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.cancel,
+                        'Cancel',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () {
@@ -173,18 +186,22 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                         );
                         if (parsed == null || parsed < 34.0 || parsed > 43.0) {
                           showSnackBar(
-                            message:
-                                'Enter a temperature between 34.0°C and 43.0°C.',
+                            message: AppLocale.tr(
+                              context,
+                              LocaleKeys.enterTemp34To43Error,
+                              'Enter a temperature between 34.0°C and 43.0°C.',
+                            ),
                             type: SnackBarType.ERROR,
                           );
                           return;
                         }
                         Navigator.pop(dialogContext, parsed);
                       },
-                      child: 'Done'.appText(
-                        color: secondaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      child: AppLocale.tr(context, LocaleKeys.done, 'Done')
+                          .appText(
+                            color: secondaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ],
                 );
@@ -202,9 +219,19 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
         ? _selectedIssues.first
         : widget.initialSymptom;
     if (primary.trim().isEmpty || primary == 'Other') {
-      return 'Record health update';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.recordHealthUpdateTitle,
+        'Record health update',
+      );
     }
-    return 'Record ${primary.toLowerCase()}';
+    final String localizedSymptom = HealthLogModel.localizeIssue(primary);
+    return AppLocale.tr(
+      context,
+      LocaleKeys.recordSymptomDynamicTitle,
+      'Record ${localizedSymptom.toLowerCase()}',
+      namedArgs: <String, String>{'symptom': localizedSymptom.toLowerCase()},
+    );
   }
 
   String _formattedTimestamp() {
@@ -215,14 +242,28 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
       _timestamp.month,
       _timestamp.day,
     );
-    final String timeStr = DateFormat('h:mm a').format(_timestamp);
+    final String timeStr = AppLocale.formatDate(
+      _timestamp,
+      'h:mm a',
+      context: context,
+    );
     if (day == today) {
-      return 'Today · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayDotTime,
+        'Today · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
     if (day == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.yesterdayDotTime,
+        'Yesterday · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
-    return '${DateFormat('d MMM').format(_timestamp)} · $timeStr';
+    return '${AppLocale.formatDate(_timestamp, 'd MMM', context: context)} · $timeStr';
   }
 
   Future<void> _save() async {
@@ -261,10 +302,21 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
     }
     setState(() => _isSaving = false);
     if (ok) {
-      showSnackBar(message: 'Health update saved', type: SnackBarType.SUCCESS);
+      showSnackBar(
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.healthUpdateSaved,
+          'Health update saved',
+        ),
+        type: SnackBarType.SUCCESS,
+      );
       Navigator.of(context).pop(true);
     } else {
-      String errMsg = 'Unable to save health update.';
+      String errMsg = AppLocale.tr(
+        context,
+        LocaleKeys.unableSaveHealthError,
+        'Unable to save health update.',
+      );
       final ApiResultStatus status = healthCubit.state.saveStatus;
       if (status is Error<dynamic>) {
         errMsg = status.error.toString().replaceAll('Exception: ', '');
@@ -285,11 +337,11 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
       temperatureCelsius: _temperatureCelsius,
       notes: _noteCtrl.text,
     );
-    final List<String> onsetOptions = <String>[
-      AppLocale.tr(context, LocaleKeys.justNowLabel, 'Just now'),
+    const List<String> onsetOptions = <String>[
+      'Just now',
       'Today',
-      AppLocale.tr(context, LocaleKeys.yesterdayLabel, 'Yesterday'),
-      AppLocale.tr(context, LocaleKeys.earlierLabel, 'Earlier'),
+      'Yesterday',
+      'Earlier',
     ];
 
     return Padding(
@@ -370,17 +422,26 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                   const Spacer(),
                   TextButton(
                     onPressed: _pickTimestamp,
-                    child: 'Change'.appText(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: secondaryColor,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.changeAction,
+                          'Change',
+                        ).appText(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: secondaryColor,
+                        ),
                   ),
                 ],
               ),
               if (isOtherMode || isFever) ...<Widget>[
                 8.spaceH,
-                'Symptoms'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.symptomsLabel,
+                  'Symptoms',
+                ).appText(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   color: darkBlue,
@@ -418,7 +479,7 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                                 : const Color(0xFFE6DFD8),
                           ),
                         ),
-                        child: s.appText(
+                        child: HealthLogModel.localizeIssue(s).appText(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           color: selected ? secondaryColor : darkBlue,
@@ -443,7 +504,11 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
                     ),
-                    'Optional'.appText(fontSize: 12, color: greyColor6),
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.optionalLabel,
+                      'Optional',
+                    ).appText(fontSize: 12, color: greyColor6),
                   ],
                 ),
                 8.spaceH,
@@ -474,16 +539,21 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                           children: <Widget>[
                             (_temperatureCelsius != null
                                     ? '${_temperatureCelsius!.toStringAsFixed(1)}°C'
-                                    : 'Not set')
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys.notSetLabel,
+                                        'Not set',
+                                      ))
                                 .appText(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w700,
                                   color: darkBlue,
                                 ),
-                            'Tap to edit reading'.appText(
-                              fontSize: 11.5,
-                              color: greyColor6,
-                            ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.tapToEditReading,
+                              'Tap to edit reading',
+                            ).appText(fontSize: 11.5, color: greyColor6),
                           ],
                         ),
                       ),
@@ -518,7 +588,11 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                         ),
                   ),
                   8.spaceW,
-                  'Optional'.appText(fontSize: 12, color: greyColor6),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.optionalLabel,
+                    'Optional',
+                  ).appText(fontSize: 12, color: greyColor6),
                 ],
               ),
               8.spaceH,
@@ -552,11 +626,12 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                           child: Center(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: label.appText(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: selected ? secondaryColor : darkBlue,
-                              ),
+                              child: HealthLogModel.localizeOnset(label)
+                                  .appText(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: selected ? secondaryColor : darkBlue,
+                                  ),
                             ),
                           ),
                         ),
@@ -581,12 +656,17 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                       borderRadius: BorderRadius.circular(14.r),
                       border: Border.all(color: const Color(0xFFEBE4DD)),
                     ),
-                    child: '+ Add note (optional)'.appText(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.addNoteOptionalBtn,
+                          '+ Add note (optional)',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
                 )
               else
@@ -595,7 +675,11 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                   maxLines: 3,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    hintText: 'Add details for your pediatrician...',
+                    hintText: AppLocale.tr(
+                      context,
+                      LocaleKeys.addDetailsPediatricianHint,
+                      'Add details for your pediatrician...',
+                    ),
                     filled: true,
                     fillColor: const Color(0xFFFAF8F6),
                     border: OutlineInputBorder(
@@ -617,20 +701,27 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      'Seek immediate medical care'.appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.seekImmediateMedicalCare,
+                        'Seek immediate medical care',
+                      ).appText(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: const Color(0xFFB71C1C),
                         textAlign: TextAlign.start,
                       ),
                       4.spaceH,
-                      'This symptom needs clinician evaluation right away. Do not rely on the app for emergency assessment.'
-                          .appText(
-                            fontSize: 12.5,
-                            color: const Color(0xFF7F1D1D),
-                            height: 1.35,
-                            textAlign: TextAlign.start,
-                          ),
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.symptomNeedsClinicianNow,
+                        'This symptom needs clinician evaluation right away. Do not rely on the app for emergency assessment.',
+                      ).appText(
+                        fontSize: 12.5,
+                        color: const Color(0xFF7F1D1D),
+                        height: 1.35,
+                        textAlign: TextAlign.start,
+                      ),
                       8.spaceH,
                       TextButton(
                         onPressed: () {
@@ -642,11 +733,16 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                             },
                           );
                         },
-                        child: 'Get urgent medical help →'.appText(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFFB71C1C),
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.getUrgentMedicalHelpArrow,
+                              'Get urgent medical help →',
+                            ).appText(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFFB71C1C),
+                            ),
                       ),
                     ],
                   ),
@@ -659,7 +755,11 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                 backgroundColor: const Color(0xFF4F467A),
                 borderColor: const Color(0xFF4F467A),
                 title: _isSaving
-                    ? 'Saving...'
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.savingLoading,
+                        'Saving...',
+                      )
                     : AppLocale.tr(
                         context,
                         LocaleKeys.saveUpdateBtn,

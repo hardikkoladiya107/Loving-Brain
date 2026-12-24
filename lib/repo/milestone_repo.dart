@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/milestone_model.dart';
@@ -226,7 +227,12 @@ class MilestoneRepo {
     final String cleanChildId = childId.trim();
     if (cleanChildId.isEmpty) {
       return ApiResultStatus<MilestoneObservationModel>.error(
-        error: Exception('Please select a child profile first.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.pleaseSelectChildFirst,
+            'Please select a child profile first.',
+          ),
+        ),
       );
     }
     final MilestoneObservationModel enriched = observation.copyWith(

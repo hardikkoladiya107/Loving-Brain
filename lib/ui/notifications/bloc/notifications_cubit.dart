@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -197,7 +199,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         ),
         next: prefs,
         childIds: childIds,
-        childName: preferences.getChildModel()?.childName ?? 'your child',
+        childName:
+            preferences.getChildModel()?.childName ??
+            AppLocale.trStatic(LocaleKeys.yourChild, 'your child'),
       );
     }
 
@@ -328,7 +332,12 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         quietHoursEnd: previous.quietHoursEnd,
         maxDailyCap: previous.maxDailyCap,
         saveStatus: ApiResultStatus.error(
-          error: Exception('Could not save notification preferences'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.couldNotSaveNotifPrefsError,
+              'Could not save notification preferences',
+            ),
+          ),
         ),
       );
       return;
@@ -355,7 +364,9 @@ class NotificationsCubit extends Cubit<NotificationsState> {
       previous: previous,
       next: model,
       childIds: _resolveChildIds(),
-      childName: preferences.getChildModel()?.childName ?? 'your child',
+      childName:
+          preferences.getChildModel()?.childName ??
+          AppLocale.trStatic(LocaleKeys.yourChild, 'your child'),
     );
 
     if (remoteResult is Error<dynamic>) {

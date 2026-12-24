@@ -31,8 +31,17 @@ Future<MilestoneObservationStatus?> showMilestoneObservationSheet(
           ? null
           : initialStatus;
       final String ageBadge = ageMonths != null
-          ? '$ageMonths months · Observation'
-          : 'Everyday · Observation';
+          ? AppLocale.tr(
+              context,
+              LocaleKeys.ageMonthsObservationChip,
+              '$ageMonths months · Observation',
+              namedArgs: <String, String>{'months': '$ageMonths'},
+            )
+          : AppLocale.tr(
+              context,
+              LocaleKeys.everydayObservationChip,
+              'Everyday · Observation',
+            );
 
       return StatefulBuilder(
         builder:
@@ -106,12 +115,15 @@ Future<MilestoneObservationStatus?> showMilestoneObservationSheet(
                               height: 1.25,
                             ),
                         6.spaceH,
-                        'Think about what you have noticed during everyday life.'
-                            .appText(
-                              fontSize: 13.5,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          sbContext,
+                          LocaleKeys.thinkAboutNoticedEverydayDesc,
+                          'Think about what you have noticed during everyday life.',
+                        ).appText(
+                          fontSize: 13.5,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                         16.spaceH,
                         _ObservationChoiceTile(
                           label: AppLocale.tr(

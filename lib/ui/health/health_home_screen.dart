@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -48,14 +47,24 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime d = DateTime(dt.year, dt.month, dt.day);
-    final String timeStr = DateFormat('h:mm a').format(dt);
+    final String timeStr = AppLocale.formatDate(dt, 'h:mm a', context: context);
     if (d == today) {
-      return 'Today · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayDotTime,
+        'Today · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
     if (d == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday · $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.yesterdayDotTime,
+        'Yesterday · $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
-    return '${DateFormat('d MMM').format(dt)} · $timeStr';
+    return '${AppLocale.formatDate(dt, 'd MMM', context: context)} · $timeStr';
   }
 
   @override
@@ -196,11 +205,12 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                               7.spaceH,
                               FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: item.label.appText(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: darkBlue,
-                                ),
+                                child: HealthLogModel.localizeIssue(item.label)
+                                    .appText(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: darkBlue,
+                                    ),
                               ),
                             ],
                           ),
@@ -227,11 +237,16 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                       ),
                       TextButton(
                         onPressed: () => context.push(RoutePaths.healthHistory),
-                        child: 'History'.appText(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: secondaryColor,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.history,
+                              'History',
+                            ).appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: secondaryColor,
+                            ),
                       ),
                     ],
                   ),
@@ -245,12 +260,15 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                         border: Border.all(color: const Color(0xFFF0E9E2)),
                       ),
                       child:
-                          'Health notes are restricted by parent privacy settings.'
-                              .appText(
-                                fontSize: 13,
-                                color: greyColor6,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.healthNotesRestrictedPrivacy,
+                            'Health notes are restricted by parent privacy settings.',
+                          ).appText(
+                            fontSize: 13,
+                            color: greyColor6,
+                            textAlign: TextAlign.start,
+                          ),
                     )
                   else if (recent.isEmpty)
                     Container(
@@ -261,11 +279,16 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                         borderRadius: BorderRadius.circular(18.r),
                         border: Border.all(color: const Color(0xFFF0E9E2)),
                       ),
-                      child: 'No health updates recorded yet.'.appText(
-                        fontSize: 13,
-                        color: greyColor6,
-                        textAlign: TextAlign.start,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.noHealthUpdatesYet,
+                            'No health updates recorded yet.',
+                          ).appText(
+                            fontSize: 13,
+                            color: greyColor6,
+                            textAlign: TextAlign.start,
+                          ),
                     )
                   else
                     ...recent.map(
@@ -308,8 +331,18 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
                                     (log.issues.isNotEmpty
-                                            ? log.issues.join(', ')
-                                            : 'Health update')
+                                            ? log.issues
+                                                  .map(
+                                                    HealthLogModel
+                                                        .localizeIssue,
+                                                  )
+                                                  .join(', ')
+                                            : AppLocale.tr(
+                                                context,
+                                                LocaleKeys
+                                                    .healthUpdateSheetTitle,
+                                                'Health update',
+                                              ))
                                         .appText(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,

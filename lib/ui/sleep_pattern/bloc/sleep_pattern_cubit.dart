@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -70,7 +72,7 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
     final String? childName = child?.childName?.trim();
     final String cName = (childName != null && childName.isNotEmpty)
         ? childName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final String childId =
         child?.reference?.id ??
@@ -102,9 +104,15 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
         childName: childName,
         averageSleepHours: 0.0,
         consistencyScore: 0,
-        patternInsight: "Still learning $childName's sleep pattern.",
-        patternDetail:
-            'Add sleep updates to see recorded bedtimes and weekly patterns.',
+        patternInsight: AppLocale.trStatic(
+          LocaleKeys.stillLearningChildSleepPattern,
+          "Still learning $childName's sleep pattern.",
+          namedArgs: <String, String>{'childName': childName},
+        ),
+        patternDetail: AppLocale.trStatic(
+          LocaleKeys.addSleepUpdatesWeeklyHint,
+          'Add sleep updates to see recorded bedtimes and weekly patterns.',
+        ),
         dailySleepHours: const <double>[],
         hasData: false,
         recordedSleepLogs: const <SleepLogModel>[],
@@ -181,17 +189,33 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
           nightBedtimes.first.normalizedMinutes;
       if (nightBedtimes.length >= 2) {
         if (spreadMinutes <= 30) {
-          spreadSummary =
-              'Bedtimes stayed steady within 30 minutes across recorded nights.';
+          spreadSummary = AppLocale.trStatic(
+            LocaleKeys.bedtimesSteadyWithin30Min,
+            'Bedtimes stayed steady within 30 minutes across recorded nights.',
+          );
         } else {
           final double hours = spreadMinutes / 60.0;
           final String spanLabel = hours >= 1.75
-              ? '${hours.round()} hours'
-              : 'about an hour';
-          spreadSummary = 'Bedtimes were $spanLabel apart.';
+              ? AppLocale.trStatic(
+                  LocaleKeys.hoursApproxLabel,
+                  '${hours.round()} hours',
+                  namedArgs: <String, String>{'hours': '${hours.round()}'},
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.aboutAnHourLabel,
+                  'about an hour',
+                );
+          spreadSummary = AppLocale.trStatic(
+            LocaleKeys.bedtimesSpanApart,
+            'Bedtimes were $spanLabel apart.',
+            namedArgs: <String, String>{'span': spanLabel},
+          );
         }
       } else {
-        spreadSummary = 'Add more nights to compare bedtime consistency.';
+        spreadSummary = AppLocale.trStatic(
+          LocaleKeys.addMoreNightsCompare,
+          'Add more nights to compare bedtime consistency.',
+        );
       }
     }
 
@@ -207,17 +231,33 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
     final String insight;
     final String detail;
     if (shortNapCount >= 2) {
-      insight = 'Naps have been shorter this week.';
-      detail =
-          'Start your bedtime routine slightly earlier on shorter nap days to reduce overtiredness.';
+      insight = AppLocale.trStatic(
+        LocaleKeys.napsShorterThisWeekTitle,
+        'Naps have been shorter this week.',
+      );
+      detail = AppLocale.trStatic(
+        LocaleKeys.startEarlierOnShortNapDays,
+        'Start your bedtime routine slightly earlier on shorter nap days to reduce overtiredness.',
+      );
     } else if (hasIrregularSleep) {
-      insight = 'Bedtimes have shifted across recent nights.';
-      detail =
-          'Start your bedtime routine around the same time each night. Adjust if $childName seems tired earlier or later.';
+      insight = AppLocale.trStatic(
+        LocaleKeys.bedtimesShiftedRecentNights,
+        'Bedtimes have shifted across recent nights.',
+      );
+      detail = AppLocale.trStatic(
+        LocaleKeys.keepSteadyBedtimeAdjustTired,
+        'Start your bedtime routine around the same time each night. Adjust if $childName seems tired earlier or later.',
+        namedArgs: <String, String>{'childName': childName},
+      );
     } else {
-      insight = 'Sleep rhythm is taking shape from your updates.';
-      detail =
-          'Keep winding down around a steady evening cue so bedtime stays comfortable.';
+      insight = AppLocale.trStatic(
+        LocaleKeys.sleepRhythmTakingShape,
+        'Sleep rhythm is taking shape from your updates.',
+      );
+      detail = AppLocale.trStatic(
+        LocaleKeys.keepSteadyEveningCue,
+        'Keep winding down around a steady evening cue so bedtime stays comfortable.',
+      );
     }
 
     changeProps(

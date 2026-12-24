@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
@@ -53,7 +52,7 @@ class VaccinationReminderCopy {
     if (event.visitStatus == StageVisitStatus.booked) {
       final DateTime? appt = event.effectiveConfirmedAppointment;
       if (appt != null) {
-        final String formatted = DateFormat('d MMM yyyy').format(appt);
+        final String formatted = AppLocale.formatDate(appt, 'd MMM yyyy');
         return AppLocale.trStatic(
           LocaleKeys.vaccBookedForDate,
           'Booked for $formatted',
@@ -95,9 +94,10 @@ class VaccinationReminderCopy {
         );
       case CareEventStatus.booked:
         if (event.confirmedDate != null) {
-          final String formatted = DateFormat(
+          final String formatted = AppLocale.formatDate(
+            event.confirmedDate!,
             'd MMM yyyy',
-          ).format(event.confirmedDate!);
+          );
           return AppLocale.trStatic(
             LocaleKeys.vaccBookedForDate,
             'Booked for $formatted',
@@ -143,7 +143,7 @@ class VaccinationReminderCopy {
     if (event.isFullyDone) {
       final DateTime? doneDate = event.visitAttendedAt ?? event.confirmedDate;
       if (doneDate != null) {
-        final String formatted = DateFormat('d MMM yyyy').format(doneDate);
+        final String formatted = AppLocale.formatDate(doneDate, 'd MMM yyyy');
         return AppLocale.trStatic(
           LocaleKeys.vaccAllDosesRecordedDate,
           'All expected doses recorded on $formatted$clinicLine.',
@@ -172,9 +172,10 @@ class VaccinationReminderCopy {
               'Confirm each routine dose given during your clinic visit.',
             );
       if (event.clinicConfirmedFollowupAt != null) {
-        final String followup = DateFormat(
+        final String followup = AppLocale.formatDate(
+          event.clinicConfirmedFollowupAt!,
           'd MMM yyyy',
-        ).format(event.clinicConfirmedFollowupAt!);
+        );
         return AppLocale.trStatic(
           LocaleKeys.vaccFollowUpWithClinic,
           '$doseList Clinic-confirmed follow-up: $followup.',
@@ -194,7 +195,7 @@ class VaccinationReminderCopy {
     if (event.visitStatus == StageVisitStatus.booked) {
       final DateTime? appt = event.effectiveConfirmedAppointment;
       if (appt != null) {
-        final String formatted = DateFormat('EEE, d MMM yyyy').format(appt);
+        final String formatted = AppLocale.formatDate(appt, 'EEE, d MMM yyyy');
         return AppLocale.trStatic(
           LocaleKeys.vaccBookedConfirmedSub,
           '${event.displayLabel}$clinicLine · Confirmed for $formatted.',
@@ -218,9 +219,10 @@ class VaccinationReminderCopy {
     if (event.visitStatus == StageVisitStatus.rescheduled ||
         event.status == CareEventStatus.postponed) {
       if (event.clinicConfirmedFollowupAt != null) {
-        final String followup = DateFormat(
+        final String followup = AppLocale.formatDate(
+          event.clinicConfirmedFollowupAt!,
           'd MMM yyyy',
-        ).format(event.clinicConfirmedFollowupAt!);
+        );
         return AppLocale.trStatic(
           LocaleKeys.vaccRescheduledFollowupSub,
           '${event.displayLabel} follow-up confirmed for $followup$clinicLine.',

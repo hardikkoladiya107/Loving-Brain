@@ -1,5 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
@@ -56,7 +58,12 @@ class MentorshipUnavailableCubit extends Cubit<MentorshipUnavailableState> {
       changeProps(
         isLoading: false,
         waitlistStatus: ApiResultStatus.error(
-          error: Exception('Please sign in again to join the waitlist.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSignInAgainWaitlistError,
+              'Please sign in again to join the waitlist.',
+            ),
+          ),
         ),
       );
       return;

@@ -58,7 +58,11 @@ class _BehaviourStillStrugglingScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    'Support right now'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.supportRightNowTitle,
+                      'Support right now',
+                    ).appText(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
@@ -88,7 +92,11 @@ class _BehaviourStillStrugglingScreenState
                       backgroundColor: const Color(0xFFF3F1FC),
                       borderColor: const Color(0xFFE0DAF8),
                       textColor: const Color(0xFF4F467A),
-                      title: 'Ask Brainy',
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.askBrainyAction,
+                        'Ask Brainy',
+                      ),
                       onTap: () => context.push(
                         RoutePaths.brainyConversation,
                         extra: BrainyEntryContext.gettingStarted(),

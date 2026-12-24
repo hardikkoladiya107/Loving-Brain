@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
@@ -47,8 +49,16 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
     if (!launched) {
       final String fallback = copyFallbackText ?? urlString;
       await Clipboard.setData(ClipboardData(text: fallback));
+      if (!mounted) {
+        return;
+      }
       showSnackBar(
-        message: "Copied to clipboard: $fallback",
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.copiedToClipboardFallback,
+          "Copied to clipboard: $fallback",
+          namedArgs: <String, String>{'text': fallback},
+        ),
         type: SnackBarType.SUCCESS,
       );
     }
@@ -132,7 +142,11 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                           padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 80.h),
                           children: [
                             16.spaceH,
-                            "Help & safety".appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.helpSafetyScreenTitle,
+                              "Help & safety",
+                            ).appText(
                               fontSize: 32,
                               color: greyColor9,
                               fraunces: true,
@@ -146,8 +160,16 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                 height: 24.sp,
                               ),
                               iconBackgroundColor: const Color(0xFFE8F5E9),
-                              title: "FAQs",
-                              subtitle: "Sleep, tantrums, sharing and billing",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.faqsTitle,
+                                "FAQs",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.sleepTantrumsSharingBillingSub,
+                                "Sleep, tantrums, sharing and billing",
+                              ),
                               onTap: () => context.push(RoutePaths.faq),
                             ),
                             12.spaceH,
@@ -158,8 +180,16 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                 height: 24.sp,
                               ),
                               iconBackgroundColor: const Color(0xFFE3F2FD),
-                              title: "Contact support",
-                              subtitle: "Usually answered within a working day",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.contactSupportBtn,
+                                "Contact support",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.usuallyAnsweredWorkingDaySub,
+                                "Usually answered within a working day",
+                              ),
                               onTap: () => _launch(
                                 "mailto:${state.supportEmail}?subject=Loving Brain Support Request",
                                 copyFallbackText: state.supportEmail,
@@ -173,8 +203,16 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                 height: 24.sp,
                               ),
                               iconBackgroundColor: const Color(0xFFFFF3E0),
-                              title: "Mentorship booking help",
-                              subtitle: "Questions about guides and sessions",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.mentorshipBookingHelpTitle,
+                                "Mentorship booking help",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.questionsAboutGuidesSessionsSub,
+                                "Questions about guides and sessions",
+                              ),
                               onTap: () => _launch(
                                 "mailto:${state.supportEmail}?subject=Mentorship Booking Help",
                                 copyFallbackText: state.supportEmail,
@@ -182,10 +220,21 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                             ),
                             24.spaceH,
                             WarningBox(
-                              label: "In an emergency",
-                              title: "Contact your local emergency services",
-                              body:
-                                  "Loving Brain can't help in an emergency and isn't monitored.",
+                              label: AppLocale.tr(
+                                context,
+                                LocaleKeys.inAnEmergencyTitle,
+                                "In an emergency",
+                              ),
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.contactLocalEmergencyServicesDesc,
+                                "Contact your local emergency services",
+                              ),
+                              body: AppLocale.tr(
+                                context,
+                                LocaleKeys.lovingBrainCantHelpEmergencyDesc,
+                                "Loving Brain can't help in an emergency and isn't monitored.",
+                              ),
                               action: InkWell(
                                 onTap: () {
                                   final String raw = state.emergencyPhone
@@ -212,12 +261,20 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                         size: 18.sp,
                                       ),
                                       8.spaceW,
-                                      "Call emergency services (${state.emergencyPhone.replaceAll('tel:', '').trim()})"
-                                          .appText(
-                                            fontSize: 14,
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.callEmergencyServicesNumber,
+                                        "Call emergency services (${state.emergencyPhone.replaceAll('tel:', '').trim()})",
+                                        namedArgs: <String, String>{
+                                          'number': state.emergencyPhone
+                                              .replaceAll('tel:', '')
+                                              .trim(),
+                                        },
+                                      ).appText(
+                                        fontSize: 14,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -225,11 +282,18 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                             ),
                             24.spaceH,
                             InfoBox.white(
-                              title: "Medical disclaimer",
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.medicalDisclaimerTitle,
+                                "Medical disclaimer",
+                              ),
                               iconData: Icons.info,
                               iconColor: const Color(0xFFE64A19),
-                              body:
-                                  "Loving Brain offers general guidance based on your own updates. It doesn't diagnose anything and doesn't replace professional medical advice.",
+                              body: AppLocale.tr(
+                                context,
+                                LocaleKeys.medicalDisclaimerShortDesc,
+                                "Loving Brain offers general guidance based on your own updates. It doesn't diagnose anything and doesn't replace professional medical advice.",
+                              ),
                             ),
                             40.spaceH,
                           ],

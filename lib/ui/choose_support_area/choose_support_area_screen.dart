@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -33,31 +35,41 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
       "icon": Assets.v2.images.imgSleep.path,
       "bg": const Color(0xFFFEF0E8),
       "title": "Sleep guidance",
+      "titleKey": LocaleKeys.supportAreaSleepGuidance,
       "subtitle": "Bedtime, naps, night waking",
+      "subtitleKey": LocaleKeys.concernSleepSubtitle,
     },
     <String, dynamic>{
       "icon": Assets.v2.icons.icTantrums.path,
       "bg": const Color(0xFFF1EEFF),
       "title": "Tantrum & behaviour",
+      "titleKey": LocaleKeys.supportAreaTantrumBehaviour,
       "subtitle": "Big feelings, hitting, refusing",
+      "subtitleKey": LocaleKeys.supportSubBigFeelings,
     },
     <String, dynamic>{
       "icon": Assets.v2.images.imgHealth.path,
       "bg": const Color(0xFFE8F7EC),
       "title": "Eating & nutrition",
+      "titleKey": LocaleKeys.supportAreaEatingNutrition,
       "subtitle": "Picky eating, mealtime stress",
+      "subtitleKey": LocaleKeys.supportSubPickyEating,
     },
     <String, dynamic>{
       "icon": Assets.v2.icons.icMoreConfident.path,
       "bg": const Color(0xFFFFF2D9),
       "title": "Parental confidence",
+      "titleKey": LocaleKeys.supportAreaParentalConfidence,
       "subtitle": "Anxiety, feeling overwhelmed",
+      "subtitleKey": LocaleKeys.supportSubAnxietyOverwhelmed,
     },
     <String, dynamic>{
       "icon": Assets.v2.icons.icTeamwork.path,
       "bg": const Color(0xFFFDECEF),
       "title": "Co-parenting",
+      "titleKey": LocaleKeys.supportAreaCoParenting,
       "subtitle": "Getting on the same page",
+      "subtitleKey": LocaleKeys.supportSubSamePage,
     },
   ];
 
@@ -132,19 +144,26 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "What kind of support?".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.whatKindOfSupportTitle,
+                            'What kind of support?',
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "Pick the one closest to what you need right now."
-                              .appText(
-                                fontSize: 14,
-                                color: greyColor9,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.pickClosestToWhatYouNeedSub,
+                            'Pick the one closest to what you need right now.',
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor9,
+                            textAlign: TextAlign.start,
+                          ),
                           24.spaceH,
                           ...List.generate(_options.length, (int index) {
                             final Map<String, dynamic> item = _options[index];
@@ -155,8 +174,16 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
                                 index: index,
                                 iconPath: item["icon"] as String,
                                 bgColor: item["bg"] as Color,
-                                title: item["title"] as String,
-                                subtitle: item["subtitle"] as String,
+                                title: AppLocale.tr(
+                                  context,
+                                  item["titleKey"] as String,
+                                  item["title"] as String,
+                                ),
+                                subtitle: AppLocale.tr(
+                                  context,
+                                  item["subtitleKey"] as String,
+                                  item["subtitle"] as String,
+                                ),
                                 isSelected: index == state.selectedIndex,
                               ),
                             );
@@ -285,18 +312,28 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
             ),
           ),
           child: AppButton(
-            title: "Continue",
+            title: AppLocale.tr(context, LocaleKeys.continueBtn, 'Continue'),
             onTap: () async {
               if (state.selectedIndex < 0 ||
                   state.selectedIndex >= _options.length) {
                 showSnackBar(
-                  message: "Please choose an area of support to continue",
+                  message: AppLocale.tr(
+                    context,
+                    LocaleKeys.pleaseChooseSupportAreaError,
+                    'Please choose an area of support to continue',
+                  ),
                   type: SnackBarType.ERROR,
                 );
                 return;
               }
-              final String selectedTitle =
-                  _options[state.selectedIndex]['title'] as String;
+              final Map<String, dynamic> selectedItem =
+                  _options[state.selectedIndex];
+              final String selectedTitle = selectedItem['title'] as String;
+              final String localizedTitle = AppLocale.tr(
+                context,
+                selectedItem['titleKey'] as String,
+                selectedTitle,
+              );
               EasyLoading.show();
               final ApiResultStatus<GuideAreaMatch> result = await context
                   .read<ChooseSupportAreaCubit>()
@@ -324,8 +361,18 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
               final GuideAreaMatch match = result.data;
               if (match.guides.isEmpty) {
                 final String detail = match.fullyBooked
-                    ? "Guides for $selectedTitle are fully booked right now. Nothing has been charged."
-                    : "No guides are available for $selectedTitle yet.";
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.guidesFullyBookedForAreaToast,
+                        'Guides for $localizedTitle are fully booked right now. Nothing has been charged.',
+                        namedArgs: <String, String>{'area': localizedTitle},
+                      )
+                    : AppLocale.tr(
+                        context,
+                        LocaleKeys.noGuidesAvailableForAreaToast,
+                        'No guides are available for $localizedTitle yet.',
+                        namedArgs: <String, String>{'area': localizedTitle},
+                      );
                 context.push(RoutePaths.mentorshipUnavailable, extra: detail);
                 return;
               }

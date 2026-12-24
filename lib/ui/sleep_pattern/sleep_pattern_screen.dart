@@ -226,12 +226,18 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                 textAlign: TextAlign.start,
               ),
               6.spaceH,
-              '${state.nightsLoggedThisWeek} of the last 7 nights added'
-                  .appText(
-                    fontSize: 13,
-                    color: Colors.white.withValues(alpha: 0.85),
-                    textAlign: TextAlign.start,
-                  ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.nightsOfLast7Added,
+                '${state.nightsLoggedThisWeek} of the last 7 nights added',
+                namedArgs: <String, String>{
+                  'count': '${state.nightsLoggedThisWeek}',
+                },
+              ).appText(
+                fontSize: 13,
+                color: Colors.white.withValues(alpha: 0.85),
+                textAlign: TextAlign.start,
+              ),
             ],
           ),
         ),
@@ -268,7 +274,11 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
               textAlign: TextAlign.start,
             ),
             4.spaceH,
-            'From the sleep times you added'.appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.fromTheSleepTimesAdded,
+              'From the sleep times you added',
+            ).appText(
               fontSize: 13,
               color: greyColor6,
               textAlign: TextAlign.start,
@@ -411,12 +421,16 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
               textAlign: TextAlign.start,
             ),
             10.spaceH,
-            'Adjust if ${state.childName} seems tired earlier or later.'
-                .appText(
-                  fontSize: 12.5,
-                  color: Colors.white.withValues(alpha: 0.78),
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.adjustIfChildSeemsTired,
+              'Adjust if ${state.childName} seems tired earlier or later.',
+              namedArgs: <String, String>{'childName': state.childName},
+            ).appText(
+              fontSize: 12.5,
+              color: Colors.white.withValues(alpha: 0.78),
+              textAlign: TextAlign.start,
+            ),
           ],
         ),
       ),
@@ -443,11 +457,16 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                 color: const Color(0xFFFFEFE9),
                 borderRadius: BorderRadius.circular(14.r),
               ),
-              child: 'Need more sleep support?'.appText(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: primaryColor,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.needMoreSleepSupport,
+                    'Need more sleep support?',
+                  ).appText(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: primaryColor,
+                  ),
             ),
             10.spaceH,
             AppLocale.tr(
@@ -461,7 +480,11 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
               textAlign: TextAlign.start,
             ),
             4.spaceH,
-            '21 days · Sleep support with a mentor'.appText(
+            AppLocale.tr(
+              context,
+              LocaleKeys.sleepSupport21DaysMentor,
+              '21 days · Sleep support with a mentor',
+            ).appText(
               fontSize: 13,
               color: greyColor6,
               textAlign: TextAlign.start,
@@ -481,7 +504,11 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                     height: 44.h,
                     backgroundColor: const Color(0xFFE06547),
                     borderColor: const Color(0xFFE06547),
-                    title: 'View program',
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.journeyViewProgram,
+                      'View program',
+                    ),
                     onTap: () => context.push(RoutePaths.programRecommendation),
                   ),
                 ),
@@ -538,11 +565,17 @@ class _SleepEntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String typeLabel = entry.isNap ? 'Nap' : 'Night sleep';
-    final String startStr = DateFormat('d MMM · h:mm a').format(entry.bedTime);
+    final String localeCode = Localizations.localeOf(context).languageCode;
+    final String typeLabel = entry.isNap
+        ? AppLocale.tr(context, LocaleKeys.napLabel, 'Nap')
+        : AppLocale.tr(context, LocaleKeys.nightSleepLabel, 'Night sleep');
+    final String startStr = DateFormat(
+      'd MMM · h:mm a',
+      localeCode,
+    ).format(entry.bedTime);
     final String endStr = entry.isStillSleeping
-        ? 'Still sleeping'
-        : DateFormat('h:mm a').format(entry.wakeTime);
+        ? AppLocale.tr(context, LocaleKeys.stillSleepingLabel, 'Still sleeping')
+        : DateFormat('h:mm a', localeCode).format(entry.wakeTime);
 
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),

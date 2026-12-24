@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/journey_insights_engine.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -137,10 +139,19 @@ class HarderWeekCubit extends Cubit<HarderWeekState> {
   }
 
   String buildBrainyDisruptionPrompt() {
-    final String name = state.child?.childName ?? 'our family';
+    final String name =
+        state.child?.childName ??
+        AppLocale.trStatic(LocaleKeys.ourFamilyLabel, 'our family');
     final String reason =
         state.insights?.harderExplanation ??
-        'Travel or illness disrupted our usual routine';
-    return "This week was harder for $name. $reason. How can we gently get back to our rhythm without putting extra pressure on anyone?";
+        AppLocale.trStatic(
+          LocaleKeys.travelIllnessDisruptedDefault,
+          'Travel or illness disrupted our usual routine',
+        );
+    return AppLocale.trStatic(
+      LocaleKeys.harderWeekBrainyPrompt,
+      'This week was harder for $name. $reason. How can we gently get back to our rhythm without putting extra pressure on anyone?',
+      namedArgs: <String, String>{'childName': name, 'reason': reason},
+    );
   }
 }

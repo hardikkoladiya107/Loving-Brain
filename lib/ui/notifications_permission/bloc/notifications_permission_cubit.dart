@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/notification_util.dart';
@@ -26,7 +28,7 @@ class NotificationsPermissionCubit extends Cubit<NotificationsPermissionState> {
         ? child.childName!.trim()
         : (user?.childName != null && user!.childName!.trim().isNotEmpty)
         ? user.childName!.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     changeProps(childName: cName);
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -37,7 +39,9 @@ class _SessionRequestConfirmationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final String gName = widget.guideName ?? "Priya";
+    final String gName =
+        widget.guideName ??
+        AppLocale.tr(context, LocaleKeys.yourGuideDefault, "Your Guide");
 
     return BlocConsumer<
       SessionRequestConfirmationCubit,
@@ -122,9 +126,9 @@ class _SessionRequestConfirmationScreenState
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          _buildConfirmationCard(gName),
+                          _buildConfirmationCard(context, gName),
                           16.spaceH,
-                          _buildInTheMeantimeCard(gName),
+                          _buildInTheMeantimeCard(context, gName),
                           24.spaceH,
                           Container(
                             padding: EdgeInsets.all(16.r),
@@ -133,12 +137,16 @@ class _SessionRequestConfirmationScreenState
                               borderRadius: BorderRadius.circular(16.r),
                             ),
                             child:
-                                "Nothing has been charged. Any fee is agreed with you before a session is confirmed."
-                                    .appText(
-                                      fontSize: 14,
-                                      color: greyColor9,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys
+                                      .nothingChargedFeeAgreedBeforeSession,
+                                  "Nothing has been charged. Any fee is agreed with you before a session is confirmed.",
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor9,
+                                  textAlign: TextAlign.start,
+                                ),
                           ),
                           140.spaceH,
                         ],
@@ -155,29 +163,53 @@ class _SessionRequestConfirmationScreenState
     );
   }
 
-  Widget _buildConfirmationCard(String guideName) {
+  Widget _buildConfirmationCard(BuildContext context, String guideName) {
     return CommonInfoCard(
-      chipTitle: 'Request sent',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.requestSentTitle,
+        'Request sent',
+      ),
       chipIcon: Icons.check_circle,
       chipColor: const Color(0xFF29985E),
       chipBgColor: const Color(0xFFE7F2ED),
-      title: 'We’ll be in touch soon',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.wellBeInTouchSoonHeading,
+        'We’ll be in touch soon',
+      ),
       titleFontSize: 24.sp,
-      subtitle:
-          "We’ll confirm $guideName’s availability and contact you shortly.",
+      subtitle: AppLocale.tr(
+        context,
+        LocaleKeys.wellConfirmAvailabilityContactShortlyDesc,
+        "We’ll confirm $guideName’s availability and contact you shortly.",
+        namedArgs: <String, String>{'guideName': guideName},
+      ),
     );
   }
 
-  Widget _buildInTheMeantimeCard(String guideName) {
+  Widget _buildInTheMeantimeCard(BuildContext context, String guideName) {
     return CommonInfoCard(
-      chipTitle: 'In the meantime',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.inTheMeantimeChip,
+        'In the meantime',
+      ),
       chipIcon: Icons.info,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
-      title: 'Keep logging your updates',
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.keepLoggingYourUpdatesHeading,
+        'Keep logging your updates',
+      ),
       titleFontSize: 20.sp,
-      subtitle:
-          'It means $guideName can see the last two weeks before you talk, so you won\'t have to explain from scratch.',
+      subtitle: AppLocale.tr(
+        context,
+        LocaleKeys.guideCanSeeTwoWeeksNoScratchDesc,
+        'It means $guideName can see the last two weeks before you talk, so you won\'t have to explain from scratch.',
+        namedArgs: <String, String>{'guideName': guideName},
+      ),
     );
   }
 
@@ -198,7 +230,11 @@ class _SessionRequestConfirmationScreenState
           mainAxisSize: MainAxisSize.min,
           children: [
             AppButton(
-              title: "Back to Journey",
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.journeyBackToJourney,
+                "Back to Journey",
+              ),
               onTap: () {
                 context.read<BaseCubit>().changeProps(bottomNavigationIndex: 2);
                 if (Navigator.of(context).canPop()) {
@@ -212,12 +248,17 @@ class _SessionRequestConfirmationScreenState
             ),
             16.spaceH,
             BaseButton(
-              child: "View your request".appText(
-                fontSize: 14,
-                color: greyColor,
-                fontWeight: FontWeight.w500,
-                textAlign: TextAlign.center,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.viewYourRequestBtn,
+                    "View your request",
+                  ).appText(
+                    fontSize: 14,
+                    color: greyColor,
+                    fontWeight: FontWeight.w500,
+                    textAlign: TextAlign.center,
+                  ),
               onTap: () {
                 context.push(RoutePaths.parentSuccessGuide);
               },

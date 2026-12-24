@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import '../../generated/locale_keys.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,7 +44,9 @@ class _HelpProblemSelectionScreenState
         }
       },
       builder: (BuildContext context, HelpFlowState state) {
-        final String childName = state.childModel?.childName ?? 'Child';
+        final String childName =
+            state.childModel?.childName ??
+            AppLocale.tr(context, LocaleKeys.preOpdChildFallback, 'Child');
         return Scaffold(
           backgroundColor: const Color(0xFFF8F7FC),
           appBar: AppBar(
@@ -73,29 +76,61 @@ class _HelpProblemSelectionScreenState
                   14.spaceH,
                   _problemCard(
                     icon: Icons.child_care_rounded,
-                    title: 'Crying',
-                    subtitle: 'Crying continuously and hard to settle.',
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemCryingTitle,
+                      'Crying',
+                    ),
+                    subtitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemCryingSub,
+                      'Crying continuously and hard to settle.',
+                    ),
                     onTap: () => _goToGuidance('crying'),
                   ),
                   10.spaceH,
                   _problemCard(
                     icon: Icons.bedtime_rounded,
-                    title: "Won't sleep",
-                    subtitle: 'Tired but resisting sleep right now.',
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemWontSleepTitle,
+                      "Won't sleep",
+                    ),
+                    subtitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemWontSleepSub,
+                      'Tired but resisting sleep right now.',
+                    ),
                     onTap: () => _goToGuidance('wont_sleep'),
                   ),
                   10.spaceH,
                   _problemCard(
                     icon: Icons.restaurant_rounded,
-                    title: 'Feeding issue',
-                    subtitle: 'Difficulty feeding or refusing feed.',
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemFeedingIssueTitle,
+                      'Feeding issue',
+                    ),
+                    subtitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemFeedingIssueSub,
+                      'Difficulty feeding or refusing feed.',
+                    ),
                     onTap: () => _goToGuidance('feeding_issue'),
                   ),
                   10.spaceH,
                   _problemCard(
                     icon: Icons.sentiment_dissatisfied_rounded,
-                    title: 'Too fussy',
-                    subtitle: 'Unsettled, irritable, and hard to soothe.',
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemTooFussyTitle,
+                      'Too fussy',
+                    ),
+                    subtitle: AppLocale.tr(
+                      context,
+                      LocaleKeys.problemTooFussySub,
+                      'Unsettled, irritable, and hard to soothe.',
+                    ),
                     onTap: () => _goToGuidance('too_fussy'),
                   ),
                 ],

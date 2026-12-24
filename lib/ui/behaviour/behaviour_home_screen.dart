@@ -212,11 +212,16 @@ class _BehaviourHomeScreenState extends State<BehaviourHomeScreen> {
                       TextButton(
                         onPressed: () =>
                             context.push(RoutePaths.behaviourHistory),
-                        child: 'History'.appText(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: secondaryColor,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.history,
+                              'History',
+                            ).appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: secondaryColor,
+                            ),
                       ),
                     ],
                   ),
@@ -240,11 +245,16 @@ class _BehaviourHomeScreenState extends State<BehaviourHomeScreen> {
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(14.r),
                             ),
-                            child: 'From your recorded moments'.appText(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: secondaryColor,
-                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.fromYourRecordedMoments,
+                                  'From your recorded moments',
+                                ).appText(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: secondaryColor,
+                                ),
                           ),
                           12.spaceH,
                           state.timePatternTitle.appText(
@@ -285,7 +295,11 @@ class _BehaviourHomeScreenState extends State<BehaviourHomeScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
-                                      'What has helped'.appText(
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.whatHasHelpedTitle,
+                                        'What has helped',
+                                      ).appText(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
                                         color: darkBlue,
@@ -315,13 +329,16 @@ class _BehaviourHomeScreenState extends State<BehaviourHomeScreen> {
                         borderRadius: BorderRadius.circular(20.r),
                       ),
                       child:
-                          'Add a few recorded moments over time and any clear timing or calming patterns will appear here.'
-                              .appText(
-                                fontSize: 13.5,
-                                color: greyColor6,
-                                height: 1.4,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.addFewMomentsPatternsHint,
+                            'Add a few recorded moments over time and any clear timing or calming patterns will appear here.',
+                          ).appText(
+                            fontSize: 13.5,
+                            color: greyColor6,
+                            height: 1.4,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
                 ],
               ),

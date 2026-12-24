@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -49,12 +51,12 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
         (widget.caregiverName != null &&
             widget.caregiverName!.trim().isNotEmpty)
         ? widget.caregiverName!
-        : "Caregiver";
+        : AppLocale.tr(context, LocaleKeys.roleCaregiver, 'Caregiver');
     final String role =
         (widget.caregiverRole != null &&
             widget.caregiverRole!.trim().isNotEmpty)
         ? widget.caregiverRole!
-        : "Caregiver";
+        : AppLocale.tr(context, LocaleKeys.roleCaregiver, 'Caregiver');
 
     return BlocConsumer<InviteAcceptedCubit, InviteAcceptedState>(
       listener: (BuildContext context, InviteAcceptedState state) {},
@@ -132,7 +134,11 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Invite status".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.inviteStatusTitle,
+                            "Invite status",
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -151,18 +157,26 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                               children: [
                                 StatusPill.accepted(),
                                 16.spaceH,
-                                "$name has joined".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.personHasJoinedTitle,
+                                  "$name has joined",
+                                  namedArgs: <String, String>{'name': name},
+                                ).appText(
                                   fontSize: 20,
                                   color: greyColor9,
                                   fraunces: true,
                                 ),
                                 8.spaceH,
-                                "They can now see what you've shared sleep updates and today's plan."
-                                    .appText(
-                                      fontSize: 14,
-                                      color: greyColor,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.theyCanSeeWhatYouSharedDesc,
+                                  "They can now see what you've shared sleep updates and today's plan.",
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor,
+                                  textAlign: TextAlign.start,
+                                ),
                               ],
                             ),
                           ),
@@ -180,15 +194,27 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                               ),
                             ),
                             name: name,
-                            subtitle: "$role · joined today",
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.roleJoinedToday,
+                              "$role · joined today",
+                              namedArgs: <String, String>{'role': role},
+                            ),
                             statusPill: StatusPill.linked(),
                             showChevron: false,
                           ),
                           12.spaceH,
                           InfoBox.white(
-                            title: "Worth checking",
-                            body:
-                                "Have a look at what they can see. You can adjust it now or any time later.",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.worthCheckingHeading,
+                              "Worth checking",
+                            ),
+                            body: AppLocale.tr(
+                              context,
+                              LocaleKeys.haveALookPermissionsDesc,
+                              "Have a look at what they can see. You can adjust it now or any time later.",
+                            ),
                           ),
                           180.spaceH,
                         ],
@@ -232,7 +258,11 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
         child: Column(
           children: [
             AppButton(
-              title: "Manage permissions",
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.managePermissionsBtn,
+                "Manage permissions",
+              ),
               onTap: () {
                 context.push(
                   RoutePaths.permissions,
@@ -254,11 +284,16 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
               onTap: () {
                 context.go(RoutePaths.familyMenu);
               },
-              child: "Back to Family".appText(
-                fontSize: 16,
-                color: greyColor,
-                fontWeight: FontWeight.w500,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.backToFamilyBtn,
+                    "Back to Family",
+                  ).appText(
+                    fontSize: 16,
+                    color: greyColor,
+                    fontWeight: FontWeight.w500,
+                  ),
             ),
           ],
         ),

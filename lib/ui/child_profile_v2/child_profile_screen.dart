@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -98,7 +100,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
   ) async {
     final String childName = cubit.state.name.trim().isNotEmpty
         ? cubit.state.name.trim()
-        : 'this child';
+        : AppLocale.tr(context, LocaleKeys.thisChildFallback, 'this child');
     final bool? confirmed = await showDialog<bool>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.4),
@@ -129,25 +131,33 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                   ),
                 ),
                 16.spaceH,
-                'Delete child profile?'.appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.deleteChildProfileTitle,
+                  'Delete child profile?',
+                ).appText(
                   fontSize: 20,
                   color: greyColor9,
                   fraunces: true,
                   textAlign: TextAlign.center,
                 ),
                 10.spaceH,
-                'This permanently deletes $childName\'s profile, shared logs, and access for every linked parent. This cannot be undone.'
-                    .appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      textAlign: TextAlign.center,
-                      height: 1.4,
-                    ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.deleteChildProfileConfirmDesc,
+                  'This permanently deletes $childName\'s profile, shared logs, and access for every linked parent. This cannot be undone.',
+                  namedArgs: <String, String>{'childName': childName},
+                ).appText(
+                  fontSize: 14,
+                  color: greyColor,
+                  textAlign: TextAlign.center,
+                  height: 1.4,
+                ),
                 20.spaceH,
                 AppButton(
                   height: 48.h,
                   padding: EdgeInsets.zero,
-                  title: 'Delete',
+                  title: AppLocale.tr(context, LocaleKeys.delete, 'Delete'),
                   backgroundColor: const Color(0xFFD84315),
                   borderColor: const Color(0xFFD84315),
                   textColor: Colors.white,
@@ -157,7 +167,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                 AppButton(
                   height: 48.h,
                   padding: EdgeInsets.zero,
-                  title: 'Cancel',
+                  title: AppLocale.tr(context, LocaleKeys.cancel, 'Cancel'),
                   backgroundColor: const Color(0xFFF8F5F2),
                   borderColor: const Color(0xFFE9E2DC),
                   textColor: greyColor9,
@@ -182,12 +192,22 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
           loading: () => EasyLoading.show(),
           data: (dynamic message) {
             EasyLoading.dismiss();
-            final String text = message is String && message.trim().isNotEmpty
-                ? message.trim()
-                : 'Profile saved successfully';
-            showSnackBar(message: text, type: SnackBarType.SUCCESS);
             final bool deleted =
-                text == ChildProfileV2Cubit.childDeletedMessage;
+                message == ChildProfileV2Cubit.childDeletedMessage;
+            final String text = deleted
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.childProfileDeletedMsg,
+                    'Child profile deleted',
+                  )
+                : (message is String && message.trim().isNotEmpty
+                      ? message.trim()
+                      : AppLocale.tr(
+                          context,
+                          LocaleKeys.profileSavedSuccessfully,
+                          'Profile saved successfully',
+                        ));
+            showSnackBar(message: text, type: SnackBarType.SUCCESS);
             if ((deleted || widget.fromManageChildren) && context.canPop()) {
               context.pop(true);
             }
@@ -275,11 +295,16 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             child: Center(
                               child: Padding(
                                 padding: EdgeInsets.only(right: 40.w),
-                                child: "Child profile".appText(
-                                  fontSize: 24,
-                                  color: greyColor9,
-                                  fraunces: true,
-                                ),
+                                child:
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.childProfileTitle,
+                                      'Child profile',
+                                    ).appText(
+                                      fontSize: 24,
+                                      color: greyColor9,
+                                      fraunces: true,
+                                    ),
                               ),
                             ),
                           ),
@@ -308,7 +333,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                           ),
                           32.spaceH,
                           EditableFieldCard(
-                            label: "CHILD'S NAME",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.childsNameUpper,
+                              "CHILD'S NAME",
+                            ),
                             value: state.name,
                             maxLength: 50,
                             onChanged: (v) => cubit.updateField(name: v),
@@ -320,13 +349,25 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             runSpacing: 8.h,
                             children: <Widget>[
                               ChoiceChip(
-                                label: const Text('Date of birth'),
+                                label: Text(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.onboardingDobLabel,
+                                    'Date of birth',
+                                  ),
+                                ),
                                 selected: !state.isExpectedDueDate,
                                 onSelected: (_) =>
                                     cubit.setExpectedDueDateMode(false),
                               ),
                               ChoiceChip(
-                                label: const Text('Expected due date'),
+                                label: Text(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.expectedDueDateLabel,
+                                    'Expected due date',
+                                  ),
+                                ),
                                 selected: state.isExpectedDueDate,
                                 onSelected: (_) =>
                                     cubit.setExpectedDueDateMode(true),
@@ -336,12 +377,28 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                           8.spaceH,
                           EditableFieldCard(
                             label: state.isExpectedDueDate
-                                ? "EXPECTED DUE DATE"
-                                : "DATE OF BIRTH",
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.expectedDueDateUpper,
+                                    'EXPECTED DUE DATE',
+                                  )
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.dateOfBirthUpper,
+                                    'DATE OF BIRTH',
+                                  ),
                             value: state.dob,
                             hintText: state.isExpectedDueDate
-                                ? "Select expected due date"
-                                : "Select date of birth",
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.selectExpectedDueDateHint,
+                                    'Select expected due date',
+                                  )
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.selectDateOfBirth,
+                                    'Select date of birth',
+                                  ),
                             readOnly: true,
                             onTap: () =>
                                 _pickDob(context, cubit, state.childDob),
@@ -350,18 +407,34 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                           ),
                           12.spaceH,
                           EditableFieldCard(
-                            label: "ROUTINES & CONCERNS",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.routinesAndConcernsUpper,
+                              'ROUTINES & CONCERNS',
+                            ),
                             value: state.concerns,
-                            hintText: "Choose routines and concerns",
+                            hintText: AppLocale.tr(
+                              context,
+                              LocaleKeys.chooseRoutinesAndConcernsHint,
+                              'Choose routines and concerns',
+                            ),
                             readOnly: true,
                             onTap: () => _editConcerns(context, cubit),
                             onEdit: () => _editConcerns(context, cubit),
                           ),
                           12.spaceH,
                           EditableFieldCard(
-                            label: "LOCATION / TIME ZONE",
+                            label: AppLocale.tr(
+                              context,
+                              LocaleKeys.locationTimezoneUpper,
+                              'LOCATION / TIME ZONE',
+                            ),
                             value: state.location,
-                            hintText: "Select location & time zone",
+                            hintText: AppLocale.tr(
+                              context,
+                              LocaleKeys.selectLocationTimezoneHint,
+                              'Select location & time zone',
+                            ),
                             readOnly: true,
                             onTap: () => showLocationPickerSheet(
                               context,
@@ -417,20 +490,28 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        "CHILD ESSENTIALS".appText(
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.childEssentialsUpper,
+                                          'CHILD ESSENTIALS',
+                                        ).appText(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                           color: greyColor,
                                           textAlign: TextAlign.start,
                                         ),
                                         2.spaceH,
-                                        "Allergies, medications & care notes"
-                                            .appText(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w500,
-                                              color: darkBlue,
-                                              textAlign: TextAlign.start,
-                                            ),
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys
+                                              .allergiesMedsCareNotesLabel,
+                                          'Allergies, medications & care notes',
+                                        ).appText(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: darkBlue,
+                                          textAlign: TextAlign.start,
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -446,13 +527,20 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                           24.spaceH,
                           InfoBox.orange(
                             iconData: null,
-                            body:
-                                "Changing the date of birth will re-base age guidance from the next day.",
+                            body: AppLocale.tr(
+                              context,
+                              LocaleKeys.changingDobRebasesGuidanceNote,
+                              'Changing the date of birth will re-base age guidance from the next day.',
+                            ),
                           ),
                           if (cubit.canDeleteChild) ...<Widget>[
                             24.spaceH,
                             AppButton(
-                              title: 'Delete child',
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.deleteChildBtn,
+                                'Delete child',
+                              ),
                               padding: EdgeInsets.zero,
                               backgroundColor: Colors.white,
                               borderColor: const Color(0xFFD84315),
@@ -503,7 +591,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
           ),
         ),
         child: AppButton(
-          title: "Save changes",
+          title: AppLocale.tr(
+            context,
+            LocaleKeys.saveChangesAction,
+            'Save changes',
+          ),
           onTap: () {
             FocusScope.of(context).unfocus();
             context.read<ChildProfileV2Cubit>().saveProfile();

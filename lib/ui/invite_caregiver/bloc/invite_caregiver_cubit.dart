@@ -374,10 +374,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
         ? preferences.getUserModel()!.parentName!.trim()
         : ((preferences.getUserModel()?.displayName?.trim().isNotEmpty == true)
               ? preferences.getUserModel()!.displayName!.trim()
-              : AppLocale.trStatic(
-                  LocaleKeys.yourCoParent,
-                  'Your co-parent',
-                ));
+              : AppLocale.trStatic(LocaleKeys.yourCoParent, 'Your co-parent'));
 
     final ApiResultStatus<dynamic> res = await CoParentRepo.instance
         .createInvitation(

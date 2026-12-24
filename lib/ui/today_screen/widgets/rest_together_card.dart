@@ -31,11 +31,11 @@ class RestTogetherCard extends StatelessWidget {
     return BlocBuilder<TodayCubit, TodayState>(
       builder: (BuildContext context, TodayState state) {
         final MembershipConfig config = PilotConfigRepo.instance.activeConfig;
-    final String subtitle = AppLocale.tr(
-      context,
-      LocaleKeys.restTogetherDefaultSubtitle,
-      'Bedtime has been inconsistent over the past two weeks.',
-    );
+        final String subtitle = AppLocale.tr(
+          context,
+          LocaleKeys.restTogetherDefaultSubtitle,
+          'Bedtime has been inconsistent over the past two weeks.',
+        );
 
         return Container(
           width: double.infinity,

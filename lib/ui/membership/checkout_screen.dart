@@ -223,16 +223,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       Row(
                         children: <Widget>[
                           Expanded(
-                            child: AppLocale.tr(
-                              context,
-                              LocaleKeys.totalDueTodayLabel,
-                              'Total due today',
-                            ).appText(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: greyColor,
-                              textAlign: TextAlign.start,
-                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.totalDueTodayLabel,
+                                  'Total due today',
+                                ).appText(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: greyColor,
+                                  textAlign: TextAlign.start,
+                                ),
                           ),
                           (isRestTogether
                                   ? '₹$amount'
@@ -338,16 +339,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           child: Row(
                             children: <Widget>[
                               Expanded(
-                                child: AppLocale.tr(
-                                  context,
-                                  LocaleKeys.termsAndCancellationNotice,
-                                  'Terms & cancellation notice',
-                                ).appText(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: darkBlue,
-                                  textAlign: TextAlign.start,
-                                ),
+                                child:
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.termsAndCancellationNotice,
+                                      'Terms & cancellation notice',
+                                    ).appText(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: darkBlue,
+                                      textAlign: TextAlign.start,
+                                    ),
                               ),
                               Icon(
                                 _termsExpanded

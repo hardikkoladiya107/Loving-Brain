@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -134,8 +136,12 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                           ? Center(
                               child: Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 24.w),
-                                child: "This guide is no longer available."
-                                    .appText(
+                                child:
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.guideNoLongerAvailablePeriod,
+                                      "This guide is no longer available.",
+                                    ).appText(
                                       fontSize: 16,
                                       color: greyColor,
                                       textAlign: TextAlign.center,
@@ -146,7 +152,11 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                               padding: EdgeInsets.symmetric(horizontal: 20.w),
                               children: [
                                 16.spaceH,
-                                "Guide profile".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.guideProfileTitle,
+                                  "Guide profile",
+                                ).appText(
                                   fontSize: 32,
                                   color: greyColor9,
                                   fraunces: true,
@@ -200,7 +210,11 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                                             size: 16.sp,
                                           ),
                                           6.spaceW,
-                                          "Verified guide".appText(
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.verifiedGuideBadge,
+                                            "Verified guide",
+                                          ).appText(
                                             fontSize: 12,
                                             color: const Color(0xFF43A047),
                                             fontWeight: FontWeight.w600,
@@ -217,17 +231,21 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                                   alignment: WrapAlignment.center,
                                   children: [
                                     ...guide.languages.map(
-                                      (String lang) => _buildTag(lang),
+                                      (String lang) => _buildTag(
+                                        _localizedGuideTag(context, lang),
+                                      ),
                                     ),
                                     ...guide.supportAreas.map(
-                                      (String area) => _buildTag(area),
+                                      (String area) => _buildTag(
+                                        _localizedGuideTag(context, area),
+                                      ),
                                     ),
                                   ],
                                 ),
                                 32.spaceH,
-                                _buildHowWorksCard(guide),
+                                _buildHowWorksCard(context, guide),
                                 16.spaceH,
-                                _buildEstimateCard(guide),
+                                _buildEstimateCard(context, guide),
                                 140.spaceH,
                               ],
                             ),
@@ -255,22 +273,69 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
     );
   }
 
-  Widget _buildHowWorksCard(GuideProfileModel guide) {
+  Widget _buildHowWorksCard(BuildContext context, GuideProfileModel guide) {
+    final String firstName = guide.name.split(' ').first;
     return CommonInfoCard(
-      chipTitle: "How ${guide.name.split(' ').first} works",
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.howGuideWorksTitle,
+        "How $firstName works",
+        namedArgs: <String, String>{'name': firstName},
+      ),
       subtitle: guide.bio,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
     );
   }
 
-  Widget _buildEstimateCard(GuideProfileModel guide) {
+  Widget _buildEstimateCard(BuildContext context, GuideProfileModel guide) {
     return CommonInfoCard(
-      chipTitle: "Estimate — confirmed at booking",
-      title: "Sessions run about ${guide.sessionDurationMinutes} minutes",
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.estimateConfirmedAtBookingSub,
+        "Estimate — confirmed at booking",
+      ),
+      title: AppLocale.tr(
+        context,
+        LocaleKeys.sessionsRunAboutMinutes,
+        "Sessions run about ${guide.sessionDurationMinutes} minutes",
+        namedArgs: <String, String>{
+          'minutes': '${guide.sessionDurationMinutes}',
+        },
+      ),
       chipColor: const Color(0xFF9E9E9E),
       chipBgColor: const Color(0xFFF5F5F5),
     );
+  }
+
+  String _localizedGuideTag(BuildContext context, String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'english':
+        return AppLocale.tr(context, LocaleKeys.languageEnglish, raw);
+      case 'malayalam':
+        return AppLocale.tr(context, LocaleKeys.languageMalayalam, raw);
+      case 'hindi':
+        return AppLocale.tr(context, LocaleKeys.languageHindi, raw);
+      case 'tamil':
+        return AppLocale.tr(context, LocaleKeys.languageTamil, raw);
+      case 'sleep':
+      case 'sleep & routine':
+      case 'sleep guidance':
+        return AppLocale.tr(context, LocaleKeys.sleepTitle, raw);
+      case 'behaviour':
+      case 'behavior':
+        return AppLocale.tr(context, LocaleKeys.behaviourTitle, raw);
+      case 'co-parenting':
+        return AppLocale.tr(context, LocaleKeys.supportAreaCoParenting, raw);
+      case 'parent wellbeing':
+        return AppLocale.tr(context, LocaleKeys.parentWellbeingLabel, raw);
+      case 'lactation':
+        return AppLocale.tr(context, LocaleKeys.categoryLactation, raw);
+      case 'parent coach':
+        return AppLocale.tr(context, LocaleKeys.parentCoachLabel, raw);
+      default:
+        return raw;
+    }
   }
 
   Widget _buildBottomActions(BuildContext context, GuideProfileModel guide) {
@@ -296,7 +361,11 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                title: "Request a session",
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.requestSessionBtn,
+                  "Request a session",
+                ),
                 onTap: () {
                   context.push(RoutePaths.requestSession, extra: guide);
                 },
@@ -304,12 +373,17 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
               if (showSleepReset) ...[
                 16.spaceH,
                 BaseButton(
-                  child: "View the Sleep Reset programme".appText(
-                    fontSize: 14,
-                    color: greyColor,
-                    fontWeight: FontWeight.w500,
-                    textAlign: TextAlign.center,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.viewSleepResetProgrammeLink,
+                        "View the Sleep Reset programme",
+                      ).appText(
+                        fontSize: 14,
+                        color: greyColor,
+                        fontWeight: FontWeight.w500,
+                        textAlign: TextAlign.center,
+                      ),
                   onTap: () {
                     context.push(RoutePaths.programmeDetail);
                   },

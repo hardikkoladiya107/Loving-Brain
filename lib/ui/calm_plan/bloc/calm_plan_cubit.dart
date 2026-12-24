@@ -5,7 +5,9 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -201,7 +203,7 @@ class CalmPlanCubit extends Cubit<CalmPlanState> {
     final String? childName = child?.childName?.trim();
     final String name = (childName != null && childName.isNotEmpty)
         ? childName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final BehaviourForecastResult forecast =
         EnergyBridgeBehaviourCalculator.calculate(

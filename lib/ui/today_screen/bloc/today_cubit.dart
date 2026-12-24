@@ -35,11 +35,20 @@ class TodayCubit extends Cubit<TodayState> {
 
   static TodayState _initialState() {
     final int hour = DateTime.now().hour;
-    String greeting = 'GOOD MORNING';
+    String greeting = AppLocale.trStatic(
+      LocaleKeys.homeGreetingGoodMorning,
+      'GOOD MORNING',
+    );
     if (hour >= 12 && hour < 17) {
-      greeting = 'GOOD AFTERNOON';
+      greeting = AppLocale.trStatic(
+        LocaleKeys.homeGreetingGoodAfternoon,
+        'GOOD AFTERNOON',
+      );
     } else if (hour >= 17) {
-      greeting = 'GOOD EVENING';
+      greeting = AppLocale.trStatic(
+        LocaleKeys.homeGreetingGoodEvening,
+        'GOOD EVENING',
+      );
     }
 
     final UserModel? user = preferences.getUserModel();
@@ -561,11 +570,20 @@ class TodayCubit extends Cubit<TodayState> {
   Future<void> init() async {
     unawaited(CarePartnerAnalytics.instance.trackRetentionCheckpoint());
     final int hour = DateTime.now().hour;
-    String greeting = 'GOOD MORNING';
+    String greeting = AppLocale.trStatic(
+      LocaleKeys.homeGreetingGoodMorning,
+      'GOOD MORNING',
+    );
     if (hour >= 12 && hour < 17) {
-      greeting = 'GOOD AFTERNOON';
+      greeting = AppLocale.trStatic(
+        LocaleKeys.homeGreetingGoodAfternoon,
+        'GOOD AFTERNOON',
+      );
     } else if (hour >= 17) {
-      greeting = 'GOOD EVENING';
+      greeting = AppLocale.trStatic(
+        LocaleKeys.homeGreetingGoodEvening,
+        'GOOD EVENING',
+      );
     }
 
     UserModel? user = preferences.getUserModel();

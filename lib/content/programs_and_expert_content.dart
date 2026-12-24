@@ -93,9 +93,7 @@ class ProgramsAndExpertContent {
 
   static const MembershipConfig defaultConfig = MembershipConfig();
 
-  static List<
-    ({int week, String title, String focus, List<String> tasks})
-  >
+  static List<({int week, String title, String focus, List<String> tasks})>
   get restTogetherWeeks =>
       <({int week, String title, String focus, List<String> tasks})>[
         (

@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
 
+import 'package:loving_brain/core/app_locale.dart';
+
 import '../generated/locale_keys.g.dart';
 import '../model/api_result_status.dart';
 
@@ -44,7 +46,14 @@ ApiResultStatus onFirebaseException(FirebaseException e) {
       error: Exception(LocaleKeys.pleaseEnterValidEmail.tr()),
     );
   } else if (e.code == 'user-disabled') {
-    return ApiResultStatus.error(error: Exception("User has been disabled."));
+    return ApiResultStatus.error(
+      error: Exception(
+        AppLocale.trStatic(
+          LocaleKeys.userHasBeenDisabled,
+          'User has been disabled.',
+        ),
+      ),
+    );
   } else if (e.code == 'user-not-found') {
     return ApiResultStatus.error(
       error: Exception(LocaleKeys.userNotFound.tr()),

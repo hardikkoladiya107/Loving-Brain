@@ -6,8 +6,10 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/vaccination_reminder_copy.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -121,29 +123,42 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24.r),
           ),
-          title: 'Reschedule visit'.appText(
-            fontSize: 19,
-            fraunces: true,
-            color: darkBlue,
-            textAlign: TextAlign.start,
-          ),
+          title:
+              AppLocale.tr(
+                context,
+                LocaleKeys.rescheduleVisitTitle,
+                'Reschedule visit',
+              ).appText(
+                fontSize: 19,
+                fraunces: true,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
           content:
-              'Did your pediatrician give you a confirmed follow-up date? If not, keep this open without guessing a date.'
-                  .appText(
-                    fontSize: 13,
-                    color: greyColor6,
-                    textAlign: TextAlign.start,
-                    height: 1.4,
-                  ),
+              AppLocale.tr(
+                context,
+                LocaleKeys.rescheduleWithoutGuessingDesc,
+                'Did your pediatrician give you a confirmed follow-up date? If not, keep this open without guessing a date.',
+              ).appText(
+                fontSize: 13,
+                color: greyColor6,
+                textAlign: TextAlign.start,
+                height: 1.4,
+              ),
           actions: <Widget>[
             TextButton(
               onPressed: () =>
                   Navigator.of(dialogContext).pop<DateTime?>(DateTime(1900)),
-              child: 'Save without date'.appText(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: darkBlue,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.saveWithoutDateBtn,
+                    'Save without date',
+                  ).appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: darkBlue,
+                  ),
             ),
             TextButton(
               onPressed: () async {
@@ -165,11 +180,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                   Navigator.of(dialogContext).pop<DateTime?>(picked);
                 }
               },
-              child: 'Enter clinic date'.appText(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: primaryColor,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.enterClinicDateBtn,
+                    'Enter clinic date',
+                  ).appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: primaryColor,
+                  ),
             ),
           ],
         );
@@ -249,7 +269,12 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
     await context.push(
       RoutePaths.preOpdBrief,
       extra: <String, dynamic>{
-        'initialQuestion': 'Discuss optional ${item.vaccineName} vaccine',
+        'initialQuestion': AppLocale.tr(
+          context,
+          LocaleKeys.discussOptionalVaccinePreOpd,
+          'Discuss optional ${item.vaccineName} vaccine',
+          namedArgs: <String, String>{'vaccineName': item.vaccineName},
+        ),
       },
     );
     if (context.mounted) {
@@ -277,7 +302,13 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Updated',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.updatedGenericToast,
+                    'Updated',
+                  ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -343,12 +374,17 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                       ),
                       12.spaceW,
                       Expanded(
-                        child: 'Care Partner & Timeline'.appText(
-                          fontSize: 20,
-                          fraunces: true,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.carePartnerTimelineTitle,
+                              'Care Partner & Timeline',
+                            ).appText(
+                              fontSize: 20,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                     ],
                   ),
@@ -376,7 +412,11 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                               20.spaceH,
 
                               // SECTION 1: NEXT UP (Open stages + open deferred doses)
-                              'NEXT UP'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.nextUpUpper,
+                                'NEXT UP',
+                              ).appText(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: secondaryColor,
@@ -396,12 +436,15 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                                     ),
                                   ),
                                   child:
-                                      'All upcoming care stages in this window are complete.'
-                                          .appText(
-                                            fontSize: 13,
-                                            color: greyColor6,
-                                            textAlign: TextAlign.start,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.allUpcomingStagesComplete,
+                                        'All upcoming care stages in this window are complete.',
+                                      ).appText(
+                                        fontSize: 13,
+                                        color: greyColor6,
+                                        textAlign: TextAlign.start,
+                                      ),
                                 )
                               else
                                 ...nextUpEvents.asMap().entries.map((
@@ -423,7 +466,11 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                               16.spaceH,
 
                               // SECTION 2: DONE (Only stages with ALL routine doses GIVEN)
-                              'DONE'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.doneUpperSection,
+                                'DONE',
+                              ).appText(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: greenColor,
@@ -441,13 +488,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                                     ),
                                   ),
                                   child:
-                                      'A care stage moves to Done only when every expected routine dose for that stage is individually recorded as given.'
-                                          .appText(
-                                            fontSize: 13,
-                                            color: greyColor6,
-                                            textAlign: TextAlign.start,
-                                            height: 1.4,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.stageMovesToDoneRuleDesc,
+                                        'A care stage moves to Done only when every expected routine dose for that stage is individually recorded as given.',
+                                      ).appText(
+                                        fontSize: 13,
+                                        color: greyColor6,
+                                        textAlign: TextAlign.start,
+                                        height: 1.4,
+                                      ),
                                 )
                               else
                                 ...doneEvents.map(
@@ -465,8 +515,13 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 children: <Widget>[
                                   Expanded(
-                                    child: 'OPTIONAL / ASK YOUR PEDIATRICIAN'
-                                        .appText(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys
+                                              .optionalAskPediatricianUpper,
+                                          'OPTIONAL / ASK YOUR PEDIATRICIAN',
+                                        ).appText(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: secondaryColor,
@@ -483,11 +538,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                                       size: 16.sp,
                                       color: primaryColor,
                                     ),
-                                    label: 'Add Optional'.appText(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: primaryColor,
-                                    ),
+                                    label:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.addOptionalBtn,
+                                          'Add Optional',
+                                        ).appText(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: primaryColor,
+                                        ),
                                   ),
                                 ],
                               ),
@@ -506,21 +566,28 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: <Widget>[
-                                      'Optional · Discuss with your pediatrician'
-                                          .appText(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: darkBlue,
-                                            textAlign: TextAlign.start,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys
+                                            .optionalDiscussWithPediatrician,
+                                        'Optional · Discuss with your pediatrician',
+                                      ).appText(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: darkBlue,
+                                        textAlign: TextAlign.start,
+                                      ),
                                       4.spaceH,
-                                      'Keep doctor-recommended optional vaccines here (reminders are OFF by default and never marked overdue).'
-                                          .appText(
-                                            fontSize: 12,
-                                            color: greyColor6,
-                                            textAlign: TextAlign.start,
-                                            height: 1.4,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.optionalVaccinesHelperDesc,
+                                        'Keep doctor-recommended optional vaccines here (reminders are OFF by default and never marked overdue).',
+                                      ).appText(
+                                        fontSize: 12,
+                                        color: greyColor6,
+                                        textAlign: TextAlign.start,
+                                        height: 1.4,
+                                      ),
                                     ],
                                   ),
                                 )
@@ -568,23 +635,76 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
     final Color chipBg;
     final Color chipColor;
     if (event.isPartiallyComplete) {
-      statusChipLabel = 'VISIT ATTENDED · OPEN DOSES';
+      statusChipLabel = AppLocale.tr(
+        context,
+        LocaleKeys.visitAttendedOpenDosesUpper,
+        'VISIT ATTENDED · OPEN DOSES',
+      );
       chipBg = const Color(0xFFFFF3E0);
       chipColor = const Color(0xFFB45309);
     } else if (event.visitStatus == StageVisitStatus.booked) {
-      statusChipLabel = 'BOOKED';
+      statusChipLabel = AppLocale.tr(
+        context,
+        LocaleKeys.bookedUpperBadge,
+        'BOOKED',
+      );
       chipBg = const Color(0xFFEAF7EF);
       chipColor = greenColor;
     } else if (event.status == CareEventStatus.dueSoon) {
-      statusChipLabel = 'DUE AROUND THIS STAGE';
+      statusChipLabel = AppLocale.tr(
+        context,
+        LocaleKeys.dueAroundThisStageUpper,
+        'DUE AROUND THIS STAGE',
+      );
       chipBg = orangeLightColor;
       chipColor = primaryColor;
     } else if (event.visitStatus == StageVisitStatus.rescheduled) {
-      statusChipLabel = 'RESCHEDULED';
+      statusChipLabel = AppLocale.tr(
+        context,
+        LocaleKeys.rescheduledUpperBadge,
+        'RESCHEDULED',
+      );
       chipBg = const Color(0xFFF3F2FF);
       chipColor = secondaryColor;
     } else {
-      statusChipLabel = event.status.name.toUpperCase();
+      switch (event.status) {
+        case CareEventStatus.upcoming:
+          statusChipLabel = AppLocale.tr(
+            context,
+            LocaleKeys.careStatusUpcomingUpper,
+            'UPCOMING',
+          );
+        case CareEventStatus.dueSoon:
+          statusChipLabel = AppLocale.tr(
+            context,
+            LocaleKeys.dueAroundThisStageUpper,
+            'DUE AROUND THIS STAGE',
+          );
+        case CareEventStatus.booked:
+          statusChipLabel = AppLocale.tr(
+            context,
+            LocaleKeys.bookedUpperBadge,
+            'BOOKED',
+          );
+        case CareEventStatus.completed:
+          statusChipLabel = AppLocale.tr(
+            context,
+            LocaleKeys.doneUpperSection,
+            'DONE',
+          );
+        case CareEventStatus.postponed:
+          statusChipLabel = AppLocale.tr(
+            context,
+            LocaleKeys.careStatusPostponedUpper,
+            'POSTPONED',
+          );
+        case CareEventStatus.unknown:
+          statusChipLabel = AppLocale.tr(
+            context,
+            LocaleKeys.careStatusUnknownUpper,
+            'OPEN',
+          );
+      }
       chipBg = orangeLightColor;
       chipColor = primaryColor;
     }
@@ -661,34 +781,62 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
               if (clinic != null)
                 _smallPillButton(
                   label: event.visitStatus == StageVisitStatus.booked
-                      ? 'View / Change booking'
-                      : 'Book / Return',
+                      ? AppLocale.tr(
+                          context,
+                          LocaleKeys.viewChangeBookingBtn,
+                          'View / Change booking',
+                        )
+                      : AppLocale.tr(
+                          context,
+                          LocaleKeys.bookReturnBtn,
+                          'Book / Return',
+                        ),
                   filled: !event.isPartiallyComplete,
                   onTap: cubit.openClinicBooking,
                 ),
               _smallPillButton(
                 label: event.isPartiallyComplete
-                    ? 'Update doses'
-                    : 'Visit attended',
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.updateDosesBtn,
+                        'Update doses',
+                      )
+                    : AppLocale.tr(
+                        context,
+                        LocaleKeys.visitAttendedBtn,
+                        'Visit attended',
+                      ),
                 filled: event.isPartiallyComplete || clinic == null,
                 onTap: () =>
                     _handleVisitAttendedFlow(context, cubit, event, clinic),
               ),
               if (!event.isPartiallyComplete)
                 _smallPillButton(
-                  label: 'Confirm date booked',
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.confirmDateBookedBtn,
+                    'Confirm date booked',
+                  ),
                   onTap: () => _pickBookedDateAndSave(context, event),
                 ),
               if (event.visitStatus != StageVisitStatus.attended)
                 _smallPillButton(
-                  label: 'Not yet',
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.notYetOption,
+                    'Not yet',
+                  ),
                   onTap: () => cubit.updateEventStatus(
                     careEventId: event.resolvedStageId,
                     status: CareEventStatus.unknown,
                   ),
                 ),
               _smallPillButton(
-                label: 'Reschedule',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.rescheduleBtn,
+                  'Reschedule',
+                ),
                 onTap: () => _handleRescheduleFlow(context, cubit, event),
               ),
             ],
@@ -775,13 +923,21 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
             children: <Widget>[
               Flexible(
                 child: InfoChip(
-                  chipTitle: 'Optional · Discuss with your pediatrician',
+                  chipTitle: AppLocale.tr(
+                    context,
+                    LocaleKeys.optionalDiscussWithPediatrician,
+                    'Optional · Discuss with your pediatrician',
+                  ),
                   bgColor: const Color(0xFFF3F2FF),
                   color: secondaryColor,
                 ),
               ),
               IconButton(
-                tooltip: 'Remove optional vaccine',
+                tooltip: AppLocale.tr(
+                  context,
+                  LocaleKeys.removeOptionalVaccineBtn,
+                  'Remove optional vaccine',
+                ),
                 onPressed: () =>
                     cubit.deleteOptionalVaccine(item.optionalVaccineId),
                 icon: Icon(
@@ -814,17 +970,41 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    'Remind me'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.remindMeLabel,
+                      'Remind me',
+                    ).appText(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: darkBlue,
                       textAlign: TextAlign.start,
                     ),
                     (item.remindMe && item.reminderDate != null
-                            ? 'Reminder: ${DateFormat('d MMM yyyy').format(item.reminderDate!)}'
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.reminderDateShortValue,
+                                'Reminder: ${DateFormat('d MMM yyyy').format(item.reminderDate!)}',
+                                namedArgs: <String, String>{
+                                  'date': DateFormat(
+                                    'd MMM yyyy',
+                                    Localizations.localeOf(
+                                      context,
+                                    ).languageCode,
+                                  ).format(item.reminderDate!),
+                                },
+                              )
                             : item.remindMe
-                            ? 'Reminder enabled'
-                            : 'OFF by default')
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.reminderEnabledLabel,
+                                'Reminder enabled',
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.offByDefaultLabel,
+                                'OFF by default',
+                              ))
                         .appText(
                           fontSize: 11,
                           color: greyColor6,
@@ -844,8 +1024,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
           8.spaceH,
           _smallPillButton(
             label: item.addedToPreOpd
-                ? 'Update in Pre-OPD Questions'
-                : 'Add to Pre-OPD question',
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.updateInPreOpdQuestions,
+                    'Update in Pre-OPD Questions',
+                  )
+                : AppLocale.tr(
+                    context,
+                    LocaleKeys.addToPreOpdQuestion,
+                    'Add to Pre-OPD question',
+                  ),
             onTap: () => _handleAddOptionalToPreOpd(context, cubit, item),
           ),
         ],
@@ -863,22 +1051,30 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
     final Color fg;
     switch (status) {
       case VaccineDoseStatus.given:
-        suffix = ' ✓ Given';
+        suffix = AppLocale.tr(context, LocaleKeys.doseSuffixGiven, ' ✓ Given');
         bg = const Color(0xFFEAF7EF);
         border = const Color(0xFFBFE4CE);
         fg = greenColor;
       case VaccineDoseStatus.deferred:
-        suffix = ' · Deferred';
+        suffix = AppLocale.tr(
+          context,
+          LocaleKeys.doseSuffixDeferred,
+          ' · Deferred',
+        );
         bg = const Color(0xFFFFF3E0);
         border = const Color(0xFFF3D8B6);
         fg = const Color(0xFFB45309);
       case VaccineDoseStatus.notGiven:
-        suffix = ' · Not given';
+        suffix = AppLocale.tr(
+          context,
+          LocaleKeys.doseSuffixNotGiven,
+          ' · Not given',
+        );
         bg = const Color(0xFFF3F2FF);
         border = const Color(0xFFD8D5F5);
         fg = secondaryColor;
       case VaccineDoseStatus.unknown:
-        suffix = ' · Open';
+        suffix = AppLocale.tr(context, LocaleKeys.doseSuffixOpen, ' · Open');
         bg = Colors.white;
         border = const Color(0xFFE3DBD3);
         fg = darkBlue;
@@ -909,13 +1105,29 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
   ) {
     final String passLabel;
     if (passStatus == CarePassStatus.expiringSoon) {
-      passLabel = 'Pass Expiring Soon';
+      passLabel = AppLocale.tr(
+        context,
+        LocaleKeys.passExpiringSoon,
+        'Pass Expiring Soon',
+      );
     } else if (passStatus == CarePassStatus.expired) {
-      passLabel = 'Sponsored Pass Expired';
+      passLabel = AppLocale.tr(
+        context,
+        LocaleKeys.sponsoredPassExpiredLabel,
+        'Sponsored Pass Expired',
+      );
     } else if (pass.passType == CarePassType.personalPass) {
-      passLabel = 'Personal Care Pass';
+      passLabel = AppLocale.tr(
+        context,
+        LocaleKeys.personalCarePassLabel,
+        'Personal Care Pass',
+      );
     } else {
-      passLabel = 'Active Care Pass';
+      passLabel = AppLocale.tr(
+        context,
+        LocaleKeys.activeCarePassTitle,
+        'Active Care Pass',
+      );
     }
 
     return Container(
@@ -951,11 +1163,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                     cubit.init(syncSchedule: false);
                   }
                 },
-                child: 'Manage Pass'.appText(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: secondaryColor,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.managePassBtn,
+                      'Manage Pass',
+                    ).appText(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: secondaryColor,
+                    ),
               ),
             ],
           ),
@@ -1020,17 +1237,30 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
           ),
           if (pass.expiresAt != null) ...<Widget>[
             8.spaceH,
-            'Valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}'
-                .appText(
-                  fontSize: 12,
-                  color: greyColor6,
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.carePassValidUntil,
+              'Valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}',
+              namedArgs: <String, String>{
+                'date': DateFormat(
+                  'd MMM yyyy',
+                  Localizations.localeOf(context).languageCode,
+                ).format(pass.expiresAt!),
+              },
+            ).appText(
+              fontSize: 12,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
           ],
           14.spaceH,
           AppButton(
             padding: EdgeInsets.zero,
-            title: 'Book Next OPD / Vaccination',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.bookNextOpdVaccinationBtn,
+              'Book Next OPD / Vaccination',
+            ),
             onTap: cubit.openClinicBooking,
           ),
           if (passStatus == CarePassStatus.expiringSoon ||
@@ -1047,20 +1277,27 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  'Continue your 0-3 program access'.appText(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.continueProgramAccessTitle,
+                    'Continue your 0-3 program access',
+                  ).appText(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: darkBlue,
                     textAlign: TextAlign.start,
                   ),
                   4.spaceH,
-                  'Your pediatrician relationship stays visible either way. Renew with your clinic or continue with a Personal Care Pass.'
-                      .appText(
-                        fontSize: 12,
-                        color: greyColor6,
-                        textAlign: TextAlign.start,
-                        height: 1.35,
-                      ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.renewOrPersonalPassDesc,
+                    'Your pediatrician relationship stays visible either way. Renew with your clinic or continue with a Personal Care Pass.',
+                  ).appText(
+                    fontSize: 12,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                    height: 1.35,
+                  ),
                   10.spaceH,
                   Row(
                     children: <Widget>[
@@ -1069,7 +1306,11 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                           padding: EdgeInsets.zero,
                           height: 42.h,
                           fontSize: 13,
-                          title: 'Renew via Clinic',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.renewViaClinicBtn,
+                            'Renew via Clinic',
+                          ),
                           backgroundColor: Colors.white,
                           borderColor: const Color(0xFFE6DFD8),
                           textColor: darkBlue,
@@ -1092,7 +1333,11 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                           padding: EdgeInsets.zero,
                           height: 42.h,
                           fontSize: 13,
-                          title: 'Personal Pass',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.personalPassBtn,
+                            'Personal Pass',
+                          ),
                           backgroundColor: secondaryColor,
                           borderColor: secondaryColor,
                           onTap: cubit.renewWithPersonalPass,
@@ -1121,26 +1366,43 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const InfoChip(chipTitle: 'CARE REMINDERS'),
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.careRemindersUpper,
+              'CARE REMINDERS',
+            ),
+          ),
           10.spaceH,
-          'Link your pediatrician or clinic'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.linkPediatricianOrClinicTitle,
+            'Link your pediatrician or clinic',
+          ).appText(
             fontSize: 20,
             fraunces: true,
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          'If your clinic gave you a Care Pass code, link it anytime to unlock full 0-3 programs and direct OPD booking without losing your history.'
-              .appText(
-                fontSize: 13,
-                color: greyColor6,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.linkClinicAnytimeDesc,
+            'If your clinic gave you a Care Pass code, link it anytime to unlock full 0-3 programs and direct OPD booking without losing your history.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
           14.spaceH,
           AppButton(
             padding: EdgeInsets.zero,
-            title: 'Link a Clinic Care Pass',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.linkClinicCarePassBtn,
+              'Link a Clinic Care Pass',
+            ),
             onTap: () async {
               await context.push(RoutePaths.carePassEntry);
               if (context.mounted) {
@@ -1165,11 +1427,25 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const InfoChip(chipTitle: 'PRE-OPD BRIEF'),
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.preOpdBriefUpper,
+              'PRE-OPD BRIEF',
+            ),
+          ),
           10.spaceH,
           (latestBrief != null
-                  ? 'Ready for your visit'
-                  : 'Prepare 3-bullet summary for the doctor')
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.readyForYourVisitTitle,
+                      'Ready for your visit',
+                    )
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.prepare3BulletDoctorSummaryTitle,
+                      'Prepare 3-bullet summary for the doctor',
+                    ))
               .appText(
                 fontSize: 18,
                 fraunces: true,
@@ -1179,7 +1455,11 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
           6.spaceH,
           (latestBrief != null
                   ? latestBrief.bullets.join('\n• ')
-                  : 'Answer 3 quick questions about sleep, feeding/routine, and your top question to read in 10 seconds at the clinic.')
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.answer3QuickQuestionsDesc,
+                      'Answer 3 quick questions about sleep, feeding/routine, and your top question to read in 10 seconds at the clinic.',
+                    ))
               .appText(
                 fontSize: 13,
                 color: greyColor6,
@@ -1191,8 +1471,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
             padding: EdgeInsets.zero,
             height: 46.h,
             title: latestBrief != null
-                ? 'View or Update Pre-OPD Brief'
-                : 'Create Pre-OPD Brief',
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.viewOrUpdatePreOpdBriefBtn,
+                    'View or Update Pre-OPD Brief',
+                  )
+                : AppLocale.tr(
+                    context,
+                    LocaleKeys.createPreOpdBriefBtn,
+                    'Create Pre-OPD Brief',
+                  ),
             backgroundColor: const Color(0xFFF3F2FF),
             borderColor: secondaryColor.withValues(alpha: 0.35),
             textColor: secondaryColor,
@@ -1252,28 +1540,45 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const InfoChip(chipTitle: 'CARE SCHEDULE'),
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.careScheduleUpper,
+              'CARE SCHEDULE',
+            ),
+          ),
           8.spaceH,
-          'Age-based care windows need a birth or due date'.appText(
+          AppLocale.tr(
+            context,
+            LocaleKeys.ageBasedCareNeedsBirthOrDueDateTitle,
+            'Age-based care windows need a birth or due date',
+          ).appText(
             fontSize: 16,
             fraunces: true,
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
           6.spaceH,
-          'Add your child\'s date of birth or expected due date to see upcoming routine care and vaccination reminders.'
-              .appText(
-                fontSize: 13,
-                color: greyColor6,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.addBirthOrDueDateCareRemindersDesc,
+            "Add your child's date of birth or expected due date to see upcoming routine care and vaccination reminders.",
+          ).appText(
+            fontSize: 13,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
           12.spaceH,
           AppButton(
             padding: EdgeInsets.zero,
             height: 44.h,
             fontSize: 13,
-            title: 'Update Child Profile',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.updateChildProfileBtn,
+              'Update Child Profile',
+            ),
             backgroundColor: const Color(0xFFF3F2FF),
             borderColor: secondaryColor.withValues(alpha: 0.35),
             textColor: secondaryColor,

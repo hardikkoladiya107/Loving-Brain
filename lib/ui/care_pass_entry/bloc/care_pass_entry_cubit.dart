@@ -1,6 +1,8 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -222,7 +224,10 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
     final String clean = CarePartnerRepo.instance.normalizeCode(raw);
     if (clean.isEmpty) {
       changeProps(
-        codeError: 'Please enter or scan a clinic partner code.',
+        codeError: AppLocale.trStatic(
+          LocaleKeys.pleaseEnterOrScanClinicCode,
+          'Please enter or scan a clinic partner code.',
+        ),
         clearPreview: true,
       );
       return;
@@ -274,7 +279,12 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
       state.codeInput,
     );
     if (clean.isEmpty) {
-      changeProps(codeError: 'Please enter or scan a clinic partner code.');
+      changeProps(
+        codeError: AppLocale.trStatic(
+          LocaleKeys.pleaseEnterOrScanClinicCode,
+          'Please enter or scan a clinic partner code.',
+        ),
+      );
       return;
     }
 
@@ -313,8 +323,11 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
         activatedClinic: data.clinicPartner,
         clearPreview: true,
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        submitStatus: const ApiResultStatus.data(
-          data: 'Your Care Pass is active',
+        submitStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.yourCarePassIsActive,
+            'Your Care Pass is active',
+          ),
         ),
       );
     } else if (result is Error<RedeemPartnerCodeResult>) {
@@ -330,8 +343,11 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
     if (res is Data<CarePassModel>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        personalPassStatus: const ApiResultStatus.data(
-          data: 'Personal Care Pass is active',
+        personalPassStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.personalCarePassActiveStatus,
+            'Personal Care Pass is active',
+          ),
         ),
       );
     } else if (res is Error<CarePassModel>) {
@@ -348,8 +364,11 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
         isActivatedBannerVisible: false,
         clearActivatedClinic: true,
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        unlinkStatus: const ApiResultStatus.data(
-          data: 'Clinic link removed. Your family history remains intact.',
+        unlinkStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.clinicLinkRemovedHistoryIntact,
+            'Clinic link removed. Your family history remains intact.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {

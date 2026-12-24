@@ -1,8 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/pre_opd_formatter.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -25,7 +27,9 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
         child?.reference?.id ??
         TodayLogRepo.instance.resolveActiveChildId() ??
         '';
-    final String childName = child?.childName?.trim() ?? 'your child';
+    final String childName =
+        child?.childName?.trim() ??
+        AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     changeProps(
       childId: childId,
@@ -168,18 +172,41 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
   String buildShareableSummaryText() {
     final String safeName = state.childName.trim().isNotEmpty
         ? state.childName.trim()
-        : 'Child';
+        : AppLocale.trStatic(LocaleKeys.preOpdChildFallback, 'Child');
     final List<String> lines = <String>[
-      'Visit summary for $safeName (Last 7 days · Parent notes)',
+      AppLocale.trStatic(
+        LocaleKeys.visitSummaryForChildLast7Days,
+        'Visit summary for $safeName (Last 7 days · Parent notes)',
+        namedArgs: <String, String>{'childName': safeName},
+      ),
       if (state.sleepObservation.trim().isNotEmpty)
-        '• Sleep: ${state.sleepObservation.trim()}',
+        AppLocale.trStatic(
+          LocaleKeys.preOpdBriefBulletSleep,
+          '• Sleep: ${state.sleepObservation.trim()}',
+          namedArgs: <String, String>{'text': state.sleepObservation.trim()},
+        ),
       if (state.feedingObservation.trim().isNotEmpty)
-        '• Feeding: ${state.feedingObservation.trim()}',
+        AppLocale.trStatic(
+          LocaleKeys.preOpdBriefBulletFeeding,
+          '• Feeding: ${state.feedingObservation.trim()}',
+          namedArgs: <String, String>{'text': state.feedingObservation.trim()},
+        ),
       if (state.healthObservation.trim().isNotEmpty)
-        '• Health: ${state.healthObservation.trim()}',
+        AppLocale.trStatic(
+          LocaleKeys.preOpdBulletHealth,
+          '• Health: ${state.healthObservation.trim()}',
+          namedArgs: <String, String>{'text': state.healthObservation.trim()},
+        ),
       if (state.topQuestion.trim().isNotEmpty)
-        '• Question for doctor: ${state.topQuestion.trim()}',
-      'Shared intentionally by parent. Non-diagnostic summary.',
+        AppLocale.trStatic(
+          LocaleKeys.preOpdBulletQuestionForDoctor,
+          '• Question for doctor: ${state.topQuestion.trim()}',
+          namedArgs: <String, String>{'text': state.topQuestion.trim()},
+        ),
+      AppLocale.trStatic(
+        LocaleKeys.sharedIntentionallyNonDiagnosticFooter,
+        'Shared intentionally by parent. Non-diagnostic summary.',
+      ),
     ];
     return lines.join('\n');
   }
@@ -190,7 +217,10 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
         state.healthObservation.trim().isEmpty &&
         state.topQuestion.trim().isEmpty) {
       changeProps(
-        formError: 'Add at least one short observation or question first.',
+        formError: AppLocale.trStatic(
+          LocaleKeys.addOneObservationOrQuestionFirstError,
+          'Add at least one short observation or question first.',
+        ),
       );
       return null;
     }
@@ -219,7 +249,11 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       bullets: <String>[
         ...formatted.bullets,
         if (state.healthObservation.trim().isNotEmpty)
-          'Health: ${state.healthObservation.trim()}',
+          AppLocale.trStatic(
+            LocaleKeys.healthColonText,
+            'Health: ${state.healthObservation.trim()}',
+            namedArgs: <String, String>{'text': state.healthObservation.trim()},
+          ),
       ],
       summaryText: buildShareableSummaryText(),
       createdAt: DateTime.now(),
@@ -231,7 +265,12 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       changeProps(
         savedBrief: res.data,
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        saveStatus: const ApiResultStatus.data(data: 'Visit summary saved.'),
+        saveStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.visitSummarySavedToast,
+            'Visit summary saved.',
+          ),
+        ),
       );
       return res.data;
     } else if (res is Error<PreOpdBriefModel>) {
@@ -251,7 +290,12 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
     if (!launched) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Could not open clinic booking link right now.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.couldNotOpenClinicBookingLink,
+              'Could not open clinic booking link right now.',
+            ),
+          ),
         ),
       );
     }

@@ -260,13 +260,12 @@ class TodayHomeAssembler {
         concern.contains('sleep') ||
         concern.contains('bedtime') ||
         concern.contains('night');
+    final String rawConcern = (child?.primaryConcern ?? '').trim();
     final String focusLine = !hasSleepLogs && concern.isNotEmpty
         ? AppLocale.trStatic(
             LocaleKeys.focusingOnConcernFirst,
-            'Focusing on ${child!.primaryConcern!.trim()} first.',
-            namedArgs: <String, String>{
-              'concern': child!.primaryConcern!.trim(),
-            },
+            'Focusing on $rawConcern first.',
+            namedArgs: <String, String>{'concern': rawConcern},
           )
         : '';
 

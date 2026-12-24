@@ -154,15 +154,16 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               color: const Color(0xFFFFEFE6),
               borderRadius: BorderRadius.circular(20.r),
             ),
-            child: AppLocale.tr(
-              context,
-              LocaleKeys.twentyOneDayGuidedProgramPill,
-              '21-day guided program',
-            ).appText(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: primaryColor,
-            ),
+            child:
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.twentyOneDayGuidedProgramPill,
+                  '21-day guided program',
+                ).appText(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: primaryColor,
+                ),
           ),
       ],
     );
@@ -489,11 +490,7 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               Expanded(
                 child: _buildIncludedTile(
                   Icons.forum_outlined,
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.mentorQaTitle,
-                    'Mentor Q&A',
-                  ),
+                  AppLocale.tr(context, LocaleKeys.mentorQaTitle, 'Mentor Q&A'),
                   AppLocale.tr(
                     context,
                     LocaleKeys.replyWindowPrefix,
@@ -570,16 +567,19 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                     alignment: Alignment.center,
-                    child: AppLocale.tr(
-                      context,
-                      LocaleKeys.weekNumberShort,
-                      'W${item.week}',
-                      namedArgs: <String, String>{'week': item.week.toString()},
-                    ).appText(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: primaryColor,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.weekNumberShort,
+                          'W${item.week}',
+                          namedArgs: <String, String>{
+                            'week': item.week.toString(),
+                          },
+                        ).appText(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: primaryColor,
+                        ),
                   ),
                   12.spaceW,
                   Expanded(
@@ -959,11 +959,11 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
               'window': config.expectedReplyWindow.toLowerCase(),
             },
           ).appText(
-                fontSize: 13,
-                color: greyColor6,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+            fontSize: 13,
+            color: greyColor6,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
           if (PilotFeatureFlags.instance.enableAskAnExpert) ...<Widget>[
             14.spaceH,
             AppButton(

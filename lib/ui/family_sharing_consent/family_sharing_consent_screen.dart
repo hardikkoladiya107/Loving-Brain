@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/action_consent_screen.dart';
 
@@ -42,21 +44,53 @@ class _FamilySharingConsentScreenState
             height: 200.w,
             fit: BoxFit.contain,
           ),
-          title: "Before you invite someone",
-          subtitle:
-              "Sharing helps you and a partner see the same picture of $childName.",
-          checklist: const <String>[
-            "You choose exactly what each person can see",
-            "Health notes and mentorship summaries stay private by default",
-            "Your own reflections are never shared with anyone",
+          title: AppLocale.tr(
+            context,
+            LocaleKeys.beforeYouInviteSomeoneTitle,
+            'Before you invite someone',
+          ),
+          subtitle: AppLocale.tr(
+            context,
+            LocaleKeys.sharingHelpsPartnerSeePictureDesc,
+            'Sharing helps you and a partner see the same picture of $childName.',
+            namedArgs: <String, String>{'childName': childName},
+          ),
+          checklist: <String>[
+            AppLocale.tr(
+              context,
+              LocaleKeys.youChooseWhatEachPersonSeesBullet,
+              'You choose exactly what each person can see',
+            ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.healthNotesMentorshipPrivateBullet,
+              'Health notes and mentorship summaries stay private by default',
+            ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.ownReflectionsNeverSharedBullet,
+              'Your own reflections are never shared with anyone',
+            ),
           ],
-          footerNote: "You can change this any time in Settings.",
-          primaryButtonText: "Continue",
+          footerNote: AppLocale.tr(
+            context,
+            LocaleKeys.changeAnytimeInSettings,
+            'You can change this any time in Settings.',
+          ),
+          primaryButtonText: AppLocale.tr(
+            context,
+            LocaleKeys.continueBtn,
+            'Continue',
+          ),
           onPrimaryAction: () {
             context.read<FamilySharingConsentCubit>().grantConsent();
             context.pushReplacement(RoutePaths.inviteCaregiver);
           },
-          secondaryButtonText: "Not now",
+          secondaryButtonText: AppLocale.tr(
+            context,
+            LocaleKeys.notNow,
+            'Not now',
+          ),
           onSecondaryAction: () => context.pop(),
         );
       },

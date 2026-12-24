@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -35,14 +36,16 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
         ? child.childName!.trim()
         : (user?.childName != null && user!.childName!.trim().isNotEmpty)
         ? user.childName!.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final String lastSync =
         preferences.getString('last_offline_sync_time') ?? '';
 
     changeProps(
       childName: cName,
-      lastSyncedTime: lastSync.isNotEmpty ? lastSync : 'Just now',
+      lastSyncedTime: lastSync.isNotEmpty
+          ? lastSync
+          : AppLocale.trStatic(LocaleKeys.justNowLabel, 'Just now'),
     );
     _checkPendingUpdates();
   }
@@ -167,7 +170,10 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
           try {
             final Uint8List bytes = Uint8List.fromList(utf8.encode(jsonStr));
             final Uri? outputUri = await FilePicker.saveFile(
-              dialogTitle: 'Save Loving Brain Data Backup',
+              dialogTitle: AppLocale.trStatic(
+                LocaleKeys.saveLovingBrainBackupDialogTitle,
+                'Save Loving Brain Data Backup',
+              ),
               fileName: fileName,
               bytes: bytes,
               mimeType: 'application/json',
@@ -206,9 +212,14 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
           final ShareResult shareResult = await SharePlus.instance.share(
             ShareParams(
               files: <XFile>[XFile(file.path, mimeType: 'application/json')],
-              subject: 'Loving Brain Data Export',
-              text:
-                  'Here is your Loving Brain personal data export in standard JSON format.',
+              subject: AppLocale.trStatic(
+                LocaleKeys.lovingBrainDataExportShareSubject,
+                'Loving Brain Data Export',
+              ),
+              text: AppLocale.trStatic(
+                LocaleKeys.hereIsYourLovingBrainExportText,
+                'Here is your Loving Brain personal data export in standard JSON format.',
+              ),
             ),
           );
 
@@ -248,7 +259,10 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
             isExporting: false,
             exportStatus: ApiResultStatus.error(
               error: Exception(
-                'Could not share your data export. Please try again.',
+                AppLocale.trStatic(
+                  LocaleKeys.couldNotShareExportTryAgainError,
+                  'Could not share your data export. Please try again.',
+                ),
               ),
             ),
             exportedData: result.data,
@@ -294,7 +308,12 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
         changeProps(
           isImporting: false,
           importStatus: ApiResultStatus.error(
-            error: Exception('The selected file is not a valid JSON document.'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.notValidJsonFileError,
+                'The selected file is not a valid JSON document.',
+              ),
+            ),
           ),
         );
         return;
@@ -308,7 +327,10 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
           isImporting: false,
           importStatus: ApiResultStatus.error(
             error: Exception(
-              'Selected file does not contain Loving Brain backup data.',
+              AppLocale.trStatic(
+                LocaleKeys.fileNotLovingBrainBackupError,
+                'Selected file does not contain Loving Brain backup data.',
+              ),
             ),
           ),
         );
@@ -335,11 +357,16 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
         changeProps(isImporting: false, importStatus: res);
       }
     } catch (e) {
+      final String detail = e.toString().replaceAll("Exception: ", "");
       changeProps(
         isImporting: false,
         importStatus: ApiResultStatus.error(
           error: Exception(
-            'Failed to import backup: ${e.toString().replaceAll("Exception: ", "")}',
+            AppLocale.trStatic(
+              LocaleKeys.failedToImportBackupError,
+              'Failed to import backup: $detail',
+              namedArgs: <String, String>{'error': detail},
+            ),
           ),
         ),
       );

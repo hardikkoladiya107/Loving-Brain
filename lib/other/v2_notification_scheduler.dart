@@ -353,11 +353,7 @@ class V2NotificationScheduler {
       payload: 'sleep_estimate_changed',
     );
     recordDelivery(notificationId: id);
-    recordSent(
-      type: 'sleep',
-      title: title,
-      payload: 'sleep_estimate_changed',
-    );
+    recordSent(type: 'sleep', title: title, payload: 'sleep_estimate_changed');
     return true;
   }
 
@@ -407,7 +403,10 @@ class V2NotificationScheduler {
     reserveCapSlotIfNeeded(notificationId: id, date: notifyTime);
     recordSent(
       type: 'calm',
-      title: 'LovingBrain · Calm Heads-Up',
+      title: AppLocale.trStatic(
+        LocaleKeys.notifCalmHeadsUpTitle,
+        'LovingBrain · Calm Heads-Up',
+      ),
       payload: 'calm_heads_up',
     );
     return true;
@@ -468,11 +467,7 @@ class V2NotificationScheduler {
     }
     reserveCapSlotIfNeeded(notificationId: id, date: checkInTime);
     incrementConsecutiveEmptyDays(forDate: checkInTime);
-    recordSent(
-      type: 'check_in',
-      title: quickTitle,
-      payload: 'gentle_check_in',
-    );
+    recordSent(type: 'check_in', title: quickTitle, payload: 'gentle_check_in');
     return true;
   }
 
@@ -567,6 +562,18 @@ class V2NotificationScheduler {
       LocaleKeys.notifMentorshipTitle,
       'LovingBrain · Mentorship',
     );
+    String localizedStatus = statusText;
+    if (normalized == 'confirmed') {
+      localizedStatus = AppLocale.trStatic(
+        LocaleKeys.expertStatusConfirmed,
+        'Confirmed',
+      ).toLowerCase();
+    } else if (normalized == 'cancelled') {
+      localizedStatus = AppLocale.trStatic(
+        LocaleKeys.expertStatusCancelled,
+        'Cancelled',
+      ).toLowerCase();
+    }
     await NotificationUtil.showLocalNotification(
       id: id,
       title: mentorTitle,
@@ -575,7 +582,7 @@ class V2NotificationScheduler {
         'Your session with $mentorName is $statusText.',
         namedArgs: <String, String>{
           'mentorName': mentorName,
-          'status': statusText,
+          'status': localizedStatus,
         },
       ),
       payload: 'mentorship_booking',

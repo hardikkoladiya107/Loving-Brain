@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -44,26 +46,29 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     }
   }
 
-  String _formatDisplayTime(String raw) {
-    if (raw.isEmpty) return '9:00 PM';
+  String _formatDisplayTime(BuildContext context, String raw) {
+    final DateTime fallback = DateTime(2000, 1, 1, 21, 0);
+    if (raw.isEmpty) {
+      return AppLocale.formatDate(fallback, 'h:mm a', context: context);
+    }
     try {
       if (raw.contains(':')) {
         final List<String> parts = raw.split(':');
-        final int hour = int.parse(parts[0].trim());
+        int hour = int.parse(parts[0].trim());
         final int minute = int.parse(
           parts[1].replaceAll(RegExp(r'[^0-9]'), '').trim(),
         );
-        final bool isAlreadyAmPm =
-            raw.toLowerCase().contains('am') ||
-            raw.toLowerCase().contains('pm');
-        if (isAlreadyAmPm) {
-          return raw.trim();
+        final String lower = raw.toLowerCase();
+        if (lower.contains('pm') && hour < 12) {
+          hour += 12;
+        } else if (lower.contains('am') && hour == 12) {
+          hour = 0;
         }
-        final bool isPm = hour >= 12;
-        final int displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
-        final String ampm = isPm ? 'PM' : 'AM';
-        final String minuteStr = minute.toString().padLeft(2, '0');
-        return '$displayHour:$minuteStr $ampm';
+        return AppLocale.formatDate(
+          DateTime(2000, 1, 1, hour % 24, minute % 60),
+          'h:mm a',
+          context: context,
+        );
       }
     } catch (_) {}
     return raw;
@@ -224,19 +229,26 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Notifications".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.notificationsTitle,
+                            "Notifications",
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "We'd rather send less. Turn off anything you don't need."
-                              .appText(
-                                fontSize: 14,
-                                color: greyColor,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.weRatherSendLessHeader,
+                            "We'd rather send less. Turn off anything you don't need.",
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor,
+                            textAlign: TextAlign.start,
+                          ),
                           if (state.isPermissionDenied) ...[
                             16.spaceH,
                             GestureDetector(
@@ -260,13 +272,17 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                     10.spaceW,
                                     Expanded(
                                       child:
-                                          "Notifications are turned off in your system settings. Reminders will not be delivered until enabled."
-                                              .appText(
-                                                fontSize: 13,
-                                                color: const Color(0xFF856404),
-                                                fontWeight: FontWeight.w500,
-                                                textAlign: TextAlign.start,
-                                              ),
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys
+                                                .notificationsTurnedOffSystemNote,
+                                            "Notifications are turned off in your system settings. Reminders will not be delivered until enabled.",
+                                          ).appText(
+                                            fontSize: 13,
+                                            color: const Color(0xFF856404),
+                                            fontWeight: FontWeight.w500,
+                                            textAlign: TextAlign.start,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -275,9 +291,16 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           ],
                           24.spaceH,
                           _buildToggleCard(
-                            title: "Push notifications",
-                            subtitle:
-                                "Master switch for reminders, alerts, and Loving Brain updates",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.pushNotificationsTitle,
+                              "Push notifications",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.pushNotificationsSub,
+                              "Master switch for reminders, alerts, and Loving Brain updates",
+                            ),
                             value: state.pushNotificationsEnabled,
                             onChanged: (bool val) async {
                               if (val) {
@@ -296,10 +319,20 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Sleep reminders",
-                            subtitle:
-                                "A nudge when the wind-down window is approaching",
-                            timePill: state.sleepReminderTime,
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.sleepRemindersTitle,
+                              "Sleep reminders",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.sleepRemindersSub,
+                              "A nudge when the wind-down window is approaching",
+                            ),
+                            timePill: _formatDisplayTime(
+                              context,
+                              state.sleepReminderTime,
+                            ),
                             onTimePillTap: () => _pickReminderTime(
                               context,
                               currentTime: state.sleepReminderTime,
@@ -324,10 +357,20 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Check-in reminders",
-                            subtitle:
-                                "One gentle prompt if nothing has been logged",
-                            timePill: state.checkInReminderTime,
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.checkInRemindersTitle,
+                              "Check-in reminders",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.checkInRemindersSub,
+                              "One gentle prompt if nothing has been logged",
+                            ),
+                            timePill: _formatDisplayTime(
+                              context,
+                              state.checkInReminderTime,
+                            ),
                             onTimePillTap: () => _pickReminderTime(
                               context,
                               currentTime: state.checkInReminderTime,
@@ -352,9 +395,16 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Mentorship updates",
-                            subtitle:
-                                "Only when a guide replies or a session changes",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.mentorshipUpdatesTitle,
+                              "Mentorship updates",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.mentorshipUpdatesSub,
+                              "Only when a guide replies or a session changes",
+                            ),
                             value: state.mentorshipEnabled,
                             onChanged: (bool val) async {
                               if (val) {
@@ -373,8 +423,16 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Weekly review",
-                            subtitle: "A note when Sunday's review is ready",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.journeyWeeklyReviewChip,
+                              "Weekly review",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.weeklyReviewReadySub,
+                              "A note when Sunday's review is ready",
+                            ),
                             value: state.weeklyReviewEnabled,
                             onChanged: (bool val) async {
                               if (val) {
@@ -393,9 +451,16 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Clinic visits & vaccination care",
-                            subtitle:
-                                "Upcoming OPD reminders, routine care windows, and Care Pass updates",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.clinicVisitsVaccCareTitle,
+                              "Clinic visits & vaccination care",
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.clinicVisitsVaccCareSub,
+                              "Upcoming OPD reminders, routine care windows, and Care Pass updates",
+                            ),
                             value: state.carePartnerEnabled,
                             onChanged: (bool val) async {
                               if (val) {
@@ -445,19 +510,36 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          "Quiet Hours Active".appText(
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.quietHoursActiveTitle,
+                                            "Quiet Hours Active",
+                                          ).appText(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600,
                                             color: darkBlue,
                                             textAlign: TextAlign.start,
                                           ),
                                           2.spaceH,
-                                          "${_formatDisplayTime(state.quietHoursStart)} – ${_formatDisplayTime(state.quietHoursEnd)} local time. Only confirmed sessions break through."
-                                              .appText(
-                                                fontSize: 12,
-                                                color: greyColor,
-                                                textAlign: TextAlign.start,
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.quietHoursRangeDesc,
+                                            "${_formatDisplayTime(context, state.quietHoursStart)} – ${_formatDisplayTime(context, state.quietHoursEnd)} local time. Only confirmed sessions break through.",
+                                            namedArgs: <String, String>{
+                                              'start': _formatDisplayTime(
+                                                context,
+                                                state.quietHoursStart,
                                               ),
+                                              'end': _formatDisplayTime(
+                                                context,
+                                                state.quietHoursEnd,
+                                              ),
+                                            },
+                                          ).appText(
+                                            fontSize: 12,
+                                            color: greyColor,
+                                            textAlign: TextAlign.start,
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -472,9 +554,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                       behavior: HitTestBehavior.opaque,
                                       onTap: () => _pickReminderTime(
                                         context,
-                                        currentTime: _formatDisplayTime(
-                                          state.quietHoursStart,
-                                        ),
+                                        currentTime: state.quietHoursStart,
                                         persistAsHHmm: true,
                                         onSelected: (String time) =>
                                             cubit.updateQuietHours(start: time),
@@ -499,14 +579,21 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                               color: const Color(0xFF673AB7),
                                             ),
                                             6.spaceW,
-                                            "Start: ${_formatDisplayTime(state.quietHoursStart)}"
-                                                .appText(
-                                                  fontSize: 12,
-                                                  color: const Color(
-                                                    0xFF673AB7,
-                                                  ),
-                                                  fontWeight: FontWeight.w600,
+                                            AppLocale.tr(
+                                              context,
+                                              LocaleKeys.startColonTime,
+                                              "Start: ${_formatDisplayTime(context, state.quietHoursStart)}",
+                                              namedArgs: <String, String>{
+                                                'time': _formatDisplayTime(
+                                                  context,
+                                                  state.quietHoursStart,
                                                 ),
+                                              },
+                                            ).appText(
+                                              fontSize: 12,
+                                              color: const Color(0xFF673AB7),
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                             6.spaceW,
                                             Icon(
                                               Icons.edit_outlined,
@@ -521,9 +608,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                       behavior: HitTestBehavior.opaque,
                                       onTap: () => _pickReminderTime(
                                         context,
-                                        currentTime: _formatDisplayTime(
-                                          state.quietHoursEnd,
-                                        ),
+                                        currentTime: state.quietHoursEnd,
                                         persistAsHHmm: true,
                                         onSelected: (String time) =>
                                             cubit.updateQuietHours(end: time),
@@ -548,14 +633,21 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                               color: const Color(0xFF673AB7),
                                             ),
                                             6.spaceW,
-                                            "End: ${_formatDisplayTime(state.quietHoursEnd)}"
-                                                .appText(
-                                                  fontSize: 12,
-                                                  color: const Color(
-                                                    0xFF673AB7,
-                                                  ),
-                                                  fontWeight: FontWeight.w600,
+                                            AppLocale.tr(
+                                              context,
+                                              LocaleKeys.endColonTime,
+                                              "End: ${_formatDisplayTime(context, state.quietHoursEnd)}",
+                                              namedArgs: <String, String>{
+                                                'time': _formatDisplayTime(
+                                                  context,
+                                                  state.quietHoursEnd,
                                                 ),
+                                              },
+                                            ).appText(
+                                              fontSize: 12,
+                                              color: const Color(0xFF673AB7),
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                             6.spaceW,
                                             Icon(
                                               Icons.edit_outlined,
@@ -579,12 +671,15 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                               borderRadius: BorderRadius.circular(16.r),
                             ),
                             child:
-                                "We never send streak reminders or messages about missed days."
-                                    .appText(
-                                      fontSize: 14,
-                                      color: greyColor9,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.noStreakRemindersNote,
+                                  "We never send streak reminders or messages about missed days.",
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor9,
+                                  textAlign: TextAlign.start,
+                                ),
                           ),
                           40.spaceH,
                         ],

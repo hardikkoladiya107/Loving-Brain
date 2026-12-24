@@ -793,7 +793,10 @@ class CarePartnerRepo {
     if (uid.isEmpty) {
       return ApiResultStatus<CarePassModel>.error(
         error: Exception(
-          AppLocale.trStatic(LocaleKeys.pleaseSignInFirst, 'Please sign in first.'),
+          AppLocale.trStatic(
+            LocaleKeys.pleaseSignInFirst,
+            'Please sign in first.',
+          ),
         ),
       );
     }
@@ -928,7 +931,12 @@ class CarePartnerRepo {
     final String uid = _currentUid();
     if (uid.isEmpty) {
       return ApiResultStatus<ClinicVisitModel>.error(
-        error: Exception('Please sign in first.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.pleaseSignInFirst,
+            'Please sign in first.',
+          ),
+        ),
       );
     }
     try {
@@ -945,7 +953,10 @@ class CarePartnerRepo {
         clinicPartnerId: linkedClinicId,
         visitType: visitType,
         title: title.trim().isEmpty
-            ? AppLocale.trStatic(LocaleKeys.followUpVisitLabel, 'Follow-up visit')
+            ? AppLocale.trStatic(
+                LocaleKeys.followUpVisitLabel,
+                'Follow-up visit',
+              )
             : title.trim(),
         dueAt: dueAt,
         bookedAt: bookedAt,
@@ -1042,7 +1053,9 @@ class CarePartnerRepo {
     final String uid = _currentUid();
     if (uid.isEmpty) {
       return ApiResultStatus<OptionalChildVaccineModel>.error(
-        error: Exception('Sign in required.'),
+        error: Exception(
+          AppLocale.trStatic(LocaleKeys.signInRequired, 'Sign in required.'),
+        ),
       );
     }
     try {
@@ -1175,7 +1188,9 @@ class CarePartnerRepo {
     final String uid = _currentUid();
     if (uid.isEmpty) {
       return ApiResultStatus<ProgramProgressModel>.error(
-        error: Exception('Sign in required.'),
+        error: Exception(
+          AppLocale.trStatic(LocaleKeys.signInRequired, 'Sign in required.'),
+        ),
       );
     }
     try {

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 class GoogleSignInManager {
   GoogleSignInManager._internal();
@@ -54,7 +56,12 @@ class GoogleSignInManager {
       final GoogleSignInAccount? googleUser = await signIn
           .attemptLightweightAuthentication();
       if (googleUser == null) {
-        throw Exception('Google Sign-In could not start on this device.');
+        throw Exception(
+          AppLocale.trStatic(
+            LocaleKeys.googleSignInCouldNotStart,
+            'Google Sign-In could not start on this device.',
+          ),
+        );
       }
       return googleUser;
     } on GoogleSignInException catch (e) {

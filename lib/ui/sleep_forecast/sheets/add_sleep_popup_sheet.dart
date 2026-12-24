@@ -133,14 +133,24 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime dateOnly = DateTime(dt.year, dt.month, dt.day);
-    final String timeStr = DateFormat('h:mm a').format(dt);
+    final String timeStr = AppLocale.formatDate(dt, 'h:mm a', context: context);
     if (dateOnly == today) {
-      return 'Today, $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.todayCommaTime,
+        'Today, $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
     if (dateOnly == today.subtract(const Duration(days: 1))) {
-      return 'Yesterday, $timeStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.yesterdayCommaTime,
+        'Yesterday, $timeStr',
+        namedArgs: <String, String>{'time': timeStr},
+      );
     }
-    return '${DateFormat('d MMM').format(dt)}, $timeStr';
+    return '${AppLocale.formatDate(dt, 'd MMM', context: context)}, $timeStr';
   }
 
   Future<void> _saveSleep() async {
@@ -150,20 +160,32 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     final DateTime now = DateTime.now();
     if (_fellAsleepAt.isAfter(now.add(const Duration(minutes: 1)))) {
       setState(() {
-        _errorText = 'Fell asleep time cannot be in the future.';
+        _errorText = AppLocale.tr(
+          context,
+          LocaleKeys.fellAsleepFutureError,
+          'Fell asleep time cannot be in the future.',
+        );
       });
       return;
     }
     if (!_isStillSleeping &&
         _wokeUpAt.isAfter(now.add(const Duration(minutes: 1)))) {
       setState(() {
-        _errorText = 'Wake time cannot be in the future.';
+        _errorText = AppLocale.tr(
+          context,
+          LocaleKeys.wakeTimeFutureError,
+          'Wake time cannot be in the future.',
+        );
       });
       return;
     }
     if (!_isStillSleeping && !_wokeUpAt.isAfter(_fellAsleepAt)) {
       setState(() {
-        _errorText = 'Wake time must be after fell asleep time.';
+        _errorText = AppLocale.tr(
+          context,
+          LocaleKeys.wakeAfterFellAsleepError,
+          'Wake time must be after fell asleep time.',
+        );
       });
       return;
     }
@@ -172,7 +194,11 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
         : _wokeUpAt.difference(_fellAsleepAt).inMinutes;
     if (!_isStillSleeping && rawDuration > 1440) {
       setState(() {
-        _errorText = 'Sleep duration cannot exceed 24 hours.';
+        _errorText = AppLocale.tr(
+          context,
+          LocaleKeys.sleepMax24HoursError,
+          'Sleep duration cannot exceed 24 hours.',
+        );
       });
       return;
     }
@@ -180,7 +206,11 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     final String? childId = TodayLogRepo.instance.resolveActiveChildId();
     if (childId == null || childId.trim().isEmpty) {
       setState(() {
-        _errorText = 'Please select a child profile first.';
+        _errorText = AppLocale.tr(
+          context,
+          LocaleKeys.pleaseSelectChildFirst,
+          'Please select a child profile first.',
+        );
       });
       return;
     }
@@ -257,8 +287,16 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
 
     showSnackBar(
       message: queuedOffline
-          ? 'Saved offline. Will sync when reconnected.'
-          : 'Sleep update saved',
+          ? AppLocale.tr(
+              context,
+              LocaleKeys.savedOfflineWillSync,
+              'Saved offline. Will sync when reconnected.',
+            )
+          : AppLocale.tr(
+              context,
+              LocaleKeys.sleepUpdateSaved,
+              'Sleep update saved',
+            ),
       type: SnackBarType.SUCCESS,
     );
     Navigator.of(context).pop(true);
@@ -434,7 +472,11 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
                 padding: EdgeInsets.zero,
                 height: 50.h,
                 title: _isSaving
-                    ? 'Saving...'
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.savingLoading,
+                        'Saving...',
+                      )
                     : AppLocale.tr(
                         context,
                         LocaleKeys.saveSleepBtn,

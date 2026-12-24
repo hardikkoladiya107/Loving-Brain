@@ -353,10 +353,10 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                   LocaleKeys.selectPhotosGallerySubtitle,
                                   'Select one or multiple photos from gallery',
                                 ).appText(
-                                      fontSize: 12,
-                                      color: greyColor6,
-                                      textAlign: TextAlign.start,
-                                    ),
+                                  fontSize: 12,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
                               ],
                             ),
                           ),
@@ -442,11 +442,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   dialogContext,
                   LocaleKeys.deleteVoiceNoteTitle,
                   'Delete voice note?',
-                ).appText(
-                  fontSize: 22,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                ).appText(fontSize: 22, color: greyColor9, fraunces: true),
                 10.spaceH,
                 AppLocale.tr(
                   dialogContext,
@@ -705,12 +701,12 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                               ),
                                       },
                                     ).appText(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: state.voiceOutputEnabled
-                                              ? Colors.white
-                                              : darkBlue,
-                                        ),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: state.voiceOutputEnabled
+                                          ? Colors.white
+                                          : darkBlue,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1564,18 +1560,19 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   elevation: 0,
                 ),
                 icon: Icon(Icons.phone_in_talk_rounded, size: 20.sp),
-                label: AppLocale.tr(
-                  context,
-                  LocaleKeys.callEmergencyServicesNumber,
-                  'Call emergency services (${EmergencyDetector.getEmergencyDisplayNumber()})',
-                  namedArgs: <String, String>{
-                    'number': EmergencyDetector.getEmergencyDisplayNumber(),
-                  },
-                ).appText(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
+                label:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.callEmergencyServicesNumber,
+                      'Call emergency services (${EmergencyDetector.getEmergencyDisplayNumber()})',
+                      namedArgs: <String, String>{
+                        'number': EmergencyDetector.getEmergencyDisplayNumber(),
+                      },
+                    ).appText(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
                 onPressed: () async {
                   final Uri uri = Uri.parse(
                     EmergencyDetector.getEmergencyPhone(),
@@ -1597,15 +1594,16 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                     borderRadius: BorderRadius.circular(16.r),
                   ),
                 ),
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.readSafetyInformation,
-                  'Read safety information',
-                ).appText(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFD32F2F),
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.readSafetyInformation,
+                      'Read safety information',
+                    ).appText(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFD32F2F),
+                    ),
                 onPressed: () {
                   context.push(RoutePaths.helpSafety);
                 },
@@ -1618,15 +1616,16 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   context.pop();
                 }
               },
-              child: AppLocale.tr(
-                context,
-                LocaleKeys.notNowStayInChat,
-                'Not now — stay in chat',
-              ).appText(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: greyColor9,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.notNowStayInChat,
+                    'Not now — stay in chat',
+                  ).appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: greyColor9,
+                  ),
             ),
           ],
           if (msg.type == MessageType.clinicalConcern) ...[
@@ -1641,15 +1640,16 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                     borderRadius: BorderRadius.circular(16.r),
                   ),
                 ),
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.readSafetyInformation,
-                  'Read safety information',
-                ).appText(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFFB45309),
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.readSafetyInformation,
+                      'Read safety information',
+                    ).appText(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFFB45309),
+                    ),
                 onPressed: () {
                   context.push(RoutePaths.helpSafety);
                 },
@@ -1662,15 +1662,16 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   context.pop();
                 }
               },
-              child: AppLocale.tr(
-                context,
-                LocaleKeys.notNowStayInChat,
-                "Not now — stay in chat",
-              ).appText(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: greyColor9,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.notNowStayInChat,
+                    "Not now — stay in chat",
+                  ).appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: greyColor9,
+                  ),
             ),
           ],
           if (msg.type == MessageType.error) ...[
@@ -1829,18 +1830,19 @@ class _BrainyThinkingIndicatorState extends State<_BrainyThinkingIndicator>
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         Flexible(
-                          child: AppLocale.tr(
-                            context,
-                            LocaleKeys.brainyLookingAtLastTwoWeeks,
-                            "Looking at the last two weeks…",
-                          ).appText(
-                            fontSize: 15,
-                            color: greyColor9,
-                            fontWeight: FontWeight.w600,
-                            textAlign: TextAlign.start,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.brainyLookingAtLastTwoWeeks,
+                                "Looking at the last two weeks…",
+                              ).appText(
+                                fontSize: 15,
+                                color: greyColor9,
+                                fontWeight: FontWeight.w600,
+                                textAlign: TextAlign.start,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                         ),
                         6.spaceW,
                         _buildDot(0),

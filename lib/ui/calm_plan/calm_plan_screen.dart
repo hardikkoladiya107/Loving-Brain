@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -114,21 +116,29 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                       ),
                     ),
                     24.spaceH,
-                    "Calm Heads-Up".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.calmHeadsUpChip,
+                      'Calm Heads-Up',
+                    ).appText(
                       fontSize: 32,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     24.spaceH,
-                    _buildRightNowCard(state),
+                    _buildRightNowCard(context, state),
                     16.spaceH,
-                    _buildAvoidCard(state),
+                    _buildAvoidCard(context, state),
                     16.spaceH,
                     _buildAudioCard(context, state),
                     24.spaceH,
                     AppButton(
-                      title: "Tell us what happened",
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.tellUsWhatHappenedBtn,
+                        'Tell us what happened',
+                      ),
                       onTap: () {
                         context.push(RoutePaths.afterReflection);
                       },
@@ -162,11 +172,16 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                             ),
                           );
                         },
-                        child: "Ask Brainy".appText(
-                          fontSize: 16,
-                          color: greyColor,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.askBrainyAction,
+                              'Ask Brainy',
+                            ).appText(
+                              fontSize: 16,
+                              color: greyColor,
+                              fontWeight: FontWeight.w500,
+                            ),
                       ),
                     ),
                     100.spaceH,
@@ -180,7 +195,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
     );
   }
 
-  Widget _buildRightNowCard(CalmPlanState state) {
+  Widget _buildRightNowCard(BuildContext context, CalmPlanState state) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(24.w),
@@ -191,8 +206,12 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const InfoChip(
-            chipTitle: "Right now",
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.rightNowBadge,
+              'Right now',
+            ),
             iconData: Icons.info,
             color: primaryColor,
             bgColor: orangeLightColor,
@@ -254,7 +273,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
     );
   }
 
-  Widget _buildAvoidCard(CalmPlanState state) {
+  Widget _buildAvoidCard(BuildContext context, CalmPlanState state) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(24.w),
@@ -265,8 +284,12 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const InfoChip(
-            chipTitle: "One thing to avoid",
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.oneThingToAvoidTitle,
+              'One thing to avoid',
+            ),
             iconData: Icons.cancel,
             color: primaryColor,
             bgColor: orangeLightColor,
@@ -336,14 +359,26 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          "Calm audio guide".appText(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.calmAudioGuideTitle,
+                            'Calm audio guide',
+                          ).appText(fontSize: 16, fontWeight: FontWeight.w600),
                           4.spaceH,
                           (state.isAudioPlaying
-                                  ? "Playing · $timeStr / 3:00"
-                                  : "3 min · a voice to follow along with")
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.playingTimeOf3Min,
+                                      'Playing · $timeStr / 3:00',
+                                      namedArgs: <String, String>{
+                                        'time': timeStr,
+                                      },
+                                    )
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.threeMinVoiceFollowSub,
+                                      '3 min · a voice to follow along with',
+                                    ))
                               .appText(
                                 fontSize: 13,
                                 color: state.isAudioPlaying

@@ -85,10 +85,7 @@ class TantrumLogModel {
       case 'Hunger':
         return AppLocale.trStatic(LocaleKeys.triggerHunger, 'Hunger');
       case 'Transitions':
-        return AppLocale.trStatic(
-          LocaleKeys.triggerTransitions,
-          'Transitions',
-        );
+        return AppLocale.trStatic(LocaleKeys.triggerTransitions, 'Transitions');
       case 'Overstimulation':
         return AppLocale.trStatic(
           LocaleKeys.triggerOverstimulation,
@@ -114,7 +111,10 @@ class TantrumLogModel {
       case 'Quiet space':
         return AppLocale.trStatic(LocaleKeys.strategyQuietSpace, 'Quiet space');
       case 'Distraction':
-        return AppLocale.trStatic(LocaleKeys.strategyDistraction, 'Distraction');
+        return AppLocale.trStatic(
+          LocaleKeys.strategyDistraction,
+          'Distraction',
+        );
       case 'Giving time':
         return AppLocale.trStatic(
           LocaleKeys.helpedOptGivingTime,

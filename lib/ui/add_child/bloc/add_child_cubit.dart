@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/location_data_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -117,7 +119,12 @@ class AddChildCubit extends Cubit<AddChildState> {
     if (trimmedName.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception("Please enter child's name"),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseEnterChildsName,
+              "Please enter child's name",
+            ),
+          ),
         ),
       );
       return;
@@ -134,7 +141,7 @@ class AddChildCubit extends Cubit<AddChildState> {
       );
       final String computedAge = ageInMonths > 0
           ? AgeUtils.ageLabelFromMonths(ageInMonths)
-          : '0 months';
+          : AppLocale.trStatic(LocaleKeys.zeroMonthsLabel, '0 months');
       final LocationDataModel? resolvedLoc =
           _locationData ?? LocationDataModel.tryParse(state.location);
 
@@ -161,7 +168,11 @@ class AddChildCubit extends Cubit<AddChildState> {
       if (result is Data<UserModel>) {
         changeProps(
           saveStatus: ApiResultStatus.data(
-            data: "Added $trimmedName successfully",
+            data: AppLocale.trStatic(
+              LocaleKeys.addedChildSuccessfully,
+              'Added $trimmedName successfully',
+              namedArgs: <String, String>{'name': trimmedName},
+            ),
           ),
         );
       } else if (result is Error<UserModel>) {
@@ -169,7 +180,11 @@ class AddChildCubit extends Cubit<AddChildState> {
       } else {
         changeProps(
           saveStatus: ApiResultStatus.data(
-            data: "Added $trimmedName successfully",
+            data: AppLocale.trStatic(
+              LocaleKeys.addedChildSuccessfully,
+              'Added $trimmedName successfully',
+              namedArgs: <String, String>{'name': trimmedName},
+            ),
           ),
         );
       }

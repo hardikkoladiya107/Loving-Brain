@@ -72,6 +72,37 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
     });
   }
 
+  String _localizedTopic(BuildContext context, String topic) {
+    switch (topic) {
+      case 'Sleep & routines':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.qaTopicSleepRoutines,
+          'Sleep & routines',
+        );
+      case 'Feeding & nutrition':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.qaTopicFeedingNutrition,
+          'Feeding & nutrition',
+        );
+      case 'Behaviour & feelings':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.qaTopicBehaviourFeelings,
+          'Behaviour & feelings',
+        );
+      case 'Parent wellbeing':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.catParentWellbeing,
+          'Parent wellbeing',
+        );
+      default:
+        return topic;
+    }
+  }
+
   Future<void> _submit() async {
     final AskExpertSafetyResult latestSafety = AskExpertSafetyFilter.evaluate(
       _controller.text,
@@ -146,18 +177,25 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               textAlign: TextAlign.start,
             ),
             4.spaceH,
-            'Written asynchronous reply from our team · expected reply: 1 working day* · not live chat.'
-                .appText(
-                  fontSize: 12.5,
-                  color: greyColor6,
-                  height: 1.35,
-                  textAlign: TextAlign.start,
-                ),
+            AppLocale.tr(
+              context,
+              LocaleKeys.askQuestionSheetInfoBanner,
+              'Written asynchronous reply from our team · expected reply: 1 working day* · not live chat.',
+            ).appText(
+              fontSize: 12.5,
+              color: greyColor6,
+              height: 1.35,
+              textAlign: TextAlign.start,
+            ),
             14.spaceH,
             DropdownButtonFormField<String>(
               initialValue: _selectedTopic,
               decoration: InputDecoration(
-                labelText: 'Topic',
+                labelText: AppLocale.tr(
+                  context,
+                  LocaleKeys.topicLabel,
+                  'Topic',
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
                 ),
@@ -166,7 +204,7 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
                   .map(
                     (String topic) => DropdownMenuItem<String>(
                       value: topic,
-                      child: Text(topic),
+                      child: Text(_localizedTopic(context, topic)),
                     ),
                   )
                   .toList(),
@@ -183,8 +221,11 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               maxLines: 4,
               onChanged: _onQuestionChanged,
               decoration: InputDecoration(
-                hintText:
-                    'Describe your parenting question clearly (no phone numbers, emails, or urgent medical emergencies).',
+                hintText: AppLocale.tr(
+                  context,
+                  LocaleKeys.describeQuestionHintPrivacy,
+                  'Describe your parenting question clearly (no phone numbers, emails, or urgent medical emergencies).',
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16.r),
                 ),
@@ -204,11 +245,16 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               value: _includeChildAge,
               onChanged: (bool? v) =>
                   setState(() => _includeChildAge = v ?? false),
-              title: 'Include child age context'.appText(
-                fontSize: 13,
-                color: darkBlue,
-                textAlign: TextAlign.start,
-              ),
+              title:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.includeChildAgeContext,
+                    'Include child age context',
+                  ).appText(
+                    fontSize: 13,
+                    color: darkBlue,
+                    textAlign: TextAlign.start,
+                  ),
             ),
             CheckboxListTile(
               dense: true,
@@ -216,11 +262,16 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               value: _includeRoutineContext,
               onChanged: (bool? v) =>
                   setState(() => _includeRoutineContext = v ?? false),
-              title: 'Include routine summary'.appText(
-                fontSize: 13,
-                color: darkBlue,
-                textAlign: TextAlign.start,
-              ),
+              title:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.includeRoutineSummary,
+                    'Include routine summary',
+                  ).appText(
+                    fontSize: 13,
+                    color: darkBlue,
+                    textAlign: TextAlign.start,
+                  ),
             ),
             CheckboxListTile(
               dense: true,
@@ -229,12 +280,15 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               onChanged: (bool? v) =>
                   setState(() => _allowAnonymisedLibrary = v ?? false),
               title:
-                  'Allow anonymised version in Q&A library (optional · off by default)'
-                      .appText(
-                        fontSize: 12.5,
-                        color: greyColor6,
-                        textAlign: TextAlign.start,
-                      ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.allowAnonymisedQaOptIn,
+                    'Allow anonymised version in Q&A library (optional · off by default)',
+                  ).appText(
+                    fontSize: 12.5,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
             ),
             10.spaceH,
             GestureDetector(
@@ -242,8 +296,12 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
                 Navigator.of(context).pop();
                 context.push(RoutePaths.safetyConcern);
               },
-              child: 'Need urgent help right now? View emergency guidance ->'
-                  .appText(
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.needUrgentHelpEmergencyLink,
+                    'Need urgent help right now? View emergency guidance ->',
+                  ).appText(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: primaryColor,
@@ -256,7 +314,17 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               child: AppButton(
                 height: 48.h,
                 padding: EdgeInsets.zero,
-                title: _submitting ? 'Sending...' : 'Send private question',
+                title: _submitting
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.sendingAction,
+                        'Sending...',
+                      )
+                    : AppLocale.tr(
+                        context,
+                        LocaleKeys.sendPrivateQuestionBtn,
+                        'Send private question',
+                      ),
                 onTap: canSubmit ? _submit : () {},
               ),
             ),
@@ -302,18 +370,25 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
             ],
           ),
           6.spaceH,
-          'This question mentions an urgent symptom and cannot be queued for asynchronous review. Please contact emergency services or your pediatrician immediately.'
-              .appText(
-                fontSize: 12.5,
-                color: darkBlue,
-                height: 1.4,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.urgentSymptomCannotQueueMsg,
+            'This question mentions an urgent symptom and cannot be queued for asynchronous review. Please contact emergency services or your pediatrician immediately.',
+          ).appText(
+            fontSize: 12.5,
+            color: darkBlue,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
           10.spaceH,
           AppButton(
             height: 42.h,
             padding: EdgeInsets.zero,
-            title: 'Open urgent help options',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.openUrgentHelpOptionsBtn,
+              'Open urgent help options',
+            ),
             onTap: () {
               Navigator.of(context).pop();
               context.push(RoutePaths.safetyConcern);
@@ -334,13 +409,16 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
         border: Border.all(color: yellowColor1),
       ),
       child:
-          'For your family’s privacy, please remove phone numbers, email addresses, or website links before submitting.'
-              .appText(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: darkBlue,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.removeContactDetailsBeforeSubmitting,
+            'For your family’s privacy, please remove phone numbers, email addresses, or website links before submitting.',
+          ).appText(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
     );
   }
 }

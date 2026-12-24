@@ -95,16 +95,17 @@ class StatusPill extends StatelessWidget {
         children: [
           if (leading != null) ...[leading!, 6.spaceW],
           Flexible(
-            child: (localeKey != null
-                    ? AppLocale.tr(context, localeKey!, text)
-                    : text)
-                .appText(
-              fontSize: 12,
-              color: textColor,
-              fontWeight: FontWeight.w500,
-              textAlign: textAlign,
-              textWidthBasis: TextWidthBasis.longestLine,
-            ),
+            child:
+                (localeKey != null
+                        ? AppLocale.tr(context, localeKey!, text)
+                        : text)
+                    .appText(
+                      fontSize: 12,
+                      color: textColor,
+                      fontWeight: FontWeight.w500,
+                      textAlign: textAlign,
+                      textWidthBasis: TextWidthBasis.longestLine,
+                    ),
           ),
         ],
       ),

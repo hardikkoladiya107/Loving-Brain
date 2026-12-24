@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/milestone_content.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/milestone_model.dart';
@@ -58,16 +60,22 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
         (child != null ? 'local_child' : '');
     final String childName = (child?.childName?.trim().isNotEmpty ?? false)
         ? child!.childName!.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final String parentName =
         (preferences.getUserModel()?.parentName?.trim().isNotEmpty ?? false)
         ? preferences.getUserModel()!.parentName!.trim()
-        : 'Parent';
+        : AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
     final int? ageMonths = AgeUtils.ageInMonthsFromDob(
       child?.childDob ?? child?.expectedDueDate,
     );
     final String ageSubtitle = ageMonths != null
-        ? (ageMonths == 1 ? '1 month old' : '$ageMonths months old')
+        ? (ageMonths == 1
+              ? AppLocale.trStatic(LocaleKeys.ageOneMonthOld, '1 month old')
+              : AppLocale.trStatic(
+                  LocaleKeys.ageMonthsOld,
+                  '$ageMonths months old',
+                  namedArgs: <String, String>{'months': '$ageMonths'},
+                ))
         : AgeUtils.childAgeSubtitle(child);
 
     changeProps(
@@ -140,7 +148,12 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
     if (cid.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Please add or select a child profile first.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseAddOrSelectChildFirst,
+              'Please add or select a child profile first.',
+            ),
+          ),
         ),
       );
       return;

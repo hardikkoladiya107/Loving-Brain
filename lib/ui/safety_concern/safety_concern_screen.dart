@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
@@ -69,11 +71,27 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
   Widget build(BuildContext context) {
     final String displayNumber = EmergencyDetector.getEmergencyDisplayNumber();
     final String title = _isAcute
-        ? 'Please contact emergency services'
-        : 'Please speak with a health professional';
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.pleaseContactEmergencyServicesBtn,
+            'Please contact emergency services',
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.pleaseSpeakHealthProHeadline,
+            'Please speak with a health professional',
+          );
     final String message = _isAcute
-        ? 'Loving Brain cannot assess acute medical symptoms or emergencies. If your child is struggling to breathe, turned blue, unresponsive, or in immediate danger, call emergency services right away.'
-        : 'Loving Brain cannot assess symptoms. This sounds like something a doctor or health visitor should review. We will not generate parenting advice for this message.';
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.brainyEmergencySafetyDesc,
+            'Loving Brain cannot assess acute medical symptoms or emergencies. If your child is struggling to breathe, turned blue, unresponsive, or in immediate danger, call emergency services right away.',
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.brainySymptomRefusalDesc,
+            'Loving Brain cannot assess symptoms. This sounds like something a doctor or health visitor should review. We will not generate parenting advice for this message.',
+          );
 
     return Scaffold(
       backgroundColor: const Color(0xFFFEF8F4),
@@ -127,8 +145,17 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                         ),
                         child:
                             (_isAcute
-                                    ? 'This may need emergency attention'
-                                    : 'This may need professional attention')
+                                    ? AppLocale.tr(
+                                        context,
+                                        LocaleKeys
+                                            .thisMayNeedEmergencyAttentionTitle,
+                                        'This may need emergency attention',
+                                      )
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys.mayNeedProfessionalAttention,
+                                        'This may need professional attention',
+                                      ))
                                 .appText(
                                   fontSize: 12,
                                   color: _isAcute
@@ -165,7 +192,11 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              'You mentioned'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.youMentionedHeading,
+                                'You mentioned',
+                              ).appText(
                                 fontSize: 12,
                                 color: greyColor4,
                                 fontWeight: FontWeight.w600,
@@ -187,7 +218,12 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
               ),
               if (_isAcute) ...[
                 AppButton(
-                  title: 'Call emergency services ($displayNumber)',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.callEmergencyServicesNumber,
+                    'Call emergency services ($displayNumber)',
+                    namedArgs: <String, String>{'number': displayNumber},
+                  ),
                   backgroundColor: const Color(0xFFD32F2F),
                   textColor: Colors.white,
                   height: 52,
@@ -195,7 +231,11 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                 ),
                 12.spaceH,
                 AppButton(
-                  title: 'Read safety information',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.readSafetyInformation,
+                    'Read safety information',
+                  ),
                   backgroundColor: Colors.white,
                   textColor: const Color(0xFFD32F2F),
                   borderColor: const Color(0xFFD32F2F),
@@ -208,8 +248,18 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                     CarePartnerRepo.instance.cachedSnapshot?.clinicPartner !=
                         null) ...[
                   AppButton(
-                    title:
-                        'Contact ${CarePartnerRepo.instance.cachedSnapshot!.clinicPartner!.name}',
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.contactClinicPartnerBtn,
+                      'Contact ${CarePartnerRepo.instance.cachedSnapshot!.clinicPartner!.name}',
+                      namedArgs: <String, String>{
+                        'clinicName': CarePartnerRepo
+                            .instance
+                            .cachedSnapshot!
+                            .clinicPartner!
+                            .name,
+                      },
+                    ),
                     backgroundColor: primaryColor,
                     textColor: Colors.white,
                     height: 52,
@@ -218,10 +268,13 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                       ok = await CarePartnerRepo.instance.launchClinicBooking(
                         CarePartnerRepo.instance.cachedSnapshot!.clinicPartner!,
                       );
-                      if (!ok && mounted) {
+                      if (!ok && context.mounted) {
                         showSnackBar(
-                          message:
-                              'Could not open clinic contact link right now.',
+                          message: AppLocale.tr(
+                            context,
+                            LocaleKeys.couldNotOpenClinicContactLinkToast,
+                            'Could not open clinic contact link right now.',
+                          ),
                           type: SnackBarType.ERROR,
                         );
                       }
@@ -230,7 +283,11 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                   12.spaceH,
                 ],
                 AppButton(
-                  title: 'Read safety information',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.readSafetyInformation,
+                    'Read safety information',
+                  ),
                   backgroundColor: const Color(0xFFB45309),
                   textColor: Colors.white,
                   height: 52,
@@ -241,11 +298,16 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
               Center(
                 child: TextButton(
                   onPressed: _goBackToBrainyHome,
-                  child: 'Not now — go back to Brainy'.appText(
-                    fontSize: 14,
-                    color: greyColor9,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.notNowGoBackToBrainyLink,
+                        'Not now — go back to Brainy',
+                      ).appText(
+                        fontSize: 14,
+                        color: greyColor9,
+                        fontWeight: FontWeight.w600,
+                      ),
                 ),
               ),
               24.spaceH,

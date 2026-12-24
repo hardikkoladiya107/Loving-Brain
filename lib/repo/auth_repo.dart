@@ -1397,7 +1397,10 @@ class AuthRepo {
       if (responseData is Map && responseData['success'] == false) {
         String msg =
             responseData['message']?.toString() ??
-            AppLocale.trStatic(LocaleKeys.failedToSendOtp, 'Failed to send OTP');
+            AppLocale.trStatic(
+              LocaleKeys.failedToSendOtp,
+              'Failed to send OTP',
+            );
         if (msg.toLowerCase().contains('brevo')) {
           msg = AppLocale.trStatic(
             LocaleKeys.unableSendCodeEmail,

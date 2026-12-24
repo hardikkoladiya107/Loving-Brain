@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -32,16 +33,27 @@ class InviteRespondScreen extends StatefulWidget {
 }
 
 class _InviteRespondScreenState extends State<InviteRespondScreen> {
-  Widget _detailsCard(InviteRespondState state) {
+  Widget _detailsCard(BuildContext context, InviteRespondState state) {
     final String childName = state.childNames.trim();
     final String email = state.invitedEmailMasked.trim();
     final String role = state.role.trim();
     final List<Widget> rows = <Widget>[
       if (childName.isNotEmpty)
-        _detailRow(label: 'CARING FOR', value: childName),
-      if (email.isNotEmpty) _detailRow(label: 'INVITED AS', value: email),
+        _detailRow(
+          label: AppLocale.tr(context, LocaleKeys.caringForUpper, 'CARING FOR'),
+          value: childName,
+        ),
+      if (email.isNotEmpty)
+        _detailRow(
+          label: AppLocale.tr(context, LocaleKeys.invitedAsUpper, 'INVITED AS'),
+          value: email,
+        ),
       if (role.isNotEmpty)
-        _detailRow(label: 'YOUR ROLE', value: role, badge: true),
+        _detailRow(
+          label: AppLocale.tr(context, LocaleKeys.yourRoleUpper, 'YOUR ROLE'),
+          value: role,
+          badge: true,
+        ),
     ];
     if (rows.isEmpty) {
       return const SizedBox.shrink();
@@ -178,7 +190,11 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
             final String payload = data?.toString() ?? '';
             if (payload == 'rejected') {
               showSnackBar(
-                message: 'Invitation declined',
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.invitationDeclinedToast,
+                  'Invitation declined',
+                ),
                 type: SnackBarType.SUCCESS,
               );
               if (context.canPop()) {
@@ -215,10 +231,26 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
             !state.isLoadingPreview && state.status == 'REQUESTED';
         final String childName = state.childNames.trim().isNotEmpty
             ? state.childNames.trim()
-            : 'their child';
+            : AppLocale.tr(
+                context,
+                LocaleKeys.theirChildFallback,
+                'their child',
+              );
         final String intro = state.fromParentName.trim().isNotEmpty
-            ? '${state.fromParentName.trim()} invited you to care for $childName.'
-            : 'Review this invitation and choose accept or decline.';
+            ? AppLocale.tr(
+                context,
+                LocaleKeys.fromParentInvitedYouCareFor,
+                '${state.fromParentName.trim()} invited you to care for $childName.',
+                namedArgs: <String, String>{
+                  'parentName': state.fromParentName.trim(),
+                  'childName': childName,
+                },
+              )
+            : AppLocale.tr(
+                context,
+                LocaleKeys.reviewInvitationAcceptDeclineSub,
+                'Review this invitation and choose accept or decline.',
+              );
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
           body: Stack(
@@ -269,7 +301,11 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
                         ),
                       ),
                       24.spaceH,
-                      'Co-parent invitation'.appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.coParentInvitationTitle,
+                        'Co-parent invitation',
+                      ).appText(
                         fraunces: true,
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
@@ -290,18 +326,26 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
                           height: 1.4,
                         ),
                         20.spaceH,
-                        _detailsCard(state),
+                        _detailsCard(context, state),
                         const Spacer(),
                       ],
                       if (canRespond) ...<Widget>[
                         AppButton(
-                          title: 'Accept invitation',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.acceptInvitationBtn,
+                            'Accept invitation',
+                          ),
                           padding: EdgeInsets.zero,
                           onTap: () => cubit.accept(),
                         ),
                         12.spaceH,
                         AppButton(
-                          title: 'Decline',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.decline,
+                            'Decline',
+                          ),
                           padding: EdgeInsets.zero,
                           backgroundColor: Colors.white,
                           borderColor: const Color(0xFFE9E2DC),

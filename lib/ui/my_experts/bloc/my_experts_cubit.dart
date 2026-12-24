@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
@@ -219,8 +221,11 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
           bookings:
               CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
               <ExpertBookingModel>[res.data, ...state.bookings],
-          bookingStatus: const ApiResultStatus.data(
-            data: '1-on-1 specialist booking saved.',
+          bookingStatus: ApiResultStatus.data(
+            data: AppLocale.trStatic(
+              LocaleKeys.oneOnOneBookingSavedToast,
+              '1-on-1 specialist booking saved.',
+            ),
           ),
         );
       } else if (res is Error<ExpertBookingModel>) {
@@ -243,7 +248,10 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
       changeProps(
         bookingStatus: ApiResultStatus.error(
           error: Exception(
-            'Please enter the agreed non-medical routine step before saving.',
+            AppLocale.trStatic(
+              LocaleKeys.enterAgreedNonMedicalStepError,
+              'Please enter the agreed non-medical routine step before saving.',
+            ),
           ),
         ),
       );
@@ -262,8 +270,11 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
           bookings:
               CarePartnerRepo.instance.cachedSnapshot?.expertBookings ??
               state.bookings,
-          bookingStatus: const ApiResultStatus.data(
-            data: 'Session marked completed and plan synced to Journey.',
+          bookingStatus: ApiResultStatus.data(
+            data: AppLocale.trStatic(
+              LocaleKeys.sessionCompletedPlanSyncedToast,
+              'Session marked completed and plan synced to Journey.',
+            ),
           ),
         );
       } else if (res is Error<bool>) {

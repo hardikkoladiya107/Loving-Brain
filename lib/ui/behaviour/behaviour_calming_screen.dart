@@ -33,11 +33,7 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
             context,
             LocaleKeys.gladThingsSettled,
             'Glad things settled',
-          ).appText(
-            fontSize: 20,
-            fraunces: true,
-            color: darkBlue,
-          ),
+          ).appText(fontSize: 20, fraunces: true, color: darkBlue),
           content: AppLocale.tr(
             context,
             LocaleKeys.returnOrNoteWhatHelped,
@@ -53,12 +49,9 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
               },
               child: AppLocale.tr(
                 context,
-                LocaleKeys.backToBehaviourButton,
+                LocaleKeys.backToBehaviourLink,
                 'Back to Behaviour',
-              ).appText(
-                color: greyColor6,
-                fontWeight: FontWeight.w600,
-              ),
+              ).appText(color: greyColor6, fontWeight: FontWeight.w600),
             ),
             TextButton(
               onPressed: () async {
@@ -72,10 +65,7 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                 context,
                 LocaleKeys.logWhatHelpedBtn,
                 'Log what helped',
-              ).appText(
-                color: secondaryColor,
-                fontWeight: FontWeight.w700,
-              ),
+              ).appText(color: secondaryColor, fontWeight: FontWeight.w700),
             ),
           ],
         );
@@ -279,15 +269,16 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                     RoutePaths.brainyConversation,
                     extra: BrainyEntryContext.gettingStarted(),
                   ),
-                  child: AppLocale.tr(
-                    context,
-                    LocaleKeys.askBrainyAction,
-                    'Ask Brainy',
-                  ).appText(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF4F467A),
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.askBrainyAction,
+                        'Ask Brainy',
+                      ).appText(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF4F467A),
+                      ),
                 ),
               ),
               Center(
@@ -301,15 +292,16 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                     size: 16.sp,
                     color: const Color(0xFFB54224),
                   ),
-                  label: AppLocale.tr(
-                    context,
-                    LocaleKeys.urgentConcernGetImmediateHelp,
-                    'Urgent concern? Get immediate help',
-                  ).appText(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFFB54224),
-                  ),
+                  label:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.urgentConcernGetImmediateHelp,
+                        'Urgent concern? Get immediate help',
+                      ).appText(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFB54224),
+                      ),
                 ),
               ),
             ],

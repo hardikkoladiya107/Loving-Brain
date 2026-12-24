@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -42,7 +41,7 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime target = DateTime(dt.year, dt.month, dt.day);
-    final String timeStr = DateFormat('h:mm a').format(dt);
+    final String timeStr = AppLocale.formatDate(dt, 'h:mm a', context: context);
     if (target == today) {
       return AppLocale.tr(
         context,
@@ -51,7 +50,7 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
         namedArgs: <String, String>{'time': timeStr},
       );
     }
-    return '${DateFormat('d MMM').format(dt)}, $timeStr';
+    return '${AppLocale.formatDate(dt, 'd MMM', context: context)}, $timeStr';
   }
 
   Future<void> _openAddNoteDialog(
@@ -100,14 +99,15 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                     TextButton(
                       onPressed: () =>
                           Navigator.pop(dialogContext, ctrl.text.trim()),
-                      child: AppLocale.tr(
-                        dialogContext,
-                        LocaleKeys.postNoteButton,
-                        'Post note',
-                      ).appText(
-                        color: secondaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            dialogContext,
+                            LocaleKeys.postNoteButton,
+                            'Post note',
+                          ).appText(
+                            color: secondaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ],
                 );
@@ -288,8 +288,8 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                           'Latest sleep',
                                         ),
                                   subtitle: sleep.isStillSleeping
-                                      ? '${DateFormat('h:mm a').format(sleep.bedTime)} – ${AppLocale.tr(context, LocaleKeys.stillSleepingLabel, 'Still sleeping')}'
-                                      : '${DateFormat('h:mm a').format(sleep.bedTime)} – ${DateFormat('h:mm a').format(sleep.wakeTime)}',
+                                      ? '${AppLocale.formatDate(sleep.bedTime, 'h:mm a', context: context)} – ${AppLocale.tr(context, LocaleKeys.stillSleepingLabel, 'Still sleeping')}'
+                                      : '${AppLocale.formatDate(sleep.bedTime, 'h:mm a', context: context)} – ${AppLocale.formatDate(sleep.wakeTime, 'h:mm a', context: context)}',
                                   attribution:
                                       sleep.caregiverName.trim().isNotEmpty
                                       ? sleep.caregiverName
@@ -315,7 +315,7 @@ class _FamilyHomeScreenState extends State<FamilyHomeScreen> {
                                     'Last feeding',
                                   ),
                                   subtitle:
-                                      '${DateFormat('h:mm a').format(feed.timestamp)} · ${feed.displayTitle}',
+                                      '${AppLocale.formatDate(feed.timestamp, 'h:mm a', context: context)} · ${feed.displayTitle}',
                                   attribution:
                                       feed.caregiverName.trim().isNotEmpty
                                       ? feed.caregiverName

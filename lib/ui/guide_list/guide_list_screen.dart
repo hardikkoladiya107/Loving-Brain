@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -86,29 +88,34 @@ class _GuideListScreenState extends State<GuideListScreen> {
                 ),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  child: "Available guides".appText(
-                    fontSize: 32,
-                    color: greyColor9,
-                    fraunces: true,
-                  ),
+                  child: AppLocale.tr(
+                    context,
+                    LocaleKeys.availableGuidesTitle,
+                    "Available guides",
+                  ).appText(fontSize: 32, color: greyColor9, fraunces: true),
                 ),
                 8.spaceH,
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.w),
-                  child: widget.supportArea.appText(
-                    fontSize: 14,
-                    color: greyColor,
-                  ),
+                  child: _localizedSupportArea(
+                    context,
+                    widget.supportArea,
+                  ).appText(fontSize: 14, color: greyColor),
                 ),
                 24.spaceH,
                 Expanded(
                   child: state.guides.isEmpty
                       ? Center(
-                          child: "No guides available right now.".appText(
-                            fontSize: 16,
-                            color: greyColor,
-                            textAlign: TextAlign.center,
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.noGuidesAvailableRightNow,
+                                "No guides available right now.",
+                              ).appText(
+                                fontSize: 16,
+                                color: greyColor,
+                                textAlign: TextAlign.center,
+                              ),
                         )
                       : ListView.separated(
                           padding: EdgeInsets.symmetric(
@@ -191,7 +198,11 @@ class _GuideCard extends StatelessWidget {
                           size: 14.sp,
                         ),
                         4.spaceW,
-                        "Verified".appText(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.verifiedBadge,
+                          "Verified",
+                        ).appText(
                           fontSize: 11,
                           color: const Color(0xFF43A047),
                           fontWeight: FontWeight.w600,
@@ -209,7 +220,9 @@ class _GuideCard extends StatelessWidget {
               runSpacing: 8.h,
               children: <Widget>[
                 ...guide.languages.map((String lang) => _chip(lang)),
-                ...guide.supportAreas.map((String area) => _chip(area)),
+                ...guide.supportAreas.map(
+                  (String area) => _chip(_localizedSupportArea(context, area)),
+                ),
               ],
             ),
           ],
@@ -228,5 +241,25 @@ class _GuideCard extends StatelessWidget {
       ),
       child: text.appText(fontSize: 12, color: greyColor9),
     );
+  }
+}
+
+String _localizedSupportArea(BuildContext context, String area) {
+  switch (area.trim().toLowerCase()) {
+    case 'sleep':
+    case 'sleep & routine':
+    case 'sleep guidance':
+      return AppLocale.tr(context, LocaleKeys.sleepTitle, area);
+    case 'behaviour':
+    case 'behavior':
+    case 'tantrum & behaviour':
+      return AppLocale.tr(context, LocaleKeys.behaviourTitle, area);
+    case 'parent wellbeing':
+      return AppLocale.tr(context, LocaleKeys.parentWellbeingLabel, area);
+    case 'co-parenting':
+    case 'co-parenting support':
+      return AppLocale.tr(context, LocaleKeys.coparentingSupportTitle, area);
+    default:
+      return area;
   }
 }

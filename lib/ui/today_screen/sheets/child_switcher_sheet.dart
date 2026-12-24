@@ -363,17 +363,18 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                     ),
                     8.spaceW,
                     Flexible(
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.addAnotherChildButton,
-                        '+ Add another child',
-                      ).appText(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        color: greyColor9,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.addAnotherChildButton,
+                            '+ Add another child',
+                          ).appText(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: greyColor9,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                     ),
                   ],
                 ),
@@ -414,17 +415,18 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                       ),
                       8.spaceW,
                       Flexible(
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.editActiveChildProfile,
-                          'Edit active child profile',
-                        ).appText(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: primaryColor,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.editActiveChildProfile,
+                              'Edit active child profile',
+                            ).appText(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: primaryColor,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                       ),
                     ],
                   ),

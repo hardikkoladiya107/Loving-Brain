@@ -488,14 +488,15 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                   child: Row(
                     children: <Widget>[
                       Expanded(
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.coursePlanGuidesCount,
-                          'Course plan (${program.lessons.length} guides)',
-                          namedArgs: <String, String>{
-                            'count': program.lessons.length.toString(),
-                          },
-                        ).appText(
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.coursePlanGuidesCount,
+                              'Course plan (${program.lessons.length} guides)',
+                              namedArgs: <String, String>{
+                                'count': program.lessons.length.toString(),
+                              },
+                            ).appText(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               color: darkBlue,
@@ -565,15 +566,16 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             ),
           ),
           onPressed: () => _openLessonSheet(context, modeData, previewLesson),
-          child: AppLocale.tr(
-            context,
-            LocaleKeys.previewALessonButton,
-            'Preview a lesson',
-          ).appText(
-            fontSize: 14.5,
-            fontWeight: FontWeight.w700,
-            color: darkBlue,
-          ),
+          child:
+              AppLocale.tr(
+                context,
+                LocaleKeys.previewALessonButton,
+                'Preview a lesson',
+              ).appText(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: darkBlue,
+              ),
         ),
         10.spaceH,
         AppButton(
@@ -810,15 +812,12 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                         color: const Color(0xFFF3F2FF),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.freeBadge,
-                        'Free',
-                      ).appText(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: secondaryColor,
-                      ),
+                      child: AppLocale.tr(context, LocaleKeys.freeBadge, 'Free')
+                          .appText(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: secondaryColor,
+                          ),
                     ),
                   ] else if (!lesson.isPreview &&
                       !modeData.hasFullAccess) ...<Widget>[
@@ -831,15 +830,12 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                         color: const Color(0xFFFFF4E5),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.plusBadge,
-                        'Plus',
-                      ).appText(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: primaryColor,
-                      ),
+                      child: AppLocale.tr(context, LocaleKeys.plusBadge, 'Plus')
+                          .appText(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: primaryColor,
+                          ),
                     ),
                   ],
                 ],

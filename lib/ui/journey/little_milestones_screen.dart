@@ -41,6 +41,35 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
     });
   }
 
+  String _localizedDomain(BuildContext context, String domain) {
+    switch (domain) {
+      case 'All':
+        return AppLocale.tr(context, LocaleKeys.allFilterLabel, 'All');
+      case 'Movement':
+        return AppLocale.tr(context, LocaleKeys.msDomainMovement, 'Movement');
+      case 'Communication':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.msDomainCommunication,
+          'Communication',
+        );
+      case 'Social & bonding':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.msDomainSocialBonding,
+          'Social & bonding',
+        );
+      case 'Daily skills':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.msDomainDailySkills,
+          'Daily skills',
+        );
+      default:
+        return domain;
+    }
+  }
+
   String _statusLabel(BuildContext context, MilestoneObservationStatus status) {
     switch (status) {
       case MilestoneObservationStatus.noticed:
@@ -93,7 +122,11 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
         state.saveStatus.whenOrNull(
           data: (_) {
             showSnackBar(
-              message: 'Observation saved.',
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.observationSavedToast,
+                'Observation saved.',
+              ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -157,7 +190,12 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                               child:
                                   (state.ageSubtitle.isNotEmpty
                                           ? state.ageSubtitle
-                                          : 'Every child unfolds gently')
+                                          : AppLocale.tr(
+                                              context,
+                                              LocaleKeys
+                                                  .everyChildUnfoldsGentlyTitle,
+                                              'Every child unfolds gently',
+                                            ))
                                       .appText(
                                         fontSize: 20,
                                         fraunces: true,
@@ -175,22 +213,33 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(14.r),
                               ),
-                              child: '$noticedCount noticed'.appText(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: secondaryColor,
-                              ),
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.noticedCountBadge,
+                                    '$noticedCount noticed',
+                                    namedArgs: <String, String>{
+                                      'count': '$noticedCount',
+                                    },
+                                  ).appText(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: secondaryColor,
+                                  ),
                             ),
                           ],
                         ),
                         6.spaceH,
-                        'Milestones stay "Not answered" until you confirm what you’ve observed. We never assume a milestone from age alone.'
-                            .appText(
-                              fontSize: 12.5,
-                              color: const Color(0xFF6B5924),
-                              height: 1.4,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.milestonesStayNotAnsweredNote,
+                          'Milestones stay "Not answered" until you confirm what you’ve observed. We never assume a milestone from age alone.',
+                        ).appText(
+                          fontSize: 12.5,
+                          color: const Color(0xFF6B5924),
+                          height: 1.4,
+                          textAlign: TextAlign.start,
+                        ),
                       ],
                     ),
                   ),
@@ -219,7 +268,7 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                                       : const Color(0xFFE6DFD8),
                                 ),
                               ),
-                              child: domain.appText(
+                              child: _localizedDomain(context, domain).appText(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
                                 color: selected ? Colors.white : darkBlue,
@@ -242,12 +291,21 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                         border: Border.all(color: const Color(0xFFF0E9E2)),
                       ),
                       child:
-                          'No prompts in "${state.selectedDomain}" for this age yet. Try All to view all current milestones.'
-                              .appText(
-                                fontSize: 13.5,
-                                color: greyColor6,
-                                textAlign: TextAlign.start,
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.noPromptsInDomainForAgeEmpty,
+                            'No prompts in "${state.selectedDomain}" for this age yet. Try All to view all current milestones.',
+                            namedArgs: <String, String>{
+                              'domain': _localizedDomain(
+                                context,
+                                state.selectedDomain,
                               ),
+                            },
+                          ).appText(
+                            fontSize: 13.5,
+                            color: greyColor6,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
                   ...items.map((MilestoneDefinition item) {
                     final MilestoneObservationModel? obs =
@@ -337,13 +395,20 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                                 ],
                               ),
                               8.spaceH,
-                              '${item.domain} · ${item.ageRangeMonths} months'
-                                  .appText(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: secondaryColor,
-                                    textAlign: TextAlign.start,
-                                  ),
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.domainAgeRangeMonthsSub,
+                                '${item.domain} · ${item.ageRangeMonths} months',
+                                namedArgs: <String, String>{
+                                  'domain': item.domain,
+                                  'range': item.ageRangeMonths,
+                                },
+                              ).appText(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: secondaryColor,
+                                textAlign: TextAlign.start,
+                              ),
                               4.spaceH,
                               item.whatThisMeans.appText(
                                 fontSize: 13,
@@ -355,7 +420,14 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                                       MilestoneObservationStatus.notAnswered &&
                                   observerName.isNotEmpty) ...<Widget>[
                                 6.spaceH,
-                                'Observed by $observerName'.appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.observedByNameLabel,
+                                  'Observed by $observerName',
+                                  namedArgs: <String, String>{
+                                    'name': observerName,
+                                  },
+                                ).appText(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                   color: greyColor6,
@@ -377,13 +449,16 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                       borderRadius: BorderRadius.circular(18.r),
                     ),
                     child:
-                        'Every child grows at their own pace. If you ever have questions about speech, movement, or everyday skills, talk with your pediatrician.'
-                            .appText(
-                              fontSize: 12.5,
-                              color: greyColor6,
-                              height: 1.4,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.everyChildGrowsOwnPaceDisclaimer,
+                          'Every child grows at their own pace. If you ever have questions about speech, movement, or everyday skills, talk with your pediatrician.',
+                        ).appText(
+                          fontSize: 12.5,
+                          color: greyColor6,
+                          height: 1.4,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
                 ],
               ),

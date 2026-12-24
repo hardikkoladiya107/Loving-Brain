@@ -189,16 +189,17 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                           ),
                           12.spaceW,
                           Expanded(
-                            child: AppLocale.tr(
-                              context,
-                              LocaleKeys.historyKept30DaysNote,
-                              "History is kept for 30 days to help provide better insights.",
-                            ).appText(
-                              fontSize: 12,
-                              color: greyColor,
-                              textAlign: TextAlign.start,
-                              height: 1.4,
-                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.historyKept30DaysNote,
+                                  "History is kept for 30 days to help provide better insights.",
+                                ).appText(
+                                  fontSize: 12,
+                                  color: greyColor,
+                                  textAlign: TextAlign.start,
+                                  height: 1.4,
+                                ),
                           ),
                         ],
                       ),
@@ -469,11 +470,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     context,
                     LocaleKeys.deleteConversationTitle,
                     "Delete conversation?",
-                  ).appText(
-                    fontSize: 22,
-                    color: greyColor9,
-                    fraunces: true,
-                  ),
+                  ).appText(fontSize: 22, color: greyColor9, fraunces: true),
                   10.spaceH,
                   AppLocale.tr(
                     context,

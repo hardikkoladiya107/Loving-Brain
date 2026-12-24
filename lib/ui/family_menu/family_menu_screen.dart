@@ -56,11 +56,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
           'Primary Parent',
         );
       case 'Grandparent':
-        return AppLocale.tr(
-          context,
-          LocaleKeys.roleGrandparent,
-          'Grandparent',
-        );
+        return AppLocale.tr(context, LocaleKeys.roleGrandparent, 'Grandparent');
       case 'Nanny':
         return AppLocale.tr(context, LocaleKeys.roleNanny, 'Nanny');
       case 'Mother':
@@ -523,18 +519,20 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                         12.r,
                                                       ),
                                                 ),
-                                                child: AppLocale.tr(
-                                                  context,
-                                                  LocaleKeys
-                                                      .waitingForAcceptance,
-                                                  'Waiting for acceptance',
-                                                ).appText(
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: const Color(
-                                                    0xFF7D5A00,
-                                                  ),
-                                                ),
+                                                child:
+                                                    AppLocale.tr(
+                                                      context,
+                                                      LocaleKeys
+                                                          .waitingForAcceptance,
+                                                      'Waiting for acceptance',
+                                                    ).appText(
+                                                      fontSize: 11.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: const Color(
+                                                        0xFF7D5A00,
+                                                      ),
+                                                    ),
                                               ),
                                             ],
                                           ),
@@ -574,18 +572,19 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                 );
                                               }
                                             },
-                                            child: AppLocale.tr(
-                                              context,
-                                              LocaleKeys.copyCodeAction,
-                                              'Copy code ${c.inviteCode}',
-                                              namedArgs: <String, String>{
-                                                'code': c.inviteCode,
-                                              },
-                                            ).appText(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: secondaryColor,
-                                            ),
+                                            child:
+                                                AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.copyCodeAction,
+                                                  'Copy code ${c.inviteCode}',
+                                                  namedArgs: <String, String>{
+                                                    'code': c.inviteCode,
+                                                  },
+                                                ).appText(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: secondaryColor,
+                                                ),
                                           )
                                         else
                                           TextButton(
@@ -626,15 +625,16 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                 );
                                               }
                                             },
-                                            child: AppLocale.tr(
-                                              context,
-                                              LocaleKeys.resendInviteButton,
-                                              'Resend invite',
-                                            ).appText(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: secondaryColor,
-                                            ),
+                                            child:
+                                                AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.resendInviteButton,
+                                                  'Resend invite',
+                                                ).appText(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: secondaryColor,
+                                                ),
                                           ),
                                         TextButton(
                                           onPressed: () async {
@@ -648,15 +648,16 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                   .init();
                                             }
                                           },
-                                          child: AppLocale.tr(
-                                            context,
-                                            LocaleKeys.cancel,
-                                            'Cancel',
-                                          ).appText(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: const Color(0xFFD96443),
-                                          ),
+                                          child:
+                                              AppLocale.tr(
+                                                context,
+                                                LocaleKeys.cancel,
+                                                'Cancel',
+                                              ).appText(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: const Color(0xFFD96443),
+                                              ),
                                         ),
                                       ],
                                     ),
@@ -824,11 +825,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                   dialogContext,
                   LocaleKeys.leaveFamilyConfirmTitle,
                   'Leave family?',
-                ).appText(
-                  fontSize: 20,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                ).appText(fontSize: 20, color: greyColor9, fraunces: true),
                 8.spaceH,
                 AppLocale.tr(
                   dialogContext,
@@ -925,11 +922,7 @@ void showPrimaryParentInfoDialog(BuildContext context, String parentName) {
                   dialogContext,
                   LocaleKeys.rolePrimaryParent,
                   'Primary Parent',
-                ).appText(
-                  fontSize: 20,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                ).appText(fontSize: 20, color: greyColor9, fraunces: true),
                 10.spaceH,
                 AppLocale.tr(
                   dialogContext,

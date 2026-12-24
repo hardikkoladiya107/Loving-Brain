@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -39,13 +38,30 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
 
   String _formatNapRange(SleepLogModel? nap) {
     if (nap == null) {
-      return 'No nap recorded yet';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.noNapRecordedYet,
+        'No nap recorded yet',
+      );
     }
-    final String startStr = DateFormat('h:mm a').format(nap.bedTime);
+    final String startStr = AppLocale.formatDate(
+      nap.bedTime,
+      'h:mm a',
+      context: context,
+    );
     if (nap.isStillSleeping) {
-      return 'Sleeping since $startStr';
+      return AppLocale.tr(
+        context,
+        LocaleKeys.sleepingSinceTime,
+        'Sleeping since $startStr',
+        namedArgs: <String, String>{'time': startStr},
+      );
     }
-    final String endStr = DateFormat('h:mm a').format(nap.wakeTime);
+    final String endStr = AppLocale.formatDate(
+      nap.wakeTime,
+      'h:mm a',
+      context: context,
+    );
     return '$startStr – $endStr';
   }
 
@@ -99,7 +115,11 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16.w),
                     child: AppButton(
-                      title: 'View details',
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.viewDetailsBtn,
+                        'View details',
+                      ),
                       onTap: () {
                         context.push(RoutePaths.sleepDetails);
                       },
@@ -204,15 +224,35 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
     SleepForecastState state,
     TonightPlanStep? leadStep,
   ) {
-    final String timeTitle = (leadStep?.timeLabel ?? '').trim().isNotEmpty
-        ? 'Around ${leadStep!.timeLabel}'
-        : 'Around ${state.windowStart}';
+    final String? leadTimeLabel = leadStep?.timeLabel;
+    final String timeTitle = (leadTimeLabel ?? '').trim().isNotEmpty
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.aroundTimeLabel,
+            'Around $leadTimeLabel',
+            namedArgs: <String, String>{'time': leadTimeLabel!},
+          )
+        : AppLocale.tr(
+            context,
+            LocaleKeys.aroundTimeLabel,
+            'Around ${state.windowStart}',
+            namedArgs: <String, String>{'time': state.windowStart},
+          );
     final String actionText = (leadStep?.title ?? '').trim().isNotEmpty
         ? leadStep!.title
-        : 'Start your usual bedtime routine.';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.startUsualBedtimeRoutine,
+            'Start your usual bedtime routine.',
+          );
     final String helperNote = (leadStep?.subtitle ?? '').trim().isNotEmpty
         ? leadStep!.subtitle
-        : 'If ${state.childName} seems sleepy earlier, start sooner.';
+        : AppLocale.tr(
+            context,
+            LocaleKeys.startSoonerIfSleepy,
+            'If ${state.childName} seems sleepy earlier, start sooner.',
+            namedArgs: <String, String>{'childName': state.childName},
+          );
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w),

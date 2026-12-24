@@ -5,6 +5,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
@@ -194,8 +196,16 @@ class OfflineSyncRepo {
                     .add(<String, dynamic>{
                       'type': 'quick_note',
                       'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                      'title': 'Quick note',
-                      'subtitle': noteText.isNotEmpty ? noteText : 'Voice note',
+                      'title': AppLocale.trStatic(
+                        LocaleKeys.quickNoteTitle,
+                        'Quick note',
+                      ),
+                      'subtitle': noteText.isNotEmpty
+                          ? noteText
+                          : AppLocale.trStatic(
+                              LocaleKeys.chipVoiceNote,
+                              'Voice note',
+                            ),
                       if (author.isNotEmpty) 'authorName': author,
                       if (item.payload['audioLocalPath'] != null)
                         'audioLocalPath': item.payload['audioLocalPath'],
@@ -270,9 +280,26 @@ class OfflineSyncRepo {
                   .add(<String, dynamic>{
                     'type': 'sleep_log',
                     'timestamp': Timestamp.fromDate(wakeTime.toUtc()),
-                    'title': 'Sleep update',
-                    'subtitle':
-                        '${TimelineEventModel.formatSleepDuration(durationMins)} • Quality: ${qualityIdx + 1}/5${isNightWaking ? " • Night waking" : ""}',
+                    'title': AppLocale.trStatic(
+                      LocaleKeys.sleepUpdateSheetTitle,
+                      'Sleep update',
+                    ),
+                    'subtitle': AppLocale.trStatic(
+                      LocaleKeys.sleepLogSummaryLine,
+                      '${TimelineEventModel.formatSleepDuration(durationMins)} • Quality: ${qualityIdx + 1}/5${isNightWaking ? " • Night waking" : ""}',
+                      namedArgs: <String, String>{
+                        'duration': TimelineEventModel.formatSleepDuration(
+                          durationMins,
+                        ),
+                        'quality': '${qualityIdx + 1}',
+                        'nightWaking': isNightWaking
+                            ? AppLocale.trStatic(
+                                LocaleKeys.nightWakingSuffix,
+                                ' • Night waking',
+                              )
+                            : '',
+                      },
+                    ),
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,
                     'childId': childId,
@@ -305,7 +332,10 @@ class OfflineSyncRepo {
 
               final String whatHappened =
                   (item.payload['whatHappened'] as String?)?.trim() ??
-                  'Behaviour check-in';
+                  AppLocale.trStatic(
+                    LocaleKeys.behaviourCheckInEvent,
+                    'Behaviour check-in',
+                  );
               final List<dynamic> triggers =
                   (item.payload['triggers'] as List<dynamic>?) ?? <dynamic>[];
               final String triggersStr = triggers.isNotEmpty
@@ -314,7 +344,11 @@ class OfflineSyncRepo {
               final String whatHelped =
                   (item.payload['whatHelped'] as String?)?.trim() ?? '';
               final String helpedStr = whatHelped.isNotEmpty
-                  ? ' • Helped: $whatHelped'
+                  ? AppLocale.trStatic(
+                      LocaleKeys.offlineHelpedSuffix,
+                      ' • Helped: $whatHelped',
+                      namedArgs: <String, String>{'helped': whatHelped},
+                    )
                   : '';
 
               await childrenCollection
@@ -323,7 +357,10 @@ class OfflineSyncRepo {
                   .add(<String, dynamic>{
                     'type': 'tantrum_log',
                     'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                    'title': 'Tantrum update',
+                    'title': AppLocale.trStatic(
+                      LocaleKeys.tantrumUpdateSheetTitle,
+                      'Tantrum update',
+                    ),
                     'subtitle': '$whatHappened$triggersStr$helpedStr',
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,
@@ -366,7 +403,10 @@ class OfflineSyncRepo {
                   .add(<String, dynamic>{
                     'type': 'health_log',
                     'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                    'title': 'Health update',
+                    'title': AppLocale.trStatic(
+                      LocaleKeys.healthUpdateSheetTitle,
+                      'Health update',
+                    ),
                     'subtitle': '${issues.join(", ")}$notesPart',
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,
@@ -405,7 +445,11 @@ class OfflineSyncRepo {
                   .add(<String, dynamic>{
                     'type': 'feeding_log',
                     'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                    'title': 'Feeding update ($feedType)',
+                    'title': AppLocale.trStatic(
+                      LocaleKeys.feedingUpdateWithType,
+                      'Feeding update ($feedType)',
+                      namedArgs: <String, String>{'type': feedType},
+                    ),
                     'subtitle':
                         (item.payload['notes'] as String?)?.trim() ?? '',
                     'createdAt': FieldValue.serverTimestamp(),
@@ -474,8 +518,15 @@ class OfflineSyncRepo {
                   .add(<String, dynamic>{
                     'type': 'mood_log',
                     'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                    'title': 'Mood check-in',
-                    'subtitle': 'Child: $childMood',
+                    'title': AppLocale.trStatic(
+                      LocaleKeys.timelineMoodCheckIn,
+                      'Mood check-in',
+                    ),
+                    'subtitle': AppLocale.trStatic(
+                      LocaleKeys.childColonMood,
+                      'Child: $childMood',
+                      namedArgs: <String, String>{'mood': childMood},
+                    ),
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,
                     'childId': childId,

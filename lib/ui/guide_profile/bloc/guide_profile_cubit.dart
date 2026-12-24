@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
@@ -67,7 +69,12 @@ class GuideProfileCubit extends Cubit<GuideProfileState> {
         guide: null,
         updateGuide: true,
         fetchStatus: ApiResultStatus.error(
-          error: Exception('Guide is no longer available'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.guideNoLongerAvailable,
+              'Guide is no longer available',
+            ),
+          ),
         ),
       );
     }

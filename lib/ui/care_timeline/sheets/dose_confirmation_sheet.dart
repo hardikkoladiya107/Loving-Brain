@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -192,13 +194,21 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       InfoChip(
-                        chipTitle: 'VISIT ATTENDED',
+                        chipTitle: AppLocale.tr(
+                          context,
+                          LocaleKeys.visitAttendedUpper,
+                          'VISIT ATTENDED',
+                        ),
                         iconData: Icons.check_circle_rounded,
                         bgColor: const Color(0xFFEAF7EF),
                         color: greenColor,
                       ),
                       8.spaceH,
-                      'What was given today?'.appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.whatWasGivenTodayTitle,
+                        'What was given today?',
+                      ).appText(
                         fontSize: 22,
                         fraunces: true,
                         color: darkBlue,
@@ -217,7 +227,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                 12.spaceW,
                 Semantics(
                   button: true,
-                  label: 'Close dose checklist',
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.closeDoseChecklistLabel,
+                    'Close dose checklist',
+                  ),
                   child: BaseButton(
                     key: const ValueKey<String>('dose_sheet_close_button'),
                     onTap: () =>
@@ -261,15 +275,28 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                     8.spaceW,
                     Expanded(
                       child:
-                          'Clinic visit date: ${DateFormat('d MMM yyyy').format(_visitAttendedAt)}'
-                              .appText(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: darkBlue,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.clinicVisitDateValue,
+                            'Clinic visit date: ${DateFormat('d MMM yyyy').format(_visitAttendedAt)}',
+                            namedArgs: <String, String>{
+                              'date': DateFormat(
+                                'd MMM yyyy',
+                                Localizations.localeOf(context).languageCode,
+                              ).format(_visitAttendedAt),
+                            },
+                          ).appText(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
-                    'Change'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.changeAction,
+                      'Change',
+                    ).appText(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: secondaryColor,
@@ -294,13 +321,16 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                           border: Border.all(color: const Color(0xFFEAE2DA)),
                         ),
                         child:
-                            'Attendance has been recorded for this care stage. Confirm if a follow-up visit is needed below.'
-                                .appText(
-                                  fontSize: 13,
-                                  color: greyColor6,
-                                  textAlign: TextAlign.start,
-                                  height: 1.4,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.attendanceRecordedConfirmFollowUpDesc,
+                              'Attendance has been recorded for this care stage. Confirm if a follow-up visit is needed below.',
+                            ).appText(
+                              fontSize: 13,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                              height: 1.4,
+                            ),
                       )
                     else
                       ...items.map((RoutineVaccineItemModel item) {
@@ -353,7 +383,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                 runSpacing: 6.h,
                                 children: <Widget>[
                                   _statusOptionChip(
-                                    label: 'Given',
+                                    label: AppLocale.tr(
+                                      context,
+                                      LocaleKeys.doseGivenOption,
+                                      'Given',
+                                    ),
                                     selected:
                                         current == VaccineDoseStatus.given,
                                     activeColor: greenColor,
@@ -363,7 +397,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                     ),
                                   ),
                                   _statusOptionChip(
-                                    label: 'Deferred',
+                                    label: AppLocale.tr(
+                                      context,
+                                      LocaleKeys.doseDeferredOption,
+                                      'Deferred',
+                                    ),
                                     selected:
                                         current == VaccineDoseStatus.deferred,
                                     activeColor: const Color(0xFFB45309),
@@ -373,7 +411,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                     ),
                                   ),
                                   _statusOptionChip(
-                                    label: 'Not Given',
+                                    label: AppLocale.tr(
+                                      context,
+                                      LocaleKeys.doseNotGivenOption,
+                                      'Not Given',
+                                    ),
                                     selected:
                                         current == VaccineDoseStatus.notGiven,
                                     activeColor: secondaryColor,
@@ -383,7 +425,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                     ),
                                   ),
                                   _statusOptionChip(
-                                    label: 'Unknown',
+                                    label: AppLocale.tr(
+                                      context,
+                                      LocaleKeys.triggerUnknown,
+                                      'Unknown',
+                                    ),
                                     selected:
                                         current == VaccineDoseStatus.unknown,
                                     activeColor: greyColor,
@@ -400,13 +446,24 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                 InkWell(
                                   onTap: () => _pickDoseGivenDate(item.doseId),
                                   child:
-                                      'Given on ${DateFormat('d MMM yyyy').format(givenDate)} (tap to edit)'
-                                          .appText(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w600,
-                                            color: greenColor,
-                                            textAlign: TextAlign.start,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.givenOnDateTapToEdit,
+                                        'Given on ${DateFormat('d MMM yyyy').format(givenDate)} (tap to edit)',
+                                        namedArgs: <String, String>{
+                                          'date': DateFormat(
+                                            'd MMM yyyy',
+                                            Localizations.localeOf(
+                                              context,
+                                            ).languageCode,
+                                          ).format(givenDate),
+                                        },
+                                      ).appText(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: greenColor,
+                                        textAlign: TextAlign.start,
+                                      ),
                                 ),
                               ],
                             ],
@@ -426,21 +483,27 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            'Open / deferred doses stay visible in Next Up'
-                                .appText(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: darkBlue,
-                                  textAlign: TextAlign.start,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.openDeferredStayInNextUpTitle,
+                              'Open / deferred doses stay visible in Next Up',
+                            ).appText(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                             4.spaceH,
-                            'Only enter a follow-up date if your clinic gave you a specific date. LovingBrain never guesses a catch-up date.'
-                                .appText(
-                                  fontSize: 12,
-                                  color: greyColor6,
-                                  textAlign: TextAlign.start,
-                                  height: 1.35,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.onlyEnterConfirmedFollowUpRule,
+                              'Only enter a follow-up date if your clinic gave you a specific date. LovingBrain never guesses a catch-up date.',
+                            ).appText(
+                              fontSize: 12,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                              height: 1.35,
+                            ),
                             10.spaceH,
                             Row(
                               children: <Widget>[
@@ -460,8 +523,26 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                     ),
                                     child:
                                         (_clinicFollowupAt != null
-                                                ? 'Follow-up: ${DateFormat('d MMM yyyy').format(_clinicFollowupAt!)}'
-                                                : 'Add clinic-confirmed follow-up date')
+                                                ? AppLocale.tr(
+                                                    context,
+                                                    LocaleKeys
+                                                        .followUpDateValue,
+                                                    'Follow-up: ${DateFormat('d MMM yyyy').format(_clinicFollowupAt!)}',
+                                                    namedArgs: <String, String>{
+                                                      'date': DateFormat(
+                                                        'd MMM yyyy',
+                                                        Localizations.localeOf(
+                                                          context,
+                                                        ).languageCode,
+                                                      ).format(_clinicFollowupAt!),
+                                                    },
+                                                  )
+                                                : AppLocale.tr(
+                                                    context,
+                                                    LocaleKeys
+                                                        .addClinicConfirmedFollowUpDateBtn,
+                                                    'Add clinic-confirmed follow-up date',
+                                                  ))
                                             .appText(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w700,
@@ -472,7 +553,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                 if (_clinicFollowupAt != null) ...<Widget>[
                                   8.spaceW,
                                   IconButton(
-                                    tooltip: 'Clear follow-up date',
+                                    tooltip: AppLocale.tr(
+                                      context,
+                                      LocaleKeys.clearFollowUpDateBtn,
+                                      'Clear follow-up date',
+                                    ),
                                     onPressed: () {
                                       setState(() {
                                         _clinicFollowupAt = null;
@@ -500,7 +585,11 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
             AppButton(
               key: const ValueKey<String>('save_visit_doses_button'),
               padding: EdgeInsets.zero,
-              title: 'Save Visit & Doses',
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.saveVisitAndDosesBtn,
+                'Save Visit & Doses',
+              ),
               onTap: () {
                 Navigator.of(context).pop<DoseConfirmationResult>(
                   DoseConfirmationResult(

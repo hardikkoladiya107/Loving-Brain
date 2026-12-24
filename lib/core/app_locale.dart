@@ -214,4 +214,27 @@ class AppLocale {
     }
     return '${opt.canonicalName} (${opt.nativeLabel})';
   }
+
+  /// Returns active BCP-47 language code for UI display formatting.
+  static String activeLanguageCode([BuildContext? context]) {
+    if (context != null) {
+      return currentOption(context).code;
+    }
+    return optionFor(savedCanonicalLanguage()).code;
+  }
+
+  /// Formats [dateTime] using the active locale with a safe fallback when
+  /// intl locale tables have not been initialized in isolated tests.
+  static String formatDate(
+    DateTime dateTime,
+    String pattern, {
+    BuildContext? context,
+  }) {
+    final String code = activeLanguageCode(context);
+    try {
+      return DateFormat(pattern, code).format(dateTime);
+    } catch (_) {
+      return DateFormat(pattern).format(dateTime);
+    }
+  }
 }

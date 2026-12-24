@@ -79,10 +79,7 @@ class RestTogetherCubit extends Cubit<RestTogetherState> {
     changeProps(
       membership: updated,
       actionStatus: ApiResultStatus.data(
-        data: AppLocale.trStatic(
-          LocaleKeys.stepUpdatedToast,
-          'Step updated.',
-        ),
+        data: AppLocale.trStatic(LocaleKeys.stepUpdatedToast, 'Step updated.'),
       ),
     );
   }

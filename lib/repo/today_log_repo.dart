@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -210,7 +211,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -296,7 +302,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -323,7 +334,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -437,7 +453,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -529,7 +550,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -680,7 +706,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
       final FeedingLogModel enriched = log.caregiverName.trim().isEmpty
@@ -813,7 +844,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 

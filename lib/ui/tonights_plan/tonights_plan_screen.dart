@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
@@ -64,7 +66,17 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
                   children: [
                     Expanded(
                       child: AppButton(
-                        title: state.isPlanStarted ? "Stop plan" : "Start plan",
+                        title: state.isPlanStarted
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.stopPlanBtn,
+                                'Stop plan',
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.startPlanBtn,
+                                'Start plan',
+                              ),
                         onTap: () =>
                             context.read<TonightsPlanCubit>().startPlan(),
                         backgroundColor: primaryColor,
@@ -76,8 +88,16 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
                     Expanded(
                       child: AppButton(
                         title: state.isAudioPlaying
-                            ? "Pause audio"
-                            : "Play audio",
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.pauseAudioBtn,
+                                'Pause audio',
+                              )
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.playAudioButton,
+                                'Play audio',
+                              ),
                         onTap: () =>
                             context.read<TonightsPlanCubit>().toggleAudio(),
                         backgroundColor: Colors.white,
@@ -147,12 +167,17 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
         Positioned(
           bottom: 20.h,
           left: 20.w,
-          child: "Tonight's plan".appText(
-            fontSize: 28,
-            color: Colors.white,
-            fraunces: true,
-            textAlign: TextAlign.start,
-          ),
+          child:
+              AppLocale.tr(
+                context,
+                LocaleKeys.tonightsPlanTitle,
+                "Tonight's plan",
+              ).appText(
+                fontSize: 28,
+                color: Colors.white,
+                fraunces: true,
+                textAlign: TextAlign.start,
+              ),
         ),
         SafeArea(bottom: false, child: 160.spaceH),
       ],
@@ -173,8 +198,12 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const InfoChip(
-            chipTitle: "About 50 minutes",
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.about50Minutes,
+              'About 50 minutes',
+            ),
             color: primaryColor,
             bgColor: orangeLightColor,
           ),
@@ -191,24 +220,52 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
           else ...[
             _buildTimelineItem(
               time: "07:20 PM",
-              title: "Wind-down starts",
-              subtitle: "Lights lower, no screens",
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.planStepWindDownTitle,
+                'Wind-down starts',
+              ),
+              subtitle: AppLocale.tr(
+                context,
+                LocaleKeys.lightsLowerNoScreens,
+                'Lights lower, no screens',
+              ),
               isFirst: true,
             ),
             _buildTimelineItem(
               time: "07:30 PM",
-              title: "Bath",
-              subtitle: "Keep it short tonight",
+              title: AppLocale.tr(context, LocaleKeys.bathStepTitle, 'Bath'),
+              subtitle: AppLocale.tr(
+                context,
+                LocaleKeys.keepItShortTonight,
+                'Keep it short tonight',
+              ),
             ),
             _buildTimelineItem(
               time: "07:50 PM",
-              title: "Book in the bedroom",
-              subtitle: "The same two books is fine",
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.planStepBookTitle,
+                'Book in the bedroom',
+              ),
+              subtitle: AppLocale.tr(
+                context,
+                LocaleKeys.sameTwoBooksFine,
+                'The same two books is fine',
+              ),
             ),
             _buildTimelineItem(
               time: "${state.windowStart} - ${state.windowEnd}",
-              title: "Sleep window",
-              subtitle: "Lights out inside this range",
+              title: AppLocale.tr(
+                context,
+                LocaleKeys.sleepWindowTitle,
+                'Sleep window',
+              ),
+              subtitle: AppLocale.tr(
+                context,
+                LocaleKeys.lightsOutInsideRange,
+                'Lights out inside this range',
+              ),
               isLast: true,
             ),
           ],
@@ -298,23 +355,27 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: "If ${state.childName} resists",
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.ifChildResistsTitle,
+              'If ${state.childName} resists',
+              namedArgs: <String, String>{'childName': state.childName},
+            ),
             color: primaryColor,
             bgColor: orangeLightColor,
           ),
           16.spaceH,
-          "Wait five minutes before responding".appText(
-            fontSize: 20,
-            fraunces: true,
-            textAlign: TextAlign.start,
-          ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.waitFiveMinBeforeRespond,
+            'Wait five minutes before responding',
+          ).appText(fontSize: 20, fraunces: true, textAlign: TextAlign.start),
           12.spaceH,
-          "Keep the room dark and your voice low. Resistance at the start of a schedule is normal."
-              .appText(
-                fontSize: 14,
-                color: greyColor,
-                textAlign: TextAlign.start,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.darkRoomLowVoiceNote,
+            'Keep the room dark and your voice low. Resistance at the start of a schedule is normal.',
+          ).appText(fontSize: 14, color: greyColor, textAlign: TextAlign.start),
         ],
       ),
     );

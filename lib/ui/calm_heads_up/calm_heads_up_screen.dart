@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -108,14 +110,18 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                         ),
                       ),
                       24.spaceH,
-                      "Calm Heads-Up".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.calmHeadsUpChip,
+                        'Calm Heads-Up',
+                      ).appText(
                         fontSize: 32,
                         color: darkBlue,
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
                       16.spaceH,
-                      _buildConfidencePill(state),
+                      _buildConfidencePill(context, state),
                       24.spaceH,
                       _buildMainCard(context, state),
                       24.spaceH,
@@ -126,7 +132,11 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                       ],
                       32.spaceH,
                       AppButton(
-                        title: "Ask Brainy",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.askBrainyAction,
+                          'Ask Brainy',
+                        ),
                         onTap: () {
                           context.push(
                             RoutePaths.brainyConversation,
@@ -145,7 +155,11 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                       ),
                       12.spaceH,
                       AppButton(
-                        title: "Add update",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.addUpdateButton,
+                          'Add update',
+                        ),
                         onTap: () {
                           context.pop();
                         },
@@ -164,7 +178,7 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
     );
   }
 
-  Widget _buildConfidencePill(CalmHeadsUpState state) {
+  Widget _buildConfidencePill(BuildContext context, CalmHeadsUpState state) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
@@ -225,8 +239,12 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const InfoChip(
-            chipTitle: "Heads-up",
+          InfoChip(
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.headsUpChip,
+              'Heads-up',
+            ),
             iconData: Icons.info,
             color: primaryColor,
             bgColor: orangeLightColor,
@@ -267,7 +285,11 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
           ),
           24.spaceH,
           AppButton(
-            title: "See calm plan",
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.seeCalmPlanButton,
+              'See calm plan',
+            ),
             onTap: () {
               context.push(RoutePaths.calmPlan, extra: state.forecast);
             },

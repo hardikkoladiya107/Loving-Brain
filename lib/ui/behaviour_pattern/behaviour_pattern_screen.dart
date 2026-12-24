@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -34,11 +37,21 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
       listener: (BuildContext context, BehaviourPatternState state) {},
       builder: (BuildContext context, BehaviourPatternState state) {
         final String triggersText = state.topTriggers.isNotEmpty
-            ? state.topTriggers.join(', ')
-            : 'Still learning triggers';
+            ? state.topTriggers.map(TantrumLogModel.localizeTrigger).join(', ')
+            : AppLocale.tr(
+                context,
+                LocaleKeys.stillLearningTriggers,
+                'Still learning triggers',
+              );
         final String helpedText = state.topHelpedStrategies.isNotEmpty
-            ? state.topHelpedStrategies.join(', ')
-            : 'Still learning what helps';
+            ? state.topHelpedStrategies
+                  .map(TantrumLogModel.localizeWhatHelped)
+                  .join(', ')
+            : AppLocale.tr(
+                context,
+                LocaleKeys.stillLearningWhatHelps,
+                'Still learning what helps',
+              );
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -107,24 +120,40 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                       ),
                     ),
                     24.spaceH,
-                    "Behaviour pattern".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.behaviourPatternTitle,
+                      'Behaviour pattern',
+                    ).appText(
                       fontSize: 32,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     24.spaceH,
-                    _buildCommonTimesCard(state),
+                    _buildCommonTimesCard(context, state),
                     16.spaceH,
                     _buildInfoCard(
-                      "Possible triggers",
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.possibleTriggersTitle,
+                        'Possible triggers',
+                      ),
                       Icons.info,
                       triggersText,
-                      "Often two of these together rather than one alone.",
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.twoTriggersTogetherHint,
+                        'Often two of these together rather than one alone.',
+                      ),
                     ),
                     16.spaceH,
                     _buildInfoCard(
-                      "What has helped",
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.whatHasHelpedTitle,
+                        'What has helped',
+                      ),
                       Icons.stars_rounded,
                       helpedText,
                       state.insightText,
@@ -150,7 +179,11 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                     child: Column(
                       children: [
                         AppButton(
-                          title: "Try this plan",
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.tryThisPlanBtn,
+                            'Try this plan',
+                          ),
                           onTap: () {
                             context.push(RoutePaths.calmPlan);
                           },
@@ -162,11 +195,16 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                           onPressed: () {
                             context.push(RoutePaths.mentorshipLanding);
                           },
-                          child: "View mentorship".appText(
-                            fontSize: 16,
-                            color: greyColor,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.viewMentorshipBtn,
+                                'View mentorship',
+                              ).appText(
+                                fontSize: 16,
+                                color: greyColor,
+                                fontWeight: FontWeight.w500,
+                              ),
                         ),
                       ],
                     ),
@@ -180,7 +218,10 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
     );
   }
 
-  Widget _buildCommonTimesCard(BehaviourPatternState state) {
+  Widget _buildCommonTimesCard(
+    BuildContext context,
+    BehaviourPatternState state,
+  ) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(24.w),
@@ -206,27 +247,45 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const InfoChip(
-                  chipTitle: "Common times",
+                InfoChip(
+                  chipTitle: AppLocale.tr(
+                    context,
+                    LocaleKeys.commonTimesTitle,
+                    'Common times',
+                  ),
                   iconData: Icons.info,
                   color: primaryColor,
                   bgColor: orangeLightColor,
                 ),
                 16.spaceH,
-                "Most often around ${state.mostCommonTimeWindow}".appText(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.mostOftenAroundWindow,
+                  'Most often around ${state.mostCommonTimeWindow}',
+                  namedArgs: <String, String>{
+                    'window': state.mostCommonTimeWindow,
+                  },
+                ).appText(
                   fontSize: 22,
                   fraunces: true,
                   textAlign: TextAlign.start,
                   color: greyColor9,
                 ),
                 12.spaceH,
-                "${state.totalTantrums} logged moments analyzed for ${state.childName}."
-                    .appText(
-                      fontSize: 12,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
-                      height: 1.4,
-                    ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.momentsAnalyzedForChild,
+                  '${state.totalTantrums} logged moments analyzed for ${state.childName}.',
+                  namedArgs: <String, String>{
+                    'count': '${state.totalTantrums}',
+                    'childName': state.childName,
+                  },
+                ).appText(
+                  fontSize: 12,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                  height: 1.4,
+                ),
               ],
             ),
           ),

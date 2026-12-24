@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
@@ -25,9 +27,10 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
   }) {
     changeProps(
       recipientEmail: recipient ?? '',
-      role: role ?? 'Caregiver',
+      role: role ?? AppLocale.trStatic(LocaleKeys.roleCaregiver, 'Caregiver'),
       invitationId: invitationId ?? '',
-      childName: childName ?? 'your child',
+      childName:
+          childName ?? AppLocale.trStatic(LocaleKeys.yourChild, 'your child'),
       daysUntilExpiry: daysUntilExpiry ?? 14,
       isCancelled: false,
       isResending: false,
@@ -75,7 +78,12 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
       changeProps(
         isResending: false,
         actionStatus: ApiResultStatus.error(
-          error: Exception('Missing invitation id'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.missingInvitationIdError,
+              'Missing invitation id',
+            ),
+          ),
         ),
       );
       return;
@@ -84,10 +92,12 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
     final ApiResultStatus result = await CoParentRepo.instance
         .sendInvitationEmail(
           toEmail: state.recipientEmail.trim(),
-          fromParentName: preferences.getUserModel()?.parentName ?? 'Parent',
+          fromParentName:
+              preferences.getUserModel()?.parentName ??
+              AppLocale.trStatic(LocaleKeys.roleParent, 'Parent'),
           childrenNames: state.childName.isNotEmpty
               ? state.childName
-              : 'your child',
+              : AppLocale.trStatic(LocaleKeys.yourChild, 'your child'),
           invitationId: invId,
         );
 
@@ -115,7 +125,12 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
     if (invId.isEmpty) {
       changeProps(
         actionStatus: ApiResultStatus.error(
-          error: Exception('Missing invitation id'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.missingInvitationIdError,
+              'Missing invitation id',
+            ),
+          ),
         ),
       );
       return;

@@ -546,15 +546,16 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
                     launchUrl(uri, mode: LaunchMode.externalApplication);
                   }
                 },
-                child: AppLocale.tr(
-                  context,
-                  LocaleKeys.openVideoLinkAction,
-                  'Open video link',
-                ).appText(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.openVideoLinkAction,
+                      'Open video link',
+                    ).appText(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
               ),
             ],
           ),

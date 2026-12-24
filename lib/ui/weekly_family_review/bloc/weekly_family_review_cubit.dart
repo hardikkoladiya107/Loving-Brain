@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/journey_insights_engine.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -170,7 +172,10 @@ class WeeklyFamilyReviewCubit extends Cubit<WeeklyFamilyReviewState> {
       changeProps(
         saveStatus: ApiResultStatus.error(
           error: Exception(
-            'Keep logging daily check-ins before starting a recommendation.',
+            AppLocale.trStatic(
+              LocaleKeys.keepLoggingCheckInsBeforeRecMsg,
+              'Keep logging daily check-ins before starting a recommendation.',
+            ),
           ),
         ),
       );
@@ -186,7 +191,12 @@ class WeeklyFamilyReviewCubit extends Cubit<WeeklyFamilyReviewState> {
     if (childId.isEmpty) {
       changeProps(
         saveStatus: ApiResultStatus.error(
-          error: Exception('Please select a child profile first.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         ),
       );
       return;
@@ -221,8 +231,19 @@ class WeeklyFamilyReviewCubit extends Cubit<WeeklyFamilyReviewState> {
   String buildBrainyPrompt() {
     final WeeklyInsightsResult? i = state.insights;
     if (i == null) {
-      return "Can you help me review this week's sleep and behaviour patterns?";
+      return AppLocale.trStatic(
+        LocaleKeys.askBrainyReviewWeekFallbackPrompt,
+        "Can you help me review this week's sleep and behaviour patterns?",
+      );
     }
-    return "Can you help me review this week? We noticed: '${i.positiveTitle}', but '${i.difficultyTitle}'. What is the best way to approach trying '${i.recommendedChange}'?";
+    return AppLocale.trStatic(
+      LocaleKeys.askBrainyReviewWeekDetailPrompt,
+      "Can you help me review this week? We noticed: '${i.positiveTitle}', but '${i.difficultyTitle}'. What is the best way to approach trying '${i.recommendedChange}'?",
+      namedArgs: <String, String>{
+        'positive': i.positiveTitle,
+        'difficulty': i.difficultyTitle,
+        'recommended': i.recommendedChange,
+      },
+    );
   }
 }

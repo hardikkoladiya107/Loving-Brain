@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -132,6 +133,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
             state.experiment?.reviewDate ?? DateTime.now();
         final String reviewDateStr = DateFormat(
           'EEEE d MMMM',
+          context.locale.languageCode,
         ).format(reviewDate);
 
         final int currentDay = state.currentDay;
@@ -194,7 +196,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "What we're trying this week".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.journeyTryingThisWeekTitle,
+                            "What we're trying this week",
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -244,7 +250,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: 'The change being tried',
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.theChangeBeingTried,
+              'The change being tried',
+            ),
             iconData: Icons.info,
             color: primaryColor,
             bgColor: orangeLightColor,
@@ -261,11 +271,33 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
           () {
             final int daysAgo = currentDay - 1;
             final String startLabel = daysAgo <= 0
-                ? 'Started today'
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.startedTodayLabel,
+                    'Started today',
+                  )
                 : daysAgo == 1
-                ? 'Started 1 day ago'
-                : 'Started $daysAgo days ago';
-            return '$startLabel · day $currentDay of $totalDays'.appText(
+                ? AppLocale.tr(
+                    context,
+                    LocaleKeys.startedOneDayAgo,
+                    'Started 1 day ago',
+                  )
+                : AppLocale.tr(
+                    context,
+                    LocaleKeys.startedDaysAgo,
+                    'Started $daysAgo days ago',
+                    namedArgs: <String, String>{'days': '$daysAgo'},
+                  );
+            return AppLocale.tr(
+              context,
+              LocaleKeys.startDayOfTotalProgress,
+              '$startLabel · day $currentDay of $totalDays',
+              namedArgs: <String, String>{
+                'startLabel': startLabel,
+                'current': '$currentDay',
+                'total': '$totalDays',
+              },
+            ).appText(
               fontSize: 12,
               color: greyColor,
               textAlign: TextAlign.start,
@@ -298,7 +330,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: 'What to observe',
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.whatToObserveTitle,
+              'What to observe',
+            ),
             iconData: Icons.info,
             color: primaryColor,
             bgColor: orangeLightColor,
@@ -312,13 +348,16 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
             height: 1.2,
           ),
           12.spaceH,
-          "You don't need to log anything extra your usual check-ins are enough."
-              .appText(
-                fontSize: 12,
-                color: greyColor,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+          AppLocale.tr(
+            context,
+            LocaleKeys.noExtraLoggingNeededSub,
+            "You don't need to log anything extra your usual check-ins are enough.",
+          ).appText(
+            fontSize: 12,
+            color: greyColor,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
         ],
       ),
     );
@@ -326,7 +365,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
 
   Widget _buildReviewDateCard(String reviewDateStr) {
     return CommonInfoCard(
-      chipTitle: 'Review date',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.reviewDateTitle,
+        'Review date',
+      ),
       chipIcon: Icons.info,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
@@ -365,7 +408,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                title: 'Add update',
+                title: AppLocale.tr(
+                  context,
+                  LocaleKeys.addUpdateButton,
+                  'Add update',
+                ),
                 onTap: () {
                   showModalBottomSheet<void>(
                     context: context,
@@ -408,18 +455,25 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                                 ),
                               ),
                               18.spaceH,
-                              'Finish early?'.appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.finishEarlyQuestion,
+                                'Finish early?',
+                              ).appText(
                                 fontSize: 22,
                                 color: greyColor9,
                                 fraunces: true,
                               ),
                               10.spaceH,
-                              'Are you sure you want to end this recommendation early?'
-                                  .appText(
-                                    fontSize: 14,
-                                    color: greyColor,
-                                    height: 1.4,
-                                  ),
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.endRecommendationEarlyConfirm,
+                                'Are you sure you want to end this recommendation early?',
+                              ).appText(
+                                fontSize: 14,
+                                color: greyColor,
+                                height: 1.4,
+                              ),
                               24.spaceH,
                               Row(
                                 children: [
@@ -427,7 +481,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                                     child: AppButton(
                                       height: 48.h,
                                       padding: EdgeInsets.zero,
-                                      title: 'Cancel',
+                                      title: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.cancel,
+                                        'Cancel',
+                                      ),
                                       backgroundColor: const Color(0xFFF8F5F2),
                                       borderColor: const Color(0xFFE9E2DC),
                                       textColor: greyColor9,
@@ -439,7 +497,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                                     child: AppButton(
                                       height: 48.h,
                                       padding: EdgeInsets.zero,
-                                      title: 'Finish',
+                                      title: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.finishAction,
+                                        'Finish',
+                                      ),
                                       backgroundColor: primaryColor,
                                       borderColor: primaryColor,
                                       textColor: Colors.white,
@@ -448,7 +510,12 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                                         await context
                                             .read<TryingThisWeekCubit>()
                                             .finishEarly(
-                                              'Ended early by parent',
+                                              AppLocale.tr(
+                                                context,
+                                                LocaleKeys
+                                                    .endedEarlyByParentNote,
+                                                'Ended early by parent',
+                                              ),
                                             );
                                       },
                                     ),
@@ -469,12 +536,17 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(30.r),
                   ),
-                  child: 'Finish early'.appText(
-                    fontSize: 16,
-                    color: greyColor9,
-                    fontWeight: FontWeight.w600,
-                    textAlign: TextAlign.center,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.finishEarlyAction,
+                        'Finish early',
+                      ).appText(
+                        fontSize: 16,
+                        color: greyColor9,
+                        fontWeight: FontWeight.w600,
+                        textAlign: TextAlign.center,
+                      ),
                 ),
               ),
             ],

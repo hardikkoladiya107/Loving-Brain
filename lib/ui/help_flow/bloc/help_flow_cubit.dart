@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/help_guidance_content.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/child_state_model.dart';
@@ -99,7 +101,9 @@ class HelpFlowCubit extends Cubit<HelpFlowState> {
   }
 
   Future<void> selectProblem(String problemType) async {
-    final String childName = state.childModel?.childName ?? 'your child';
+    final String childName =
+        state.childModel?.childName ??
+        AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final int ageInMonths = AgeUtils.resolvedAgeInMonths(
       dob: state.childModel?.childDob,
       legacyAgeText: state.childModel?.childAge ?? '',
@@ -165,7 +169,12 @@ class HelpFlowCubit extends Cubit<HelpFlowState> {
     if (childId.isEmpty || uid.isEmpty) {
       changeProps(
         saveApiResultStatus: ApiResultStatus.error(
-          error: Exception('Please select child.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildPeriodError,
+              'Please select child.',
+            ),
+          ),
         ),
       );
       return;

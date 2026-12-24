@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
@@ -25,11 +27,11 @@ class RequestSessionCubit extends Cubit<RequestSessionState> {
     final String? childName = child?.childName?.trim();
     final String cName = (childName != null && childName.isNotEmpty)
         ? childName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final String? childAge = child?.childAge?.trim();
     final String cAge = (childAge != null && childAge.isNotEmpty)
         ? childAge
-        : '18 months';
+        : AppLocale.trStatic(LocaleKeys.age18MonthsDefault, '18 months');
 
     changeProps(
       guide: guide,
@@ -86,12 +88,14 @@ class RequestSessionCubit extends Cubit<RequestSessionState> {
   Future<bool> submitRequest() async {
     final String concern = state.mainConcern.trim();
     if (concern.isEmpty) {
+      final String msg = AppLocale.trStatic(
+        LocaleKeys.pleaseDescribeMainConcernError,
+        'Please describe your main concern',
+      );
       changeProps(
         isSubmitting: false,
-        mainConcernError: 'Please describe your main concern',
-        saveStatus: ApiResultStatus.error(
-          error: Exception('Please describe your main concern'),
-        ),
+        mainConcernError: msg,
+        saveStatus: ApiResultStatus.error(error: Exception(msg)),
       );
       return false;
     }
@@ -129,7 +133,9 @@ class RequestSessionCubit extends Cubit<RequestSessionState> {
       // Immediate booking status event notification (Doc 03 §2 Type 6)
       V2NotificationScheduler.notifyMentorshipBookingEvent(
         sessionId: request.id,
-        mentorName: state.guide?.name ?? 'Your mentor',
+        mentorName:
+            state.guide?.name ??
+            AppLocale.trStatic(LocaleKeys.yourMentorFallback, 'Your mentor'),
         statusText: 'requested',
       );
 

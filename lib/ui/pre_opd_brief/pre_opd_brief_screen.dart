@@ -79,17 +79,21 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(22.r),
                       ),
-                      title: 'Edit visit notes'.appText(
-                        fontSize: 20,
-                        fraunces: true,
-                        color: darkBlue,
-                      ),
+                      title: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.editVisitNotesTitle,
+                        'Edit visit notes',
+                      ).appText(fontSize: 20, fraunces: true, color: darkBlue),
                       content: SingleChildScrollView(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            'Sleep'.appText(
+                            AppLocale.tr(
+                              dialogContext,
+                              LocaleKeys.sleep,
+                              'Sleep',
+                            ).appText(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: darkBlue,
@@ -98,13 +102,21 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                             TextField(
                               controller: sleepCtrl,
                               maxLines: 2,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                hintText: 'Sleep observation',
+                              decoration: InputDecoration(
+                                border: const OutlineInputBorder(),
+                                hintText: AppLocale.tr(
+                                  dialogContext,
+                                  LocaleKeys.sleepObservationLabel,
+                                  'Sleep observation',
+                                ),
                               ),
                             ),
                             10.spaceH,
-                            'Feeding'.appText(
+                            AppLocale.tr(
+                              dialogContext,
+                              LocaleKeys.quickUpdateFeeding,
+                              'Feeding',
+                            ).appText(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: darkBlue,
@@ -113,13 +125,21 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                             TextField(
                               controller: feedingCtrl,
                               maxLines: 2,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                hintText: 'Feeding observation',
+                              decoration: InputDecoration(
+                                border: const OutlineInputBorder(),
+                                hintText: AppLocale.tr(
+                                  dialogContext,
+                                  LocaleKeys.feedingObservationLabel,
+                                  'Feeding observation',
+                                ),
                               ),
                             ),
                             10.spaceH,
-                            'Health'.appText(
+                            AppLocale.tr(
+                              dialogContext,
+                              LocaleKeys.quickUpdateHealth,
+                              'Health',
+                            ).appText(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: darkBlue,
@@ -128,9 +148,13 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                             TextField(
                               controller: healthCtrl,
                               maxLines: 2,
-                              decoration: const InputDecoration(
-                                border: OutlineInputBorder(),
-                                hintText: 'Health observation',
+                              decoration: InputDecoration(
+                                border: const OutlineInputBorder(),
+                                hintText: AppLocale.tr(
+                                  dialogContext,
+                                  LocaleKeys.healthObservationLabel,
+                                  'Health observation',
+                                ),
                               ),
                             ),
                           ],
@@ -139,7 +163,11 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                       actions: <Widget>[
                         TextButton(
                           onPressed: () => Navigator.pop(dialogContext),
-                          child: 'Cancel'.appText(color: greyColor6),
+                          child: AppLocale.tr(
+                            dialogContext,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ).appText(color: greyColor6),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(dialogContext, (
@@ -147,10 +175,15 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                             feeding: feedingCtrl.text,
                             health: healthCtrl.text,
                           )),
-                          child: 'Save'.appText(
-                            color: primaryColor,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          child:
+                              AppLocale.tr(
+                                dialogContext,
+                                LocaleKeys.save,
+                                'Save',
+                              ).appText(
+                                color: primaryColor,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
                       ],
                     );
@@ -192,24 +225,36 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                     controller: qCtrl,
                     maxLines: 3,
                     autofocus: true,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      hintText:
-                          'What should I keep track of before the next visit?',
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(),
+                      hintText: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.whatShouldIKeepTrackBeforeNextVisitHint,
+                        'What should I keep track of before the next visit?',
+                      ),
                     ),
                   ),
                   actions: <Widget>[
                     TextButton(
                       onPressed: () => Navigator.pop(dialogContext),
-                      child: 'Cancel'.appText(color: greyColor6),
+                      child: AppLocale.tr(
+                        dialogContext,
+                        LocaleKeys.cancel,
+                        'Cancel',
+                      ).appText(color: greyColor6),
                     ),
                     TextButton(
                       onPressed: () =>
                           Navigator.pop(dialogContext, qCtrl.text.trim()),
-                      child: 'Save'.appText(
-                        color: primaryColor,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            dialogContext,
+                            LocaleKeys.save,
+                            'Save',
+                          ).appText(
+                            color: primaryColor,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
                   ],
                 );
@@ -231,12 +276,23 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
     await Clipboard.setData(ClipboardData(text: text));
     try {
       await SharePlus.instance.share(
-        ShareParams(text: text, subject: 'Visit summary'),
+        ShareParams(
+          text: text,
+          subject: AppLocale.tr(
+            context,
+            LocaleKeys.visitSummaryTitle,
+            'Visit summary',
+          ),
+        ),
       );
     } catch (_) {
       if (context.mounted) {
         showSnackBar(
-          message: 'Visit summary saved and copied to clipboard.',
+          message: AppLocale.tr(
+            context,
+            LocaleKeys.visitSummarySavedAndCopiedToast,
+            'Visit summary saved and copied to clipboard.',
+          ),
           type: SnackBarType.SUCCESS,
         );
       }
@@ -252,7 +308,13 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
           data: (dynamic msg) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: msg?.toString() ?? 'Visit summary saved',
+              message:
+                  msg?.toString() ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.visitSummarySavedSimpleToast,
+                    'Visit summary saved',
+                  ),
               type: SnackBarType.SUCCESS,
             );
           },
@@ -269,7 +331,11 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
         final PreOpdBriefCubit cubit = context.read<PreOpdBriefCubit>();
         final String questionDisplay = state.topQuestion.trim().isNotEmpty
             ? state.topQuestion.trim()
-            : 'Tap Edit to add your top question for the doctor.';
+            : AppLocale.tr(
+                context,
+                LocaleKeys.tapEditToAddTopQuestionHint,
+                'Tap Edit to add your top question for the doctor.',
+              );
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -288,8 +354,14 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                             LocaleKeys.visitSummaryTitle,
                             'Visit summary',
                           ),
-                          subtitle:
-                              '${state.childName}’s updates · Last 7 days',
+                          subtitle: AppLocale.tr(
+                            context,
+                            LocaleKeys.childsUpdatesLast7DaysSub,
+                            '${state.childName}’s updates · Last 7 days',
+                            namedArgs: <String, String>{
+                              'childName': state.childName,
+                            },
+                          ),
                           childName: state.childName,
                           onChildChanged: cubit.init,
                         ),
@@ -346,7 +418,11 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                 icon: Icons.nightlight_round,
                                 iconBg: const Color(0xFFF3F1FC),
                                 iconColor: secondaryColor,
-                                title: 'Sleep',
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.sleep,
+                                  'Sleep',
+                                ),
                                 summary: state.sleepObservation,
                               ),
                               const Divider(
@@ -357,7 +433,11 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                 icon: Icons.local_drink_outlined,
                                 iconBg: const Color(0xFFFFF4DC),
                                 iconColor: const Color(0xFFB87000),
-                                title: 'Feeding',
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.quickUpdateFeeding,
+                                  'Feeding',
+                                ),
                                 summary: state.feedingObservation,
                               ),
                               const Divider(
@@ -368,7 +448,11 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                 icon: Icons.medical_information_rounded,
                                 iconBg: const Color(0xFFFFEFE9),
                                 iconColor: const Color(0xFFD96443),
-                                title: 'Health',
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.quickUpdateHealth,
+                                  'Health',
+                                ),
                                 summary: state.healthObservation,
                               ),
                             ],

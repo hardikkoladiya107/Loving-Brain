@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -27,7 +29,9 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         child?.reference?.id ??
         TodayLogRepo.instance.resolveActiveChildId() ??
         '';
-    final String childName = child?.childName?.trim() ?? 'your child';
+    final String childName =
+        child?.childName?.trim() ??
+        AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     CarePartnerSnapshot? cached =
         state.snapshot ??
         CarePartnerRepo.instance.cachedSnapshotFor(childId: childId);
@@ -126,8 +130,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (res is Data<bool>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(
-          data: 'Care timeline updated.',
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.careTimelineUpdatedToast,
+            'Care timeline updated.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -191,8 +198,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
       );
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(
-          data: 'Visit & dose outcomes saved.',
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.visitDoseOutcomesSavedToast,
+            'Visit & dose outcomes saved.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -220,8 +230,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (res is Data<bool>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(
-          data: 'Visit rescheduled without guesswork.',
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.visitRescheduledWithoutGuessworkToast,
+            'Visit rescheduled without guesswork.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -246,8 +259,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (res is Data<OptionalChildVaccineModel>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(
-          data: 'Optional vaccine saved separately.',
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.optionalVaccineSavedSeparatelyToast,
+            'Optional vaccine saved separately.',
+          ),
         ),
       );
     } else if (res is Error<OptionalChildVaccineModel>) {
@@ -275,7 +291,15 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
         actionStatus: ApiResultStatus.data(
-          data: remindMe ? 'Reminder turned on.' : 'Reminder turned off.',
+          data: remindMe
+              ? AppLocale.trStatic(
+                  LocaleKeys.reminderTurnedOnToast,
+                  'Reminder turned on.',
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.reminderTurnedOffToast,
+                  'Reminder turned off.',
+                ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -307,8 +331,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (res is Data<bool>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(
-          data: 'Optional vaccine removed.',
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.optionalVaccineRemovedToast,
+            'Optional vaccine removed.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -323,8 +350,11 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (res is Data<CarePassModel>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(
-          data: 'Personal Care Pass activated.',
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.personalCarePassActivatedToast,
+            'Personal Care Pass activated.',
+          ),
         ),
       );
     } else if (res is Error<CarePassModel>) {
@@ -367,7 +397,12 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (res is Data<ClinicVisitModel>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(data: 'Visit record saved.'),
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.visitRecordSavedToast,
+            'Visit record saved.',
+          ),
+        ),
       );
     } else if (res is Error<ClinicVisitModel>) {
       changeProps(actionStatus: res);
@@ -402,14 +437,21 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
               ? <String, DateTime>{doseId: givenAt}
               : null,
           notes: clinicName.trim().isNotEmpty
-              ? 'Clinic: ${clinicName.trim()}'
+              ? AppLocale.trStatic(
+                  LocaleKeys.clinicNameColon,
+                  'Clinic: ${clinicName.trim()}',
+                  namedArgs: <String, String>{'clinicName': clinicName.trim()},
+                )
               : '',
         );
     if (res is Data<bool>) {
       changeProps(
         snapshot: CarePartnerRepo.instance.cachedSnapshot,
-        actionStatus: const ApiResultStatus.data(
-          data: 'Vaccination record updated.',
+        actionStatus: ApiResultStatus.data(
+          data: AppLocale.trStatic(
+            LocaleKeys.vaccinationRecordUpdatedToast,
+            'Vaccination record updated.',
+          ),
         ),
       );
     } else if (res is Error<bool>) {
@@ -428,7 +470,12 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (!launched) {
       changeProps(
         actionStatus: ApiResultStatus.error(
-          error: Exception('Could not open clinic booking link right now.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.couldNotOpenClinicBookingLink,
+              'Could not open clinic booking link right now.',
+            ),
+          ),
         ),
       );
     }

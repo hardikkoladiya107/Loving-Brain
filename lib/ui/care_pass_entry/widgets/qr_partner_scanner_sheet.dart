@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -69,26 +71,37 @@ class _QrPartnerScannerSheetState extends State<QrPartnerScannerSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    'Scan clinic Care Pass QR'.appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.scanClinicCarePassQrTitle,
+                      'Scan clinic Care Pass QR',
+                    ).appText(
                       fontSize: 22,
                       fraunces: true,
                       color: darkBlue,
                       textAlign: TextAlign.start,
                     ),
                     6.spaceH,
-                    'Point your camera at the QR code shared by your pediatrician or clinic.'
-                        .appText(
-                          fontSize: 13,
-                          color: greyColor6,
-                          textAlign: TextAlign.start,
-                        ),
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.pointCameraAtClinicQr,
+                      'Point your camera at the QR code shared by your pediatrician or clinic.',
+                    ).appText(
+                      fontSize: 13,
+                      color: greyColor6,
+                      textAlign: TextAlign.start,
+                    ),
                   ],
                 ),
               ),
               12.spaceW,
               Semantics(
                 button: true,
-                label: 'Close scanner',
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.closeScannerLabel,
+                  'Close scanner',
+                ),
                 child: BaseButton(
                   key: const ValueKey<String>('qr_scanner_close_button'),
                   onTap: () => Navigator.of(context).pop<String>(),
@@ -133,18 +146,25 @@ class _QrPartnerScannerSheetState extends State<QrPartnerScannerSheet> {
                               color: secondaryColor,
                             ),
                             12.spaceH,
-                            'Camera access unavailable'.appText(
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.cameraAccessUnavailableTitle,
+                              'Camera access unavailable',
+                            ).appText(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: darkBlue,
                             ),
                             8.spaceH,
-                            'Please enable camera access in Settings or enter your partner code manually.'
-                                .appText(
-                                  fontSize: 13,
-                                  color: greyColor6,
-                                  height: 1.4,
-                                ),
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.enableCameraOrEnterManually,
+                              'Please enable camera access in Settings or enter your partner code manually.',
+                            ).appText(
+                              fontSize: 13,
+                              color: greyColor6,
+                              height: 1.4,
+                            ),
                           ],
                         ),
                       );
@@ -169,7 +189,11 @@ class _QrPartnerScannerSheetState extends State<QrPartnerScannerSheet> {
           ),
           16.spaceH,
           AppButton(
-            title: 'Enter code manually instead',
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.enterCodeManuallyInsteadBtn,
+              'Enter code manually instead',
+            ),
             backgroundColor: Colors.white,
             borderColor: const Color(0xFFE6DFD8),
             textColor: greyColor9,

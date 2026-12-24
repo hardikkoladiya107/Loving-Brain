@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/alert_bottom_sheet.dart';
 import 'package:loving_brain/ui/widget/offline_banner.dart';
@@ -23,9 +25,13 @@ class _StatesGalleryScreenState extends State<StatesGalleryScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: const BackButton(color: Color(0xFF1E293B)),
-        title: const Text(
-          "Key Screen States",
-          style: TextStyle(color: Color(0xFF1E293B)),
+        title: Text(
+          AppLocale.tr(
+            context,
+            LocaleKeys.keyScreenStatesTitle,
+            "Key Screen States",
+          ),
+          style: const TextStyle(color: Color(0xFF1E293B)),
         ),
       ),
       body: Column(
@@ -36,65 +42,131 @@ class _StatesGalleryScreenState extends State<StatesGalleryScreen> {
               padding: EdgeInsets.all(16.w),
               children: [
                 SwitchListTile(
-                  title: const Text("Toggle Global Offline Banner"),
+                  title: Text(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.toggleGlobalOfflineBanner,
+                      "Toggle Global Offline Banner",
+                    ),
+                  ),
                   value: _isOffline,
                   onChanged: (bool val) => setState(() => _isOffline = val),
                   activeThumbColor: const Color(0xFF5C6BC0),
                 ),
                 const Divider(),
-                _buildSection("Alert Bottom Sheets"),
+                _buildSection(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.alertBottomSheetsSection,
+                    "Alert Bottom Sheets",
+                  ),
+                ),
                 _buildLink(
                   context,
-                  "Error State",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.errorStateLabel,
+                    "Error State",
+                  ),
                   () => AlertBottomSheet.showError(context),
                 ),
                 _buildLink(
                   context,
-                  "Safety Concern",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.safetyConcernLabel,
+                    "Safety Concern",
+                  ),
                   () => AlertBottomSheet.showSafetyConcern(context),
                 ),
 
                 const Divider(),
-                _buildSection("Consent / Permissions"),
+                _buildSection(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.consentPermissionsSection,
+                    "Consent / Permissions",
+                  ),
+                ),
                 _buildLink(
                   context,
-                  "Family Sharing Consent",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.familySharingConsentLabel,
+                    "Family Sharing Consent",
+                  ),
                   () => context.push(RoutePaths.familySharingConsent),
                 ),
                 _buildLink(
                   context,
-                  "Microphone Permission",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.microphonePermissionLabel,
+                    "Microphone Permission",
+                  ),
                   () => context.push(RoutePaths.microphonePermission),
                 ),
                 _buildLink(
                   context,
-                  "Notifications Permission",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.notificationsPermissionLabel,
+                    "Notifications Permission",
+                  ),
                   () => context.push(RoutePaths.notificationsPermission),
                 ),
 
                 const Divider(),
-                _buildSection("Data Context States"),
+                _buildSection(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.dataContextStatesSection,
+                    "Data Context States",
+                  ),
+                ),
                 _buildLink(
                   context,
-                  "No Data State (Sleep)",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.noDataStateSleepLabel,
+                    "No Data State (Sleep)",
+                  ),
                   () => context.push(RoutePaths.sleepNoData),
                 ),
                 _buildLink(
                   context,
-                  "Low Confidence State (Sleep)",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.lowConfidenceStateSleepLabel,
+                    "Low Confidence State (Sleep)",
+                  ),
                   () => context.push(RoutePaths.sleepLowConfidence),
                 ),
                 _buildLink(
                   context,
-                  "Service Unavailable (Mentorship)",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.serviceUnavailableMentorshipLabel,
+                    "Service Unavailable (Mentorship)",
+                  ),
                   () => context.push(RoutePaths.mentorshipUnavailable),
                 ),
 
                 const Divider(),
-                _buildSection("Skeleton Loaders"),
+                _buildSection(
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.skeletonLoadersSection,
+                    "Skeleton Loaders",
+                  ),
+                ),
                 _buildLink(
                   context,
-                  "Loading Skeleton Screen",
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.loadingSkeletonScreenLabel,
+                    "Loading Skeleton Screen",
+                  ),
                   () => context.push(RoutePaths.loadingSkeleton),
                 ),
               ],

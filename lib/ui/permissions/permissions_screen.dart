@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -56,13 +58,24 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
             EasyLoading.dismiss();
             if (data == 'permissions_saved') {
               showSnackBar(
-                message: "Permissions saved successfully",
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.permissionsSavedSuccessfully,
+                  'Permissions saved successfully',
+                ),
                 type: SnackBarType.SUCCESS,
               );
               Navigator.pop(context);
             } else if (data == 'access_revoked') {
               showSnackBar(
-                message: "Access removed for ${state.caregiverName}",
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.accessRemovedForCaregiver,
+                  'Access removed for ${state.caregiverName}',
+                  namedArgs: <String, String>{
+                    'caregiverName': state.caregiverName,
+                  },
+                ),
                 type: SnackBarType.SUCCESS,
               );
               Navigator.pop(context);
@@ -154,78 +167,161 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "What ${state.caregiverName} can see".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.whatCaregiverCanSee,
+                            'What ${state.caregiverName} can see',
+                            namedArgs: <String, String>{
+                              'caregiverName': state.caregiverName,
+                            },
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "Change any of this at any time.".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.changeAnyOfThisAnytime,
+                            'Change any of this at any time.',
+                          ).appText(
                             fontSize: 14,
                             color: greyColor,
                             textAlign: TextAlign.start,
                           ),
                           24.spaceH,
                           _buildToggleCard(
-                            title: "Sleep updates",
-                            subtitle: "Naps, bedtimes and night waking",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.permSleepUpdates,
+                              'Sleep updates',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.napsBedtimesNightWakingSub,
+                              'Naps, bedtimes and night waking',
+                            ),
                             value: state.sleepEnabled,
                             onChanged: (_) => cubit.toggleSleep(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Feeding updates",
-                            subtitle: "Breastfeed, bottle and solid meals",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.permFeedingUpdates,
+                              'Feeding updates',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.breastfeedBottleSolidMealsSub,
+                              'Breastfeed, bottle and solid meals',
+                            ),
                             value: state.feedingEnabled,
                             onChanged: (_) => cubit.toggleFeeding(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Behaviour updates",
-                            subtitle: "Difficult moments and calming patterns",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.permBehaviourUpdates,
+                              'Behaviour updates',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.difficultMomentsCalmingPatternsSub,
+                              'Difficult moments and calming patterns',
+                            ),
                             value: state.behaviourEnabled,
                             onChanged: (_) => cubit.toggleBehaviour(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Health notes",
-                            subtitle: "Illness, teething and medication",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.healthNotesTitle,
+                              'Health notes',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.illnessTeethingMedicationSub,
+                              'Illness, teething and medication',
+                            ),
                             value: state.healthNotesEnabled,
                             onChanged: (_) => cubit.toggleHealthNotes(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Vaccination records",
-                            subtitle: "Schedule status and entered doses",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.permVaccinationRecords,
+                              'Vaccination records',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.scheduleStatusEnteredDosesSub,
+                              'Schedule status and entered doses',
+                            ),
                             value: state.vaccinationEnabled,
                             onChanged: (_) => cubit.toggleVaccination(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Upcoming visit reminders",
-                            subtitle: "OPD follow-ups and shared plans",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.permUpcomingVisitReminders,
+                              'Upcoming visit reminders',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.opdFollowUpsSharedPlansSub,
+                              'OPD follow-ups and shared plans',
+                            ),
                             value: state.plansEnabled,
                             onChanged: (_) => cubit.togglePlans(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Child essentials",
-                            subtitle: "Allergies, contacts and key details",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.childEssentialsTitle,
+                              'Child essentials',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.allergiesContactsDetails,
+                              'Allergies, contacts and key details',
+                            ),
                             value: state.childEssentialsEnabled,
                             onChanged: (_) => cubit.toggleChildEssentials(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Family notes",
-                            subtitle: "Shared caregiver handover notes",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.permFamilyNotes,
+                              'Family notes',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.sharedCaregiverHandoverNotesSub,
+                              'Shared caregiver handover notes',
+                            ),
                             value: state.familyNotesEnabled,
                             onChanged: (_) => cubit.toggleFamilyNotes(),
                           ),
                           12.spaceH,
                           _buildToggleCard(
-                            title: "Mentorship summaries",
-                            subtitle: "Notes from sessions with a guide",
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.mentorshipSummariesTitle,
+                              'Mentorship summaries',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.notesFromSessionsWithGuideSub,
+                              'Notes from sessions with a guide',
+                            ),
                             value: state.mentorshipEnabled,
                             onChanged: (_) => cubit.toggleMentorship(),
                           ),
@@ -247,13 +343,17 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                                 12.spaceW,
                                 Expanded(
                                   child:
-                                      "Parent reflections and private notes are never shared with co-parents or caregivers under any circumstances."
-                                          .appText(
-                                            fontSize: 13,
-                                            color: greyColor9,
-                                            textAlign: TextAlign.start,
-                                            height: 1.4,
-                                          ),
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys
+                                            .parentReflectionsNeverSharedNote,
+                                        'Parent reflections and private notes are never shared with co-parents or caregivers under any circumstances.',
+                                      ).appText(
+                                        fontSize: 13,
+                                        color: greyColor9,
+                                        textAlign: TextAlign.start,
+                                        height: 1.4,
+                                      ),
                                 ),
                               ],
                             ),
@@ -341,7 +441,13 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppButton(
-              title: state.isSaving ? "Saving..." : "Save permissions",
+              title: state.isSaving
+                  ? AppLocale.tr(context, LocaleKeys.savingLoading, 'Saving...')
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.savePermissionsBtn,
+                      'Save permissions',
+                    ),
               onTap: state.isSaving
                   ? () {}
                   : () {
@@ -359,11 +465,19 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         state.caregiverName,
                       );
                     },
-              child: "Remove ${state.caregiverName}'s access".appText(
-                fontSize: 16,
-                color: greyColor,
-                fontWeight: FontWeight.w500,
-              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.removeCaregiversAccess,
+                    "Remove ${state.caregiverName}'s access",
+                    namedArgs: <String, String>{
+                      'caregiverName': state.caregiverName,
+                    },
+                  ).appText(
+                    fontSize: 16,
+                    color: greyColor,
+                    fontWeight: FontWeight.w500,
+                  ),
             ),
           ],
         ),
@@ -406,19 +520,23 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                   ),
                 ),
                 16.spaceH,
-                "Remove access?".appText(
-                  fontSize: 20,
-                  color: greyColor9,
-                  fraunces: true,
-                ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.removeAccessTitle,
+                  'Remove access?',
+                ).appText(fontSize: 20, color: greyColor9, fraunces: true),
                 8.spaceH,
-                "Are you sure you want to remove access for $caregiverName? They will no longer see your family logs."
-                    .appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      textAlign: TextAlign.center,
-                      height: 1.4,
-                    ),
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.removeAccessConfirmDesc,
+                  'Are you sure you want to remove access for $caregiverName? They will no longer see your family logs.',
+                  namedArgs: <String, String>{'caregiverName': caregiverName},
+                ).appText(
+                  fontSize: 14,
+                  color: greyColor,
+                  textAlign: TextAlign.center,
+                  height: 1.4,
+                ),
                 20.spaceH,
                 Row(
                   children: [
@@ -426,7 +544,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                       child: AppButton(
                         height: 44.h,
                         padding: EdgeInsets.zero,
-                        title: 'Cancel',
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.cancel,
+                          'Cancel',
+                        ),
                         backgroundColor: const Color(0xFFF8F5F2),
                         borderColor: const Color(0xFFE9E2DC),
                         textColor: greyColor9,
@@ -438,7 +560,11 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                       child: AppButton(
                         height: 44.h,
                         padding: EdgeInsets.zero,
-                        title: 'Remove',
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.removeAction,
+                          'Remove',
+                        ),
                         backgroundColor: const Color(0xFFD84315),
                         borderColor: const Color(0xFFD84315),
                         textColor: Colors.white,

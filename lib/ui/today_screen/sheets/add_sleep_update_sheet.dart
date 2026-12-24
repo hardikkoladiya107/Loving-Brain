@@ -83,10 +83,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                 dialogContext,
                 LocaleKeys.overlappingSleepEntryTitle,
                 'Overlapping sleep entry',
-              ).appText(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              ).appText(fontSize: 18, fontWeight: FontWeight.bold),
               content: AppLocale.tr(
                 dialogContext,
                 LocaleKeys.overlappingSleepEntryDesc,
@@ -117,10 +114,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     dialogContext,
                     LocaleKeys.editExistingButton,
                     'Edit existing',
-                  ).appText(
-                    color: primaryColor,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  ).appText(color: primaryColor, fontWeight: FontWeight.bold),
                 ),
                 TextButton(
                   onPressed: () {
@@ -131,10 +125,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     dialogContext,
                     LocaleKeys.saveAsSeparateButton,
                     'Save as separate',
-                  ).appText(
-                    color: greyColor8,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  ).appText(color: greyColor8, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -413,10 +404,7 @@ class AddSleepUpdateSheet extends StatelessWidget {
                           context,
                           LocaleKeys.nightWakingLabel,
                           'Night waking',
-                        ).appText(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
+                        ).appText(fontWeight: FontWeight.w700, fontSize: 16),
                         CupertinoSwitch(
                           value: state.isNightWaking,
                           onChanged: (bool value) => context
@@ -504,18 +492,19 @@ class AddSleepUpdateSheet extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: AppLocale.tr(
-                    context,
-                    LocaleKeys.napIndexedTitle,
-                    'Nap ${index + 1}',
-                    namedArgs: <String, String>{
-                      'index': (index + 1).toString(),
-                    },
-                  ).appText(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    textAlign: TextAlign.start,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.napIndexedTitle,
+                        'Nap ${index + 1}',
+                        namedArgs: <String, String>{
+                          'index': (index + 1).toString(),
+                        },
+                      ).appText(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        textAlign: TextAlign.start,
+                      ),
                 ),
                 if (canDelete)
                   IconButton(
@@ -657,11 +646,11 @@ class AddSleepUpdateSheet extends StatelessWidget {
                     'Please select time',
                   ))
               .appText(
-            fontSize: 12,
-            color: Colors.red,
-            fontWeight: FontWeight.w500,
-            textAlign: TextAlign.start,
-          ),
+                fontSize: 12,
+                color: Colors.red,
+                fontWeight: FontWeight.w500,
+                textAlign: TextAlign.start,
+              ),
         ],
       ],
     );

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -53,7 +55,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  "Add allergy".appText(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.addAllergyTitle,
+                                    'Add allergy',
+                                  ).appText(
                                     fontSize: 20,
                                     fraunces: true,
                                     color: greyColor9,
@@ -69,16 +75,23 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                 ],
                               ),
                               8.spaceH,
-                              "Record any allergy, sensitivity, or reaction to avoid."
-                                  .appText(
-                                    fontSize: 13,
-                                    color: greyColor,
-                                    textAlign: TextAlign.start,
-                                  ),
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.recordAllergySensitivityDesc,
+                                'Record any allergy, sensitivity, or reaction to avoid.',
+                              ).appText(
+                                fontSize: 13,
+                                color: greyColor,
+                                textAlign: TextAlign.start,
+                              ),
                               20.spaceH,
                               AppTextField(
                                 controller: textController,
-                                hint: "e.g., Peanuts, Dairy, Penicillin...",
+                                hint: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.allergyExamplesHint,
+                                  'e.g., Peanuts, Dairy, Penicillin...',
+                                ),
                                 onChanged: (_) {
                                   if (localError != null) {
                                     setState(() => localError = null);
@@ -92,8 +105,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                     Navigator.pop(dialogContext);
                                   } else {
                                     setState(
-                                      () => localError =
-                                          "Please enter an allergy name",
+                                      () => localError = AppLocale.tr(
+                                        context,
+                                        LocaleKeys.pleaseEnterAllergyNameError,
+                                        'Please enter an allergy name',
+                                      ),
                                     );
                                   }
                                 },
@@ -113,7 +129,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                     child: AppButton(
                                       height: 48.h,
                                       padding: EdgeInsets.zero,
-                                      title: 'Cancel',
+                                      title: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.cancel,
+                                        'Cancel',
+                                      ),
                                       backgroundColor: const Color(0xFFF8F5F2),
                                       borderColor: const Color(0xFFE9E2DC),
                                       textColor: greyColor9,
@@ -125,7 +145,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                     child: AppButton(
                                       height: 48.h,
                                       padding: EdgeInsets.zero,
-                                      title: 'Add',
+                                      title: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.addButton,
+                                        'Add',
+                                      ),
                                       backgroundColor: primaryColor,
                                       borderColor: primaryColor,
                                       textColor: Colors.white,
@@ -139,8 +163,12 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                           Navigator.pop(dialogContext);
                                         } else {
                                           setState(
-                                            () => localError =
-                                                "Please enter an allergy name",
+                                            () => localError = AppLocale.tr(
+                                              context,
+                                              LocaleKeys
+                                                  .pleaseEnterAllergyNameError,
+                                              'Please enter an allergy name',
+                                            ),
                                           );
                                         }
                                       },
@@ -197,7 +225,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  "Edit allergy".appText(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.editAllergyTitle,
+                                    'Edit allergy',
+                                  ).appText(
                                     fontSize: 20,
                                     fraunces: true,
                                     color: greyColor9,
@@ -213,7 +245,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                 ],
                               ),
                               8.spaceH,
-                              "Update allergy or sensitivity detail.".appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.updateAllergyDetailDesc,
+                                'Update allergy or sensitivity detail.',
+                              ).appText(
                                 fontSize: 13,
                                 color: greyColor,
                                 textAlign: TextAlign.start,
@@ -221,7 +257,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                               20.spaceH,
                               AppTextField(
                                 controller: textController,
-                                hint: "e.g., Peanuts, Dairy, Penicillin...",
+                                hint: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.allergyExamplesHint,
+                                  'e.g., Peanuts, Dairy, Penicillin...',
+                                ),
                                 onChanged: (_) {
                                   if (localError != null) {
                                     setState(() => localError = null);
@@ -235,8 +275,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                     Navigator.pop(dialogContext);
                                   } else {
                                     setState(
-                                      () => localError =
-                                          "Please enter an allergy name",
+                                      () => localError = AppLocale.tr(
+                                        context,
+                                        LocaleKeys.pleaseEnterAllergyNameError,
+                                        'Please enter an allergy name',
+                                      ),
                                     );
                                   }
                                 },
@@ -256,7 +299,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                     child: AppButton(
                                       height: 48.h,
                                       padding: EdgeInsets.zero,
-                                      title: 'Cancel',
+                                      title: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.cancel,
+                                        'Cancel',
+                                      ),
                                       backgroundColor: const Color(0xFFF8F5F2),
                                       borderColor: const Color(0xFFE9E2DC),
                                       textColor: greyColor9,
@@ -268,7 +315,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                     child: AppButton(
                                       height: 48.h,
                                       padding: EdgeInsets.zero,
-                                      title: 'Save',
+                                      title: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.save,
+                                        'Save',
+                                      ),
                                       backgroundColor: primaryColor,
                                       borderColor: primaryColor,
                                       textColor: Colors.white,
@@ -282,8 +333,12 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                           Navigator.pop(dialogContext);
                                         } else {
                                           setState(
-                                            () => localError =
-                                                "Please enter an allergy name",
+                                            () => localError = AppLocale.tr(
+                                              context,
+                                              LocaleKeys
+                                                  .pleaseEnterAllergyNameError,
+                                              'Please enter an allergy name',
+                                            ),
                                           );
                                         }
                                       },
@@ -340,19 +395,23 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                     ),
                   ),
                   18.spaceH,
-                  "Remove allergy?".appText(
-                    fontSize: 22,
-                    color: greyColor9,
-                    fraunces: true,
-                  ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.removeAllergyQuestion,
+                    'Remove allergy?',
+                  ).appText(fontSize: 22, color: greyColor9, fraunces: true),
                   10.spaceH,
-                  "Are you sure you want to remove \"$allergy\" from your child's allergies list?"
-                      .appText(
-                        fontSize: 14,
-                        color: greyColor,
-                        height: 1.4,
-                        textAlign: TextAlign.center,
-                      ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.removeAllergyConfirmDesc,
+                    'Are you sure you want to remove "$allergy" from your child\'s allergies list?',
+                    namedArgs: <String, String>{'allergy': allergy},
+                  ).appText(
+                    fontSize: 14,
+                    color: greyColor,
+                    height: 1.4,
+                    textAlign: TextAlign.center,
+                  ),
                   24.spaceH,
                   Row(
                     children: [
@@ -360,7 +419,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                         child: AppButton(
                           height: 48.h,
                           padding: EdgeInsets.zero,
-                          title: 'Cancel',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ),
                           backgroundColor: const Color(0xFFF8F5F2),
                           borderColor: const Color(0xFFE9E2DC),
                           textColor: greyColor9,
@@ -372,7 +435,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                         child: AppButton(
                           height: 48.h,
                           padding: EdgeInsets.zero,
-                          title: 'Remove',
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.removeAction,
+                            'Remove',
+                          ),
                           backgroundColor: const Color(0xFFE53935),
                           borderColor: const Color(0xFFE53935),
                           textColor: Colors.white,
@@ -473,19 +540,26 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          "Allergies".appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.allergiesTitle,
+                            'Allergies',
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          "The few allergies someone would need to know in a hurry."
-                              .appText(
-                                fontSize: 14,
-                                color: greyColor,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.fewAllergiesNeedInHurryDesc,
+                            'The few allergies someone would need to know in a hurry.',
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor,
+                            textAlign: TextAlign.start,
+                          ),
                           24.spaceH,
                           if (state.allergies.isEmpty)
                             Container(
@@ -513,19 +587,27 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                     ),
                                   ),
                                   16.spaceH,
-                                  "No allergies recorded yet".appText(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.noAllergiesRecordedYet,
+                                    'No allergies recorded yet',
+                                  ).appText(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     color: greyColor9,
                                   ),
                                   8.spaceH,
-                                  "Add any food, medicine, or environmental allergies to keep carers and family informed."
-                                      .appText(
-                                        fontSize: 13,
-                                        color: greyColor,
-                                        textAlign: TextAlign.center,
-                                        height: 1.4,
-                                      ),
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys
+                                        .addAllergiesKeepCarersInformedDesc,
+                                    'Add any food, medicine, or environmental allergies to keep carers and family informed.',
+                                  ).appText(
+                                    fontSize: 13,
+                                    color: greyColor,
+                                    textAlign: TextAlign.center,
+                                    height: 1.4,
+                                  ),
                                 ],
                               ),
                             )
@@ -634,7 +716,11 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                   size: 20.sp,
                                 ),
                                 8.spaceW,
-                                "Add allergy".appText(
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.addAllergyTitle,
+                                  'Add allergy',
+                                ).appText(
                                   fontSize: 16,
                                   color: greyColor14,
                                   fontWeight: FontWeight.w500,

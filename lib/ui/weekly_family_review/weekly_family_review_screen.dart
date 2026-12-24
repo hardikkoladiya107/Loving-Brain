@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
 import 'package:loving_brain/core/journey_insights_engine.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
@@ -74,7 +75,9 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
         }
       },
       builder: (BuildContext context, WeeklyFamilyReviewState state) {
-        final String dateLabel = state.insights?.dateRangeLabel ?? 'This week';
+        final String dateLabel =
+            state.insights?.dateRangeLabel ??
+            AppLocale.tr(context, LocaleKeys.thisWeekLabel, 'This week');
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -132,7 +135,11 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          'This week'.appText(
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.thisWeekLabel,
+                            'This week',
+                          ).appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -184,7 +191,11 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: 'One positive change',
+            chipTitle: AppLocale.tr(
+              context,
+              LocaleKeys.onePositiveChangeChip,
+              'One positive change',
+            ),
             iconData: Icons.stars,
             color: yellowColor1,
             bgColor: lightYellowColor,
@@ -239,7 +250,11 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
         LocaleKeys.journeyPatternsInProgressSubtitle.tr();
 
     return CommonInfoCard(
-      chipTitle: 'One continuing difficulty',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.oneContinuingDifficultyChip,
+        'One continuing difficulty',
+      ),
       chipIcon: Icons.info,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
@@ -258,7 +273,11 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
         LocaleKeys.journeyPatternsInProgressSubtitle.tr();
 
     return CommonInfoCard(
-      chipTitle: 'One useful pattern',
+      chipTitle: AppLocale.tr(
+        context,
+        LocaleKeys.oneUsefulPatternChip,
+        'One useful pattern',
+      ),
       chipIcon: Icons.info,
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
@@ -291,7 +310,11 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
             children: [
               if (state.insights?.isLearning != true) ...[
                 AppButton(
-                  title: 'Try the recommendation',
+                  title: AppLocale.tr(
+                    context,
+                    LocaleKeys.tryTheRecommendationBtn,
+                    'Try the recommendation',
+                  ),
                   onTap: () {
                     final WeeklyFamilyReviewCubit cubit = context
                         .read<WeeklyFamilyReviewCubit>();
@@ -306,12 +329,17 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
                 16.spaceH,
               ],
               BaseButton(
-                child: 'Ask Brainy about this week'.appText(
-                  fontSize: 14,
-                  color: greyColor,
-                  fontWeight: FontWeight.w500,
-                  textAlign: TextAlign.center,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.askBrainyAboutThisWeekBtn,
+                      'Ask Brainy about this week',
+                    ).appText(
+                      fontSize: 14,
+                      color: greyColor,
+                      fontWeight: FontWeight.w500,
+                      textAlign: TextAlign.center,
+                    ),
                 onTap: () {
                   final WeeklyFamilyReviewCubit cubit = context
                       .read<WeeklyFamilyReviewCubit>();
@@ -319,10 +347,19 @@ class _WeeklyFamilyReviewScreenState extends State<WeeklyFamilyReviewScreen> {
                   final WeeklyInsightsResult? insights = cubit.state.insights;
                   final String? attached = insights == null
                       ? null
-                      : 'Weekly review summary\n'
-                            '- Positive: ${insights.positiveTitle}\n'
-                            '- Difficulty: ${insights.difficultyTitle}\n'
-                            '- Recommended: ${insights.recommendedChange}';
+                      : AppLocale.tr(
+                          context,
+                          LocaleKeys.weeklyReviewSummaryShareText,
+                          'Weekly review summary\n'
+                          '- Positive: ${insights.positiveTitle}\n'
+                          '- Difficulty: ${insights.difficultyTitle}\n'
+                          '- Recommended: ${insights.recommendedChange}',
+                          namedArgs: <String, String>{
+                            'positive': insights.positiveTitle,
+                            'difficulty': insights.difficultyTitle,
+                            'recommended': insights.recommendedChange,
+                          },
+                        );
                   context.push(
                     RoutePaths.brainyConversation,
                     extra: BrainyEntryContext.fromWeeklyReview(

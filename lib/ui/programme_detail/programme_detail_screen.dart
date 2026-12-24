@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/content/programs_catalog.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/brainy_entry_context.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -52,10 +54,19 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
             ? ProgramsCatalog.byId(widget.programId.trim())
             : null;
         final String headlineTitle =
-            catalogItem?.title ?? '6-Week Sleep Journey';
+            catalogItem?.title ??
+            AppLocale.tr(
+              context,
+              LocaleKeys.sixWeekSleepJourneyTitle,
+              '6-Week Sleep Journey',
+            );
         final String subtitleText =
             catalogItem?.subtitle ??
-            'Structured support with a real person, over a few weeks.';
+            AppLocale.tr(
+              context,
+              LocaleKeys.structuredSupportOverWeeksSub,
+              'Structured support with a real person, over a few weeks.',
+            );
         final bool hasCarePassAccess =
             CarePartnerRepo.instance.cachedSnapshot?.carePass
                 .hasFullProgramAccess() ==
@@ -157,10 +168,21 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
                           24.spaceH,
                           if (catalogItem != null) ...<Widget>[
                             CommonInfoCard(
-                              chipTitle: 'Age focus',
+                              chipTitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.ageFocusHeading,
+                                'Age focus',
+                              ),
                               title: catalogItem.ageBand,
-                              subtitle:
-                                  '${catalogItem.modules.length} structured modules · ${catalogItem.freePreviewCount} free previews',
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.structuredModulesFreePreviewsSub,
+                                '${catalogItem.modules.length} structured modules · ${catalogItem.freePreviewCount} free previews',
+                                namedArgs: <String, String>{
+                                  'total': '${catalogItem.modules.length}',
+                                  'free': '${catalogItem.freePreviewCount}',
+                                },
+                              ),
                             ),
                             16.spaceH,
                             for (final ProgramModuleItem mod
@@ -174,39 +196,91 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
                             ],
                           ] else ...<Widget>[
                             CommonInfoCard(
-                              chipTitle: "Who it's for",
-                              title:
-                                  "Parents facing two or more weeks of inconsistent sleep",
-                              subtitle:
-                                  "If things have only been off for a few nights, the app alone is usually enough.",
+                              chipTitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.whoItsForTitle,
+                                "Who it's for",
+                              ),
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.parentsInconsistentSleepTwoWeeksDesc,
+                                "Parents facing two or more weeks of inconsistent sleep",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.thingsOffFewNightsAppEnoughDesc,
+                                "If things have only been off for a few nights, the app alone is usually enough.",
+                              ),
                             ),
                             16.spaceH,
                             CommonInfoCard(
-                              chipTitle: "Expected outcome",
-                              title:
-                                  "Designed to support a more predictable bedtime routine over six weeks",
-                              subtitle:
-                                  "Every family is different, so we can't promise a specific result.",
+                              chipTitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.expectedOutcomeTitle,
+                                "Expected outcome",
+                              ),
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys
+                                    .designedPredictableBedtimeSixWeeksDesc,
+                                "Designed to support a more predictable bedtime routine over six weeks",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.everyFamilyDifferentNoPromiseDesc,
+                                "Every family is different, so we can't promise a specific result.",
+                              ),
                             ),
                             16.spaceH,
                             CommonInfoCard(
-                              chipTitle: "Duration & sessions",
-                              title:
-                                  "6 weeks of guidance with up to 3 video sessions",
-                              subtitle:
-                                  "Weekly check-ins and direct messaging included.",
+                              chipTitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.durationAndSessionsTitle,
+                                "Duration & sessions",
+                              ),
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.sixWeeksGuidanceUpToThreeVideoDesc,
+                                "6 weeks of guidance with up to 3 video sessions",
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.weeklyCheckInsDirectMsgSub,
+                                "Weekly check-ins and direct messaging included.",
+                              ),
                             ),
                             16.spaceH,
                           ],
                           CommonInfoCard(
                             chipTitle: hasCarePassAccess
-                                ? "Care Pass Access"
-                                : "Program Access",
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.carePassAccessTitle,
+                                    "Care Pass Access",
+                                  )
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.programAccessTitle,
+                                    "Program Access",
+                                  ),
                             title: hasCarePassAccess
-                                ? "Included with your active Care Pass"
-                                : "Included with Clinic Care Pass or Personal Pass",
-                            subtitle:
-                                "Explore 0-3 Foundations and Growth programs alongside structured sleep support.",
+                                ? AppLocale.tr(
+                                    context,
+                                    LocaleKeys.includedWithActiveCarePassDesc,
+                                    "Included with your active Care Pass",
+                                  )
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys
+                                        .includedWithClinicOrPersonalPassDesc,
+                                    "Included with Clinic Care Pass or Personal Pass",
+                                  ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys
+                                  .exploreFoundationsGrowthAlongsideSleepDesc,
+                              "Explore 0-3 Foundations and Growth programs alongside structured sleep support.",
+                            ),
                           ),
                           140.spaceH,
                         ],
@@ -247,8 +321,16 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
             children: [
               AppButton(
                 title: catalogItem != null
-                    ? "Open program guides"
-                    : "View available guides",
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.openProgramGuidesBtn,
+                        "Open program guides",
+                      )
+                    : AppLocale.tr(
+                        context,
+                        LocaleKeys.viewAvailableGuidesBtn,
+                        "View available guides",
+                      ),
                 onTap: () {
                   if (catalogItem != null) {
                     context.push(
@@ -265,12 +347,17 @@ class _ProgrammeDetailScreenState extends State<ProgrammeDetailScreen> {
               ),
               16.spaceH,
               BaseButton(
-                child: "Ask Brainy whether this fits".appText(
-                  fontSize: 14,
-                  color: greyColor,
-                  fontWeight: FontWeight.w500,
-                  textAlign: TextAlign.center,
-                ),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.askBrainyWhetherFitsBtn,
+                      "Ask Brainy whether this fits",
+                    ).appText(
+                      fontSize: 14,
+                      color: greyColor,
+                      fontWeight: FontWeight.w500,
+                      textAlign: TextAlign.center,
+                    ),
                 onTap: () {
                   context.push(
                     RoutePaths.brainyConversation,

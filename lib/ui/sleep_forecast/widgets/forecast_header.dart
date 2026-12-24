@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/sleep_forecast/bloc/sleep_forecast_cubit.dart';
 import 'package:loving_brain/ui/sleep_forecast/bloc/sleep_forecast_state.dart';
@@ -60,10 +62,21 @@ class ForecastHeader extends StatelessWidget {
           ),
         ],
       ),
-      chipText: "Next window",
+      chipText: AppLocale.tr(
+        context,
+        LocaleKeys.nextWindowLabel,
+        'Next window',
+      ),
       timeText: "${state.windowStart} - ${state.windowEnd}",
-      estimateText:
-          "Bedtime estimate ${state.bedtimeEstimate}. ${state.confidenceLevel}\nconfidence.",
+      estimateText: AppLocale.tr(
+        context,
+        LocaleKeys.bedtimeEstimateConfidenceTwoLine,
+        'Bedtime estimate ${state.bedtimeEstimate}. ${state.confidenceLevel}\nconfidence.',
+        namedArgs: <String, String>{
+          'bedtime': state.bedtimeEstimate,
+          'confidence': state.confidenceLevel,
+        },
+      ),
       cloudImagePath: Assets.v2.images.imgNoriSleepForecaste.path,
     );
   }

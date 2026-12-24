@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -64,7 +66,7 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
     final String cName =
         (child?.childName != null && child!.childName!.trim().isNotEmpty)
         ? child.childName!.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final SleepForecastResult baselineForecast =
         EnergyBridgeSleepCalculator.calculate(
@@ -83,7 +85,10 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
       whyWeExpectIt: baselineForecast.reason,
       whatCouldChange:
           baselineForecast.healthCaveat ??
-          "A later nap, overtiredness, or missed cues may shift this by 20–30 min.",
+          AppLocale.trStatic(
+            LocaleKeys.sleepShiftVarianceNote,
+            'A later nap, overtiredness, or missed cues may shift this by 20–30 min.',
+          ),
       hasRealLogs: baselineForecast.hasPersonalLogs,
     );
 
@@ -127,7 +132,10 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
     String calcTimeInSleep = '6h 52m';
     String calcWakeUpTime = '07:12 AM';
     String calcWentToBed = '08:00 PM';
-    String calcFellAsleepTime = 'None';
+    String calcFellAsleepTime = AppLocale.trStatic(
+      LocaleKeys.noneValue,
+      'None',
+    );
     String calcQuality = '4/5';
     final bool hasLogs = sleepLogs.isNotEmpty;
 
@@ -140,12 +148,18 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
           : sleepLogs.first;
       final DateFormat fmt = DateFormat('hh:mm a');
       if (latest.isStillSleeping) {
-        calcTimeInSleep = 'In progress';
-        calcWakeUpTime = 'Still sleeping';
+        calcTimeInSleep = AppLocale.trStatic(
+          LocaleKeys.inProgressLabel,
+          'In progress',
+        );
+        calcWakeUpTime = AppLocale.trStatic(
+          LocaleKeys.stillSleepingLabel,
+          'Still sleeping',
+        );
         calcWentToBed = latest.fellAsleepTime ?? fmt.format(latest.bedTime);
         calcQuality = latest.sleepQualityIndex >= 0
             ? '${latest.sleepQualityIndex + 1}/5'
-            : 'Not rated';
+            : AppLocale.trStatic(LocaleKeys.notRatedTitle, 'Not rated');
       } else {
         final int diffMins =
             latest.durationMinutes ??
@@ -157,9 +171,11 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
         calcWentToBed = latest.fellAsleepTime ?? fmt.format(latest.bedTime);
         calcQuality = latest.sleepQualityIndex >= 0
             ? '${latest.sleepQualityIndex + 1}/5'
-            : 'Not rated';
+            : AppLocale.trStatic(LocaleKeys.notRatedTitle, 'Not rated');
       }
-      calcFellAsleepTime = latest.isNightWaking ? '1 waking' : 'None';
+      calcFellAsleepTime = latest.isNightWaking
+          ? AppLocale.trStatic(LocaleKeys.oneWakingLabel, '1 waking')
+          : AppLocale.trStatic(LocaleKeys.noneValue, 'None');
     }
 
     changeProps(
@@ -173,7 +189,10 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
       whyWeExpectIt: forecast.reason,
       whatCouldChange:
           forecast.healthCaveat ??
-          "Illness, travel or a change of setting can make today less predictable.",
+          AppLocale.trStatic(
+            LocaleKeys.illnessTravelUnpredictableCaveat,
+            'Illness, travel or a change of setting can make today less predictable.',
+          ),
       timeInSleep: calcTimeInSleep,
       wakeUpTime: calcWakeUpTime,
       wentToBed: calcWentToBed,

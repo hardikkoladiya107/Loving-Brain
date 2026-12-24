@@ -306,75 +306,84 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     runSpacing: 8.h,
                     children:
                         const <
-                          ({String canonical, String labelKey, String fallback})
-                        >[
-                          (
-                            canonical: 'Partner',
-                            labelKey: LocaleKeys.rolePartner,
-                            fallback: 'Partner',
-                          ),
-                          (
-                            canonical: 'Parent',
-                            labelKey: LocaleKeys.roleParent,
-                            fallback: 'Parent',
-                          ),
-                          (
-                            canonical: 'Grandparent',
-                            labelKey: LocaleKeys.roleGrandparent,
-                            fallback: 'Grandparent',
-                          ),
-                          (
-                            canonical: 'Nanny',
-                            labelKey: LocaleKeys.roleNanny,
-                            fallback: 'Nanny',
-                          ),
-                          (
-                            canonical: 'Other',
-                            labelKey: LocaleKeys.otherLabel,
-                            fallback: 'Other',
-                          ),
-                        ].map((
-                          ({
-                            String canonical,
-                            String labelKey,
-                            String fallback,
-                          })
-                          role,
-                        ) {
-                          final bool selected =
-                              state.selectedRole == role.canonical;
-                          return GestureDetector(
-                            onTap: () => cubit.selectRole(role.canonical),
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 14.w,
-                                vertical: 8.h,
+                              ({
+                                String canonical,
+                                String labelKey,
+                                String fallback,
+                              })
+                            >[
+                              (
+                                canonical: 'Partner',
+                                labelKey: LocaleKeys.rolePartner,
+                                fallback: 'Partner',
                               ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? const Color(0xFFEEEBFC)
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(22.r),
-                                border: Border.all(
-                                  color: selected
-                                      ? secondaryColor
-                                      : const Color(0xFFE6DFD8),
+                              (
+                                canonical: 'Parent',
+                                labelKey: LocaleKeys.roleParent,
+                                fallback: 'Parent',
+                              ),
+                              (
+                                canonical: 'Grandparent',
+                                labelKey: LocaleKeys.roleGrandparent,
+                                fallback: 'Grandparent',
+                              ),
+                              (
+                                canonical: 'Nanny',
+                                labelKey: LocaleKeys.roleNanny,
+                                fallback: 'Nanny',
+                              ),
+                              (
+                                canonical: 'Other',
+                                labelKey: LocaleKeys.otherLabel,
+                                fallback: 'Other',
+                              ),
+                            ]
+                            .map((
+                              ({
+                                String canonical,
+                                String labelKey,
+                                String fallback,
+                              })
+                              role,
+                            ) {
+                              final bool selected =
+                                  state.selectedRole == role.canonical;
+                              return GestureDetector(
+                                onTap: () => cubit.selectRole(role.canonical),
+                                child: Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14.w,
+                                    vertical: 8.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: selected
+                                        ? const Color(0xFFEEEBFC)
+                                        : Colors.white,
+                                    borderRadius: BorderRadius.circular(22.r),
+                                    border: Border.all(
+                                      color: selected
+                                          ? secondaryColor
+                                          : const Color(0xFFE6DFD8),
+                                    ),
+                                  ),
+                                  child:
+                                      AppLocale.tr(
+                                        context,
+                                        role.labelKey,
+                                        role.fallback,
+                                      ).appText(
+                                        fontSize: 13.5,
+                                        fontWeight: selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: selected
+                                            ? secondaryColor
+                                            : darkBlue,
+                                      ),
                                 ),
-                              ),
-                              child: AppLocale.tr(
-                                context,
-                                role.labelKey,
-                                role.fallback,
-                              ).appText(
-                                fontSize: 13.5,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: selected ? secondaryColor : darkBlue,
-                              ),
-                            ),
-                          );
-                        }).toList(),
+                              );
+                            })
+                            .toList(),
                   ),
                   20.spaceH,
                   AppLocale.tr(
@@ -543,16 +552,17 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
           ),
         ),
         Expanded(
-          child: AppLocale.tr(
-            context,
-            LocaleKeys.invitePartnerNavTitle,
-            'Invite partner',
-          ).appText(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: darkBlue,
-            textAlign: TextAlign.center,
-          ),
+          child:
+              AppLocale.tr(
+                context,
+                LocaleKeys.invitePartnerNavTitle,
+                'Invite partner',
+              ).appText(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: darkBlue,
+                textAlign: TextAlign.center,
+              ),
         ),
         SizedBox(width: 40.w),
       ],
@@ -679,15 +689,16 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                   else if (!state.isLoadingCode)
                     TextButton(
                       onPressed: () => cubit.loadOrCreatePartnerCode(),
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.generateButtonLabel,
-                        'Generate',
-                      ).appText(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: secondaryColor,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.generateButtonLabel,
+                            'Generate',
+                          ).appText(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: secondaryColor,
+                          ),
                     ),
                 ],
               ),
@@ -703,15 +714,16 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     : () => cubit.loadOrCreatePartnerCode(forceNew: true),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-                  child: AppLocale.tr(
-                    context,
-                    LocaleKeys.generateNewCode,
-                    'Generate new code',
-                  ).appText(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: greyColor6,
-                  ),
+                  child:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.generateNewCode,
+                        'Generate new code',
+                      ).appText(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: greyColor6,
+                      ),
                 ),
               ),
             ),
@@ -761,15 +773,16 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                 ),
               ),
               icon: Icon(Icons.ios_share_rounded, size: 18.sp),
-              label: AppLocale.tr(
-                context,
-                LocaleKeys.shareInviteButton,
-                'Share invite',
-              ).appText(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
+              label:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.shareInviteButton,
+                    'Share invite',
+                  ).appText(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
             ),
           ),
           10.spaceH,
@@ -787,15 +800,16 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                 ),
               ),
               icon: Icon(Icons.link_rounded, size: 18.sp),
-              label: AppLocale.tr(
-                context,
-                LocaleKeys.iHavePartnersCodeButton,
-                "I have my partner's code",
-              ).appText(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w700,
-                color: secondaryColor,
-              ),
+              label:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.iHavePartnersCodeButton,
+                    "I have my partner's code",
+                  ).appText(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: secondaryColor,
+                  ),
             ),
           ),
         ],

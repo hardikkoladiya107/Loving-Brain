@@ -47,11 +47,11 @@ class StillLearningPatternsCard extends StatelessWidget {
             LocaleKeys.stillLearningPatternsDesc,
             'Keep adding sleep and behaviour updates. Multi-day patterns and bedtime consistency insights will unlock after 3 logged days.',
           ).appText(
-                fontSize: 13,
-                color: greyColor6,
-                textAlign: TextAlign.start,
-                height: 1.4,
-              ),
+            fontSize: 13,
+            color: greyColor6,
+            textAlign: TextAlign.start,
+            height: 1.4,
+          ),
         ],
       ),
     );

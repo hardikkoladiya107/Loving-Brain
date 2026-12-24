@@ -205,11 +205,7 @@ class AlertBottomSheet extends StatelessWidget {
           LocaleKeys.couldntSaveUpdateDesc,
           "We couldn't save that update just now. Nothing you typed has been lost.",
         ),
-        cardTitle: AppLocale.tr(
-          ctx,
-          LocaleKeys.yourUpdateTitle,
-          'Your update',
-        ),
+        cardTitle: AppLocale.tr(ctx, LocaleKeys.yourUpdateTitle, 'Your update'),
         cardMessage:
             cardMessage ??
             AppLocale.tr(

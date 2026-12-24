@@ -460,15 +460,16 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                           horizontal: 8.w,
                           vertical: 8.h,
                         ),
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.noMatchingCitiesFound,
-                          'No matching cities found. Try another city name.',
-                        ).appText(
-                          fontSize: 12,
-                          color: greyColor6,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.noMatchingCitiesFound,
+                              'No matching cities found. Try another city name.',
+                            ).appText(
+                              fontSize: 12,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                     ] else ...<Widget>[
                       AppLocale.tr(

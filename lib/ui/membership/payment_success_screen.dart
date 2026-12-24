@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
@@ -160,7 +159,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                   ? membership.plusPaidAmountInr
                   : state.config.plusMonthlyPriceInr);
         final String renewalText = membership.nextRenewalAt != null
-            ? DateFormat('d MMM yyyy').format(membership.nextRenewalAt!)
+            ? AppLocale.formatDate(
+                membership.nextRenewalAt!,
+                'd MMM yyyy',
+                context: context,
+              )
             : AppLocale.tr(
                 context,
                 LocaleKeys.monthlyBillingCycle,
@@ -366,15 +369,16 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       ),
                     ),
                     onPressed: () => context.go(RoutePaths.base),
-                    child: AppLocale.tr(
-                      context,
-                      LocaleKeys.goToToday,
-                      'Go to Today',
-                    ).appText(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: darkBlue,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.goToToday,
+                          'Go to Today',
+                        ).appText(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                        ),
                   ),
                 ] else ...<Widget>[
                   AppButton(
@@ -426,15 +430,16 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       ),
                     ),
                     onPressed: () => context.push(RoutePaths.membership),
-                    child: AppLocale.tr(
-                      context,
-                      LocaleKeys.manageSubscriptionButton,
-                      'Manage subscription',
-                    ).appText(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: darkBlue,
-                    ),
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.manageSubscriptionButton,
+                          'Manage subscription',
+                        ).appText(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                        ),
                   ),
                 ],
               ],

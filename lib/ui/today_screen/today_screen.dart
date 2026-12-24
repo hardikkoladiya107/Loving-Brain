@@ -289,11 +289,7 @@ class _TodayScreenState extends State<TodayScreen> {
             context,
             LocaleKeys.noChildProfileLinked,
             'No child profile linked',
-          ).appText(
-            fontSize: 22,
-            color: greyColor9,
-            fraunces: true,
-          ),
+          ).appText(fontSize: 22, color: greyColor9, fraunces: true),
           10.spaceH,
           AppLocale.tr(
             context,

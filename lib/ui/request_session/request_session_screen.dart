@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -44,12 +46,22 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
           data: (_) {
             EasyLoading.dismiss();
             showSnackBar(
-              message: "Session request submitted successfully",
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.sessionRequestSubmittedSuccessToast,
+                "Session request submitted successfully",
+              ),
               type: SnackBarType.SUCCESS,
             );
             context.pushReplacement(
               RoutePaths.sessionConfirmation,
-              extra: state.guide?.name ?? "your guide",
+              extra:
+                  state.guide?.name ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.yourGuideFallback,
+                    "your guide",
+                  ),
             );
           },
           error: (Exception error) {
@@ -63,7 +75,9 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
       },
       builder: (BuildContext context, RequestSessionState state) {
         final RequestSessionCubit cubit = context.read<RequestSessionCubit>();
-        final String guideName = state.guide?.name ?? "Priya";
+        final String guideName =
+            state.guide?.name ??
+            AppLocale.tr(context, LocaleKeys.yourGuideDefault, "Your Guide");
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -117,23 +131,35 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                       ],
                     ),
                     24.spaceH,
-                    "Request a session".appText(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.requestSessionBtn,
+                      "Request a session",
+                    ).appText(
                       fontSize: 28,
                       color: darkBlue,
                       fraunces: true,
                       textAlign: TextAlign.start,
                     ),
                     8.spaceH,
-                    "$guideName will confirm availability and come back to you."
-                        .appText(
-                          fontSize: 14,
-                          color: greyColor9,
-                          textAlign: TextAlign.start,
-                          height: 1.4,
-                        ),
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.guideWillConfirmAvailabilityDesc,
+                      "$guideName will confirm availability and come back to you.",
+                      namedArgs: <String, String>{'guideName': guideName},
+                    ).appText(
+                      fontSize: 14,
+                      color: greyColor9,
+                      textAlign: TextAlign.start,
+                      height: 1.4,
+                    ),
                     24.spaceH,
                     SessionField(
-                      label: "MAIN CONCERN",
+                      label: AppLocale.tr(
+                        context,
+                        LocaleKeys.mainConcernUpper,
+                        "MAIN CONCERN",
+                      ),
                       initialValue: state.mainConcern,
                       errorText: state.mainConcernError,
                       onChanged: cubit.updateMainConcern,
@@ -141,19 +167,31 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                     ),
                     12.spaceH,
                     SessionField(
-                      label: "CHILD AGE",
+                      label: AppLocale.tr(
+                        context,
+                        LocaleKeys.childAgeUpper,
+                        "CHILD AGE",
+                      ),
                       initialValue: state.childAge,
                       onChanged: cubit.updateChildAge,
                     ),
                     12.spaceH,
                     SessionField(
-                      label: "PREFERRED DAYS / TIMES",
+                      label: AppLocale.tr(
+                        context,
+                        LocaleKeys.preferredDaysTimesUpper,
+                        "PREFERRED DAYS / TIMES",
+                      ),
                       initialValue: state.preferredDays,
                       onChanged: cubit.updatePreferredDays,
                     ),
                     12.spaceH,
                     SessionField(
-                      label: "PREFERRED LANGUAGE",
+                      label: AppLocale.tr(
+                        context,
+                        LocaleKeys.preferredLanguageUpper,
+                        "PREFERRED LANGUAGE",
+                      ),
                       initialValue: state.preferredLanguage,
                       onChanged: cubit.updatePreferredLanguage,
                     ),
@@ -171,13 +209,19 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                           children: [
                             Expanded(
                               child:
-                                  "We'll share your recent Loving Brain summary with $guideName so you don't have to explain from scratch. You can turn this off."
-                                      .appText(
-                                        fontSize: 14,
-                                        color: greyColor9,
-                                        textAlign: TextAlign.start,
-                                        height: 1.4,
-                                      ),
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.shareSummaryWithGuideDesc,
+                                    "We'll share your recent Loving Brain summary with $guideName so you don't have to explain from scratch. You can turn this off.",
+                                    namedArgs: <String, String>{
+                                      'guideName': guideName,
+                                    },
+                                  ).appText(
+                                    fontSize: 14,
+                                    color: greyColor9,
+                                    textAlign: TextAlign.start,
+                                    height: 1.4,
+                                  ),
                             ),
                             12.spaceW,
                             Switch(
@@ -235,7 +279,17 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppButton(
-              title: state.isSubmitting ? "Sending..." : "Send request",
+              title: state.isSubmitting
+                  ? AppLocale.tr(
+                      context,
+                      LocaleKeys.sendingAction,
+                      "Sending...",
+                    )
+                  : AppLocale.tr(
+                      context,
+                      LocaleKeys.sendRequestBtn,
+                      "Send request",
+                    ),
               onTap: state.isSubmitting
                   ? () {}
                   : () {
@@ -253,8 +307,12 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                   }
                 }
               },
-              child: "Or schedule directly via your guide's calendar link"
-                  .appText(
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.scheduleDirectlyCalendarLinkBtn,
+                    "Or schedule directly via your guide's calendar link",
+                  ).appText(
                     fontSize: 14,
                     color: primaryColor,
                     fontWeight: FontWeight.w600,

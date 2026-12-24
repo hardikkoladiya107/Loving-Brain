@@ -201,10 +201,10 @@ class _OtpScreenState extends State<OtpScreen> {
                               },
                             ),
                             AppLocale.tr(
-                              context,
-                              LocaleKeys.enterOtp,
-                              "Enter OTP",
-                            )
+                                  context,
+                                  LocaleKeys.enterOtp,
+                                  "Enter OTP",
+                                )
                                 .appText2(
                                   fontSize: 28,
                                   textAlign: TextAlign.start,
@@ -248,13 +248,13 @@ class _OtpScreenState extends State<OtpScreen> {
                             16.spaceH,
                             if (state.isLocked)
                               AppLocale.tr(
-                                context,
-                                LocaleKeys.lockedForSeconds,
-                                "Locked for ${state.lockoutSeconds}s",
-                                namedArgs: <String, String>{
-                                  'seconds': '${state.lockoutSeconds}',
-                                },
-                              )
+                                    context,
+                                    LocaleKeys.lockedForSeconds,
+                                    "Locked for ${state.lockoutSeconds}s",
+                                    namedArgs: <String, String>{
+                                      'seconds': '${state.lockoutSeconds}',
+                                    },
+                                  )
                                   .appText(
                                     color: Colors.red,
                                     fontWeight: FontWeight.w600,
@@ -264,16 +264,17 @@ class _OtpScreenState extends State<OtpScreen> {
                               BaseButton(
                                 onTap: () =>
                                     context.read<OtpCubit>().resendOtp(),
-                                child: AppLocale.tr(
-                                  context,
-                                  LocaleKeys.resendOtp,
-                                  "Resend OTP",
-                                )
-                                    .appText(
-                                      fontWeight: FontWeight.w700,
-                                      color: secondaryColor,
-                                    )
-                                    .appPadding(left: 20.r, right: 20.r),
+                                child:
+                                    AppLocale.tr(
+                                          context,
+                                          LocaleKeys.resendOtp,
+                                          "Resend OTP",
+                                        )
+                                        .appText(
+                                          fontWeight: FontWeight.w700,
+                                          color: secondaryColor,
+                                        )
+                                        .appPadding(left: 20.r, right: 20.r),
                               )
                             else
                               AppLocale.tr(
@@ -283,9 +284,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                 namedArgs: <String, String>{
                                   'seconds': '${state.resendCountdown}',
                                 },
-                              )
-                                  .appText()
-                                  .appPadding(left: 20.r, right: 20.r),
+                              ).appText().appPadding(left: 20.r, right: 20.r),
                             (state.isPhoneAuth
                                     ? AppLocale.tr(
                                         context,
@@ -316,7 +315,8 @@ class _OtpScreenState extends State<OtpScreen> {
                                     (state.isPhoneAuth
                                             ? AppLocale.tr(
                                                 context,
-                                                LocaleKeys.verifyViaEmailInstead,
+                                                LocaleKeys
+                                                    .verifyViaEmailInstead,
                                                 "Didn't get SMS? Verify via email (${state.linkedEmail}) instead",
                                                 namedArgs: <String, String>{
                                                   'target': state.linkedEmail,
