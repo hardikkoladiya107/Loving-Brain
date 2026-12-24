@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
@@ -367,14 +366,13 @@ class _OptionalVaccineSheetState extends State<OptionalVaccineSheet> {
                                         ? AppLocale.tr(
                                             context,
                                             LocaleKeys.reminderDateValue,
-                                            'Reminder date: ${DateFormat('d MMM yyyy').format(_reminderDate!)}',
+                                            'Reminder date: {date}',
                                             namedArgs: <String, String>{
-                                              'date': DateFormat(
+                                              'date': AppLocale.formatDate(
+                                                _reminderDate!,
                                                 'd MMM yyyy',
-                                                Localizations.localeOf(
-                                                  context,
-                                                ).languageCode,
-                                              ).format(_reminderDate!),
+                                                context: context,
+                                              ),
                                             },
                                           )
                                         : AppLocale.tr(

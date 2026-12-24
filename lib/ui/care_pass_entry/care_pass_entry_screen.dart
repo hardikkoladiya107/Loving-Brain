@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -677,17 +676,17 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
     final String childDisplayName = state.selectedChildName.isNotEmpty
         ? state.selectedChildName
         : AppLocale.tr(context, LocaleKeys.child, 'Child');
-    final String localeCode = Localizations.localeOf(context).languageCode;
     final String validUntilText = state.previewExpiresAt != null
         ? AppLocale.tr(
             context,
             LocaleKeys.carePassValidUntil,
             'Valid until {date}',
             namedArgs: <String, String>{
-              'date': DateFormat(
+              'date': AppLocale.formatDate(
+                state.previewExpiresAt!,
                 'd MMM yyyy',
-                localeCode,
-              ).format(state.previewExpiresAt!),
+                context: context,
+              ),
             },
           )
         : '';
@@ -942,17 +941,17 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
     ClinicPartnerModel clinic,
     CarePassModel? pass,
   ) {
-    final String localeCode = Localizations.localeOf(context).languageCode;
     final String validUntil = pass?.expiresAt != null
         ? AppLocale.tr(
             context,
             LocaleKeys.carePassValidUntil,
             'Valid until {date}',
             namedArgs: <String, String>{
-              'date': DateFormat(
+              'date': AppLocale.formatDate(
+                pass!.expiresAt!,
                 'd MMM yyyy',
-                localeCode,
-              ).format(pass!.expiresAt!),
+                context: context,
+              ),
             },
           )
         : AppLocale.tr(
@@ -1105,7 +1104,6 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                   'Sponsored Pass Expired',
                 )
               : AppLocale.tr(context, LocaleKeys.activeStatusBadge, 'Active'));
-    final String localeCode = Localizations.localeOf(context).languageCode;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(18.w),
@@ -1140,10 +1138,11 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
               LocaleKeys.carePassValidUntil,
               'Valid until {date}',
               namedArgs: <String, String>{
-                'date': DateFormat(
+                'date': AppLocale.formatDate(
+                  pass.expiresAt!,
                   'd MMM yyyy',
-                  localeCode,
-                ).format(pass.expiresAt!),
+                  context: context,
+                ),
               },
             ).appText(
               fontSize: 13,

@@ -131,10 +131,11 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
         final String observeTarget = state.experiment?.observeTarget ?? '';
         final DateTime reviewDate =
             state.experiment?.reviewDate ?? DateTime.now();
-        final String reviewDateStr = DateFormat(
+        final String reviewDateStr = AppLocale.formatDate(
+          reviewDate,
           'EEEE d MMMM',
-          context.locale.languageCode,
-        ).format(reviewDate);
+          context: context,
+        );
 
         final int currentDay = state.currentDay;
         final int totalDays = state.totalDays <= 0 ? 7 : state.totalDays;

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
@@ -278,12 +277,13 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                           AppLocale.tr(
                             context,
                             LocaleKeys.clinicVisitDateValue,
-                            'Clinic visit date: ${DateFormat('d MMM yyyy').format(_visitAttendedAt)}',
+                            'Clinic visit date: {date}',
                             namedArgs: <String, String>{
-                              'date': DateFormat(
+                              'date': AppLocale.formatDate(
+                                _visitAttendedAt,
                                 'd MMM yyyy',
-                                Localizations.localeOf(context).languageCode,
-                              ).format(_visitAttendedAt),
+                                context: context,
+                              ),
                             },
                           ).appText(
                             fontSize: 13,
@@ -449,14 +449,13 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                       AppLocale.tr(
                                         context,
                                         LocaleKeys.givenOnDateTapToEdit,
-                                        'Given on ${DateFormat('d MMM yyyy').format(givenDate)} (tap to edit)',
+                                        'Given on {date} (tap to edit)',
                                         namedArgs: <String, String>{
-                                          'date': DateFormat(
+                                          'date': AppLocale.formatDate(
+                                            givenDate,
                                             'd MMM yyyy',
-                                            Localizations.localeOf(
-                                              context,
-                                            ).languageCode,
-                                          ).format(givenDate),
+                                            context: context,
+                                          ),
                                         },
                                       ).appText(
                                         fontSize: 11,
@@ -527,14 +526,14 @@ class _DoseConfirmationSheetState extends State<DoseConfirmationSheet> {
                                                     context,
                                                     LocaleKeys
                                                         .followUpDateValue,
-                                                    'Follow-up: ${DateFormat('d MMM yyyy').format(_clinicFollowupAt!)}',
+                                                    'Follow-up: {date}',
                                                     namedArgs: <String, String>{
-                                                      'date': DateFormat(
-                                                        'd MMM yyyy',
-                                                        Localizations.localeOf(
-                                                          context,
-                                                        ).languageCode,
-                                                      ).format(_clinicFollowupAt!),
+                                                      'date':
+                                                          AppLocale.formatDate(
+                                                            _clinicFollowupAt!,
+                                                            'd MMM yyyy',
+                                                            context: context,
+                                                          ),
                                                     },
                                                   )
                                                 : AppLocale.tr(

@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -355,17 +354,16 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        DateFormat(
-                              'EEE, d MMM · h:mm a',
-                              Localizations.localeOf(context).languageCode,
-                            )
-                            .format(confirmedAppointment)
-                            .appText(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                              textAlign: TextAlign.start,
-                            ),
+                        AppLocale.formatDate(
+                          confirmedAppointment,
+                          'EEE, d MMM · h:mm a',
+                          context: context,
+                        ).appText(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                         2.spaceH,
                         (bookedVisit?.isClinicVerified == true
                                 ? AppLocale.tr(
@@ -430,14 +428,16 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          DateFormat('EEE, d MMM')
-                              .format(suggestedDate)
-                              .appText(
-                                fontSize: 17,
-                                fraunces: true,
-                                color: darkBlue,
-                                textAlign: TextAlign.start,
-                              ),
+                          AppLocale.formatDate(
+                            suggestedDate,
+                            'EEE, d MMM',
+                            context: context,
+                          ).appText(
+                            fontSize: 17,
+                            fraunces: true,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
                           2.spaceH,
                           AppLocale.tr(
                             context,
@@ -554,9 +554,8 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
     ClinicPartnerModel clinic,
     CarePassModel? pass,
   ) {
-    final String localeCode = Localizations.localeOf(context).languageCode;
     final String formattedValidDate = pass?.expiresAt != null
-        ? DateFormat('d MMM yyyy', localeCode).format(pass!.expiresAt!)
+        ? AppLocale.formatDate(pass!.expiresAt!, 'd MMM yyyy', context: context)
         : '';
     final String validText = formattedValidDate.isNotEmpty
         ? AppLocale.tr(

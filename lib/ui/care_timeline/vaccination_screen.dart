@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
@@ -147,21 +146,19 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                       final DateTime? scheduledAt =
                           stage.doseFollowupDates[item.doseId] ??
                           stage.confirmedAppointmentAt;
-                      final String localeCode = Localizations.localeOf(
-                        context,
-                      ).languageCode;
                       final String statusLabel;
                       if (st == VaccineDoseStatus.given) {
                         statusLabel = givenAt != null
                             ? AppLocale.tr(
                                 context,
                                 LocaleKeys.receivedDateLabel,
-                                'Received · ${DateFormat('d MMM yyyy').format(givenAt)}',
+                                'Received · {date}',
                                 namedArgs: <String, String>{
-                                  'date': DateFormat(
+                                  'date': AppLocale.formatDate(
+                                    givenAt,
                                     'd MMM yyyy',
-                                    localeCode,
-                                  ).format(givenAt),
+                                    context: context,
+                                  ),
                                 },
                               )
                             : AppLocale.tr(
@@ -174,12 +171,13 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                         statusLabel = AppLocale.tr(
                           context,
                           LocaleKeys.scheduledDateLabel,
-                          'Scheduled · ${DateFormat('d MMM yyyy').format(scheduledAt)}',
+                          'Scheduled · {date}',
                           namedArgs: <String, String>{
-                            'date': DateFormat(
+                            'date': AppLocale.formatDate(
+                              scheduledAt,
                               'd MMM yyyy',
-                              localeCode,
-                            ).format(scheduledAt),
+                              context: context,
+                            ),
                           },
                         );
                       } else {
@@ -546,12 +544,11 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                                         MainAxisAlignment.spaceBetween,
                                     children: <Widget>[
                                       (selectedDate != null
-                                              ? DateFormat(
+                                              ? AppLocale.formatDate(
+                                                  selectedDate!,
                                                   'd MMM yyyy',
-                                                  Localizations.localeOf(
-                                                    sbContext,
-                                                  ).languageCode,
-                                                ).format(selectedDate!)
+                                                  context: sbContext,
+                                                )
                                               : AppLocale.tr(
                                                   sbContext,
                                                   LocaleKeys.selectDateLabel,
@@ -707,9 +704,6 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
     String childName,
     List<ChildCareEventModel> events,
   ) async {
-    final String localeCode = mounted
-        ? Localizations.localeOf(context).languageCode
-        : 'en';
     final List<String> lines = <String>[
       AppLocale.tr(
         context,
@@ -727,9 +721,13 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
               ? AppLocale.tr(
                   context,
                   LocaleKeys.receivedDateBullet,
-                  ' · Received ${DateFormat('d MMM yyyy').format(dt)}',
+                  ' · Received {date}',
                   namedArgs: <String, String>{
-                    'date': DateFormat('d MMM yyyy', localeCode).format(dt),
+                    'date': AppLocale.formatDate(
+                      dt,
+                      'd MMM yyyy',
+                      context: context,
+                    ),
                   },
                 )
               : AppLocale.tr(
@@ -792,7 +790,6 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
       }
     }
 
-    final String localeCode = Localizations.localeOf(context).languageCode;
     showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
@@ -841,12 +838,13 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                               ? AppLocale.tr(
                                   context,
                                   LocaleKeys.parentEnteredDateLabel,
-                                  'Parent-entered · ${DateFormat('d MMM yyyy').format(d.date!)}',
+                                  'Parent-entered · {date}',
                                   namedArgs: <String, String>{
-                                    'date': DateFormat(
+                                    'date': AppLocale.formatDate(
+                                      d.date!,
                                       'd MMM yyyy',
-                                      localeCode,
-                                    ).format(d.date!),
+                                      context: context,
+                                    ),
                                   },
                                 )
                               : AppLocale.tr(
@@ -1138,28 +1136,35 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
     required bool hasActiveCarePass,
     required ClinicPartnerModel? clinic,
   }) {
-    final String localeCode = Localizations.localeOf(context).languageCode;
     final DateTime? targetDate =
         stage.effectiveConfirmedAppointment ?? stage.recommendedWindowStart;
     final String bigDateText = targetDate != null
-        ? DateFormat('d MMMM', localeCode).format(targetDate)
+        ? AppLocale.formatDate(targetDate, 'd MMMM', context: context)
         : stage.displayLabel;
     final String yearStatusText = targetDate != null
         ? (stage.effectiveConfirmedAppointment != null
               ? AppLocale.tr(
                   context,
                   LocaleKeys.yearPlannedVisit,
-                  '${DateFormat('yyyy').format(targetDate)} · Planned visit',
+                  '{year} · Planned visit',
                   namedArgs: <String, String>{
-                    'year': DateFormat('yyyy', localeCode).format(targetDate),
+                    'year': AppLocale.formatDate(
+                      targetDate,
+                      'yyyy',
+                      context: context,
+                    ),
                   },
                 )
               : AppLocale.tr(
                   context,
                   LocaleKeys.yearExpectedStageWindow,
-                  '${DateFormat('yyyy').format(targetDate)} · Expected stage window',
+                  '{year} · Expected stage window',
                   namedArgs: <String, String>{
-                    'year': DateFormat('yyyy', localeCode).format(targetDate),
+                    'year': AppLocale.formatDate(
+                      targetDate,
+                      'yyyy',
+                      context: context,
+                    ),
                   },
                 ))
         : AppLocale.tr(
@@ -1233,21 +1238,24 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                   ),
                   child: Column(
                     children: <Widget>[
-                      DateFormat('MMM')
-                          .format(targetDate)
-                          .toUpperCase()
-                          .appText(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF9E6200),
-                          ),
-                      DateFormat('d')
-                          .format(targetDate)
-                          .appText(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: darkBlue,
-                          ),
+                      AppLocale.formatDate(
+                        targetDate,
+                        'MMM',
+                        context: context,
+                      ).toUpperCase().appText(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF9E6200),
+                      ),
+                      AppLocale.formatDate(
+                        targetDate,
+                        'd',
+                        context: context,
+                      ).appText(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: darkBlue,
+                      ),
                     ],
                   ),
                 ),
@@ -2022,20 +2030,18 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
           )
         else
           ...entries.map((entry) {
-            final String localeCode = Localizations.localeOf(
-              context,
-            ).languageCode;
             final String subtitle = entry.status == VaccineDoseStatus.given
                 ? (entry.date != null
                       ? AppLocale.tr(
                           context,
                           LocaleKeys.receivedDateLabel,
-                          'Received · ${DateFormat('d MMM yyyy').format(entry.date!)}',
+                          'Received · {date}',
                           namedArgs: <String, String>{
-                            'date': DateFormat(
+                            'date': AppLocale.formatDate(
+                              entry.date!,
                               'd MMM yyyy',
-                              localeCode,
-                            ).format(entry.date!),
+                              context: context,
+                            ),
                           },
                         )
                       : AppLocale.tr(
@@ -2047,12 +2053,13 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                       ? AppLocale.tr(
                           context,
                           LocaleKeys.scheduledDateLabel,
-                          'Scheduled · ${DateFormat('d MMM yyyy').format(entry.date!)}',
+                          'Scheduled · {date}',
                           namedArgs: <String, String>{
-                            'date': DateFormat(
+                            'date': AppLocale.formatDate(
+                              entry.date!,
                               'd MMM yyyy',
-                              localeCode,
-                            ).format(entry.date!),
+                              context: context,
+                            ),
                           },
                         )
                       : AppLocale.tr(

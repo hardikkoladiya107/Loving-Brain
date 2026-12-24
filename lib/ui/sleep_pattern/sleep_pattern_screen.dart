@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
@@ -565,17 +564,17 @@ class _SleepEntryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String localeCode = Localizations.localeOf(context).languageCode;
     final String typeLabel = entry.isNap
         ? AppLocale.tr(context, LocaleKeys.napLabel, 'Nap')
         : AppLocale.tr(context, LocaleKeys.nightSleepLabel, 'Night sleep');
-    final String startStr = DateFormat(
+    final String startStr = AppLocale.formatDate(
+      entry.bedTime,
       'd MMM · h:mm a',
-      localeCode,
-    ).format(entry.bedTime);
+      context: context,
+    );
     final String endStr = entry.isStillSleeping
         ? AppLocale.tr(context, LocaleKeys.stillSleepingLabel, 'Still sleeping')
-        : DateFormat('h:mm a', localeCode).format(entry.wakeTime);
+        : AppLocale.formatDate(entry.wakeTime, 'h:mm a', context: context);
 
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),

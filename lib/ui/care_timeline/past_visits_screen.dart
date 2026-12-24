@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
@@ -171,12 +170,11 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                     Icons.calendar_today_outlined,
                                   ),
                                   label: Text(
-                                    DateFormat(
+                                    AppLocale.formatDate(
+                                      visitDate,
                                       'd MMM yyyy',
-                                      Localizations.localeOf(
-                                        context,
-                                      ).languageCode,
-                                    ).format(visitDate),
+                                      context: context,
+                                    ),
                                   ),
                                 ),
                                 12.spaceH,
@@ -220,12 +218,11 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                       icon: const Icon(Icons.event_rounded),
                                       label: Text(
                                         suggestedNextDate != null
-                                            ? DateFormat(
+                                            ? AppLocale.formatDate(
+                                                suggestedNextDate!,
                                                 'd MMM yyyy',
-                                                Localizations.localeOf(
-                                                  context,
-                                                ).languageCode,
-                                              ).format(suggestedNextDate!)
+                                                context: context,
+                                              )
                                             : AppLocale.tr(
                                                 context,
                                                 LocaleKeys.addSuggestedDateBtn,
@@ -325,10 +322,11 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
         for (final ClinicVisitModel v in pastVisits) {
           final DateTime date =
               v.completedAt ?? v.dueAt ?? v.bookedAt ?? DateTime.now();
-          final String monthKey = DateFormat(
+          final String monthKey = AppLocale.formatDate(
+            date,
             'MMMM yyyy',
-            Localizations.localeOf(context).languageCode,
-          ).format(date);
+            context: context,
+          );
           grouped.putIfAbsent(monthKey, () => <ClinicVisitModel>[]).add(v);
         }
 
@@ -490,13 +488,17 @@ class _PastVisitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final DateTime date =
         visit.completedAt ?? visit.dueAt ?? visit.bookedAt ?? DateTime.now();
-    final String localeCode = Localizations.localeOf(context).languageCode;
-    final String dateText = DateFormat('d MMM yyyy', localeCode).format(date);
+    final String dateText = AppLocale.formatDate(
+      date,
+      'd MMM yyyy',
+      context: context,
+    );
     final String suggestedText = visit.suggestedNextVisitAt != null
-        ? DateFormat(
+        ? AppLocale.formatDate(
+            visit.suggestedNextVisitAt!,
             'd MMM yyyy',
-            localeCode,
-          ).format(visit.suggestedNextVisitAt!)
+            context: context,
+          )
         : AppLocale.tr(
             context,
             LocaleKeys.noNextVisitSuggestedLabel,

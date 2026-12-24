@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/vaccination_reminder_copy.dart';
@@ -984,14 +983,13 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                             ? AppLocale.tr(
                                 context,
                                 LocaleKeys.reminderDateShortValue,
-                                'Reminder: ${DateFormat('d MMM yyyy').format(item.reminderDate!)}',
+                                'Reminder: {date}',
                                 namedArgs: <String, String>{
-                                  'date': DateFormat(
+                                  'date': AppLocale.formatDate(
+                                    item.reminderDate!,
                                     'd MMM yyyy',
-                                    Localizations.localeOf(
-                                      context,
-                                    ).languageCode,
-                                  ).format(item.reminderDate!),
+                                    context: context,
+                                  ),
                                 },
                               )
                             : item.remindMe
@@ -1240,12 +1238,13 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
             AppLocale.tr(
               context,
               LocaleKeys.carePassValidUntil,
-              'Valid until ${DateFormat('d MMM yyyy').format(pass.expiresAt!)}',
+              'Valid until {date}',
               namedArgs: <String, String>{
-                'date': DateFormat(
+                'date': AppLocale.formatDate(
+                  pass.expiresAt!,
                   'd MMM yyyy',
-                  Localizations.localeOf(context).languageCode,
-                ).format(pass.expiresAt!),
+                  context: context,
+                ),
               },
             ).appText(
               fontSize: 12,

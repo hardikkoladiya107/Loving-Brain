@@ -403,17 +403,16 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
                         ),
                       ),
                       8.spaceW,
-                      DateFormat(
-                            'MMM d · h:mm a',
-                            Localizations.localeOf(context).languageCode,
-                          )
-                          .format(event.timestamp.toLocal())
-                          .appText(
-                            fontSize: 11,
-                            color: greyColor6,
-                            fontWeight: FontWeight.w500,
-                            textAlign: TextAlign.end,
-                          ),
+                      AppLocale.formatDate(
+                        event.timestamp.toLocal(),
+                        'MMM d · h:mm a',
+                        context: context,
+                      ).appText(
+                        fontSize: 11,
+                        color: greyColor6,
+                        fontWeight: FontWeight.w500,
+                        textAlign: TextAlign.end,
+                      ),
                     ],
                   ),
                   if (isQuickNote) ...[
