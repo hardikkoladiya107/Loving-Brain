@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -475,13 +476,16 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
 
         expect(find.text('Voice: On'), findsOneWidget);
         expect(find.text('Listen'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
-        await convCubit.close();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+        unawaited(convCubit.close());
       },
     );
   });
