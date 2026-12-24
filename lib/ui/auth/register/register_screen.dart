@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -150,14 +151,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   }
                                 },
                               ),
-                              "Let’s get you set up"
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.letsGetYouSetUp,
+                                "Let’s get you set up",
+                              )
                                   .appText(
                                     fraunces: true,
                                     fontSize: 28,
                                     textAlign: TextAlign.start,
                                   )
                                   .appPadding(left: 20.r, right: 20.r),
-                              "We only ask for what we need to make your first suggestion useful."
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.onlyAskWhatWeNeedSubtitle,
+                                "We only ask for what we need to make your first suggestion useful.",
+                              )
                                   .appText(
                                     textAlign: TextAlign.start,
                                     fontSize: 14,
@@ -167,8 +176,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               21.spaceH,
                               AppTextField(
                                 controller: phoneTextEditingController,
-                                title: "PHONE NUMBER",
-                                hint: "Enter mobile number",
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.phoneNumberUpperLabel,
+                                  "PHONE NUMBER",
+                                ),
+                                hint: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.enterMobileNumberHint,
+                                  "Enter mobile number",
+                                ),
                                 keyboardType: TextInputType.phone,
                                 inputFormatters: <TextInputFormatter>[
                                   FilteringTextInputFormatter.allow(
@@ -188,7 +205,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               16.spaceH,
                               AppTextField(
                                 controller: emailTextEditingController,
-                                title: "EMAIL",
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.emailUpperLabel,
+                                  "EMAIL",
+                                ),
                                 hint: "you@example.com",
                                 keyboardType: TextInputType.emailAddress,
                                 onChanged: (val) {
@@ -211,7 +232,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ),
                                   ),
                                   12.spaceW,
-                                  "or".appText(
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.orWord,
+                                    "or",
+                                  ).appText(
                                     textAlign: TextAlign.start,
                                     fontSize: 14,
                                     color: greyColor,
@@ -248,7 +273,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         width: 24.r,
                                       ),
                                       10.spaceW,
-                                      "Continue with Apple".appText(
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.continueWithApple,
+                                        "Continue with Apple",
+                                      ).appText(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -277,7 +306,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       width: 24.r,
                                     ),
                                     10.spaceW,
-                                    "Continue with Google".appText(
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.continueWithGoogle,
+                                      "Continue with Google",
+                                    ).appText(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -293,7 +326,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         FocusScope.of(context).unfocus();
                                         context.read<RegisterCubit>().sendOtp();
                                       },
-                                title: "Continue",
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.continueBtn,
+                                  "Continue",
+                                ),
                                 isLoading: isContinueLoading,
                               ),
                               32.spaceH,

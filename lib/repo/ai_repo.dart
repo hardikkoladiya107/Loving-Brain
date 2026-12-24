@@ -5,7 +5,10 @@ import 'dart:io';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:loving_brain/core/ai_data_tools.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/other/preferances.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../model/transcribe_model.dart';
@@ -42,11 +45,25 @@ class AiRepo {
   Future<ApiResultStatus> transcribeAudio({required File file}) async {
     try {
       if (!await file.exists()) {
-        return ApiResultStatus.error(error: Exception('Audio file not found'));
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.audioFileNotFound,
+              'Audio file not found',
+            ),
+          ),
+        );
       }
       final List<int> bytes = await file.readAsBytes();
       if (bytes.isEmpty) {
-        return ApiResultStatus.error(error: Exception('Audio file is empty'));
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.audioFileEmpty,
+              'Audio file is empty',
+            ),
+          ),
+        );
       }
       final String extension = file.path.split('.').last.toLowerCase();
       final String mimeType = extension == 'wav'
@@ -57,28 +74,48 @@ class AiRepo {
           ? 'audio/webm'
           : 'audio/m4a';
       final String fileName = file.path.split('/').last;
+      String activeLanguage = '';
+      try {
+        activeLanguage = AppLocale.normalizeLanguageCode(
+          preferences.getString(AppLocale.selectedLanguagePrefKey),
+        );
+      } catch (_) {}
 
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'transcribeAudio',
         options: HttpsCallableOptions(timeout: _callableTimeout),
       );
-      final HttpsCallableResult<dynamic> response = await callable
-          .call(<String, dynamic>{
-            'audioBase64': base64Encode(bytes),
-            'mimeType': mimeType,
-            'fileName': fileName,
-          });
+      final HttpsCallableResult<dynamic> response = await callable.call(
+        <String, dynamic>{
+          'audioBase64': base64Encode(bytes),
+          'mimeType': mimeType,
+          'fileName': fileName,
+          if (activeLanguage.isNotEmpty && activeLanguage != 'en')
+            'language': activeLanguage,
+        },
+      );
       final dynamic data = response.data;
       if (data is Map) {
         final String text = data['text']?.toString() ?? '';
         return ApiResultStatus.data(data: <String, dynamic>{'text': text});
       }
       return ApiResultStatus.error(
-        error: Exception('Empty transcription response'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.emptyTranscriptionResponse,
+            'Empty transcription response',
+          ),
+        ),
       );
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
-        error: Exception(e.message ?? 'Transcription failed'),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.transcriptionFailed,
+                'Transcription failed',
+              ),
+        ),
       );
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -94,7 +131,12 @@ class AiRepo {
     final String normalized = text.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (normalized.isEmpty) {
       return ApiResultStatus<File>.error(
-        error: Exception('No response text available to read aloud.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.noResponseTextToReadAloud,
+            'No response text available to read aloud.',
+          ),
+        ),
       );
     }
     final String bounded = normalized.length > 1800
@@ -123,24 +165,45 @@ class AiRepo {
         final String base64Audio = data['audioBase64']?.toString().trim() ?? '';
         if (base64Audio.isEmpty) {
           return ApiResultStatus<File>.error(
-            error: Exception('Voice audio was empty.'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.voiceAudioEmpty,
+                'Voice audio was empty.',
+              ),
+            ),
           );
         }
         final List<int> bytes = base64Decode(base64Audio);
         if (bytes.isEmpty) {
           return ApiResultStatus<File>.error(
-            error: Exception('Voice audio could not be decoded.'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.voiceAudioDecodeFailed,
+                'Voice audio could not be decoded.',
+              ),
+            ),
           );
         }
         await cachedFile.writeAsBytes(bytes, flush: true);
         return ApiResultStatus<File>.data(data: cachedFile);
       }
       return ApiResultStatus<File>.error(
-        error: Exception('Voice output is unavailable right now.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.voiceOutputUnavailable,
+            'Voice output is unavailable right now.',
+          ),
+        ),
       );
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus<File>.error(
-        error: Exception(e.message ?? 'Voice output failed.'),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.voiceOutputFailed,
+                'Voice output failed.',
+              ),
+        ),
       );
     } catch (e) {
       return ApiResultStatus<File>.error(error: Exception(e.toString()));
@@ -233,7 +296,12 @@ class AiRepo {
         final dynamic data = response.data;
         if (data is! Map) {
           return ApiResultStatus.error(
-            error: Exception('Failed to get response'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.failedToGetResponse,
+                'Failed to get response',
+              ),
+            ),
           );
         }
         final List<dynamic> toolCalls = data['toolCalls'] is List
@@ -257,7 +325,12 @@ class AiRepo {
             );
           }
           return ApiResultStatus.error(
-            error: Exception('Failed to get response'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.failedToGetResponse,
+                'Failed to get response',
+              ),
+            ),
           );
         }
 
@@ -291,7 +364,10 @@ class AiRepo {
             output = await AiDataTools.executeTool(name, arguments);
           } catch (_) {
             output = jsonEncode(<String, dynamic>{
-              'error': 'Could not read that record just now.',
+              'error': AppLocale.trStatic(
+                LocaleKeys.couldNotReadRecordNow,
+                'Could not read that record just now.',
+              ),
             });
           }
           toolTail.add(<String, dynamic>{
@@ -305,10 +381,23 @@ class AiRepo {
           toolTail.removeRange(tailBefore, toolTail.length);
         }
       }
-      return ApiResultStatus.error(error: Exception('Failed to get response'));
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.failedToGetResponse,
+            'Failed to get response',
+          ),
+        ),
+      );
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
-        error: Exception(e.message ?? 'Failed to get response'),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.failedToGetResponse,
+                'Failed to get response',
+              ),
+        ),
       );
     } on Exception catch (e) {
       return ApiResultStatus.error(error: e);

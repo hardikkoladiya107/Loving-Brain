@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:loving_brain/core/app_locale.dart';
 
 /// Loads Part 4 Help Guidance from [assets/content/part4_help_guidance.json].
 ///
@@ -86,8 +87,12 @@ class HelpGuidanceContent {
 
     return bandMatches
         .map(
-          (Map<String, dynamic> json) =>
-              HelpGuidanceSuggestion.fromJson(json, childName: childName),
+          (Map<String, dynamic> json) => HelpGuidanceSuggestion.fromJson(
+            json,
+            childName: childName,
+            problemKey: part4ProblemKey,
+            ageBand: ageBand,
+          ),
         )
         .toList();
   }
@@ -118,33 +123,49 @@ class HelpGuidanceSuggestion {
   factory HelpGuidanceSuggestion.fromJson(
     Map<String, dynamic> json, {
     required String childName,
+    String problemKey = '',
+    String ageBand = '',
   }) {
+    final int idx = json['suggestionIndex'] as int? ?? 1;
+    final String keyPrefix = problemKey.isNotEmpty && ageBand.isNotEmpty
+        ? 'p4_${problemKey}_${ageBand}_$idx'
+        : '';
+
     final List<dynamic> stepList =
         json['steps'] as List<dynamic>? ?? <dynamic>[];
-    final List<String> stepInstructions = stepList
-        .cast<Map<String, dynamic>>()
-        .map(
-          (Map<String, dynamic> step) =>
-              _interpolateChildName(step['instruction'] as String?, childName),
-        )
-        .where((String s) => s.isNotEmpty)
-        .toList();
+    final List<String> stepInstructions = <String>[];
+    for (int i = 0; i < stepList.length; i++) {
+      final Map<String, dynamic> step = stepList[i] as Map<String, dynamic>;
+      final String? rawInstruction = step['instruction'] as String?;
+      final String translated = keyPrefix.isNotEmpty && rawInstruction != null
+          ? AppLocale.trStatic('${keyPrefix}_s${i + 1}_i', rawInstruction)
+          : (rawInstruction ?? '');
+      final String text = _interpolateChildName(translated, childName);
+      if (text.isNotEmpty) {
+        stepInstructions.add(text);
+      }
+    }
 
-    final String? why = json['whyItIsHappening'] as String?;
+    final String? rawWhy = json['whyItIsHappening'] as String?;
+    final String translatedWhy = keyPrefix.isNotEmpty && rawWhy != null
+        ? AppLocale.trStatic('${keyPrefix}_why', rawWhy)
+        : (rawWhy ?? '');
+    final String? rawFallback = json['fallback'] as String?;
+    final String translatedFallback =
+        keyPrefix.isNotEmpty && rawFallback != null
+        ? AppLocale.trStatic('${keyPrefix}_fb', rawFallback)
+        : (rawFallback ?? '');
     final String primary = stepInstructions.isNotEmpty
         ? stepInstructions.first
         : '';
 
     return HelpGuidanceSuggestion(
-      suggestionIndex: json['suggestionIndex'] as int? ?? 1,
-      contextLine: _interpolateChildName(why, childName),
+      suggestionIndex: idx,
+      contextLine: _interpolateChildName(translatedWhy, childName),
       primaryAction: primary,
       steps: stepInstructions,
-      fallbackText: _interpolateChildName(
-        json['fallback'] as String?,
-        childName,
-      ),
-      solutionId: 'suggestion_${json['suggestionIndex'] ?? 1}',
+      fallbackText: _interpolateChildName(translatedFallback, childName),
+      solutionId: 'suggestion_$idx',
     );
   }
 }

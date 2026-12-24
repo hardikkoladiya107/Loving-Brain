@@ -1,3 +1,5 @@
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 
 /// Structured 0-3 program catalog supporting Clinic Care Pass full unlock
@@ -9,71 +11,143 @@ class ProgramsCatalog {
   static const String growthProgramId = 'growth_sleep_routine';
   static const String sleepResetProgramId = 'sleep_reset_6w';
 
-  static const List<ProgramCatalogItem> allPrograms = <ProgramCatalogItem>[
+  static List<ProgramCatalogItem> get allPrograms => <ProgramCatalogItem>[
     ProgramCatalogItem(
       programId: foundationsProgramId,
-      title: 'Foundations: Newborn & Lactation',
-      subtitle:
-          'Gentle feeding rhythms, latch comfort, and fourth-trimester cues.',
-      ageBand: '0-6 months',
+      title: AppLocale.trStatic(
+        LocaleKeys.pcFoundationsTitle,
+        'Foundations: Newborn & Lactation',
+      ),
+      subtitle: AppLocale.trStatic(
+        LocaleKeys.pcFoundationsSubtitle,
+        'Gentle feeding rhythms, latch comfort, and fourth-trimester cues.',
+      ),
+      ageBand: AppLocale.trStatic(LocaleKeys.pcAge0to6, '0-6 months'),
       freePreviewCount: 3,
       modules: <ProgramModuleItem>[
         ProgramModuleItem(
           moduleId: 'fnl_m1',
-          title: 'Early feeding cues before crying',
-          durationLabel: '5 min read',
-          summary:
-              'Spot subtle rooting, hand-to-mouth, and alertness cues so feeds start calmly.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcF1Title,
+            'Early feeding cues before crying',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinRead,
+            '5 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcF1Sum,
+            'Spot subtle rooting, hand-to-mouth, and alertness cues so feeds start calmly.',
+          ),
           keyTakeaways: <String>[
-            'Respond at early stirring or rooting cues before distress peaks.',
-            'Pause for skin-to-skin calm when baby seems overwhelmed.',
+            AppLocale.trStatic(
+              LocaleKeys.pcF1K1,
+              'Respond at early stirring or rooting cues before distress peaks.',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.pcF1K2,
+              'Pause for skin-to-skin calm when baby seems overwhelmed.',
+            ),
           ],
           isFreePreview: true,
         ),
         ProgramModuleItem(
           moduleId: 'fnl_m2',
-          title: 'Comfortable latch & positioning check',
-          durationLabel: '6 min read',
-          summary:
-              'Simple posture adjustments that protect parent shoulders and support deeper latch.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcF2Title,
+            'Comfortable latch & positioning check',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur6MinRead,
+            '6 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcF2Sum,
+            'Simple posture adjustments that protect parent shoulders and support deeper latch.',
+          ),
           keyTakeaways: <String>[
-            'Bring baby to chest height with pillows rather than leaning forward.',
-            'Watch for relaxed cheeks and steady swallowing rhythms.',
+            AppLocale.trStatic(
+              LocaleKeys.pcF2K1,
+              'Bring baby to chest height with pillows rather than leaning forward.',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.pcF2K2,
+              'Watch for relaxed cheeks and steady swallowing rhythms.',
+            ),
           ],
           isFreePreview: true,
         ),
         ProgramModuleItem(
           moduleId: 'fnl_m3',
-          title: 'Cluster feeding & evening unsettled hours',
-          durationLabel: '5 min read',
-          summary:
-              'Understand normal evening cluster feeds and when to share a feeding note with your doctor.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcF3Title,
+            'Cluster feeding & evening unsettled hours',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinRead,
+            '5 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcF3Sum,
+            'Understand normal evening cluster feeds and when to share a feeding note with your doctor.',
+          ),
           keyTakeaways: <String>[
-            'Track wet diapers and steady weight checks with your pediatrician.',
-            'Alternate soothing and feeding turns with your support partner.',
+            AppLocale.trStatic(
+              LocaleKeys.pcF3K1,
+              'Track wet diapers and steady weight checks with your pediatrician.',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.pcF3K2,
+              'Alternate soothing and feeding turns with your support partner.',
+            ),
           ],
           isFreePreview: true,
         ),
         ProgramModuleItem(
           moduleId: 'fnl_m4',
-          title: 'Day-night rhythm & gentle light exposure',
-          durationLabel: '6 min read',
-          summary:
-              'Use natural morning light and quiet night feeds to help circadian rhythm mature.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcF4Title,
+            'Day-night rhythm & gentle light exposure',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur6MinRead,
+            '6 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcF4Sum,
+            'Use natural morning light and quiet night feeds to help circadian rhythm mature.',
+          ),
           keyTakeaways: <String>[
-            'Keep daytime wakes bright and interactive.',
-            'Keep night feeds dim, slow, and predictable.',
+            AppLocale.trStatic(
+              LocaleKeys.pcF4K1,
+              'Keep daytime wakes bright and interactive.',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.pcF4K2,
+              'Keep night feeds dim, slow, and predictable.',
+            ),
           ],
           isFreePreview: false,
         ),
         ProgramModuleItem(
           moduleId: 'fnl_m5',
-          title: 'Preparing feeding questions for your OPD visit',
-          durationLabel: '4 min read',
-          summary:
-              'Organize wet-diaper, feed frequency, and comfort notes before seeing your pediatrician.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcF5Title,
+            'Preparing feeding questions for your OPD visit',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur4MinRead,
+            '4 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcF5Sum,
+            'Organize wet-diaper, feed frequency, and comfort notes before seeing your pediatrician.',
+          ),
           keyTakeaways: <String>[
-            'Use Pre-OPD Brief to summarize 3 quick observations before the visit.',
+            AppLocale.trStatic(
+              LocaleKeys.pcF5K1,
+              'Use Pre-OPD Brief to summarize 3 quick observations before the visit.',
+            ),
           ],
           isFreePreview: false,
         ),
@@ -81,64 +155,124 @@ class ProgramsCatalog {
     ),
     ProgramCatalogItem(
       programId: growthProgramId,
-      title: 'Growth: Sleep & Routine',
-      subtitle:
-          'Age-attuned nap windows, calming transitions, and predictable bedtimes.',
-      ageBand: '3-36 months',
+      title: AppLocale.trStatic(
+        LocaleKeys.pcGrowthTitle,
+        'Growth: Sleep & Routine',
+      ),
+      subtitle: AppLocale.trStatic(
+        LocaleKeys.pcGrowthSubtitle,
+        'Age-attuned nap windows, calming transitions, and predictable bedtimes.',
+      ),
+      ageBand: AppLocale.trStatic(LocaleKeys.pcAge3to36, '3-36 months'),
       freePreviewCount: 2,
       modules: <ProgramModuleItem>[
         ProgramModuleItem(
           moduleId: 'gsr_m1',
-          title: 'Reading sleep pressure vs. overtired cues',
-          durationLabel: '5 min read',
-          summary:
-              'Learn the narrow sweet spot before overtiredness makes settling harder.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcG1Title,
+            'Reading sleep pressure vs. overtired cues',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinRead,
+            '5 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcG1Sum,
+            'Learn the narrow sweet spot before overtiredness makes settling harder.',
+          ),
           keyTakeaways: <String>[
-            'Watch for brief zoning out or slower play as early wind-down cues.',
+            AppLocale.trStatic(
+              LocaleKeys.pcG1K1,
+              'Watch for brief zoning out or slower play as early wind-down cues.',
+            ),
           ],
           isFreePreview: true,
         ),
         ProgramModuleItem(
           moduleId: 'gsr_m2',
-          title: 'A 15-minute predictable wind-down ritual',
-          durationLabel: '5 min read',
-          summary:
-              'Build a repeatable three-step bridge from active play to sleep.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcG2Title,
+            'A 15-minute predictable wind-down ritual',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinRead,
+            '5 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcG2Sum,
+            'Build a repeatable three-step bridge from active play to sleep.',
+          ),
           keyTakeaways: <String>[
-            'Keep the same final 3 cues (dim lights, feed/milk, calm song or story).',
+            AppLocale.trStatic(
+              LocaleKeys.pcG2K1,
+              'Keep the same final 3 cues (dim lights, feed/milk, calm song or story).',
+            ),
           ],
           isFreePreview: true,
         ),
         ProgramModuleItem(
           moduleId: 'gsr_m3',
-          title: 'Handling nap transitions without evening meltdowns',
-          durationLabel: '6 min read',
-          summary:
-              'Bridge short-nap days with earlier bedtime instead of stretching awake windows.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcG3Title,
+            'Handling nap transitions without evening meltdowns',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur6MinRead,
+            '6 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcG3Sum,
+            'Bridge short-nap days with earlier bedtime instead of stretching awake windows.',
+          ),
           keyTakeaways: <String>[
-            'Pull bedtime 20-30 minutes earlier after short nap days.',
+            AppLocale.trStatic(
+              LocaleKeys.pcG3K1,
+              'Pull bedtime 20-30 minutes earlier after short nap days.',
+            ),
           ],
           isFreePreview: false,
         ),
         ProgramModuleItem(
           moduleId: 'gsr_m4',
-          title: 'Night waking patterns & calm reassurance',
-          durationLabel: '6 min read',
-          summary:
-              'Differentiate normal brief stirrings from genuine hunger or discomfort.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcG4Title,
+            'Night waking patterns & calm reassurance',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur6MinRead,
+            '6 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcG4Sum,
+            'Differentiate normal brief stirrings from genuine hunger or discomfort.',
+          ),
           keyTakeaways: <String>[
-            'Pause 30 seconds before intervening during light sleep transitions.',
+            AppLocale.trStatic(
+              LocaleKeys.pcG4K1,
+              'Pause 30 seconds before intervening during light sleep transitions.',
+            ),
           ],
           isFreePreview: false,
         ),
         ProgramModuleItem(
           moduleId: 'gsr_m5',
-          title: 'Travel, illness & post-vaccine routine recovery',
-          durationLabel: '5 min read',
-          summary:
-              'Keep expectations gentle for 2-3 days after vaccines or routine disruptions.',
+          title: AppLocale.trStatic(
+            LocaleKeys.pcG5Title,
+            'Travel, illness & post-vaccine routine recovery',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinRead,
+            '5 min read',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.pcG5Sum,
+            'Keep expectations gentle for 2-3 days after vaccines or routine disruptions.',
+          ),
           keyTakeaways: <String>[
-            'Return to your usual anchor wake time once your child feels settled.',
+            AppLocale.trStatic(
+              LocaleKeys.pcG5K1,
+              'Return to your usual anchor wake time once your child feels settled.',
+            ),
           ],
           isFreePreview: false,
         ),

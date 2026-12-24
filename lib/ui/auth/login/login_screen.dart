@@ -499,9 +499,19 @@ class _LoginScreenState extends State<LoginScreen> {
           fontWeight: FontWeight.w500,
         ),
         children: [
-          const TextSpan(text: "By continuing, you agree to our\n"),
           TextSpan(
-            text: "Terms & Conditions",
+            text: AppLocale.tr(
+              context,
+              LocaleKeys.byContinuingAgreePrefix,
+              "By continuing, you agree to our\n",
+            ),
+          ),
+          TextSpan(
+            text: AppLocale.tr(
+              context,
+              LocaleKeys.termsConditions,
+              "Terms & Conditions",
+            ),
             style: getTextStyle(
               color: primaryColor,
               fontSize: 12,
@@ -514,9 +524,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 context.push(RoutePaths.terms);
               },
           ),
-          const TextSpan(text: " and "),
+          TextSpan(text: " ${AppLocale.tr(context, LocaleKeys.and, 'and')} "),
           TextSpan(
-            text: "Privacy Policy",
+            text: AppLocale.tr(
+              context,
+              LocaleKeys.privacyPolicy,
+              "Privacy Policy",
+            ),
             style: getTextStyle(
               color: primaryColor,
               fontSize: 12,

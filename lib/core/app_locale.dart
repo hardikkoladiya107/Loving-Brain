@@ -163,12 +163,48 @@ class AppLocale {
         }
       }
     } catch (_) {}
-    String out = englishFallback;
+    return _applyNamedArgs(englishFallback, namedArgs);
+  }
+
+  /// Resolves a localized string without a [BuildContext] (for Cubits, repos,
+  /// and content helpers), falling back cleanly to [englishFallback] when
+  /// EasyLocalization is not initialized (such as headless unit tests).
+  static String trStatic(
+    String key,
+    String englishFallback, {
+    Map<String, String>? namedArgs,
+  }) {
+    try {
+      final Localization? loc = Localization.instance;
+      if (loc != null) {
+        final String translated = key.tr(namedArgs: namedArgs);
+        if (translated != key) {
+          return translated;
+        }
+      }
+    } catch (_) {}
+    return _applyNamedArgs(englishFallback, namedArgs);
+  }
+
+  static String _applyNamedArgs(
+    String template,
+    Map<String, String>? namedArgs,
+  ) {
+    String out = template;
     if (namedArgs != null) {
       namedArgs.forEach((String argKey, String value) {
         out = out.replaceAll('{$argKey}', value);
       });
     }
     return out;
+  }
+
+  /// Returns active response language label for Brainy AI prompts.
+  static String activeLanguageLabelForAi() {
+    final AppLanguageOption opt = optionFor(savedCanonicalLanguage());
+    if (opt.code == 'en') {
+      return 'English';
+    }
+    return '${opt.canonicalName} (${opt.nativeLabel})';
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/location_data_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -350,17 +351,32 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       case 0:
         if (_editConcerns) {
           if (state.concerns.isEmpty) {
-            changeProps(concernsError: "Please select at least one concern");
+            changeProps(
+              concernsError: AppLocale.trStatic(
+                LocaleKeys.selectAtLeastOneConcern,
+                "Please select at least one concern",
+              ),
+            );
             isValid = false;
           }
           break;
         }
         if (state.parentName.trim().isEmpty) {
-          changeProps(parentNameError: "Please enter your name");
+          changeProps(
+            parentNameError: AppLocale.trStatic(
+              LocaleKeys.pleaseEnterYourName,
+              "Please enter your name",
+            ),
+          );
           isValid = false;
         }
         if (state.parentRole.isEmpty) {
-          changeProps(parentRoleError: "Please select your relationship");
+          changeProps(
+            parentRoleError: AppLocale.trStatic(
+              LocaleKeys.pleaseSelectRelationship,
+              "Please select your relationship",
+            ),
+          );
           isValid = false;
         }
         break;
@@ -368,20 +384,36 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       case 3:
         if (_editConcerns) {
           if (state.concerns.isEmpty) {
-            changeProps(concernsError: "Please select at least one concern");
+            changeProps(
+              concernsError: AppLocale.trStatic(
+                LocaleKeys.selectAtLeastOneConcern,
+                "Please select at least one concern",
+              ),
+            );
             isValid = false;
           }
           break;
         }
         if (state.childName.trim().isEmpty) {
-          changeProps(childNameError: "Please enter child's name");
+          changeProps(
+            childNameError: AppLocale.trStatic(
+              LocaleKeys.pleaseEnterChildsName,
+              "Please enter child's name",
+            ),
+          );
           isValid = false;
         }
         if (state.dateOfBirth.isEmpty || state.childDob == null) {
           changeProps(
             dateOfBirthError: state.isExpectedDueDate
-                ? "Please select expected due date"
-                : "Please select date of birth",
+                ? AppLocale.trStatic(
+                    LocaleKeys.pleaseSelectExpectedDueDate,
+                    "Please select expected due date",
+                  )
+                : AppLocale.trStatic(
+                    LocaleKeys.pleaseSelectDateOfBirth,
+                    "Please select date of birth",
+                  ),
           );
           isValid = false;
         } else {
@@ -394,13 +426,18 @@ class OnboardingCubit extends Cubit<OnboardingState> {
           );
           if (!state.isExpectedDueDate && selectedDay.isAfter(today)) {
             changeProps(
-              dateOfBirthError: "Date of birth cannot be in the future",
+              dateOfBirthError: AppLocale.trStatic(
+                LocaleKeys.dobCannotBeInFuture,
+                "Date of birth cannot be in the future",
+              ),
             );
             isValid = false;
           } else if (state.isExpectedDueDate && selectedDay.isBefore(today)) {
             changeProps(
-              dateOfBirthError:
-                  "Expected due date should be today or in the future",
+              dateOfBirthError: AppLocale.trStatic(
+                LocaleKeys.dueDateMustBeTodayOrFuture,
+                "Expected due date should be today or in the future",
+              ),
             );
             isValid = false;
           }

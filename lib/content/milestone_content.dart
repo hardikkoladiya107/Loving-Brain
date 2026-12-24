@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 class MilestoneDefinition {
   MilestoneDefinition({
@@ -10,9 +12,11 @@ class MilestoneDefinition {
     required this.ageRangeMonths,
     required this.whatThisMeans,
     required this.storyPrompt,
-    this.domain = 'Everyday moment',
+    String? domain,
     this.promptQuestion = '',
-  });
+  }) : domain =
+           domain ??
+           AppLocale.trStatic(LocaleKeys.msDefaultDomain, 'Everyday moment');
 
   final String key;
   final int chapter;
@@ -27,7 +31,14 @@ class MilestoneDefinition {
     if (promptQuestion.trim().isNotEmpty) {
       return promptQuestion;
     }
-    return 'Have you noticed $childName ${title.toLowerCase()}?';
+    return AppLocale.trStatic(
+      LocaleKeys.msFallbackPrompt,
+      'Have you noticed $childName ${title.toLowerCase()}?',
+      namedArgs: <String, String>{
+        'childName': childName,
+        'action': title.toLowerCase(),
+      },
+    );
   }
 }
 
@@ -256,15 +267,56 @@ class MilestoneContent {
           .replaceAll('{ageMonths}', '$ageInMonths');
     }
 
-    return MilestoneDefinition(
-      key: item['key'] as String,
-      chapter: (item['chapter'] as int?) ?? 1,
-      title: item['title'] as String,
-      ageRangeMonths: item['ageRangeMonths'] as String,
-      whatThisMeans: interpolate(item['whatThisMeans'] as String),
-      storyPrompt: interpolate(item['storyPrompt'] as String),
-      domain: (item['domain'] as String?) ?? 'Everyday moment',
-      promptQuestion: interpolate((item['promptQuestion'] as String?) ?? ''),
+    final String key = item['key'] as String;
+    final String rawTitle = item['title'] as String;
+    final String rawMeans = item['whatThisMeans'] as String;
+    final String rawPrompt = (item['promptQuestion'] as String?) ?? '';
+    final String rawDomain = (item['domain'] as String?) ?? 'Everyday moment';
+
+    final String localizedTitle = AppLocale.trStatic(
+      'ms_${key}_title',
+      rawTitle,
     );
+    final String localizedMeans = interpolate(
+      AppLocale.trStatic('ms_${key}_means', rawMeans),
+    );
+    final String localizedPrompt = rawPrompt.trim().isEmpty
+        ? ''
+        : interpolate(AppLocale.trStatic('ms_${key}_prompt', rawPrompt));
+
+    return MilestoneDefinition(
+      key: key,
+      chapter: (item['chapter'] as int?) ?? 1,
+      title: localizedTitle,
+      ageRangeMonths: item['ageRangeMonths'] as String,
+      whatThisMeans: localizedMeans,
+      storyPrompt: interpolate(item['storyPrompt'] as String),
+      domain: _localizeDomain(rawDomain),
+      promptQuestion: localizedPrompt,
+    );
+  }
+
+  static String _localizeDomain(String rawDomain) {
+    switch (rawDomain.trim()) {
+      case 'Social & bonding':
+        return AppLocale.trStatic(
+          LocaleKeys.msDomainSocialBonding,
+          'Social & bonding',
+        );
+      case 'Movement':
+        return AppLocale.trStatic(LocaleKeys.msDomainMovement, 'Movement');
+      case 'Communication':
+        return AppLocale.trStatic(
+          LocaleKeys.msDomainCommunication,
+          'Communication',
+        );
+      case 'Daily skills':
+        return AppLocale.trStatic(
+          LocaleKeys.msDomainDailySkills,
+          'Daily skills',
+        );
+      default:
+        return AppLocale.trStatic(LocaleKeys.msDefaultDomain, rawDomain);
+    }
   }
 }

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -223,10 +224,11 @@ class RegisterCubit extends Cubit<RegisterState> {
     final String rawEmail = state.emailAddress.trim();
 
     if (rawPhone.isEmpty && rawEmail.isEmpty) {
-      changeProps(
-        phoneNumberError: 'Please enter your mobile number or email address',
-        emailAddressError: 'Please enter your mobile number or email address',
+      final String emptyMsg = AppLocale.trStatic(
+        LocaleKeys.enterPhoneOrEmail,
+        'Please enter your mobile number or email address',
       );
+      changeProps(phoneNumberError: emptyMsg, emailAddressError: emptyMsg);
       return;
     }
 
@@ -241,12 +243,18 @@ class RegisterCubit extends Cubit<RegisterState> {
       // Validate country code — only Indian (+91) supported, mobile numbers start 6-9
       if (cleanPhone.startsWith('+')) {
         if (!cleanPhone.startsWith('+91')) {
-          phoneError = 'We only allow Indian mobile numbers (+91) at this time';
+          phoneError = AppLocale.trStatic(
+            LocaleKeys.indianMobileOnly,
+            'We only allow Indian mobile numbers (+91) at this time',
+          );
         } else {
           final String digits = cleanPhone.substring(3);
           if (digits.length != 10 ||
               !RegExp(r'^[6-9]\d{9}$').hasMatch(digits)) {
-            phoneError = 'Please enter a valid 10-digit Indian mobile number';
+            phoneError = AppLocale.trStatic(
+              LocaleKeys.invalidIndianMobile,
+              'Please enter a valid 10-digit Indian mobile number',
+            );
           }
         }
       } else {
@@ -259,7 +267,10 @@ class RegisterCubit extends Cubit<RegisterState> {
           // Auto-add +91 as requested
           cleanPhone = '+91$cleanPhone';
         } else {
-          phoneError = 'Please enter a valid 10-digit Indian mobile number';
+          phoneError = AppLocale.trStatic(
+            LocaleKeys.invalidIndianMobile,
+            'Please enter a valid 10-digit Indian mobile number',
+          );
         }
       }
     }
@@ -269,7 +280,10 @@ class RegisterCubit extends Cubit<RegisterState> {
     if (rawEmail.isNotEmpty) {
       cleanEmail = rawEmail.toLowerCase();
       if (!cleanEmail.isValidEmail) {
-        emailError = 'Please enter a valid email address';
+        emailError = AppLocale.trStatic(
+          LocaleKeys.invalidEmailAddress,
+          'Please enter a valid email address',
+        );
       }
     }
 

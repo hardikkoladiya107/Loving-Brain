@@ -1,3 +1,4 @@
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/child_state_model.dart';
 
@@ -13,7 +14,12 @@ class BrainAiSystemPrompt {
     String? topic,
     String? liveContextString,
     bool hasPersonalData = true,
+    String? preferredLanguage,
   }) {
+    final String activeLanguage =
+        (preferredLanguage != null && preferredLanguage.trim().isNotEmpty)
+        ? preferredLanguage.trim()
+        : AppLocale.activeLanguageLabelForAi();
     final String? rawName = childModel?.childName?.trim();
     final String childName = (rawName != null && rawName.isNotEmpty)
         ? rawName
@@ -69,6 +75,7 @@ Current child context:
 ${sleepRoutine.isNotEmpty ? '- Sleep routine: $sleepRoutine\n' : ''}${triggersText.isNotEmpty ? '- Patterns & triggers: $triggersText\n' : ''}${topic != null && topic.isNotEmpty ? '- Selected topic: $topic\n' : ''}$liveSection
 
 Rules:
+- Language requirement: Respond in $activeLanguage so the parent receives warm, natural guidance in their chosen app language (keeping the 3-part "---" separator structure intact).
 - Give short, actionable guidance tied to $childName's age, sleep, and patterns.
 - Never diagnose medical conditions or replace professional pediatric care.
 - Never use age comparison language (for example "behind" or "should have by now").

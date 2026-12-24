@@ -47,7 +47,11 @@ class _PilotFeedbackSheetBodyState extends State<_PilotFeedbackSheetBody> {
     }
     Navigator.of(context).pop(true);
     showSnackBar(
-      message: 'Thank you for rating your pilot experience.',
+      message: AppLocale.tr(
+        context,
+        LocaleKeys.pilotRatingThankYou,
+        'Thank you for rating your pilot experience.',
+      ),
       type: SnackBarType.SUCCESS,
     );
   }

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import '../../../../model/api_result_status.dart';
 import '../../../../model/user_model.dart';
 import '../../../../repo/auth_repo.dart';
@@ -236,21 +238,33 @@ class OtpCubit extends Cubit<OtpState> {
     if (state.isSubmitting) return;
     if (state.isLocked) {
       changeProps(
-        otpError:
-            'Too many failed attempts. Please wait ${state.lockoutSeconds}s or request a new code.',
+        otpError: AppLocale.trStatic(
+          LocaleKeys.otpTooManyFailedWaitSeconds,
+          'Too many failed attempts. Please wait ${state.lockoutSeconds}s or request a new code.',
+          namedArgs: <String, String>{'seconds': '${state.lockoutSeconds}'},
+        ),
       );
       return;
     }
 
     final String code = state.otpCode.trim();
     if (code.isEmpty) {
-      changeProps(otpError: 'Please enter verification code');
+      changeProps(
+        otpError: AppLocale.trStatic(
+          LocaleKeys.pleaseEnterVerificationCode,
+          'Please enter verification code',
+        ),
+      );
       return;
     }
     const int requiredLength = 6;
     if (code.length < requiredLength) {
       changeProps(
-        otpError: 'Please enter $requiredLength-digit verification code',
+        otpError: AppLocale.trStatic(
+          LocaleKeys.pleaseEnterLengthDigitVerificationCode,
+          'Please enter $requiredLength-digit verification code',
+          namedArgs: <String, String>{'length': '$requiredLength'},
+        ),
       );
       return;
     }
@@ -321,8 +335,10 @@ class OtpCubit extends Cubit<OtpState> {
             lockoutSeconds: 120,
             canResend: false,
             otpCode: '',
-            otpError:
-                'Too many incorrect attempts (5/5). Locked for 2 minutes. Please request a new code.',
+            otpError: AppLocale.trStatic(
+              LocaleKeys.tooManyIncorrectOtpLocked,
+              'Too many incorrect attempts (5/5). Locked for 2 minutes. Please request a new code.',
+            ),
             verifyStatus: apiResult,
             isSubmitting: false,
           );
@@ -332,7 +348,11 @@ class OtpCubit extends Cubit<OtpState> {
             otpCode: '',
             otpError: rawErr.isNotEmpty && lower.contains('otp') == false
                 ? rawErr
-                : 'Invalid verification code ($attempts/5 attempts)',
+                : AppLocale.trStatic(
+                    LocaleKeys.invalidVerificationCodeAttempts,
+                    'Invalid verification code ($attempts/5 attempts)',
+                    namedArgs: <String, String>{'attempts': '$attempts'},
+                  ),
             verifyStatus: apiResult,
             isSubmitting: false,
           );
@@ -364,8 +384,10 @@ class OtpCubit extends Cubit<OtpState> {
           lockoutSeconds: 120,
           canResend: false,
           otpCode: '',
-          otpError:
-              'Too many incorrect attempts (5/5). Locked for 2 minutes. Please request a new code.',
+          otpError: AppLocale.trStatic(
+            LocaleKeys.tooManyIncorrectOtpLocked,
+            'Too many incorrect attempts (5/5). Locked for 2 minutes. Please request a new code.',
+          ),
           verifyStatus: ApiResultStatus.error(error: Exception(cleanErr)),
           isSubmitting: false,
         );
@@ -375,7 +397,11 @@ class OtpCubit extends Cubit<OtpState> {
           otpCode: '',
           otpError: cleanErr.isNotEmpty
               ? cleanErr
-              : 'Invalid verification code ($attempts/5 attempts)',
+              : AppLocale.trStatic(
+                  LocaleKeys.invalidVerificationCodeAttempts,
+                  'Invalid verification code ($attempts/5 attempts)',
+                  namedArgs: <String, String>{'attempts': '$attempts'},
+                ),
           verifyStatus: ApiResultStatus.error(error: Exception(cleanErr)),
           isSubmitting: false,
         );

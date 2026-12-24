@@ -115,11 +115,17 @@ Future<void> main() async {
   await GoogleSignInManager.instance.initialise();
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   configLoading();
+  final String savedLangCode =
+      preferences.getString(AppLocale.selectedLanguagePrefKey) ?? '';
+  final Locale? initialSavedLocale = AppLocale.isSupported(savedLangCode)
+      ? AppLocale.optionFor(savedLangCode).locale
+      : null;
   runApp(
     EasyLocalization(
       supportedLocales: AppLocale.supportedLocales,
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
+      startLocale: initialSavedLocale,
       useFallbackTranslations: true,
       child: MyApp(),
     ),

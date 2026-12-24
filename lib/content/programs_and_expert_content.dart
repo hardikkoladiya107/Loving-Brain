@@ -1,4 +1,6 @@
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 
 /// Multilingual safety & privacy filter + curated catalog content for Phase C
@@ -91,209 +93,421 @@ class ProgramsAndExpertContent {
 
   static const MembershipConfig defaultConfig = MembershipConfig();
 
-  static const List<
+  static List<
     ({int week, String title, String focus, List<String> tasks})
   >
-  restTogetherWeeks =
+  get restTogetherWeeks =>
       <({int week, String title, String focus, List<String> tasks})>[
         (
           week: 1,
-          title: 'Understand sleep',
-          focus: 'Build calm bedtime timing and read subtle sleep cues.',
+          title: AppLocale.trStatic(
+            LocaleKeys.rtWeek1Title,
+            'Understand sleep',
+          ),
+          focus: AppLocale.trStatic(
+            LocaleKeys.rtWeek1Focus,
+            'Build calm bedtime timing and read subtle sleep cues.',
+          ),
           tasks: <String>[
-            'Understanding overtiredness (Video · 6 min)',
-            'Recognising early sleep cues (Reading · 3 min)',
-            'Note wake windows for 3 evenings',
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek1Task1,
+              'Understanding overtiredness (Video · 6 min)',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek1Task2,
+              'Recognising early sleep cues (Reading · 3 min)',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek1Task3,
+              'Note wake windows for 3 evenings',
+            ),
           ],
         ),
         (
           week: 2,
-          title: 'Build better routines',
-          focus: 'Shape a predictable, low-stress 20-minute wind-down.',
+          title: AppLocale.trStatic(
+            LocaleKeys.rtWeek2Title,
+            'Build better routines',
+          ),
+          focus: AppLocale.trStatic(
+            LocaleKeys.rtWeek2Focus,
+            'Shape a predictable, low-stress 20-minute wind-down.',
+          ),
           tasks: <String>[
-            'Build a calmer wind-down (Today · 5 min)',
-            'Align dim lights and quiet voice cues',
-            'Review mid-program check-in notes',
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek2Task1,
+              'Build a calmer wind-down (Today · 5 min)',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek2Task2,
+              'Align dim lights and quiet voice cues',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek2Task3,
+              'Review mid-program check-in notes',
+            ),
           ],
         ),
         (
           week: 3,
-          title: 'Strengthen habits',
-          focus: 'Handle short naps, travel days, and steady maintenance.',
+          title: AppLocale.trStatic(
+            LocaleKeys.rtWeek3Title,
+            'Strengthen habits',
+          ),
+          focus: AppLocale.trStatic(
+            LocaleKeys.rtWeek3Focus,
+            'Handle short naps, travel days, and steady maintenance.',
+          ),
           tasks: <String>[
-            'Supporting night stirrings gently (Video · 5 min)',
-            'Plan for busy or disrupted evenings',
-            'Celebrate small routine wins',
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek3Task1,
+              'Supporting night stirrings gently (Video · 5 min)',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek3Task2,
+              'Plan for busy or disrupted evenings',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.rtWeek3Task3,
+              'Celebrate small routine wins',
+            ),
           ],
         ),
       ];
 
-  static const List<({String question, String answer})>
-  restTogetherFaqs = <({String question, String answer})>[
+  static List<({String question, String answer})>
+  get restTogetherFaqs => <({String question, String answer})>[
     (
-      question: 'How does mentor support work?',
-      answer:
-          'You follow guided daily steps with scheduled live group sessions and asynchronous mentor Q&A inside the program space. This is educational coaching, not 1:1 clinical consultation.',
+      question: AppLocale.trStatic(
+        LocaleKeys.rtFaqMentorQ,
+        'How does mentor support work?',
+      ),
+      answer: AppLocale.trStatic(
+        LocaleKeys.rtFaqMentorA,
+        'You follow guided daily steps with scheduled live group sessions and asynchronous mentor Q&A inside the program space. This is educational coaching, not 1:1 clinical consultation.',
+      ),
     ),
     (
-      question: 'Do I need a subscription?',
-      answer:
-          'No. Rest Together is a one-time purchase and does not require a monthly LovingBrain Plus subscription or a Clinic Care Pass.',
+      question: AppLocale.trStatic(
+        LocaleKeys.rtFaqSubQ,
+        'Do I need a subscription?',
+      ),
+      answer: AppLocale.trStatic(
+        LocaleKeys.rtFaqSubA,
+        'No. Rest Together is a one-time purchase and does not require a monthly LovingBrain Plus subscription or a Clinic Care Pass.',
+      ),
     ),
   ];
 
-  static const List<ShortProgramItem> shortPrograms = <ShortProgramItem>[
+  static List<ShortProgramItem> get shortPrograms => <ShortProgramItem>[
     ShortProgramItem(
       programId: 'thyroid_health',
-      title: 'Thyroid Health',
-      categoryLabel: 'Parent wellbeing',
-      description:
-          'Understand thyroid health and make informed choices about your wellbeing.',
-      lessonCountLabel: '12 lessons · Quick guides · Self-paced',
+      title: AppLocale.trStatic(LocaleKeys.spThyroidTitle, 'Thyroid Health'),
+      categoryLabel: AppLocale.trStatic(
+        LocaleKeys.catParentWellbeing,
+        'Parent wellbeing',
+      ),
+      description: AppLocale.trStatic(
+        LocaleKeys.spThyroidDesc,
+        'Understand thyroid health and make informed choices about your wellbeing.',
+      ),
+      lessonCountLabel: AppLocale.trStatic(
+        LocaleKeys.sp12LessonsCount,
+        '12 lessons · Quick guides · Self-paced',
+      ),
       accentColorHex: 0xFF9E6200,
       cardTintHex: 0xFFFFF2BC,
       lessons: <ShortProgramLessonItem>[
         ShortProgramLessonItem(
           lessonId: 'th_1',
-          title: 'What is the thyroid?',
-          durationLabel: '5-minute guide',
-          summary:
-              'A clear, everyday overview of how thyroid hormones affect postpartum energy and mood.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spThyroidL1Title,
+            'What is the thyroid?',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinGuide,
+            '5-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spThyroidL1Sum,
+            'A clear, everyday overview of how thyroid hormones affect postpartum energy and mood.',
+          ),
           keyTakeaways: <String>[
-            'Postpartum fatigue can overlap with thyroid shifts.',
-            'Share lingering symptoms clearly with your doctor.',
+            AppLocale.trStatic(
+              LocaleKeys.spThyroidL1K1,
+              'Postpartum fatigue can overlap with thyroid shifts.',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.spThyroidL1K2,
+              'Share lingering symptoms clearly with your doctor.',
+            ),
           ],
           isPreview: true,
         ),
         ShortProgramLessonItem(
           lessonId: 'th_2',
-          title: 'Understanding thyroid symptoms',
-          durationLabel: '6-minute lesson',
-          summary:
-              'Notice persistent tiredness, temperature sensitivity, and mood changes without self-diagnosing.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spThyroidL2Title,
+            'Understanding thyroid symptoms',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur6MinLesson,
+            '6-minute lesson',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spThyroidL2Sum,
+            'Notice persistent tiredness, temperature sensitivity, and mood changes without self-diagnosing.',
+          ),
           keyTakeaways: <String>[
-            'Track energy and sleep alongside physical symptoms.',
-            'Prepare specific questions before a blood test visit.',
+            AppLocale.trStatic(
+              LocaleKeys.spThyroidL2K1,
+              'Track energy and sleep alongside physical symptoms.',
+            ),
+            AppLocale.trStatic(
+              LocaleKeys.spThyroidL2K2,
+              'Prepare specific questions before a blood test visit.',
+            ),
           ],
           isPreview: true,
         ),
         ShortProgramLessonItem(
           lessonId: 'th_3',
-          title: 'Everyday nutrition basics',
-          durationLabel: '5-minute guide',
-          summary:
-              'Balanced meal habits that support steady daytime energy alongside medical care.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spThyroidL3Title,
+            'Everyday nutrition basics',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinGuide,
+            '5-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spThyroidL3Sum,
+            'Balanced meal habits that support steady daytime energy alongside medical care.',
+          ),
           keyTakeaways: <String>[
-            'Keep regular balanced meals rather than restrictive diets.',
+            AppLocale.trStatic(
+              LocaleKeys.spThyroidL3K1,
+              'Keep regular balanced meals rather than restrictive diets.',
+            ),
           ],
         ),
         ShortProgramLessonItem(
           lessonId: 'th_4',
-          title: 'Preparing for your doctor visit',
-          durationLabel: '4-minute guide',
-          summary:
-              'A simple checklist for discussing lab tests and follow-ups with your physician.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spThyroidL4Title,
+            'Preparing for your doctor visit',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur4MinGuide,
+            '4-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spThyroidL4Sum,
+            'A simple checklist for discussing lab tests and follow-ups with your physician.',
+          ),
           keyTakeaways: <String>[
-            'Bring timeline notes of symptoms and medications.',
+            AppLocale.trStatic(
+              LocaleKeys.spThyroidL4K1,
+              'Bring timeline notes of symptoms and medications.',
+            ),
           ],
         ),
       ],
     ),
     ShortProgramItem(
       programId: 'better_sleep_parents',
-      title: 'Better Sleep for Parents',
-      categoryLabel: 'Sleep & rest',
-      description:
-          'Practical rest recovery strategies for exhausted parents during broken nights.',
-      lessonCountLabel: '6 lessons · Quick guides · Self-paced',
+      title: AppLocale.trStatic(
+        LocaleKeys.spParentSleepTitle,
+        'Better Sleep for Parents',
+      ),
+      categoryLabel: AppLocale.trStatic(
+        LocaleKeys.catSleepRest,
+        'Sleep & rest',
+      ),
+      description: AppLocale.trStatic(
+        LocaleKeys.spParentSleepDesc,
+        'Practical rest recovery strategies for exhausted parents during broken nights.',
+      ),
+      lessonCountLabel: AppLocale.trStatic(
+        LocaleKeys.sp6LessonsCount,
+        '6 lessons · Quick guides · Self-paced',
+      ),
       accentColorHex: 0xFF5D53D0,
       cardTintHex: 0xFFEFEBFD,
       lessons: <ShortProgramLessonItem>[
         ShortProgramLessonItem(
           lessonId: 'bsp_1',
-          title: 'Restorative micro-rest cycles',
-          durationLabel: '5-minute guide',
-          summary:
-              'How 20-minute quiet rest breaks help reset nervous-system exhaustion between feeds.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spParentSleepL1Title,
+            'Restorative micro-rest cycles',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinGuide,
+            '5-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spParentSleepL1Sum,
+            'How 20-minute quiet rest breaks help reset nervous-system exhaustion between feeds.',
+          ),
           keyTakeaways: <String>[
-            'Keep lights low during night shifts so you fall back asleep faster.',
+            AppLocale.trStatic(
+              LocaleKeys.spParentSleepL1K1,
+              'Keep lights low during night shifts so you fall back asleep faster.',
+            ),
           ],
           isPreview: true,
         ),
         ShortProgramLessonItem(
           lessonId: 'bsp_2',
-          title: 'Splitting night care fairly',
-          durationLabel: '6-minute guide',
-          summary:
-              'Structuring 4-hour uninterrupted sleep stretches when co-parenting.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spParentSleepL2Title,
+            'Splitting night care fairly',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur6MinGuide,
+            '6-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spParentSleepL2Sum,
+            'Structuring 4-hour uninterrupted sleep stretches when co-parenting.',
+          ),
           keyTakeaways: <String>[
-            'Protect one uninterrupted block per caregiver when possible.',
+            AppLocale.trStatic(
+              LocaleKeys.spParentSleepL2K1,
+              'Protect one uninterrupted block per caregiver when possible.',
+            ),
           ],
         ),
       ],
     ),
     ShortProgramItem(
       programId: 'manage_everyday_stress',
-      title: 'Manage Everyday Stress',
-      categoryLabel: 'Emotional wellbeing',
-      description:
-          'Grounding techniques when crying, sensory overload, and daily demands stack up.',
-      lessonCountLabel: '8 lessons · Quick guides · Self-paced',
+      title: AppLocale.trStatic(
+        LocaleKeys.spStressTitle,
+        'Manage Everyday Stress',
+      ),
+      categoryLabel: AppLocale.trStatic(
+        LocaleKeys.catEmotionalWellbeing,
+        'Emotional wellbeing',
+      ),
+      description: AppLocale.trStatic(
+        LocaleKeys.spStressDesc,
+        'Grounding techniques when crying, sensory overload, and daily demands stack up.',
+      ),
+      lessonCountLabel: AppLocale.trStatic(
+        LocaleKeys.sp8LessonsCount,
+        '8 lessons · Quick guides · Self-paced',
+      ),
       accentColorHex: 0xFFC75B39,
       cardTintHex: 0xFFFFEFE9,
       lessons: <ShortProgramLessonItem>[
         ShortProgramLessonItem(
           lessonId: 'mes_1',
-          title: 'Notice your stress signals early',
-          durationLabel: '4-minute guide',
-          summary:
-              'Spot jaw tension and fast breathing before reacting during tough moments.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spStressL1Title,
+            'Notice your stress signals early',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur4MinGuide,
+            '4-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spStressL1Sum,
+            'Spot jaw tension and fast breathing before reacting during tough moments.',
+          ),
           keyTakeaways: <String>[
-            'A slow exhale signals safety to your own nervous system first.',
+            AppLocale.trStatic(
+              LocaleKeys.spStressL1K1,
+              'A slow exhale signals safety to your own nervous system first.',
+            ),
           ],
           isPreview: true,
         ),
         ShortProgramLessonItem(
           lessonId: 'mes_2',
-          title: 'Two-minute sensory reset',
-          durationLabel: '5-minute guide',
-          summary:
-              'Practical grounding steps after a crying spell or bedtime struggle.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spStressL2Title,
+            'Two-minute sensory reset',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinGuide,
+            '5-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spStressL2Sum,
+            'Practical grounding steps after a crying spell or bedtime struggle.',
+          ),
           keyTakeaways: <String>[
-            'Lower room volume and step out for 30 seconds if child is safe.',
+            AppLocale.trStatic(
+              LocaleKeys.spStressL2K1,
+              'Lower room volume and step out for 30 seconds if child is safe.',
+            ),
           ],
         ),
       ],
     ),
     ShortProgramItem(
       programId: 'feeding_nutrition',
-      title: 'Feeding & Nutrition',
-      categoryLabel: 'Everyday parenting',
-      description:
-          'Low-pressure mealtime habits, responsive cues, and transitioning to family textures.',
-      lessonCountLabel: '8 lessons · Quick guides · Self-paced',
+      title: AppLocale.trStatic(
+        LocaleKeys.spFeedingNutTitle,
+        'Feeding & Nutrition',
+      ),
+      categoryLabel: AppLocale.trStatic(
+        LocaleKeys.catEverydayParenting,
+        'Everyday parenting',
+      ),
+      description: AppLocale.trStatic(
+        LocaleKeys.spFeedingNutDesc,
+        'Low-pressure mealtime habits, responsive cues, and transitioning to family textures.',
+      ),
+      lessonCountLabel: AppLocale.trStatic(
+        LocaleKeys.sp8LessonsCount,
+        '8 lessons · Quick guides · Self-paced',
+      ),
       accentColorHex: 0xFF2B7A56,
       cardTintHex: 0xFFEAF7EF,
       lessons: <ShortProgramLessonItem>[
         ShortProgramLessonItem(
           lessonId: 'fn_1',
-          title: 'Responsive mealtime pressure-free setup',
-          durationLabel: '5-minute guide',
-          summary:
-              'Supporting curiosity around new textures without battles at the table.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spFeedingL1Title,
+            'Responsive mealtime pressure-free setup',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur5MinGuide,
+            '5-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spFeedingL1Sum,
+            'Supporting curiosity around new textures without battles at the table.',
+          ),
           keyTakeaways: <String>[
-            'Familiar foods paired with one tiny new food encourage relaxed exploration.',
+            AppLocale.trStatic(
+              LocaleKeys.spFeedingL1K1,
+              'Familiar foods paired with one tiny new food encourage relaxed exploration.',
+            ),
           ],
           isPreview: true,
         ),
         ShortProgramLessonItem(
           lessonId: 'fn_2',
-          title: 'Building simple family plates',
-          durationLabel: '6-minute guide',
-          summary:
-              'Adapting everyday home meals safely for infants and toddlers.',
+          title: AppLocale.trStatic(
+            LocaleKeys.spFeedingL2Title,
+            'Building simple family plates',
+          ),
+          durationLabel: AppLocale.trStatic(
+            LocaleKeys.dur6MinGuide,
+            '6-minute guide',
+          ),
+          summary: AppLocale.trStatic(
+            LocaleKeys.spFeedingL2Sum,
+            'Adapting everyday home meals safely for infants and toddlers.',
+          ),
           keyTakeaways: <String>[
-            'Focus on soft mashable textures and relaxed pacing.',
+            AppLocale.trStatic(
+              LocaleKeys.spFeedingL2K1,
+              'Focus on soft mashable textures and relaxed pacing.',
+            ),
           ],
         ),
       ],
@@ -309,82 +523,178 @@ class ProgramsAndExpertContent {
     return null;
   }
 
-  static const List<ExpertAnswerItem>
-  reviewedLibraryAnswers = <ExpertAnswerItem>[
+  static List<ExpertAnswerItem>
+  get reviewedLibraryAnswers => <ExpertAnswerItem>[
     ExpertAnswerItem(
       answerId: 'ans_bedtime_resist',
       topic: ExpertTopic.sleep,
-      topicLabel: 'Sleep & routines',
-      question: 'Why does my toddler resist bedtime?',
-      previewExcerpt:
-          'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
-      reviewerLabel: 'Expert team',
-      reviewerStatusNote: 'Illustrative library entry · review details pending',
-      understanding:
-          'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
+      topicLabel: AppLocale.trStatic(
+        LocaleKeys.qaTopicSleepRoutines,
+        'Sleep & routines',
+      ),
+      question: AppLocale.trStatic(
+        LocaleKeys.qa1Q,
+        'Why does my toddler resist bedtime?',
+      ),
+      previewExcerpt: AppLocale.trStatic(
+        LocaleKeys.qa1Short,
+        'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
+      ),
+      reviewerLabel: AppLocale.trStatic(
+        LocaleKeys.qaReviewerExpertTeam,
+        'Expert team',
+      ),
+      reviewerStatusNote: AppLocale.trStatic(
+        LocaleKeys.qaIllustrativePendingNote,
+        'Illustrative library entry · review details pending',
+      ),
+      understanding: AppLocale.trStatic(
+        LocaleKeys.qa1Short,
+        'A change in routine or a difficult transition can make bedtime feel harder. Every child is different; look at the context rather than a single difficult night.',
+      ),
       whatYouCanTry: <String>[
-        'Keep the order of your evening routine familiar.',
-        'Notice what happens before bedtime and record any useful observations.',
+        AppLocale.trStatic(
+          LocaleKeys.qa1Step1,
+          'Keep the order of your evening routine familiar.',
+        ),
+        AppLocale.trStatic(
+          LocaleKeys.qa1Step2,
+          'Notice what happens before bedtime and record any useful observations.',
+        ),
       ],
-      whenToSeekCare:
-          'Discuss ongoing concerns or major changes in sleep with your pediatrician.',
+      whenToSeekCare: AppLocale.trStatic(
+        LocaleKeys.qa1Esc,
+        'Discuss ongoing concerns or major changes in sleep with your pediatrician.',
+      ),
       meTooCount: 24,
     ),
     ExpertAnswerItem(
       answerId: 'ans_try_new_foods',
       topic: ExpertTopic.feeding,
-      topicLabel: 'Feeding & nutrition',
-      question: 'How can I encourage my child to try new foods?',
-      previewExcerpt:
-          'Mealtimes can be an opportunity to explore food without turning eating into a performance. Children may need time to become familiar with a new food.',
-      reviewerLabel: 'Mentor answer',
-      reviewerStatusNote: 'Illustrative library entry · review details pending',
-      understanding:
-          'Repeated gentle exposure without pressure lets children warm up to unfamiliar smells and textures at their own pace.',
+      topicLabel: AppLocale.trStatic(
+        LocaleKeys.qaTopicFeedingNutrition,
+        'Feeding & nutrition',
+      ),
+      question: AppLocale.trStatic(
+        LocaleKeys.qa2Q,
+        'How can I encourage my child to try new foods?',
+      ),
+      previewExcerpt: AppLocale.trStatic(
+        LocaleKeys.qa2Short,
+        'Mealtimes can be an opportunity to explore food without turning eating into a performance. Children may need time to become familiar with a new food.',
+      ),
+      reviewerLabel: AppLocale.trStatic(
+        LocaleKeys.qaReviewerMentorAnswer,
+        'Mentor answer',
+      ),
+      reviewerStatusNote: AppLocale.trStatic(
+        LocaleKeys.qaIllustrativePendingNote,
+        'Illustrative library entry · review details pending',
+      ),
+      understanding: AppLocale.trStatic(
+        LocaleKeys.qa2Detail,
+        'Repeated gentle exposure without pressure lets children warm up to unfamiliar smells and textures at their own pace.',
+      ),
       whatYouCanTry: <String>[
-        'Serve one familiar food alongside a small taste of something new.',
-        'Let your child touch or smell the food without coaxing bites.',
+        AppLocale.trStatic(
+          LocaleKeys.qa2Step1,
+          'Serve one familiar food alongside a small taste of something new.',
+        ),
+        AppLocale.trStatic(
+          LocaleKeys.qa2Step2,
+          'Let your child touch or smell the food without coaxing bites.',
+        ),
       ],
-      whenToSeekCare:
-          'Consult your pediatrician if gagging persists on soft foods or weight gain slows.',
+      whenToSeekCare: AppLocale.trStatic(
+        LocaleKeys.qa2Esc,
+        'Consult your pediatrician if gagging persists on soft foods or weight gain slows.',
+      ),
       meTooCount: 18,
     ),
     ExpertAnswerItem(
       answerId: 'ans_evening_tantrums',
       topic: ExpertTopic.behaviour,
-      topicLabel: 'Behaviour & feelings',
-      question: 'Why are tantrums stronger right before dinner?',
-      previewExcerpt:
-          'Late afternoon combines hunger, sensory tiredness, and transition fatigue, reducing your child’s frustration buffer.',
-      reviewerLabel: 'Expert team',
-      reviewerStatusNote: 'Illustrative library entry · review details pending',
-      understanding:
-          'Late afternoon combines hunger, sensory tiredness, and transition fatigue. Behaviour struggles often mirror body tiredness.',
+      topicLabel: AppLocale.trStatic(
+        LocaleKeys.qaTopicBehaviourFeelings,
+        'Behaviour & feelings',
+      ),
+      question: AppLocale.trStatic(
+        LocaleKeys.qa3Q,
+        'Why are tantrums stronger right before dinner?',
+      ),
+      previewExcerpt: AppLocale.trStatic(
+        LocaleKeys.qa3Short,
+        'Late afternoon combines hunger, sensory tiredness, and transition fatigue, reducing your child’s frustration buffer.',
+      ),
+      reviewerLabel: AppLocale.trStatic(
+        LocaleKeys.qaReviewerExpertTeam,
+        'Expert team',
+      ),
+      reviewerStatusNote: AppLocale.trStatic(
+        LocaleKeys.qaIllustrativePendingNote,
+        'Illustrative library entry · review details pending',
+      ),
+      understanding: AppLocale.trStatic(
+        LocaleKeys.qa3Detail,
+        'Late afternoon combines hunger, sensory tiredness, and transition fatigue. Behaviour struggles often mirror body tiredness.',
+      ),
       whatYouCanTry: <String>[
-        'Offer an early small snack and calm quiet play before evening chores.',
-        'Keep instructions short and stay nearby while emotions pass.',
+        AppLocale.trStatic(
+          LocaleKeys.qa3Step1,
+          'Offer an early small snack and calm quiet play before evening chores.',
+        ),
+        AppLocale.trStatic(
+          LocaleKeys.qa3Step2,
+          'Keep instructions short and stay nearby while emotions pass.',
+        ),
       ],
-      whenToSeekCare:
-          'Speak with your pediatrician if frequent distress interferes with sleep, eating, or safety.',
+      whenToSeekCare: AppLocale.trStatic(
+        LocaleKeys.qa3Esc,
+        'Speak with your pediatrician if frequent distress interferes with sleep, eating, or safety.',
+      ),
       meTooCount: 19,
     ),
     ExpertAnswerItem(
       answerId: 'ans_parent_overwhelm',
       topic: ExpertTopic.wellbeing,
-      topicLabel: 'Parent wellbeing',
-      question: 'How do I stay calm when nothing seems to soothe crying?',
-      previewExcerpt:
-          'Short moments of overwhelm are a normal human signal that your own nervous system needs a pause too.',
-      reviewerLabel: 'Mentor answer',
-      reviewerStatusNote: 'Illustrative library entry · review details pending',
-      understanding:
-          'Persistent crying activates stress reflexes in every caregiver. Pausing briefly protects both you and your child.',
+      topicLabel: AppLocale.trStatic(
+        LocaleKeys.catParentWellbeing,
+        'Parent wellbeing',
+      ),
+      question: AppLocale.trStatic(
+        LocaleKeys.qa4Q,
+        'How do I stay calm when nothing seems to soothe crying?',
+      ),
+      previewExcerpt: AppLocale.trStatic(
+        LocaleKeys.qa4Short,
+        'Short moments of overwhelm are a normal human signal that your own nervous system needs a pause too.',
+      ),
+      reviewerLabel: AppLocale.trStatic(
+        LocaleKeys.qaReviewerMentorAnswer,
+        'Mentor answer',
+      ),
+      reviewerStatusNote: AppLocale.trStatic(
+        LocaleKeys.qaIllustrativePendingNote,
+        'Illustrative library entry · review details pending',
+      ),
+      understanding: AppLocale.trStatic(
+        LocaleKeys.qa4Detail,
+        'Persistent crying activates stress reflexes in every caregiver. Pausing briefly protects both you and your child.',
+      ),
       whatYouCanTry: <String>[
-        'Place your child safely on their back in the crib for 2 minutes if needed.',
-        'Step back, breathe out slowly, and swap turns with another caregiver when available.',
+        AppLocale.trStatic(
+          LocaleKeys.qa4Step1,
+          'Place your child safely on their back in the crib for 2 minutes if needed.',
+        ),
+        AppLocale.trStatic(
+          LocaleKeys.qa4Step2,
+          'Step back, breathe out slowly, and swap turns with another caregiver when available.',
+        ),
       ],
-      whenToSeekCare:
-          'If you feel persistently sad, panicked, or unsafe, reach out promptly to your doctor or local support line.',
+      whenToSeekCare: AppLocale.trStatic(
+        LocaleKeys.qa4Esc,
+        'If you feel persistently sad, panicked, or unsafe, reach out promptly to your doctor or local support line.',
+      ),
       meTooCount: 31,
     ),
   ];
