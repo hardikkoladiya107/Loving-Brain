@@ -1,0 +1,444 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/ask_expert_models.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
+import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
+import 'package:loving_brain/ui/brainy_ai/bloc/brainy_voice_cubit.dart';
+import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
+import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_state.dart';
+import 'package:loving_brain/ui/brainy_conversation/brainy_conversation_screen.dart';
+import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
+import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
+import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dart';
+import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
+import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
+import 'package:loving_brain/ui/membership/membership_screen.dart';
+import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
+import 'package:loving_brain/ui/parent_profile_v2/parent_profile_screen.dart';
+import 'package:loving_brain/ui/programs/bloc/short_program_cubit.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
+import 'package:loving_brain/ui/today_screen/today_screen.dart';
+import 'package:loving_brain/ui/today_screen/widgets/doctor_intro_video_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await SharedPreference.init(forceRefresh: true);
+    CarePartnerRepo.instance.clearCache();
+    PilotConfigRepo.instance.resetToDefaults();
+    PilotFeatureFlags.instance.resetToPilotDefaults();
+    CarePartnerAnalytics.instance.clearRecordedForTest();
+    await preferences.saveUserModel(
+      UserModel(
+        uid: 'parent_test_1',
+        email: 'parent@example.com',
+        parentName: 'Aswin',
+      ),
+    );
+  });
+
+  group('6-char Partner Share Code Co-Parenting', () {
+    test('normalizeInviteCodeOrId normalizes short codes and invite URLs', () {
+      expect(
+        CoParentInvitationHelpers.normalizeInviteCodeOrId(' 947-dff '),
+        equals('947DFF'),
+      );
+      expect(
+        CoParentInvitationHelpers.normalizeInviteCodeOrId(
+          'https://www.lovingbrain.com/invite/947dff',
+        ),
+        equals('947DFF'),
+      );
+      expect(
+        CoParentInvitationHelpers.normalizeInviteCodeOrId(
+          'https://lovingbrain.com/invite/inv_abc123',
+        ),
+        equals('inv_abc123'),
+      );
+    });
+
+    testWidgets(
+      'InviteCaregiverScreen shows 6-char partner code flow and permissions without overflow',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          BlocProvider<InviteCaregiverCubit>(
+            create: (_) => InviteCaregiverCubit(),
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const InviteCaregiverScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Parenting is a team sport'), findsOneWidget);
+        expect(find.text('Share invite'), findsOneWidget);
+        expect(find.text("I have my partner's code"), findsOneWidget);
+        expect(find.text('Phone number or email'), findsOneWidget);
+        expect(find.text('What can they access?'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('Subscription UI Preview & Unlocked Features', () {
+    test('ShortProgramCubit keeps full lessons unlocked when billing flag is off', () {
+      expect(PilotFeatureFlags.instance.enablePaidSubscriptions, isFalse);
+      final ShortProgramCubit cubit = ShortProgramCubit();
+      cubit.init('thyroid_health');
+      expect(cubit.state.hasFullAccess, isTrue);
+      cubit.close();
+    });
+
+    testWidgets(
+      'Profile and Membership show subscription UI without activating billing',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<ParentProfileV2Cubit>(
+                create: (_) => ParentProfileV2Cubit(),
+              ),
+              BlocProvider<MembershipCubit>(create: (_) => MembershipCubit()),
+            ],
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const ParentProfileScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.text('Unlock LovingBrain Plus'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Unlock LovingBrain Plus'), findsOneWidget);
+        expect(find.text('Invite Partner'), findsOneWidget);
+
+        await tester.pumpWidget(
+          BlocProvider<MembershipCubit>(
+            create: (_) => MembershipCubit(),
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const MembershipScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('LovingBrain Plus'), findsOneWidget);
+        expect(
+          find.textContaining('Billing is not active yet'),
+          findsOneWidget,
+        );
+      },
+    );
+  });
+
+  group('Today Screen Rest Together & Doctor Intro Video', () {
+    testWidgets(
+      'TodayScreen shows Rest Together & Doctor Intro video for both Normal and Care Pass users and respects doctorIntroEnabled',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final _StubTodayCubit normalCubit = _StubTodayCubit()
+          ..changeProps(
+            activeChildId: 'c1',
+            childName: 'Manomi',
+            parentName: 'Aswin',
+            hasSleepLogs: true,
+            sleepForecastStart: '7:45 PM',
+            sleepForecastEnd: '8:15 PM',
+            bedtimeEstimate: '8:00 PM',
+            carePartnerSnapshot: const CarePartnerSnapshot(
+              carePass: CarePassModel(
+                familyId: 'fam_1',
+                passType: CarePassType.directFree,
+                status: CarePassStatus.directFree,
+              ),
+            ),
+          );
+        addTearDown(normalCubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<TodayCubit>.value(
+            value: normalCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const TodayScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.text('Rest Together'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Rest Together'), findsOneWidget);
+        expect(find.text('₹5,499'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('A welcome from our doctor'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('A welcome from our doctor'), findsOneWidget);
+        expect(find.text('1:00'), findsOneWidget);
+
+        await tester.tap(find.text('Not now'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rest Together'), findsNothing);
+        expect(find.text('A welcome from our doctor'), findsOneWidget);
+
+        // Care Pass user also sees both Rest Together and Doctor Intro
+        final _StubTodayCubit carePassCubit = _StubTodayCubit()
+          ..changeProps(
+            activeChildId: 'c2',
+            childName: 'Manomi',
+            parentName: 'Aswin',
+            hasSleepLogs: true,
+            sleepForecastStart: '7:45 PM',
+            sleepForecastEnd: '8:15 PM',
+            bedtimeEstimate: '8:00 PM',
+            carePartnerSnapshot: CarePartnerSnapshot(
+              clinicPartner: const ClinicPartnerModel(
+                clinicId: 'clinic_1',
+                name: "Dr. Arun's Child Care Clinic",
+                city: 'Kochi',
+              ),
+              carePass: CarePassModel(
+                familyId: 'fam_2',
+                passType: CarePassType.clinicSponsored,
+                status: CarePassStatus.active,
+                expiresAt: DateTime.now().add(const Duration(days: 60)),
+              ),
+            ),
+          );
+        addTearDown(carePassCubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<TodayCubit>.value(
+            value: carePassCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const TodayScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.text('A welcome from our doctor'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Rest Together'), findsOneWidget);
+        expect(find.text('A welcome from our doctor'), findsOneWidget);
+
+        // Disabled doctorIntroEnabled hides DoctorIntroVideoCard cleanly
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(390, 844),
+            builder: (_, _) => const MaterialApp(
+              home: Scaffold(
+                body: DoctorIntroVideoCard(
+                  configOverride: MembershipConfig(doctorIntroEnabled: false),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('A welcome from our doctor'), findsNothing);
+      },
+    );
+  });
+
+  group('Brainy AI Voice Input & Voice Output', () {
+    test('BrainyVoiceCubit edits transcript and persists autoSpeak toggle', () async {
+      final BrainyVoiceCubit cubit = BrainyVoiceCubit();
+      expect(cubit.state.autoSpeakReply, isTrue);
+
+      cubit.setPreviewText('How do I settle overtired naps?');
+      expect(cubit.state.previewText, equals('How do I settle overtired naps?'));
+
+      cubit.toggleAutoSpeakReply();
+      expect(cubit.state.autoSpeakReply, isFalse);
+      expect(
+        preferences.getBool(SharedPreference.brainyVoiceOutputAutoSpeak),
+        isFalse,
+      );
+
+      await cubit.close();
+    });
+
+    test('BrainyConversationCubit synthesizes, plays, toggles and stops voice output', () async {
+      final Directory tempDir = Directory.systemTemp.createTempSync('brainy_tts_');
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+      final File fakeAudio = File('${tempDir.path}/sample.mp3')
+        ..writeAsBytesSync(<int>[1, 2, 3]);
+
+      final BrainyConversationCubit cubit = BrainyConversationCubit();
+      final List<String> spokenTexts = <String>[];
+      int playCalls = 0;
+
+      cubit.speechSynthesizerOverride = ({required String text}) async {
+        spokenTexts.add(text);
+        return ApiResultStatus<File>.data(data: fakeAudio);
+      };
+      cubit.speechPlaybackOverride = (File file) async {
+        playCalls += 1;
+      };
+
+      await cubit.init(autoSpeak: true);
+      expect(cubit.state.voiceOutputEnabled, isTrue);
+
+      final BrainyMessage msg = BrainyMessage(
+        id: 'ai_1',
+        type: MessageType.aiInfo,
+        chipTitle: 'What may be happening',
+        headline: 'Overtiredness builds quickly late afternoon',
+        subtext: 'Offer a calm dimly lit wind-down 20 minutes early.',
+      );
+
+      await cubit.speakMessage(msg);
+      expect(spokenTexts.length, equals(1));
+      expect(
+        spokenTexts.first,
+        equals(
+          'Overtiredness builds quickly late afternoon. Offer a calm dimly lit wind-down 20 minutes early.',
+        ),
+      );
+      expect(playCalls, equals(1));
+      expect(cubit.state.isSpeakingResponse, isTrue);
+      expect(cubit.state.speakingMessageId, equals('ai_1'));
+
+      // Tapping again on same message stops speaking
+      await cubit.speakMessage(msg);
+      expect(cubit.state.isSpeakingResponse, isFalse);
+      expect(cubit.state.speakingMessageId, isNull);
+
+      await cubit.toggleVoiceOutput();
+      expect(cubit.state.voiceOutputEnabled, isFalse);
+
+      await cubit.close();
+    });
+
+    testWidgets(
+      'BrainyHomeScreen and BrainyConversationScreen render voice input and output controls cleanly',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          BlocProvider<BrainyHomeCubit>(
+            create: (_) => BrainyHomeCubit(),
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const BrainyHomeScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Ask by voice'), findsOneWidget);
+        expect(find.textContaining('Voice replies:'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        final BrainyConversationCubit convCubit = BrainyConversationCubit();
+        convCubit.changeProps(
+          voiceOutputEnabled: true,
+          messages: <BrainyMessage>[
+            BrainyMessage(
+              id: 'u1',
+              type: MessageType.user,
+              chipTitle: 'You asked',
+              headline: 'Why is bedtime harder lately?',
+            ),
+            BrainyMessage(
+              id: 'a1',
+              type: MessageType.aiInfo,
+              chipTitle: 'What may be happening',
+              headline: 'Evening wind-down shifted slightly',
+              subtext: 'Try a steady 15-minute bedtime cue tonight.',
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          BlocProvider<BrainyConversationCubit>.value(
+            value: convCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const BrainyConversationScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Voice: On'), findsOneWidget);
+        expect(find.text('Listen'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await convCubit.close();
+      },
+    );
+  });
+}
+
+class _StubTodayCubit extends TodayCubit {
+  @override
+  Future<void> init({bool forceRefresh = false}) async {}
+}
