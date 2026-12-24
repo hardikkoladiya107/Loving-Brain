@@ -157,7 +157,9 @@ class MembershipConfig {
         '1:00',
         20,
       ),
-      doctorIntroThumbnailUrl: sanitizedHttpsUrl(map['doctorIntroThumbnailUrl']),
+      doctorIntroThumbnailUrl: sanitizedHttpsUrl(
+        map['doctorIntroThumbnailUrl'],
+      ),
       doctorIntroVideoUrl: sanitizedHttpsUrl(map['doctorIntroVideoUrl']),
       supportedReplyLanguages: (langs != null && langs.isNotEmpty)
           ? langs

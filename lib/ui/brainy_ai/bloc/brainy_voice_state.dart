@@ -9,6 +9,8 @@ class BrainyVoiceState {
   final String previewText;
   final File? recordedFile;
   final String topic;
+  final bool autoSpeakReply;
+  final String errorMessage;
 
   const BrainyVoiceState({
     this.isRecording = false,
@@ -19,6 +21,8 @@ class BrainyVoiceState {
     this.previewText = '',
     this.recordedFile,
     this.topic = 'Behaviour',
+    this.autoSpeakReply = true,
+    this.errorMessage = '',
   });
 
   BrainyVoiceState copyWith({
@@ -30,6 +34,8 @@ class BrainyVoiceState {
     String? previewText,
     File? recordedFile,
     String? topic,
+    bool? autoSpeakReply,
+    String? errorMessage,
     bool clearRecordedFile = false,
   }) {
     return BrainyVoiceState(
@@ -43,6 +49,8 @@ class BrainyVoiceState {
           ? null
           : (recordedFile ?? this.recordedFile),
       topic: topic ?? this.topic,
+      autoSpeakReply: autoSpeakReply ?? this.autoSpeakReply,
+      errorMessage: errorMessage ?? this.errorMessage,
     );
   }
 }

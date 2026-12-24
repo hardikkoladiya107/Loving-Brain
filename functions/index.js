@@ -38,6 +38,7 @@ const {
 const {
   brainyChat,
   transcribeAudio,
+  brainySpeak,
   purgeExpiredBrainyConversations,
 } = require("./controllers/brainyController");
 const {
@@ -81,6 +82,7 @@ exports.sendInvitationEmail = sendInvitationEmail;
 exports.resolveAuthIdentity = resolveAuthIdentity;
 exports.brainyChat = brainyChat;
 exports.transcribeAudio = transcribeAudio;
+exports.brainySpeak = brainySpeak;
 exports.purgeExpiredBrainyConversations = purgeExpiredBrainyConversations;
 exports.createCoParentInvitation = createCoParentInvitation;
 exports.createCoParentCode = createCoParentCode;

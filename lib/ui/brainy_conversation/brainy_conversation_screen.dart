@@ -7,9 +7,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/permission_helper.dart';
+import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/brainy_ai/sheets/brainy_voice_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -31,6 +34,7 @@ class BrainyConversationScreen extends StatefulWidget {
     this.initialImagePaths,
     this.topic,
     this.attachedContext,
+    this.autoSpeak,
   });
 
   final String? conversationId;
@@ -39,6 +43,7 @@ class BrainyConversationScreen extends StatefulWidget {
   final List<String>? initialImagePaths;
   final String? topic;
   final String? attachedContext;
+  final bool? autoSpeak;
 
   @override
   State<BrainyConversationScreen> createState() =>
@@ -83,6 +88,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
         initialAudioFile: widget.initialAudioFile,
         topic: widget.topic,
         attachedContext: widget.attachedContext,
+        autoSpeak: widget.autoSpeak,
       );
       if (widget.initialImagePaths != null &&
           widget.initialImagePaths!.isNotEmpty) {
@@ -467,10 +473,19 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             return previous.messages.length != current.messages.length ||
                 previous.isTyping != current.isTyping ||
                 previous.isLoadingOlder != current.isLoadingOlder ||
-                previous.pendingSafetyMode != current.pendingSafetyMode;
+                previous.pendingSafetyMode != current.pendingSafetyMode ||
+                previous.speechStatus != current.speechStatus;
           },
       listener: (BuildContext context, BrainyConversationState state) {
         _followChat(state);
+        state.speechStatus.whenOrNull(
+          error: (Exception err) {
+            showSnackBar(
+              message: err.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
         final String? pendingMode = state.pendingSafetyMode;
         if (pendingMode != null && pendingMode.isNotEmpty) {
           final String? sourceMessage = state.pendingSafetySourceMessage;
@@ -529,29 +544,114 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                           horizontal: 20.w,
                           vertical: 8.h,
                         ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Material(
-                            color: Colors.transparent,
-                            child: Ink(
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(24.r),
-                                onTap: _onBack,
-                                child: Padding(
-                                  padding: EdgeInsets.all(8.r),
-                                  child: Icon(
-                                    Icons.arrow_back,
-                                    color: darkBlue,
-                                    size: 24.sp,
+                        child: Row(
+                          children: <Widget>[
+                            Material(
+                              color: Colors.transparent,
+                              child: Ink(
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(24.r),
+                                  onTap: _onBack,
+                                  child: Padding(
+                                    padding: EdgeInsets.all(8.r),
+                                    child: Icon(
+                                      Icons.arrow_back,
+                                      color: darkBlue,
+                                      size: 24.sp,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
+                            const Spacer(),
+                            if (state.isSynthesizingSpeech ||
+                                state.isSpeakingResponse) ...<Widget>[
+                              GestureDetector(
+                                onTap: () => context
+                                    .read<BrainyConversationCubit>()
+                                    .stopSpeaking(),
+                                child: Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12.w,
+                                    vertical: 8.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: primaryColor,
+                                    borderRadius: BorderRadius.circular(20.r),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Icon(
+                                        Icons.stop_rounded,
+                                        color: Colors.white,
+                                        size: 17.sp,
+                                      ),
+                                      4.spaceW,
+                                      (state.isSynthesizingSpeech
+                                              ? 'Preparing voice...'
+                                              : 'Stop speaking')
+                                          .appText(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              8.spaceW,
+                            ],
+                            GestureDetector(
+                              onTap: () => context
+                                  .read<BrainyConversationCubit>()
+                                  .toggleVoiceOutput(),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 8.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: state.voiceOutputEnabled
+                                      ? secondaryColor
+                                      : Colors.white,
+                                  borderRadius: BorderRadius.circular(20.r),
+                                  border: Border.all(
+                                    color: state.voiceOutputEnabled
+                                        ? secondaryColor
+                                        : const Color(0xFFE9E2DC),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Icon(
+                                      state.voiceOutputEnabled
+                                          ? Icons.volume_up_rounded
+                                          : Icons.volume_off_rounded,
+                                      color: state.voiceOutputEnabled
+                                          ? Colors.white
+                                          : greyColor6,
+                                      size: 17.sp,
+                                    ),
+                                    6.spaceW,
+                                    ('Voice: ${state.voiceOutputEnabled ? 'On' : 'Off'}')
+                                        .appText(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: state.voiceOutputEnabled
+                                              ? Colors.white
+                                              : darkBlue,
+                                        ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       Expanded(
@@ -853,10 +953,18 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                           visualDensity: VisualDensity.compact,
                                           padding: EdgeInsets.zero,
                                           constraints: BoxConstraints(
-                                            minWidth: 32.w,
-                                            minHeight: 32.w,
+                                            minWidth: 34.w,
+                                            minHeight: 34.w,
                                           ),
+                                          tooltip: 'Ask by voice',
                                           onPressed: () async {
+                                            final BrainyConversationCubit
+                                            cubit = context
+                                                .read<
+                                                  BrainyConversationCubit
+                                                >();
+                                            await cubit.stopSpeaking();
+                                            if (!context.mounted) return;
                                             final bool granted =
                                                 await PermissionHelper.ensureMicrophonePermission(
                                                   context,
@@ -865,49 +973,63 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                               return;
                                             }
 
-                                            final BrainyConversationCubit
-                                            cubit = context
-                                                .read<
-                                                  BrainyConversationCubit
-                                                >();
-                                            showModalBottomSheet(
+                                            final bool initialSpeak =
+                                                cubit
+                                                    .state
+                                                    .voiceOutputEnabled ||
+                                                (preferences.getBool(
+                                                      SharedPreference
+                                                          .brainyVoiceOutputAutoSpeak,
+                                                      defValue: true,
+                                                    ) ??
+                                                    true);
+
+                                            showModalBottomSheet<void>(
                                               context: context,
                                               isScrollControlled: true,
                                               backgroundColor:
                                                   Colors.transparent,
                                               builder: (_) => BrainyVoiceSheet(
                                                 topic: state.topic,
-                                                addsToMessage: true,
-                                                onSendAudio:
+                                                addsToMessage: false,
+                                                initialAutoSpeak: initialSpeak,
+                                                onSendVoiceQuestion:
                                                     (
                                                       File? audioFile,
-                                                      String text,
+                                                      String transcriptText,
                                                       Duration recordedDuration,
-                                                    ) {
-                                                      if (audioFile != null) {
-                                                        cubit.attachAudio(
-                                                          audioFile.path,
-                                                          knownDuration:
-                                                              recordedDuration,
-                                                        );
-                                                      }
-                                                      if (text
-                                                              .trim()
-                                                              .isNotEmpty &&
+                                                      bool autoSpeakReply,
+                                                    ) async {
+                                                      await cubit
+                                                          .setVoiceOutputEnabled(
+                                                            autoSpeakReply,
+                                                          );
+                                                      final String draft =
                                                           _controller.text
-                                                              .trim()
-                                                              .isEmpty) {
-                                                        _controller.text = text
-                                                            .trim();
-                                                      }
+                                                              .trim();
+                                                      final String spoken =
+                                                          transcriptText.trim();
+                                                      final String combined =
+                                                          draft.isNotEmpty &&
+                                                              spoken.isNotEmpty
+                                                          ? '$draft $spoken'
+                                                          : (spoken.isNotEmpty
+                                                                ? spoken
+                                                                : draft);
+                                                      _controller.clear();
+                                                      await cubit.sendMessage(
+                                                        combined,
+                                                        audioFile: audioFile,
+                                                      );
+                                                      _scrollToBottom();
                                                     },
                                               ),
                                             );
                                           },
                                           icon: Icon(
-                                            Icons.mic_none_rounded,
-                                            color: greyColor4,
-                                            size: 20.sp,
+                                            Icons.mic_rounded,
+                                            color: secondaryColor,
+                                            size: 21.sp,
                                           ),
                                         ),
                                         6.spaceW,
@@ -1095,6 +1217,16 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
         state.playingMessageId == msgKey && state.isAudioPlaying;
 
     final bool isUser = msg.type == MessageType.user;
+    final bool canSpeakCard =
+        !isUser &&
+        msg.type != MessageType.error &&
+        (msg.headline.trim().isNotEmpty ||
+            (msg.subtext ?? '').trim().isNotEmpty);
+    final bool isSpeakingThis =
+        state.speakingMessageId == msgKey &&
+        (state.isSpeakingResponse || state.isSynthesizingSpeech);
+    final bool isLoadingSpeechThis =
+        state.speakingMessageId == msgKey && state.isSynthesizingSpeech;
 
     return Container(
       width: double.infinity,
@@ -1125,26 +1257,89 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   letterSpacing: 0.15,
                 ),
               ),
-              if (msg.type != MessageType.user &&
-                  msg.type != MessageType.safetyAlert &&
-                  msg.type != MessageType.clinicalConcern &&
-                  msg.type != MessageType.error)
-                InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => context
-                      .read<BrainyConversationCubit>()
-                      .toggleSaveGuidance(msg, index),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: Icon(
-                      msg.isSaved
-                          ? Icons.bookmark_rounded
-                          : Icons.bookmark_border_rounded,
-                      color: msg.isSaved ? primaryColor : greyColor4,
-                      size: 20.sp,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (canSpeakCard) ...<Widget>[
+                    InkWell(
+                      borderRadius: BorderRadius.circular(16.r),
+                      onTap: () => context
+                          .read<BrainyConversationCubit>()
+                          .speakMessage(msg),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 5.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSpeakingThis
+                              ? secondaryColor
+                              : const Color(0xFFF3F1FD),
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (isLoadingSpeechThis)
+                              SizedBox(
+                                width: 13.w,
+                                height: 13.w,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            else
+                              Icon(
+                                isSpeakingThis
+                                    ? Icons.stop_rounded
+                                    : Icons.volume_up_rounded,
+                                size: 15.sp,
+                                color: isSpeakingThis
+                                    ? Colors.white
+                                    : secondaryColor,
+                              ),
+                            4.spaceW,
+                            (isLoadingSpeechThis
+                                    ? 'Loading'
+                                    : isSpeakingThis
+                                    ? 'Stop'
+                                    : 'Listen')
+                                .appText(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSpeakingThis
+                                      ? Colors.white
+                                      : secondaryColor,
+                                ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                    6.spaceW,
+                  ],
+                  if (msg.type != MessageType.user &&
+                      msg.type != MessageType.safetyAlert &&
+                      msg.type != MessageType.clinicalConcern &&
+                      msg.type != MessageType.error)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => context
+                          .read<BrainyConversationCubit>()
+                          .toggleSaveGuidance(msg, index),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4.0),
+                        child: Icon(
+                          msg.isSaved
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          color: msg.isSaved ? primaryColor : greyColor4,
+                          size: 20.sp,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
           16.spaceH,

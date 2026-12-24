@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:loving_brain/core/ai_data_tools.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../model/transcribe_model.dart';
 
@@ -84,6 +85,68 @@ class AiRepo {
     }
   }
 
+  /// Synthesizes warm natural voice output (MP3) for Brainy AI text responses
+  /// and caches it locally by content hash so repeated replays are instant.
+  Future<ApiResultStatus<File>> synthesizeSpeech({
+    required String text,
+    String voice = 'nova',
+  }) async {
+    final String normalized = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (normalized.isEmpty) {
+      return ApiResultStatus<File>.error(
+        error: Exception('No response text available to read aloud.'),
+      );
+    }
+    final String bounded = normalized.length > 1800
+        ? normalized.substring(0, 1800)
+        : normalized;
+
+    try {
+      final Directory tempDir = await getTemporaryDirectory();
+      final int contentHash = Object.hash(bounded, voice);
+      final File cachedFile = File(
+        '${tempDir.path}/brainy_tts_${contentHash.abs()}.mp3',
+      );
+      if (await cachedFile.exists() && await cachedFile.length() > 0) {
+        return ApiResultStatus<File>.data(data: cachedFile);
+      }
+
+      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
+        'brainySpeak',
+        options: HttpsCallableOptions(timeout: _callableTimeout),
+      );
+      final HttpsCallableResult<dynamic> response = await callable.call(
+        <String, dynamic>{'text': bounded, 'voice': voice},
+      );
+      final dynamic data = response.data;
+      if (data is Map) {
+        final String base64Audio = data['audioBase64']?.toString().trim() ?? '';
+        if (base64Audio.isEmpty) {
+          return ApiResultStatus<File>.error(
+            error: Exception('Voice audio was empty.'),
+          );
+        }
+        final List<int> bytes = base64Decode(base64Audio);
+        if (bytes.isEmpty) {
+          return ApiResultStatus<File>.error(
+            error: Exception('Voice audio could not be decoded.'),
+          );
+        }
+        await cachedFile.writeAsBytes(bytes, flush: true);
+        return ApiResultStatus<File>.data(data: cachedFile);
+      }
+      return ApiResultStatus<File>.error(
+        error: Exception('Voice output is unavailable right now.'),
+      );
+    } on FirebaseFunctionsException catch (e) {
+      return ApiResultStatus<File>.error(
+        error: Exception(e.message ?? 'Voice output failed.'),
+      );
+    } catch (e) {
+      return ApiResultStatus<File>.error(error: Exception(e.toString()));
+    }
+  }
+
   Future<ApiResultStatus> createResponse({
     required String conversationId,
     required String messageText,
@@ -96,7 +159,11 @@ class AiRepo {
     try {
       String finalText = messageText;
 
-      if (audioFile != null) {
+      final String cleanDraft = finalText.trim();
+      final bool needsTranscription =
+          audioFile != null &&
+          (cleanDraft.isEmpty || cleanDraft.toLowerCase() == 'voice note');
+      if (needsTranscription) {
         final ApiResultStatus audioFileResponse = await transcribeAudio(
           file: audioFile,
         );
@@ -106,8 +173,14 @@ class AiRepo {
               data as Map<String, dynamic>,
             );
             final String? transcribedText = transcribeModel.text;
-            if (transcribedText != null && transcribedText.isNotEmpty) {
-              finalText += '\n[Audio Transcription]: $transcribedText';
+            if (transcribedText != null && transcribedText.trim().isNotEmpty) {
+              if (cleanDraft.isEmpty ||
+                  cleanDraft.toLowerCase() == 'voice note') {
+                finalText = transcribedText.trim();
+              } else {
+                finalText +=
+                    '\n[Audio Transcription]: ${transcribedText.trim()}';
+              }
             }
           },
         );

@@ -410,6 +410,10 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
+        PilotFeatureFlags.instance.configure(
+          restTogetherRecommendations: false,
+        );
+
         await tester.pumpWidget(buildApp(const ProgramsScreen()));
         await tester.pumpAndSettle();
 

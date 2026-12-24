@@ -427,7 +427,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                 LocaleKeys.yourMembershipTitle,
                                 'Your membership',
                               ),
-                              subtitle: PilotFeatureFlags
+                              subtitle:
+                                  PilotFeatureFlags
                                       .instance
                                       .enablePaidSubscriptions
                                   ? "Manage LovingBrain Plus & programs"

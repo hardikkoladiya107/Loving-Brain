@@ -36,29 +36,61 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
         final bool playing = s == PlayerState.playing;
 
         if (s == PlayerState.completed) {
+          _speakingTtsIsSource = false;
           changeProps(
             isAudioPlaying: false,
             clearPlayingMessageId: true,
             isAttachedAudioPlaying: false,
             attachedAudioPosition: Duration.zero,
+            isSpeakingResponse: false,
+            isSynthesizingSpeech: false,
+            clearSpeakingMessageId: true,
           );
         } else if (playing) {
           if (_attachedNoteIsSource) {
+            _speakingTtsIsSource = false;
             changeProps(
               isAudioPlaying: false,
               isAttachedAudioPlaying: true,
               clearPlayingMessageId: true,
+              isSpeakingResponse: false,
+              clearSpeakingMessageId: true,
+            );
+          } else if (_speakingTtsIsSource) {
+            changeProps(
+              isAudioPlaying: false,
+              isAttachedAudioPlaying: false,
+              clearPlayingMessageId: true,
+              isSynthesizingSpeech: false,
+              isSpeakingResponse: true,
             );
           } else {
-            changeProps(isAudioPlaying: true, isAttachedAudioPlaying: false);
+            changeProps(
+              isAudioPlaying: true,
+              isAttachedAudioPlaying: false,
+              isSpeakingResponse: false,
+              clearSpeakingMessageId: true,
+            );
           }
-        } else if (s == PlayerState.paused) {
-          changeProps(isAudioPlaying: false, isAttachedAudioPlaying: false);
+        } else if (s == PlayerState.paused || s == PlayerState.stopped) {
+          _speakingTtsIsSource = false;
+          changeProps(
+            isAudioPlaying: false,
+            isAttachedAudioPlaying: false,
+            isSpeakingResponse: false,
+          );
         }
       },
       onError: (_) {
         if (!isClosed) {
-          changeProps(isAudioPlaying: false, isAttachedAudioPlaying: false);
+          _speakingTtsIsSource = false;
+          changeProps(
+            isAudioPlaying: false,
+            isAttachedAudioPlaying: false,
+            isSpeakingResponse: false,
+            isSynthesizingSpeech: false,
+            clearSpeakingMessageId: true,
+          );
         }
       },
     );
@@ -90,6 +122,15 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
   /// Duration events must still land before playback starts, and must not
   /// overwrite the note when a sent message is playing.
   bool _attachedNoteIsSource = false;
+  bool _speakingTtsIsSource = false;
+  int _speechRequestGeneration = 0;
+
+  @visibleForTesting
+  Future<ApiResultStatus<File>> Function({required String text})?
+  speechSynthesizerOverride;
+
+  @visibleForTesting
+  Future<void> Function(File file)? speechPlaybackOverride;
 
   Future<void> _prepareAttachedPlayer() async {
     try {
@@ -127,6 +168,12 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     String? playingMessageId,
     bool clearPlayingMessageId = false,
     bool? isAudioPlaying,
+    bool? voiceOutputEnabled,
+    String? speakingMessageId,
+    bool clearSpeakingMessageId = false,
+    bool? isSynthesizingSpeech,
+    bool? isSpeakingResponse,
+    ApiResultStatus? speechStatus,
     String? pendingSafetyMode,
     bool clearPendingSafetyMode = false,
     String? pendingSafetySourceMessage,
@@ -169,6 +216,14 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
             ? null
             : (playingMessageId ?? state.playingMessageId),
         isAudioPlaying: isAudioPlaying ?? state.isAudioPlaying,
+        voiceOutputEnabled: voiceOutputEnabled ?? state.voiceOutputEnabled,
+        speakingMessageId: clearSpeakingMessageId
+            ? null
+            : (speakingMessageId ?? state.speakingMessageId),
+        isSynthesizingSpeech:
+            isSynthesizingSpeech ?? state.isSynthesizingSpeech,
+        isSpeakingResponse: isSpeakingResponse ?? state.isSpeakingResponse,
+        speechStatus: speechStatus ?? const ApiResultStatus.initial(),
         pendingSafetyMode: clearPendingSafetyMode
             ? null
             : (pendingSafetyMode ?? state.pendingSafetyMode),
@@ -190,6 +245,8 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
 
   void reset() {
     _attachedNoteIsSource = false;
+    _speakingTtsIsSource = false;
+    _speechRequestGeneration += 1;
     _chatLoadGeneration += 1;
     _oldestChatDoc = null;
     _knownChatDocIds.clear();
@@ -204,12 +261,16 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
   void clearDraft() {
     if (isClosed) return;
     _attachedNoteIsSource = false;
+    _speakingTtsIsSource = false;
+    _speechRequestGeneration += 1;
     _chatLoadGeneration += 1;
     _oldestChatDoc = null;
     _knownChatDocIds.clear();
     _chatsSubscription?.cancel();
     _chatsSubscription = null;
-    if (state.isAudioPlaying || state.isAttachedAudioPlaying) {
+    if (state.isAudioPlaying ||
+        state.isAttachedAudioPlaying ||
+        state.isSpeakingResponse) {
       try {
         _audioPlayer.stop().catchError((_) {});
       } catch (_) {}
@@ -223,6 +284,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       attachedAudioDuration: Duration.zero,
       isAudioPlaying: false,
       clearPlayingMessageId: true,
+      isSynthesizingSpeech: false,
+      isSpeakingResponse: false,
+      clearSpeakingMessageId: true,
       isLoadingOlder: false,
       hasMoreMessages: false,
     );
@@ -234,14 +298,31 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     File? initialAudioFile,
     String? topic,
     String? attachedContext,
+    bool? autoSpeak,
   }) async {
     clearDraft();
     final String effectiveTopic = (topic ?? '').trim().isNotEmpty
         ? topic!.trim()
         : 'Sleep';
+    final bool resolvedAutoSpeak =
+        autoSpeak ??
+        (preferences.getBool(
+              SharedPreference.brainyVoiceOutputAutoSpeak,
+              defValue: false,
+            ) ??
+            false);
+    if (autoSpeak != null) {
+      unawaited(
+        preferences.putBool(
+          SharedPreference.brainyVoiceOutputAutoSpeak,
+          autoSpeak,
+        ),
+      );
+    }
 
     changeProps(
       topic: effectiveTopic,
+      voiceOutputEnabled: resolvedAutoSpeak,
       attachedContext: (attachedContext ?? '').trim().isNotEmpty
           ? attachedContext!.trim()
           : null,
@@ -1247,6 +1328,10 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       isTyping: false,
     );
 
+    if (state.voiceOutputEnabled && aiCards.isNotEmpty) {
+      unawaited(speakReplyGroup(aiCards));
+    }
+
     try {
       for (int i = 0; i < aiCards.length; i++) {
         final BrainyMessage card = aiCards[i];
@@ -1820,13 +1905,161 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     return group.isEmpty ? <int>[index] : group;
   }
 
-  Future<void> togglePlayAudio(BrainyMessage message) async {
+  Future<void> setVoiceOutputEnabled(bool enabled) async {
+    changeProps(voiceOutputEnabled: enabled);
+    await preferences.putBool(
+      SharedPreference.brainyVoiceOutputAutoSpeak,
+      enabled,
+    );
+    if (!enabled) {
+      await stopSpeaking();
+    }
+  }
+
+  Future<void> toggleVoiceOutput() =>
+      setVoiceOutputEnabled(!state.voiceOutputEnabled);
+
+  String buildSpokenTextForMessages(List<BrainyMessage> cards) {
+    final StringBuffer buffer = StringBuffer();
+    for (final BrainyMessage card in cards) {
+      final String headline = card.headline.trim();
+      final String subtext = (card.subtext ?? '').trim();
+      if (headline.isNotEmpty) {
+        buffer.write(headline);
+        if (!headline.endsWith('.') &&
+            !headline.endsWith('!') &&
+            !headline.endsWith('?')) {
+          buffer.write('.');
+        }
+        buffer.write(' ');
+      }
+      if (subtext.isNotEmpty) {
+        buffer.write(subtext);
+        if (!subtext.endsWith('.') &&
+            !subtext.endsWith('!') &&
+            !subtext.endsWith('?')) {
+          buffer.write('.');
+        }
+        buffer.write(' ');
+      }
+    }
+    return buffer.toString().trim();
+  }
+
+  Future<void> speakMessage(BrainyMessage message) =>
+      speakReplyGroup(<BrainyMessage>[message]);
+
+  Future<void> speakReplyGroup(List<BrainyMessage> cards) async {
+    if (cards.isEmpty) return;
+    final String targetKey = cards.first.id ?? cards.first.headline;
+    if ((state.isSpeakingResponse || state.isSynthesizingSpeech) &&
+        state.speakingMessageId == targetKey) {
+      await stopSpeaking();
+      return;
+    }
+
+    final String spokenText = buildSpokenTextForMessages(cards);
+    if (spokenText.isEmpty) return;
+
+    final int requestGen = ++_speechRequestGeneration;
     _attachedNoteIsSource = false;
-    if (state.isAttachedAudioPlaying) {
+    _speakingTtsIsSource = true;
+
+    try {
+      await _audioPlayer.stop();
+    } catch (_) {}
+
+    changeProps(
+      isSynthesizingSpeech: true,
+      isSpeakingResponse: false,
+      speakingMessageId: targetKey,
+      isAudioPlaying: false,
+      isAttachedAudioPlaying: false,
+      clearPlayingMessageId: true,
+    );
+
+    final ApiResultStatus<File> result = speechSynthesizerOverride != null
+        ? await speechSynthesizerOverride!(text: spokenText)
+        : await AiRepo.instance.synthesizeSpeech(text: spokenText);
+
+    if (isClosed || requestGen != _speechRequestGeneration) {
+      return;
+    }
+
+    if (result is Data<File>) {
+      _speakingTtsIsSource = true;
+      changeProps(
+        isSynthesizingSpeech: false,
+        isSpeakingResponse: true,
+        speakingMessageId: targetKey,
+      );
+      try {
+        if (speechPlaybackOverride != null) {
+          await speechPlaybackOverride!(result.data);
+        } else {
+          await _audioPlayer.play(DeviceFileSource(result.data.path));
+        }
+      } catch (e) {
+        if (!isClosed && requestGen == _speechRequestGeneration) {
+          _speakingTtsIsSource = false;
+          changeProps(
+            isSynthesizingSpeech: false,
+            isSpeakingResponse: false,
+            clearSpeakingMessageId: true,
+            speechStatus: ApiResultStatus.error(
+              error: Exception('Could not play voice output right now.'),
+            ),
+          );
+        }
+      }
+      return;
+    }
+
+    final Exception error = result is Error<File>
+        ? result.error
+        : Exception('Voice output is unavailable right now.');
+    _speakingTtsIsSource = false;
+    changeProps(
+      isSynthesizingSpeech: false,
+      isSpeakingResponse: false,
+      clearSpeakingMessageId: true,
+      speechStatus: ApiResultStatus.error(error: error),
+    );
+  }
+
+  Future<void> stopSpeaking() async {
+    _speechRequestGeneration += 1;
+    final bool wasSpeakingTts =
+        _speakingTtsIsSource ||
+        state.isSpeakingResponse ||
+        state.isSynthesizingSpeech;
+    _speakingTtsIsSource = false;
+    if (wasSpeakingTts) {
       try {
         await _audioPlayer.stop();
       } catch (_) {}
-      changeProps(isAttachedAudioPlaying: false);
+    }
+    changeProps(
+      isSynthesizingSpeech: false,
+      isSpeakingResponse: false,
+      clearSpeakingMessageId: true,
+    );
+  }
+
+  Future<void> togglePlayAudio(BrainyMessage message) async {
+    _attachedNoteIsSource = false;
+    _speakingTtsIsSource = false;
+    _speechRequestGeneration += 1;
+    if (state.isAttachedAudioPlaying || state.isSpeakingResponse) {
+      try {
+        await _audioPlayer.stop();
+      } catch (_) {}
+      changeProps(
+        isAttachedAudioPlaying: false,
+        isSpeakingResponse: false,
+        isSynthesizingSpeech: false,
+        clearSpeakingMessageId: true,
+      );
     }
 
     final String msgKey = message.id ?? message.headline;

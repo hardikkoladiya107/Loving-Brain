@@ -417,6 +417,7 @@ class AppRouter {
             String? attachedContext;
             File? initialAudioFile;
             List<String>? initialImagePaths;
+            bool? autoSpeak;
 
             final dynamic extra = state.extra;
             if (extra is Map<String, dynamic>) {
@@ -434,6 +435,9 @@ class AppRouter {
                         .map((dynamic e) => e.toString())
                         .toList()
                   : null;
+              autoSpeak = extra['autoSpeak'] is bool
+                  ? extra['autoSpeak'] as bool
+                  : null;
             } else if (extra is String) {
               initialChat = extra;
             }
@@ -445,6 +449,7 @@ class AppRouter {
               initialImagePaths: initialImagePaths,
               topic: topic,
               attachedContext: attachedContext,
+              autoSpeak: autoSpeak,
             );
           },
         ),

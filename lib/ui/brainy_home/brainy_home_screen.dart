@@ -8,9 +8,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/permission_helper.dart';
+import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/brainy_ai/sheets/brainy_voice_sheet.dart';
-import 'package:loving_brain/other/permission_helper.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
 
 import 'bloc/brainy_home_cubit.dart';
@@ -26,13 +27,69 @@ class BrainyHomeScreen extends StatefulWidget {
 class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
   final TextEditingController _textController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
+  bool _voiceRepliesEnabled = true;
 
   @override
   void initState() {
     super.initState();
+    _voiceRepliesEnabled =
+        preferences.getBool(
+          SharedPreference.brainyVoiceOutputAutoSpeak,
+          defValue: false,
+        ) ??
+        false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<BrainyHomeCubit>().init();
     });
+  }
+
+  Future<void> _toggleVoiceReplies() async {
+    final bool next = !_voiceRepliesEnabled;
+    setState(() => _voiceRepliesEnabled = next);
+    await preferences.putBool(
+      SharedPreference.brainyVoiceOutputAutoSpeak,
+      next,
+    );
+  }
+
+  Future<void> _openVoiceAskSheet(BuildContext context, String topic) async {
+    final bool granted = await PermissionHelper.ensureMicrophonePermission(
+      context,
+    );
+    if (!granted || !context.mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext sheetContext) => BrainyVoiceSheet(
+        topic: topic,
+        initialAutoSpeak: _voiceRepliesEnabled || true,
+        onSendVoiceQuestion:
+            (
+              File? audioFile,
+              String text,
+              Duration recordedDuration,
+              bool autoSpeakReply,
+            ) async {
+              setState(() => _voiceRepliesEnabled = autoSpeakReply);
+              await preferences.putBool(
+                SharedPreference.brainyVoiceOutputAutoSpeak,
+                autoSpeakReply,
+              );
+              if (!context.mounted) return;
+              context.push(
+                RoutePaths.brainyConversation,
+                extra: <String, dynamic>{
+                  'initialAudioFile': audioFile,
+                  'initialChat': text,
+                  'topic': topic,
+                  'autoSpeak': autoSpeakReply,
+                },
+              );
+            },
+      ),
+    );
   }
 
   @override
@@ -53,7 +110,11 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
     FocusScope.of(context).unfocus();
     context.push(
       RoutePaths.brainyConversation,
-      extra: <String, dynamic>{'initialChat': trimmed, 'topic': topic},
+      extra: <String, dynamic>{
+        'initialChat': trimmed,
+        'topic': topic,
+        'autoSpeak': _voiceRepliesEnabled,
+      },
     );
   }
 
@@ -528,6 +589,104 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (!isKeyboardOpen)
+          Padding(
+            padding: EdgeInsets.only(left: 20.w, right: 20.w, bottom: 10.h),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () =>
+                        _openVoiceAskSheet(context, state.selectedTopic),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 10.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F1FD),
+                        borderRadius: BorderRadius.circular(18.r),
+                        border: Border.all(
+                          color: secondaryColor.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            Icons.mic_rounded,
+                            color: secondaryColor,
+                            size: 17.sp,
+                          ),
+                          5.spaceW,
+                          Flexible(
+                            child: 'Ask by voice'.appText(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: secondaryColor,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                8.spaceW,
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _toggleVoiceReplies,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.w,
+                        vertical: 10.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _voiceRepliesEnabled
+                            ? secondaryColor
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(18.r),
+                        border: Border.all(
+                          color: _voiceRepliesEnabled
+                              ? secondaryColor
+                              : const Color(0xFFE6DFD8),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            _voiceRepliesEnabled
+                                ? Icons.volume_up_rounded
+                                : Icons.volume_off_rounded,
+                            color: _voiceRepliesEnabled
+                                ? Colors.white
+                                : greyColor6,
+                            size: 17.sp,
+                          ),
+                          5.spaceW,
+                          Flexible(
+                            child:
+                                ('Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}')
+                                    .appText(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: _voiceRepliesEnabled
+                                          ? Colors.white
+                                          : darkBlue,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Padding(
           padding: EdgeInsets.only(
             right: 20.w,
@@ -540,7 +699,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
               Expanded(
                 child: AppTextField(
                   controller: _textController,
-                  hint: "Ask Brainy anything...",
+                  hint: "Ask or speak to Brainy...",
                   hintMaxLines: 1,
                   hintStyle: getTextStyle(
                     fontSize: 13.5.sp,
@@ -584,44 +743,16 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                         constraints: BoxConstraints(
-                          minWidth: 32.w,
-                          minHeight: 32.w,
+                          minWidth: 34.w,
+                          minHeight: 34.w,
                         ),
-                        onPressed: () async {
-                          final bool granted =
-                              await PermissionHelper.ensureMicrophonePermission(
-                                context,
-                              );
-                          if (!granted || !context.mounted) return;
-
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (sheetContext) => BrainyVoiceSheet(
-                              topic: state.selectedTopic,
-                              onSendAudio:
-                                  (
-                                    File? audioFile,
-                                    String text,
-                                    Duration recordedDuration,
-                                  ) {
-                                    context.push(
-                                      RoutePaths.brainyConversation,
-                                      extra: <String, dynamic>{
-                                        'initialAudioFile': audioFile,
-                                        'initialChat': text,
-                                        'topic': state.selectedTopic,
-                                      },
-                                    );
-                                  },
-                            ),
-                          );
-                        },
+                        tooltip: 'Ask by voice',
+                        onPressed: () =>
+                            _openVoiceAskSheet(context, state.selectedTopic),
                         icon: Icon(
                           Icons.mic_none_rounded,
-                          color: greyColor4,
-                          size: 20.sp,
+                          color: secondaryColor,
+                          size: 21.sp,
                         ),
                       ),
                       6.spaceW,

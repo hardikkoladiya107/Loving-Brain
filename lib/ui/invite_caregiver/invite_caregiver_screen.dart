@@ -724,13 +724,18 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
     return Row(
       children: <Widget>[
         const Expanded(child: Divider(color: Color(0xFFE6DFD8))),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10.w),
-          child: label.appText(
-            fontSize: 10.5,
-            fontWeight: FontWeight.w700,
-            color: greyColor6,
-            letterSpacing: 0.7,
+        Flexible(
+          flex: 6,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10.w),
+            child: label.appText(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: greyColor6,
+              letterSpacing: 0.5,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
         const Expanded(child: Divider(color: Color(0xFFE6DFD8))),

@@ -20,7 +20,9 @@ class RestTogetherCard extends StatelessWidget {
   const RestTogetherCard({super.key});
 
   String _formatInr(int amount) {
-    final String formatted = NumberFormat.decimalPattern('en_IN').format(amount);
+    final String formatted = NumberFormat.decimalPattern(
+      'en_IN',
+    ).format(amount);
     return '₹$formatted';
   }
 
@@ -66,16 +68,17 @@ class RestTogetherCard extends StatelessWidget {
                             color: const Color(0xFFFFF4D2),
                             borderRadius: BorderRadius.circular(14.r),
                           ),
-                          child: AppLocale.tr(
-                            context,
-                            LocaleKeys.recommendedForYou,
-                            'Recommended for you',
-                          ).appText(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF7D5A00),
-                            letterSpacing: 0,
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.recommendedForYou,
+                                'Recommended for you',
+                              ).appText(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF7D5A00),
+                                letterSpacing: 0,
+                              ),
                         ),
                         8.spaceH,
                         AppLocale.tr(
@@ -155,16 +158,13 @@ class RestTogetherCard extends StatelessWidget {
                         horizontal: 4.w,
                         vertical: 6.h,
                       ),
-                      child: AppLocale.tr(
-                        context,
-                        LocaleKeys.notNow,
-                        'Not now',
-                      ).appText(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: greyColor6,
-                        letterSpacing: 0,
-                      ),
+                      child: AppLocale.tr(context, LocaleKeys.notNow, 'Not now')
+                          .appText(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: greyColor6,
+                            letterSpacing: 0,
+                          ),
                     ),
                   ),
                 ],

@@ -401,7 +401,9 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                     _buildCarePassCatalogSection(snapshot),
                   ],
                   if (PilotFeatureFlags.instance.showSubscriptionUi ||
-                      PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+                      PilotFeatureFlags
+                          .instance
+                          .enablePaidSubscriptions) ...<Widget>[
                     18.spaceH,
                     _buildMembershipSummaryFooter(hasCarePassAccess),
                   ],

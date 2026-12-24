@@ -33,6 +33,7 @@ class SharedPreference {
   static const pendingPartnerClinicLocation = "pendingPartnerClinicLocation";
   static const pendingPartnerExpiresAt = "pendingPartnerExpiresAt";
   static const selectedLanguageCode = "selected_language_code_v2";
+  static const brainyVoiceOutputAutoSpeak = "brainy_voice_auto_speak_v1";
 
   bool? getBool(String key, {bool defValue = false}) {
     return _preferences == null

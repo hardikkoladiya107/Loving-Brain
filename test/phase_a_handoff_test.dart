@@ -41,13 +41,14 @@ void main() {
   });
 
   group('Phase A Feature Flags & Multilingual Foundation', () {
-    test('PilotFeatureFlags defaults disable deferred MVP modules', () {
+    test('PilotFeatureFlags defaults keep core pilot gating clean', () {
       final PilotFeatureFlags flags = PilotFeatureFlags.instance;
       expect(flags.enableProgramsTab, isFalse);
-      expect(flags.enableRestTogetherRecommendations, isFalse);
+      expect(flags.enableRestTogetherRecommendations, isTrue);
       expect(flags.enableShortPrograms, isFalse);
       expect(flags.enableAskAnExpert, isFalse);
       expect(flags.enablePaidSubscriptions, isFalse);
+      expect(flags.showSubscriptionUi, isTrue);
       expect(flags.enableOneOnOneExperts, isFalse);
 
       flags.configure(programsTab: true);
@@ -434,6 +435,10 @@ void main() {
     testWidgets(
       'TodayScreen empty sleep state renders 5 quick updates, lavender sleep card, standalone Vaccination, and hides flagged Rest Together card',
       (WidgetTester tester) async {
+        PilotFeatureFlags.instance.configure(
+          restTogetherRecommendations: false,
+        );
+
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());

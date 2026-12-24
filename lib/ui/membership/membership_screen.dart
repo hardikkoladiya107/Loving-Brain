@@ -389,7 +389,9 @@ class _MembershipScreenState extends State<MembershipScreen> {
                 ),
               ),
           ] else ...<Widget>[
-            if (!PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+            if (!PilotFeatureFlags
+                .instance
+                .enablePaidSubscriptions) ...<Widget>[
               Container(
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -14,7 +15,6 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
-import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/ui/brainy_ai/bloc/brainy_voice_cubit.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
@@ -36,6 +36,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers.global'),
+          (MethodCall methodCall) async => 1,
+        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('xyz.luan/audioplayers'),
+          (MethodCall methodCall) async => 1,
+        );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/connectivity'),
+          (MethodCall methodCall) async => <String>['wifi'],
+        );
+  });
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -105,13 +123,16 @@ void main() {
   });
 
   group('Subscription UI Preview & Unlocked Features', () {
-    test('ShortProgramCubit keeps full lessons unlocked when billing flag is off', () {
-      expect(PilotFeatureFlags.instance.enablePaidSubscriptions, isFalse);
-      final ShortProgramCubit cubit = ShortProgramCubit();
-      cubit.init('thyroid_health');
-      expect(cubit.state.hasFullAccess, isTrue);
-      cubit.close();
-    });
+    test(
+      'ShortProgramCubit keeps full lessons unlocked when billing flag is off',
+      () {
+        expect(PilotFeatureFlags.instance.enablePaidSubscriptions, isFalse);
+        final ShortProgramCubit cubit = ShortProgramCubit();
+        cubit.init('thyroid_health');
+        expect(cubit.state.hasFullAccess, isTrue);
+        cubit.close();
+      },
+    );
 
     testWidgets(
       'Profile and Membership show subscription UI without activating billing',
@@ -145,7 +166,15 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(find.text('Unlock LovingBrain Plus'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Invite Partner'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Invite Partner'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
 
         await tester.pumpWidget(
           BlocProvider<MembershipCubit>(
@@ -232,6 +261,9 @@ void main() {
         expect(find.text('Rest Together'), findsNothing);
         expect(find.text('A welcome from our doctor'), findsOneWidget);
 
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+
         // Care Pass user also sees both Rest Together and Doctor Intro
         final _StubTodayCubit carePassCubit = _StubTodayCubit()
           ..changeProps(
@@ -244,9 +276,9 @@ void main() {
             bedtimeEstimate: '8:00 PM',
             carePartnerSnapshot: CarePartnerSnapshot(
               clinicPartner: const ClinicPartnerModel(
-                clinicId: 'clinic_1',
+                clinicPartnerId: 'clinic_1',
                 name: "Dr. Arun's Child Care Clinic",
-                city: 'Kochi',
+                location: 'Kakkanad, Kochi',
               ),
               carePass: CarePassModel(
                 familyId: 'fam_2',
@@ -280,6 +312,9 @@ void main() {
         expect(find.text('Rest Together'), findsOneWidget);
         expect(find.text('A welcome from our doctor'), findsOneWidget);
 
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+
         // Disabled doctorIntroEnabled hides DoctorIntroVideoCard cleanly
         await tester.pumpWidget(
           ScreenUtilInit(
@@ -300,74 +335,85 @@ void main() {
   });
 
   group('Brainy AI Voice Input & Voice Output', () {
-    test('BrainyVoiceCubit edits transcript and persists autoSpeak toggle', () async {
-      final BrainyVoiceCubit cubit = BrainyVoiceCubit();
-      expect(cubit.state.autoSpeakReply, isTrue);
+    test(
+      'BrainyVoiceCubit edits transcript and persists autoSpeak toggle',
+      () async {
+        final BrainyVoiceCubit cubit = BrainyVoiceCubit();
+        expect(cubit.state.autoSpeakReply, isTrue);
 
-      cubit.setPreviewText('How do I settle overtired naps?');
-      expect(cubit.state.previewText, equals('How do I settle overtired naps?'));
+        cubit.setPreviewText('How do I settle overtired naps?');
+        expect(
+          cubit.state.previewText,
+          equals('How do I settle overtired naps?'),
+        );
 
-      cubit.toggleAutoSpeakReply();
-      expect(cubit.state.autoSpeakReply, isFalse);
-      expect(
-        preferences.getBool(SharedPreference.brainyVoiceOutputAutoSpeak),
-        isFalse,
-      );
+        cubit.toggleAutoSpeakReply();
+        expect(cubit.state.autoSpeakReply, isFalse);
+        expect(
+          preferences.getBool(SharedPreference.brainyVoiceOutputAutoSpeak),
+          isFalse,
+        );
 
-      await cubit.close();
-    });
+        await cubit.close();
+      },
+    );
 
-    test('BrainyConversationCubit synthesizes, plays, toggles and stops voice output', () async {
-      final Directory tempDir = Directory.systemTemp.createTempSync('brainy_tts_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
-      final File fakeAudio = File('${tempDir.path}/sample.mp3')
-        ..writeAsBytesSync(<int>[1, 2, 3]);
+    test(
+      'BrainyConversationCubit synthesizes, plays, toggles and stops voice output',
+      () async {
+        final Directory tempDir = Directory.systemTemp.createTempSync(
+          'brainy_tts_',
+        );
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+        final File fakeAudio = File('${tempDir.path}/sample.mp3')
+          ..writeAsBytesSync(<int>[1, 2, 3]);
 
-      final BrainyConversationCubit cubit = BrainyConversationCubit();
-      final List<String> spokenTexts = <String>[];
-      int playCalls = 0;
+        final BrainyConversationCubit cubit = BrainyConversationCubit();
+        final List<String> spokenTexts = <String>[];
+        int playCalls = 0;
 
-      cubit.speechSynthesizerOverride = ({required String text}) async {
-        spokenTexts.add(text);
-        return ApiResultStatus<File>.data(data: fakeAudio);
-      };
-      cubit.speechPlaybackOverride = (File file) async {
-        playCalls += 1;
-      };
+        cubit.speechSynthesizerOverride = ({required String text}) async {
+          spokenTexts.add(text);
+          return ApiResultStatus<File>.data(data: fakeAudio);
+        };
+        cubit.speechPlaybackOverride = (File file) async {
+          playCalls += 1;
+        };
 
-      await cubit.init(autoSpeak: true);
-      expect(cubit.state.voiceOutputEnabled, isTrue);
+        await cubit.init(autoSpeak: true);
+        expect(cubit.state.voiceOutputEnabled, isTrue);
 
-      final BrainyMessage msg = BrainyMessage(
-        id: 'ai_1',
-        type: MessageType.aiInfo,
-        chipTitle: 'What may be happening',
-        headline: 'Overtiredness builds quickly late afternoon',
-        subtext: 'Offer a calm dimly lit wind-down 20 minutes early.',
-      );
+        final BrainyMessage msg = BrainyMessage(
+          id: 'ai_1',
+          type: MessageType.aiInfo,
+          chipTitle: 'What may be happening',
+          headline: 'Overtiredness builds quickly late afternoon',
+          subtext: 'Offer a calm dimly lit wind-down 20 minutes early.',
+        );
 
-      await cubit.speakMessage(msg);
-      expect(spokenTexts.length, equals(1));
-      expect(
-        spokenTexts.first,
-        equals(
-          'Overtiredness builds quickly late afternoon. Offer a calm dimly lit wind-down 20 minutes early.',
-        ),
-      );
-      expect(playCalls, equals(1));
-      expect(cubit.state.isSpeakingResponse, isTrue);
-      expect(cubit.state.speakingMessageId, equals('ai_1'));
+        await cubit.speakMessage(msg);
+        expect(spokenTexts.length, equals(1));
+        expect(
+          spokenTexts.first,
+          equals(
+            'Overtiredness builds quickly late afternoon. Offer a calm dimly lit wind-down 20 minutes early.',
+          ),
+        );
+        expect(playCalls, equals(1));
+        expect(cubit.state.isSpeakingResponse, isTrue);
+        expect(cubit.state.speakingMessageId, equals('ai_1'));
 
-      // Tapping again on same message stops speaking
-      await cubit.speakMessage(msg);
-      expect(cubit.state.isSpeakingResponse, isFalse);
-      expect(cubit.state.speakingMessageId, isNull);
+        // Tapping again on same message stops speaking
+        await cubit.speakMessage(msg);
+        expect(cubit.state.isSpeakingResponse, isFalse);
+        expect(cubit.state.speakingMessageId, isNull);
 
-      await cubit.toggleVoiceOutput();
-      expect(cubit.state.voiceOutputEnabled, isFalse);
+        await cubit.toggleVoiceOutput();
+        expect(cubit.state.voiceOutputEnabled, isFalse);
 
-      await cubit.close();
-    });
+        await cubit.close();
+      },
+    );
 
     testWidgets(
       'BrainyHomeScreen and BrainyConversationScreen render voice input and output controls cleanly',
@@ -393,6 +439,9 @@ void main() {
         expect(find.text('Ask by voice'), findsOneWidget);
         expect(find.textContaining('Voice replies:'), findsOneWidget);
         expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
 
         final BrainyConversationCubit convCubit = BrainyConversationCubit();
         convCubit.changeProps(
@@ -421,7 +470,7 @@ void main() {
               designSize: const Size(390, 844),
               builder: (_, _) => MaterialApp(
                 builder: EasyLoading.init(),
-                home: const BrainyConversationScreen(),
+                home: const BrainyConversationScreen(autoSpeak: true),
               ),
             ),
           ),

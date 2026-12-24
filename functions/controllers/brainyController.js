@@ -16,6 +16,8 @@ const db = admin.firestore();
 
 const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
 const OPENAI_TRANSCRIBE_URL = "https://api.openai.com/v1/audio/transcriptions";
+const OPENAI_SPEECH_URL = "https://api.openai.com/v1/audio/speech";
+const ALLOWED_TTS_VOICES = new Set(["nova", "alloy", "shimmer", "echo", "fable", "onyx"]);
 
 /**
  * @return {string}
@@ -312,6 +314,13 @@ exports.transcribeAudio = onCall(
           fileName,
       );
       form.append("model", "whisper-1");
+      if (typeof data.language === "string" && /^[a-z]{2}$/i.test(data.language.trim())) {
+        form.append("language", data.language.trim().toLowerCase());
+      }
+      form.append(
+          "prompt",
+          "LovingBrain parenting question about sleep, feeding, milestones, tantrums, or child health.",
+      );
 
       let response;
       try {
@@ -341,6 +350,94 @@ exports.transcribeAudio = onCall(
       return {text};
     },
 );
+
+/**
+ * Normalizes and validates a TTS request payload for Brainy voice output.
+ * @param {object} raw
+ * @return {{text: string, voice: string}}
+ */
+function buildSpeechRequestPayload(raw = {}) {
+  const cleanText = typeof raw.text === "string" ?
+    raw.text.replace(/\s+/g, " ").trim() :
+    "";
+  if (!cleanText) {
+    throw new HttpsError("invalid-argument", "Speech text is required.");
+  }
+  const requestedVoice = typeof raw.voice === "string" ?
+    raw.voice.trim().toLowerCase() :
+    "";
+  const voice = ALLOWED_TTS_VOICES.has(requestedVoice) ? requestedVoice : "nova";
+  return {
+    text: cleanText.slice(0, 1800),
+    voice,
+  };
+}
+
+/**
+ * brainySpeak
+ * Converts Brainy AI guidance text into warm spoken audio (MP3 base64).
+ * Accepts { text: string, voice?: string }.
+ * Returns { audioBase64: string, mimeType: "audio/mpeg", voice: string }.
+ */
+exports.brainySpeak = onCall(
+    {
+      timeoutSeconds: 60,
+      memory: "512MiB",
+    },
+    async (request) => {
+      requireAuth(request);
+      const apiKey = requireOpenAiKey();
+      const {text, voice} = buildSpeechRequestPayload(request.data || {});
+
+      let response;
+      const controller = new AbortController();
+      const timeoutHandle = setTimeout(() => controller.abort(), 30000);
+      try {
+        response = await fetch(OPENAI_SPEECH_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: "tts-1",
+            input: text,
+            voice,
+            response_format: "mp3",
+            speed: 0.98,
+          }),
+          signal: controller.signal,
+        });
+      } catch (err) {
+        logger.error("OpenAI speech network error", err);
+        throw new HttpsError("internal", "Failed to reach voice output service.");
+      } finally {
+        clearTimeout(timeoutHandle);
+      }
+
+      if (!response.ok) {
+        const bodyText = await response.text().catch(() => "");
+        logger.error("OpenAI speech error", {
+          status: response.status,
+          body: bodyText.slice(0, 500),
+        });
+        throw new HttpsError("internal", "Voice synthesis failed.");
+      }
+
+      const arrayBuf = await response.arrayBuffer();
+      const buffer = Buffer.from(arrayBuf);
+      if (!buffer.length) {
+        throw new HttpsError("internal", "Empty voice output returned.");
+      }
+      return {
+        audioBase64: buffer.toString("base64"),
+        mimeType: "audio/mpeg",
+        voice,
+      };
+    },
+);
+
+exports.buildSpeechRequestPayload = buildSpeechRequestPayload;
 
 /**
  * Deletes chats subcollection + Storage objects, then the conversation doc.

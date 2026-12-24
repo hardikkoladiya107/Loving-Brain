@@ -180,6 +180,8 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
+        PilotFeatureFlags.instance.configure(paidSubscriptions: true);
+
         await tester.pumpWidget(
           wrapWidget(
             const ShortProgramDetailScreen(programId: 'thyroid_health'),

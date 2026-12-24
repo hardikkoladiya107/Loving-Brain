@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/transcribe_model.dart';
+import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -25,8 +26,13 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
     bool? recordingFailed,
     int? elapsedSeconds,
     File? recordedFile,
+    bool? autoSpeakReply,
+    String? errorMessage,
     bool clearRecordedFile = false,
   }) {
+    if (isClosed) {
+      return;
+    }
     emit(
       state.copyWith(
         topic: topic ?? state.topic,
@@ -37,6 +43,8 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
         recordingFailed: recordingFailed ?? state.recordingFailed,
         elapsedSeconds: elapsedSeconds ?? state.elapsedSeconds,
         recordedFile: recordedFile,
+        autoSpeakReply: autoSpeakReply ?? state.autoSpeakReply,
+        errorMessage: errorMessage ?? state.errorMessage,
         clearRecordedFile: clearRecordedFile,
       ),
     );
@@ -48,19 +56,42 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
     try {
       _recorder.stop().catchError((_) => null);
     } catch (_) {}
-    emit(const BrainyVoiceState());
+    if (!isClosed) {
+      emit(const BrainyVoiceState());
+    }
   }
 
-  Future<void> init({String? topic}) async {
-    final String selectedTopic = topic ?? 'Behaviour';
+  Future<void> init({String? topic, bool? initialAutoSpeak}) async {
+    final String selectedTopic = (topic ?? '').trim().isNotEmpty
+        ? topic!.trim()
+        : 'Behaviour';
+    final bool resolvedAutoSpeak =
+        initialAutoSpeak ??
+        (preferences.getBool(
+              SharedPreference.brainyVoiceOutputAutoSpeak,
+              defValue: true,
+            ) ??
+            true);
     changeProps(
       topic: selectedTopic,
       previewText: '',
       awaitingConfirm: false,
       recordingFailed: false,
+      autoSpeakReply: resolvedAutoSpeak,
+      errorMessage: '',
       clearRecordedFile: true,
     );
     await startRecording();
+  }
+
+  void setPreviewText(String text) {
+    changeProps(previewText: text, errorMessage: '');
+  }
+
+  void toggleAutoSpeakReply() {
+    final bool next = !state.autoSpeakReply;
+    changeProps(autoSpeakReply: next);
+    preferences.putBool(SharedPreference.brainyVoiceOutputAutoSpeak, next);
   }
 
   Future<void> startRecording() async {
@@ -74,6 +105,7 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
           isRecording: true,
           recordingFailed: false,
           awaitingConfirm: false,
+          errorMessage: '',
           elapsedSeconds: 0,
         );
         _timer?.cancel();
@@ -87,6 +119,8 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
           isRecording: false,
           recordingFailed: true,
           awaitingConfirm: false,
+          errorMessage:
+              'Microphone permission is needed to record your question.',
         );
       }
     } catch (_) {
@@ -94,17 +128,29 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
         isRecording: false,
         recordingFailed: true,
         awaitingConfirm: false,
+        errorMessage: 'Could not access microphone on this device.',
       );
     }
+  }
+
+  Future<void> retryRecording() async {
+    await cancelRecording();
+    await startRecording();
   }
 
   /// Stops recording and transcribes. Does not send — waits for confirm.
   Future<(File?, String)> stopAndPrepareTranscript() async {
     _timer?.cancel();
-    changeProps(isRecording: false, isProcessing: true, recordingFailed: false);
+    changeProps(
+      isRecording: false,
+      isProcessing: true,
+      recordingFailed: false,
+      errorMessage: '',
+    );
 
     File? recordedFile;
     String finalText = '';
+    String transcriptionError = '';
 
     try {
       if (await _recorder.isRecording()) {
@@ -132,8 +178,13 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
               finalText = transcribeModel.text!.trim();
             }
           },
+          error: (Exception err) {
+            transcriptionError = err.toString().replaceAll('Exception: ', '');
+          },
         );
-      } catch (_) {}
+      } catch (_) {
+        transcriptionError = 'Could not transcribe voice note right now.';
+      }
     }
 
     final bool hasAudio = recordedFile != null && await recordedFile.exists();
@@ -145,6 +196,11 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
         previewText: finalText,
         awaitingConfirm: hasAudio || finalText.isNotEmpty,
         recordingFailed: !hasAudio && finalText.isEmpty,
+        errorMessage: finalText.isEmpty && hasAudio
+            ? (transcriptionError.isNotEmpty
+                  ? transcriptionError
+                  : 'You can still send this audio or type your question below.')
+            : '',
       );
     }
     return (hasAudio ? recordedFile : null, finalText);
@@ -155,7 +211,7 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
       stopAndPrepareTranscript();
 
   (File?, String) confirmPreparedNote() {
-    return (state.recordedFile, state.previewText);
+    return (state.recordedFile, state.previewText.trim());
   }
 
   Future<void> cancelRecording() async {
@@ -172,6 +228,7 @@ class BrainyVoiceCubit extends Cubit<BrainyVoiceState> {
         awaitingConfirm: false,
         recordingFailed: false,
         previewText: '',
+        errorMessage: '',
         clearRecordedFile: true,
       );
     }

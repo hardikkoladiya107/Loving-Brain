@@ -2,9 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const familyAccess = require("../services/familyAccessHelpers");
 const {
-  DEFAULT_PILOT_CONFIG,
   sanitizeTelemetryPayload,
+  DEFAULT_PILOT_CONFIG,
 } = require("../services/pilotConfigService");
+const {buildSpeechRequestPayload} = require("../controllers/brainyController");
 const {evaluateDelivery} = require("../services/notificationDelivery");
 const {
   updateCareVisitAndDoses,
@@ -258,4 +259,24 @@ test("DEFAULT_PILOT_CONFIG exposes subscription preview UI and Doctor intro conf
   assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroTitle, "A welcome from our doctor");
   assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroDurationLabel, "1:00");
   assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroVideoUrl, "");
+});
+
+test("buildSpeechRequestPayload validates text, normalizes whitespace, and defaults safe voice", () => {
+  const valid = buildSpeechRequestPayload({
+    text: "  Why  does bedtime   feel harder? \n Offer calm steps. ",
+    voice: "SHIMMER",
+  });
+  assert.equal(valid.text, "Why does bedtime feel harder? Offer calm steps.");
+  assert.equal(valid.voice, "shimmer");
+
+  const fallbackVoice = buildSpeechRequestPayload({
+    text: "Hello parent",
+    voice: "invalid_voice",
+  });
+  assert.equal(fallbackVoice.voice, "nova");
+
+  assert.throws(
+    () => buildSpeechRequestPayload({text: "   "}),
+    /Speech text is required/,
+  );
 });

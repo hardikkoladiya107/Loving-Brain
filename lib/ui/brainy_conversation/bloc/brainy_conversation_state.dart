@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 
 part 'brainy_conversation_state.freezed.dart';
 
@@ -80,6 +81,11 @@ abstract class BrainyConversationState with _$BrainyConversationState {
     @Default(Duration.zero) Duration attachedAudioDuration,
     String? playingMessageId,
     @Default(false) bool isAudioPlaying,
+    @Default(false) bool voiceOutputEnabled,
+    String? speakingMessageId,
+    @Default(false) bool isSynthesizingSpeech,
+    @Default(false) bool isSpeakingResponse,
+    @Default(ApiResultStatus.initial()) ApiResultStatus speechStatus,
 
     /// When set, UI should open Safety Concern (p70) once then clear it.
     String? pendingSafetyMode,
