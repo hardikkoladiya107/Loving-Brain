@@ -1,4 +1,6 @@
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/other/notification_util.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -286,10 +288,18 @@ class V2NotificationScheduler {
     }
 
     final String timeStr = DateFormat('h:mm a').format(windDownStart);
+    final String title = AppLocale.trStatic(
+      LocaleKeys.notifSleepWindowTitle,
+      'LovingBrain · Sleep Window',
+    );
     final bool scheduled = await NotificationUtil.scheduleNotification(
       id: id,
-      title: 'LovingBrain · Sleep Window',
-      body: 'Wind-down may start around $timeStr tonight for $childName.',
+      title: title,
+      body: AppLocale.trStatic(
+        LocaleKeys.notifSleepWindowBody,
+        'Wind-down may start around $timeStr tonight for $childName.',
+        namedArgs: <String, String>{'time': timeStr, 'childName': childName},
+      ),
       payload: 'sleep_window',
       scheduledDate: notifyTime,
       allowInexact: isUserDefined,
@@ -298,11 +308,7 @@ class V2NotificationScheduler {
       return false;
     }
     reserveCapSlotIfNeeded(notificationId: id, date: notifyTime);
-    recordSent(
-      type: 'sleep',
-      title: 'LovingBrain · Sleep Window',
-      payload: 'sleep_window',
-    );
+    recordSent(type: 'sleep', title: title, payload: 'sleep_window');
     return true;
   }
 
@@ -329,17 +335,27 @@ class V2NotificationScheduler {
       return false;
     }
 
+    final String title = AppLocale.trStatic(
+      LocaleKeys.notifSleepPlanUpdatedTitle,
+      'LovingBrain · Sleep Plan Updated',
+    );
     await NotificationUtil.showLocalNotification(
       id: id,
-      title: 'LovingBrain · Sleep Plan Updated',
-      body:
-          'Today\'s rest moved $childName\'s bedtime estimate to $newBedtime.',
+      title: title,
+      body: AppLocale.trStatic(
+        LocaleKeys.notifSleepPlanUpdatedBody,
+        "Today's rest moved $childName's bedtime estimate to $newBedtime.",
+        namedArgs: <String, String>{
+          'childName': childName,
+          'bedtime': newBedtime,
+        },
+      ),
       payload: 'sleep_estimate_changed',
     );
     recordDelivery(notificationId: id);
     recordSent(
       type: 'sleep',
-      title: 'LovingBrain · Sleep Plan Updated',
+      title: title,
       payload: 'sleep_estimate_changed',
     );
     return true;
@@ -370,11 +386,18 @@ class V2NotificationScheduler {
 
     final String startStr = DateFormat('h:mm a').format(windowStart);
     final String endStr = DateFormat('h:mm a').format(windowEnd);
+    final String title = AppLocale.trStatic(
+      LocaleKeys.notifCalmHeadsUpTitle,
+      'LovingBrain · Calm Heads-Up',
+    );
     final bool scheduled = await NotificationUtil.scheduleNotification(
       id: id,
-      title: 'LovingBrain · Calm Heads-Up',
-      body:
-          'A harder window may be more likely around $startStr–$endStr. Here’s what may help.',
+      title: title,
+      body: AppLocale.trStatic(
+        LocaleKeys.notifCalmHeadsUpBody,
+        'A harder window may be more likely around $startStr–$endStr. Here’s what may help.',
+        namedArgs: <String, String>{'start': startStr, 'end': endStr},
+      ),
       payload: 'calm_heads_up',
       scheduledDate: notifyTime,
     );
@@ -426,10 +449,17 @@ class V2NotificationScheduler {
       return false;
     }
 
+    final String quickTitle = AppLocale.trStatic(
+      LocaleKeys.notifQuickUpdateTitle,
+      'LovingBrain · Quick Update',
+    );
     final bool scheduled = await NotificationUtil.scheduleNotification(
       id: id,
-      title: 'LovingBrain · Quick Update',
-      body: 'One quick update can help us understand today better.',
+      title: quickTitle,
+      body: AppLocale.trStatic(
+        LocaleKeys.notifQuickUpdateBody,
+        'One quick update can help us understand today better.',
+      ),
       payload: 'gentle_check_in',
       scheduledDate: checkInTime,
     );
@@ -440,7 +470,7 @@ class V2NotificationScheduler {
     incrementConsecutiveEmptyDays(forDate: checkInTime);
     recordSent(
       type: 'check_in',
-      title: 'LovingBrain · Quick Update',
+      title: quickTitle,
       payload: 'gentle_check_in',
     );
     return true;
@@ -474,10 +504,17 @@ class V2NotificationScheduler {
       return false;
     }
 
+    final String weeklyTitle = AppLocale.trStatic(
+      LocaleKeys.notifWeeklyReviewTitle,
+      'LovingBrain · Weekly Review',
+    );
     final bool scheduled = await NotificationUtil.scheduleNotification(
       id: weeklyReviewNotificationId,
-      title: 'LovingBrain · Weekly Review',
-      body: 'Your weekly review is ready: one change, one pattern, one focus.',
+      title: weeklyTitle,
+      body: AppLocale.trStatic(
+        LocaleKeys.notifWeeklyReviewBody,
+        'Your weekly review is ready: one change, one pattern, one focus.',
+      ),
       payload: 'weekly_review',
       scheduledDate: sundayDate,
     );
@@ -490,7 +527,7 @@ class V2NotificationScheduler {
     );
     recordSent(
       type: 'weekly_review',
-      title: 'LovingBrain · Weekly Review',
+      title: weeklyTitle,
       payload: 'weekly_review',
     );
     return true;
@@ -526,16 +563,27 @@ class V2NotificationScheduler {
     }
 
     trackMentorshipSession(sessionId);
+    final String mentorTitle = AppLocale.trStatic(
+      LocaleKeys.notifMentorshipTitle,
+      'LovingBrain · Mentorship',
+    );
     await NotificationUtil.showLocalNotification(
       id: id,
-      title: 'LovingBrain · Mentorship',
-      body: 'Your session with $mentorName is $statusText.',
+      title: mentorTitle,
+      body: AppLocale.trStatic(
+        LocaleKeys.notifMentorshipSessionStatusBody,
+        'Your session with $mentorName is $statusText.',
+        namedArgs: <String, String>{
+          'mentorName': mentorName,
+          'status': statusText,
+        },
+      ),
       payload: 'mentorship_booking',
     );
     recordDelivery(notificationId: id);
     recordSent(
       type: 'mentorship',
-      title: 'LovingBrain · Mentorship',
+      title: mentorTitle,
       payload: 'mentorship_booking',
     );
     return true;
@@ -560,11 +608,22 @@ class V2NotificationScheduler {
           bypassQuietHours: true,
           notificationId: id24h,
         )) {
+      final String tomorrowTitle = AppLocale.trStatic(
+        LocaleKeys.notifMentorshipTomorrowTitle,
+        'LovingBrain · Mentorship Tomorrow',
+      );
+      final String formattedTime = DateFormat('h:mm a').format(sessionTime);
       final bool scheduled = await NotificationUtil.scheduleNotification(
         id: id24h,
-        title: 'LovingBrain · Mentorship Tomorrow',
-        body:
-            'Your mentorship session with $mentorName is tomorrow at ${DateFormat('h:mm a').format(sessionTime)}.',
+        title: tomorrowTitle,
+        body: AppLocale.trStatic(
+          LocaleKeys.notifMentorshipTomorrowBody,
+          'Your mentorship session with $mentorName is tomorrow at $formattedTime.',
+          namedArgs: <String, String>{
+            'mentorName': mentorName,
+            'time': formattedTime,
+          },
+        ),
         payload: 'mentorship_reminder',
         scheduledDate: t24h,
         allowInexact: true,
@@ -573,7 +632,7 @@ class V2NotificationScheduler {
         reserveCapSlotIfNeeded(notificationId: id24h, date: t24h);
         recordSent(
           type: 'mentorship',
-          title: 'LovingBrain · Mentorship Tomorrow',
+          title: tomorrowTitle,
           payload: 'mentorship_reminder',
         );
       }
@@ -587,10 +646,17 @@ class V2NotificationScheduler {
           bypassQuietHours: true,
           notificationId: id1h,
         )) {
+      final String hourTitle = AppLocale.trStatic(
+        LocaleKeys.notifMentorshipInHourTitle,
+        'LovingBrain · Mentorship in 1 Hour',
+      );
       final bool scheduled = await NotificationUtil.scheduleNotification(
         id: id1h,
-        title: 'LovingBrain · Mentorship in 1 Hour',
-        body: 'Your mentorship session starts in 1 hour.',
+        title: hourTitle,
+        body: AppLocale.trStatic(
+          LocaleKeys.notifMentorshipInHourBody,
+          'Your mentorship session starts in 1 hour.',
+        ),
         payload: 'mentorship_reminder',
         scheduledDate: t1h,
         allowInexact: true,
@@ -599,7 +665,7 @@ class V2NotificationScheduler {
         reserveCapSlotIfNeeded(notificationId: id1h, date: t1h);
         recordSent(
           type: 'mentorship',
-          title: 'LovingBrain · Mentorship in 1 Hour',
+          title: hourTitle,
           payload: 'mentorship_reminder',
         );
       }
@@ -631,16 +697,24 @@ class V2NotificationScheduler {
       return false;
     }
 
+    final String waitlistTitle = AppLocale.trStatic(
+      LocaleKeys.notifMentorAvailableTitle,
+      'LovingBrain · Mentor Available',
+    );
     await NotificationUtil.showLocalNotification(
       id: id,
-      title: 'LovingBrain · Mentor Available',
-      body: 'A mentor slot with $mentorName has opened this week.',
+      title: waitlistTitle,
+      body: AppLocale.trStatic(
+        LocaleKeys.notifMentorAvailableBody,
+        'A mentor slot with $mentorName has opened this week.',
+        namedArgs: <String, String>{'mentorName': mentorName},
+      ),
       payload: 'waitlist_availability',
     );
     recordDelivery(notificationId: id);
     recordSent(
       type: 'mentorship',
-      title: 'LovingBrain · Mentor Available',
+      title: waitlistTitle,
       payload: 'waitlist_availability',
     );
     return true;

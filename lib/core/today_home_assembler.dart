@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -199,9 +201,17 @@ class TodayHomeAssembler {
         todayHealthLog != null;
 
     final bool showHealthHeadsUp = _isNotableHealth(todayHealthLog);
-    final String healthTitle = showHealthHeadsUp ? 'Health check-in noted' : '';
+    final String healthTitle = showHealthHeadsUp
+        ? AppLocale.trStatic(
+            LocaleKeys.healthCheckInNotedTitle,
+            'Health check-in noted',
+          )
+        : '';
     final String healthSubtitle = showHealthHeadsUp
-        ? 'Symptoms logged today. Rest and comfort matter most right now.'
+        ? AppLocale.trStatic(
+            LocaleKeys.healthCheckInNotedSubtitle,
+            'Symptoms logged today. Rest and comfort matter most right now.',
+          )
         : '';
 
     final bool windowStillAhead = _isBehaviourWindowStillAhead(
@@ -251,14 +261,20 @@ class TodayHomeAssembler {
         concern.contains('bedtime') ||
         concern.contains('night');
     final String focusLine = !hasSleepLogs && concern.isNotEmpty
-        ? 'Focusing on ${child!.primaryConcern!.trim()} first.'
+        ? AppLocale.trStatic(
+            LocaleKeys.focusingOnConcernFirst,
+            'Focusing on ${child!.primaryConcern!.trim()} first.',
+            namedArgs: <String, String>{
+              'concern': child!.primaryConcern!.trim(),
+            },
+          )
         : '';
 
     final String forecastSubtitle =
         sleepForecast.healthCaveat != null &&
             sleepForecast.healthCaveat!.trim().isNotEmpty &&
             !showHealthHeadsUp
-        ? '${sleepForecast.subtitle} Today may be less predictable with health context noted.'
+        ? '${sleepForecast.subtitle} ${AppLocale.trStatic(LocaleKeys.todayLessPredictableHealth, 'Today may be less predictable with health context noted.')}'
         : sleepForecast.subtitle;
     final String sleepReason =
         sleepForecast.healthCaveat != null &&
@@ -397,10 +413,16 @@ class TodayHomeAssembler {
       return const _NiceWorkResult(show: false, title: '', subtitle: '');
     }
 
-    return const _NiceWorkResult(
+    return _NiceWorkResult(
       show: true,
-      title: 'Three nights of easier bedtime in a row',
-      subtitle: 'Nice work — this is a pattern worth noticing.',
+      title: AppLocale.trStatic(
+        LocaleKeys.niceWorkThreeNightsTitle,
+        'Three nights of easier bedtime in a row',
+      ),
+      subtitle: AppLocale.trStatic(
+        LocaleKeys.niceWorkThreeNightsSubtitle,
+        'Nice work — this is a pattern worth noticing.',
+      ),
     );
   }
 
@@ -477,7 +499,11 @@ class TodayHomeAssembler {
       if (shortening >= napShorteningThresholdMinutes) {
         return _NoticedResult(
           show: true,
-          title: 'Naps have been $shortening minutes shorter this week',
+          title: AppLocale.trStatic(
+            LocaleKeys.napsShorterThisWeekMinutes,
+            'Naps have been $shortening minutes shorter this week',
+            namedArgs: <String, String>{'minutes': '$shortening'},
+          ),
           destination: TodayNoticedDestination.sleepPattern,
         );
       }
@@ -487,7 +513,7 @@ class TodayHomeAssembler {
       final BehaviourPatternSummary summary =
           EnergyBridgeBehaviourCalculator.aggregatePattern(
             logs: tantrumLogs,
-            childName: 'your child',
+            childName: AppLocale.trStatic(LocaleKeys.yourChild, 'your child'),
           );
       if (summary.insightText.trim().isNotEmpty) {
         return _NoticedResult(

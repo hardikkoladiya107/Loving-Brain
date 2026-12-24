@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/invitation_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -240,9 +241,13 @@ class CoParentRepo {
           });
       final dynamic data = response.data;
       if (data is Map && data['success'] == true) {
-        return const ApiResultStatus.data(data: 'Email sent');
+        return ApiResultStatus.data(
+          data: AppLocale.trStatic(LocaleKeys.emailSentTitle, 'Email sent'),
+        );
       }
-      return const ApiResultStatus.data(data: 'Email sent');
+      return ApiResultStatus.data(
+        data: AppLocale.trStatic(LocaleKeys.emailSentTitle, 'Email sent'),
+      );
     } catch (e) {
       return _mapFunctionsError(e);
     }

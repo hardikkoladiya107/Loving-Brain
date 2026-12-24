@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -363,7 +365,14 @@ class MentorshipRepo {
         if (allResult is Error<List<GuideProfileModel>>) {
           return ApiResultStatus.error(error: allResult.error);
         }
-        return ApiResultStatus.error(error: Exception('Could not load guides'));
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.couldNotLoadGuides,
+              'Could not load guides',
+            ),
+          ),
+        );
       }
 
       final bool fullyBooked = hasBookedOnlyGuides(
@@ -403,7 +412,12 @@ class MentorshipRepo {
     try {
       if (guideId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception('Guide is no longer available'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.guideNoLongerAvailable,
+              'Guide is no longer available',
+            ),
+          ),
         );
       }
       if (Firebase.apps.isEmpty) {
@@ -413,7 +427,12 @@ class MentorshipRepo {
           }
         }
         return ApiResultStatus.error(
-          error: Exception('Guide is no longer available'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.guideNoLongerAvailable,
+              'Guide is no longer available',
+            ),
+          ),
         );
       }
       final DocumentSnapshot<Map<String, dynamic>> doc = await _guidesCollection
@@ -495,10 +514,15 @@ class MentorshipRepo {
     String requestId,
   ) async {
     try {
-      String guideName = 'Your Guide';
+      String guideName = AppLocale.trStatic(
+        LocaleKeys.yourGuideDefault,
+        'Your Guide',
+      );
       for (int i = 0; i < _localRequests.length; i++) {
         if (_localRequests[i].id == requestId) {
-          guideName = _localRequests[i].guideName ?? 'Your Guide';
+          guideName =
+              _localRequests[i].guideName ??
+              AppLocale.trStatic(LocaleKeys.yourGuideDefault, 'Your Guide');
           _localRequests[i] = _localRequests[i].copyWith(
             status: MentorshipRequestStatus.cancelled,
           );
@@ -577,7 +601,11 @@ class MentorshipRepo {
         return ApiResultStatus.data(data: updatedRequest);
       }
 
-      return ApiResultStatus.error(error: Exception('Request not found'));
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(LocaleKeys.requestNotFound, 'Request not found'),
+        ),
+      );
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
     }
@@ -593,7 +621,12 @@ class MentorshipRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception('Child id is required to enrol in a program.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.childIdRequiredToEnrol,
+              'Child id is required to enrol in a program.',
+            ),
+          ),
         );
       }
 
@@ -665,7 +698,10 @@ class MentorshipRepo {
       if (!_canCurrentCaregiverViewMentorship()) {
         return ApiResultStatus.error(
           error: Exception(
-            'Caregiver does not have permission to view mentorship programs.',
+            AppLocale.trStatic(
+              LocaleKeys.caregiverNoPermissionMentorship,
+              'Caregiver does not have permission to view mentorship programs.',
+            ),
           ),
         );
       }
@@ -728,7 +764,10 @@ class MentorshipRepo {
       if (!_canCurrentCaregiverViewMentorship()) {
         return ApiResultStatus.error(
           error: Exception(
-            'Caregiver does not have permission to view post-session plans.',
+            AppLocale.trStatic(
+              LocaleKeys.caregiverNoPermissionPostSession,
+              'Caregiver does not have permission to view post-session plans.',
+            ),
           ),
         );
       }

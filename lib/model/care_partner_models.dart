@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 DateTime? _parseDate(dynamic raw) {
   if (raw == null) {
@@ -70,7 +72,9 @@ class ClinicPartnerModel {
   factory ClinicPartnerModel.fromMap(Map<String, dynamic> map, {String? id}) {
     return ClinicPartnerModel(
       clinicPartnerId: id ?? map['clinic_partner_id']?.toString() ?? '',
-      name: map['name']?.toString() ?? 'Partner Clinic',
+      name:
+          map['name']?.toString() ??
+          AppLocale.trStatic(LocaleKeys.partnerClinicDefault, 'Partner Clinic'),
       doctorName: map['doctor_name']?.toString() ?? '',
       location: map['location']?.toString() ?? '',
       badgeUrl: map['badge_url']?.toString() ?? '',
@@ -284,6 +288,40 @@ class OptionalChildVaccineModel {
     'Meningococcal',
     'Rotavirus catch-up',
   ];
+
+  static String localizeSuggestion(String raw) {
+    switch (raw.trim()) {
+      case 'Influenza (Flu)':
+        return AppLocale.trStatic(
+          LocaleKeys.vaccineInfluenza,
+          'Influenza (Flu)',
+        );
+      case 'Typhoid Conjugate (TCV)':
+        return AppLocale.trStatic(
+          LocaleKeys.vaccineTyphoidTcv,
+          'Typhoid Conjugate (TCV)',
+        );
+      case 'Hepatitis A':
+        return AppLocale.trStatic(LocaleKeys.vaccineHepatitisA, 'Hepatitis A');
+      case 'Varicella (Chickenpox)':
+        return AppLocale.trStatic(
+          LocaleKeys.vaccineVaricella,
+          'Varicella (Chickenpox)',
+        );
+      case 'Meningococcal':
+        return AppLocale.trStatic(
+          LocaleKeys.vaccineMeningococcal,
+          'Meningococcal',
+        );
+      case 'Rotavirus catch-up':
+        return AppLocale.trStatic(
+          LocaleKeys.vaccineRotavirusCatchup,
+          'Rotavirus catch-up',
+        );
+      default:
+        return raw;
+    }
+  }
 
   final String optionalVaccineId;
   final String childId;
@@ -685,7 +723,9 @@ class ChildCareEventModel {
       careEventId: rawEventId.isNotEmpty ? rawEventId : rawStageId,
       stageId: rawStageId,
       careEventType: map['care_event_type']?.toString() ?? 'vaccination',
-      displayLabel: map['display_label']?.toString() ?? 'Routine Care',
+      displayLabel:
+          map['display_label']?.toString() ??
+          AppLocale.trStatic(LocaleKeys.routineCareLabel, 'Routine Care'),
       description: map['description']?.toString() ?? '',
       dobOrEdd: _parseDate(map['dob_or_edd']),
       scheduleRegion: map['schedule_region']?.toString() ?? 'DEFAULT',
@@ -1106,8 +1146,14 @@ class ExpertBookingModel {
       childId: map['child_id']?.toString() ?? '',
       specialistId: map['specialist_id']?.toString() ?? '',
       specialistName:
-          map['specialist_name']?.toString() ?? 'LovingBrain Specialist',
-      category: map['category']?.toString() ?? 'Parent Coach',
+          map['specialist_name']?.toString() ??
+          AppLocale.trStatic(
+            LocaleKeys.lovingBrainSpecialist,
+            'LovingBrain Specialist',
+          ),
+      category:
+          map['category']?.toString() ??
+          AppLocale.trStatic(LocaleKeys.parentCoachLabel, 'Parent Coach'),
       language: map['language']?.toString() ?? 'English',
       durationMinutes: (map['session_duration_minutes'] as num?)?.toInt() ?? 45,
       slotLabel: map['slot_label']?.toString() ?? '',

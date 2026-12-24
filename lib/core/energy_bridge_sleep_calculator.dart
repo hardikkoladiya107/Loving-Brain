@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -70,7 +72,10 @@ class SleepForecastResult {
     this.healthCaveat,
   });
 
-  factory SleepForecastResult.initial({String childName = 'your child'}) {
+  factory SleepForecastResult.initial({String childName = ''}) {
+    final String displayChild = childName.trim().isNotEmpty
+        ? childName.trim()
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final DateTime now = DateTime.now();
     final DateTime defaultBedtime = DateTime(
       now.year,
@@ -85,29 +90,56 @@ class SleepForecastResult {
       bedtimeEstimate: '08:00 PM',
       bedtimeEstimateDateTime: defaultBedtime,
       confidenceTier: ConfidenceTier.none,
-      confidenceLabel: 'Learning',
+      confidenceLabel: AppLocale.trStatic(
+        LocaleKeys.learningConfidenceLabel,
+        'Learning',
+      ),
       confidenceDots: 0,
-      reason:
-          "This is a general guide, not $childName's own pattern. One update starts personalising it.",
-      subtitle: 'General age guide. Log a sleep update to personalise.',
-      childName: childName,
+      reason: AppLocale.trStatic(
+        LocaleKeys.sleepGeneralGuideReason,
+        "This is a general guide, not $displayChild's own pattern. One update starts personalising it.",
+        namedArgs: <String, String>{'childName': displayChild},
+      ),
+      subtitle: AppLocale.trStatic(
+        LocaleKeys.sleepGeneralAgeGuideSubtitle,
+        'General age guide. Log a sleep update to personalise.',
+      ),
+      childName: displayChild,
       childAgeMonths: 12,
       planSteps: <TonightPlanStep>[
         TonightPlanStep(
-          title: 'Wind-down starts',
-          subtitle: 'About 20 minutes',
+          title: AppLocale.trStatic(
+            LocaleKeys.planStepWindDownTitle,
+            'Wind-down starts',
+          ),
+          subtitle: AppLocale.trStatic(
+            LocaleKeys.planStepAbout20Min,
+            'About 20 minutes',
+          ),
           scheduledTime: defaultBedtime.subtract(const Duration(minutes: 40)),
           timeLabel: '07:20 PM',
         ),
         TonightPlanStep(
-          title: 'Book in the bedroom',
-          subtitle: 'About 20 minutes',
+          title: AppLocale.trStatic(
+            LocaleKeys.planStepBookTitle,
+            'Book in the bedroom',
+          ),
+          subtitle: AppLocale.trStatic(
+            LocaleKeys.planStepAbout20Min,
+            'About 20 minutes',
+          ),
           scheduledTime: defaultBedtime.subtract(const Duration(minutes: 20)),
           timeLabel: '07:40 PM',
         ),
         TonightPlanStep(
-          title: 'Lights out',
-          subtitle: 'Inside recommended window',
+          title: AppLocale.trStatic(
+            LocaleKeys.planStepLightsOutTitle,
+            'Lights out',
+          ),
+          subtitle: AppLocale.trStatic(
+            LocaleKeys.planStepInsideWindow,
+            'Inside recommended window',
+          ),
           scheduledTime: defaultBedtime,
           timeLabel: '08:00 PM',
         ),
@@ -174,7 +206,7 @@ class EnergyBridgeSleepCalculator {
     final String? childName = child?.childName?.trim();
     final String cName = (childName != null && childName.isNotEmpty)
         ? childName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     // 1. Resolve child age in months
     final int ageMonths = AgeUtils.resolvedAgeInMonths(
@@ -195,7 +227,13 @@ class EnergyBridgeSleepCalculator {
       );
       final DateFormat timeFormat = DateFormat('h:mm a');
       final String ageLabel = AgeUtils.ageLabelFromMonths(effectiveAgeMonths);
-      final String ageQualifier = ageLabel.isNotEmpty ? 'for $ageLabel' : '';
+      final String ageQualifier = ageLabel.isNotEmpty
+          ? AppLocale.trStatic(
+              LocaleKeys.forAgeLabel,
+              'for $ageLabel',
+              namedArgs: <String, String>{'ageLabel': ageLabel},
+            )
+          : '';
       final String bedtimeFormatted = timeFormat.format(defaultBedtime);
       final DateTime windowStartDt = defaultBedtime.subtract(
         const Duration(minutes: 30),
@@ -214,11 +252,32 @@ class EnergyBridgeSleepCalculator {
           );
 
       final String subtitle = hasFever
-          ? 'Fever logged today. Rest and comfort matter most right now.'
-          : 'Typical $ageQualifier: bedtime around $bedtimeFormatted. Log a sleep update to personalise.';
+          ? AppLocale.trStatic(
+              LocaleKeys.feverLoggedTodaySubtitle,
+              'Fever logged today. Rest and comfort matter most right now.',
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.typicalAgeBedtimeSubtitle,
+              'Typical $ageQualifier: bedtime around $bedtimeFormatted. Log a sleep update to personalise.',
+              namedArgs: <String, String>{
+                'ageQualifier': ageQualifier,
+                'bedtime': bedtimeFormatted,
+              },
+            );
       final String reason = hasFever
-          ? 'Health context noted: Rest and comfort matter most right now.'
-          : "This is a general guide, not $cName's own pattern. One update starts personalising it.";
+          ? AppLocale.trStatic(
+              LocaleKeys.healthContextRestReason,
+              'Health context noted: Rest and comfort matter most right now.',
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.sleepGeneralGuideReason,
+              "This is a general guide, not $cName's own pattern. One update starts personalising it.",
+              namedArgs: <String, String>{'childName': cName},
+            );
+
+      final String localizedIssues = todayHealthLog != null
+          ? todayHealthLog.issues.map(HealthLogModel.localizeIssue).join(', ')
+          : '';
 
       return SleepForecastResult(
         windowStart: timeFormat.format(windowStartDt),
@@ -226,7 +285,10 @@ class EnergyBridgeSleepCalculator {
         bedtimeEstimate: bedtimeFormatted,
         bedtimeEstimateDateTime: defaultBedtime,
         confidenceTier: ConfidenceTier.none,
-        confidenceLabel: 'Learning',
+        confidenceLabel: AppLocale.trStatic(
+          LocaleKeys.learningConfidenceLabel,
+          'Learning',
+        ),
         confidenceDots: 0,
         reason: reason,
         subtitle: subtitle,
@@ -235,7 +297,11 @@ class EnergyBridgeSleepCalculator {
         planSteps: _buildPlanSteps(defaultBedtime),
         hasPersonalLogs: false,
         healthCaveat: hasFever
-            ? 'Health context noted: adjusted because ${todayHealthLog.issues.join(", ")} was logged today.'
+            ? AppLocale.trStatic(
+                LocaleKeys.healthContextAdjustedCaveat,
+                'Health context noted: adjusted because $localizedIssues was logged today.',
+                namedArgs: <String, String>{'issues': localizedIssues},
+              )
             : null,
       );
     }
@@ -286,30 +352,61 @@ class EnergyBridgeSleepCalculator {
         // Short nap: tiredness builds earlier -> shift window 25 mins earlier
         shortNapDiff = expectedNapMinutes - napDuration;
         adjustedWakeWindow = (baseWakeWindow - 25).clamp(60, 600);
-        reasonText =
-            "$cName woke at ${timeFormat.format(anchorTime)} and today's nap ran about $shortNapDiff minutes short, so tiredness is building a little earlier than usual.";
+        reasonText = AppLocale.trStatic(
+          LocaleKeys.sleepReasonShortNap,
+          "$cName woke at ${timeFormat.format(anchorTime)} and today's nap ran about $shortNapDiff minutes short, so tiredness is building a little earlier than usual.",
+          namedArgs: <String, String>{
+            'childName': cName,
+            'wakeTime': timeFormat.format(anchorTime),
+            'minutes': '$shortNapDiff',
+          },
+        );
       } else if (napDuration > 120) {
         // Long nap: evening pushed later -> shift window 25 mins later
         adjustedWakeWindow = baseWakeWindow + 25;
-        reasonText =
-            "$cName woke at ${timeFormat.format(anchorTime)} from a longer nap, so the evening settling window is pushed a little later.";
+        reasonText = AppLocale.trStatic(
+          LocaleKeys.sleepReasonLongNap,
+          '$cName woke at ${timeFormat.format(anchorTime)} from a longer nap, so the evening settling window is pushed a little later.',
+          namedArgs: <String, String>{
+            'childName': cName,
+            'wakeTime': timeFormat.format(anchorTime),
+          },
+        );
       } else {
         // Normal nap
-        reasonText =
-            "$cName woke at ${timeFormat.format(anchorTime)} from rest. Evening settling window follows natural wake pressure.";
+        reasonText = AppLocale.trStatic(
+          LocaleKeys.sleepReasonNormalNap,
+          '$cName woke at ${timeFormat.format(anchorTime)} from rest. Evening settling window follows natural wake pressure.',
+          namedArgs: <String, String>{
+            'childName': cName,
+            'wakeTime': timeFormat.format(anchorTime),
+          },
+        );
       }
     } else {
       // No nap today yet: use latest log or morning wake
       anchorTime = latestLog.wakeTime;
       final bool wokeToday = anchorTime.isAfter(todayMidnight);
       if (wokeToday) {
-        reasonText =
-            "$cName woke at ${timeFormat.format(anchorTime)}. Evening bedtime reflects today's wake rhythm.";
+        reasonText = AppLocale.trStatic(
+          LocaleKeys.sleepReasonWokeToday,
+          "$cName woke at ${timeFormat.format(anchorTime)}. Evening bedtime reflects today's wake rhythm.",
+          namedArgs: <String, String>{
+            'childName': cName,
+            'wakeTime': timeFormat.format(anchorTime),
+          },
+        );
       } else {
         // Anchored to baseline morning wake (7:00 AM today)
         anchorTime = DateTime(now.year, now.month, now.day, 7, 0);
-        reasonText =
-            "Based on $cName's recent sleep pattern over the last ${sortedLogs.length} logged sessions.";
+        reasonText = AppLocale.trStatic(
+          LocaleKeys.sleepReasonRecentSessions,
+          "Based on $cName's recent sleep pattern over the last ${sortedLogs.length} logged sessions.",
+          namedArgs: <String, String>{
+            'childName': cName,
+            'count': '${sortedLogs.length}',
+          },
+        );
       }
     }
 
@@ -371,11 +468,20 @@ class EnergyBridgeSleepCalculator {
       );
       usedFallbackBedtime = true;
       if (shortNapDiff > 0) {
-        reasonText =
-            "$cName's nap ran about $shortNapDiff minutes short, so tonight's estimate is still wide. Using $cName's usual bedtime as a guide rather than a precise early window.";
+        reasonText = AppLocale.trStatic(
+          LocaleKeys.sleepReasonWideShortNap,
+          "$cName's nap ran about $shortNapDiff minutes short, so tonight's estimate is still wide. Using $cName's usual bedtime as a guide rather than a precise early window.",
+          namedArgs: <String, String>{
+            'childName': cName,
+            'minutes': '$shortNapDiff',
+          },
+        );
       } else {
-        reasonText =
-            "Tonight's estimate is still wide — recent wake timing sits outside a typical evening window, so we are using $cName's usual bedtime as a guide.";
+        reasonText = AppLocale.trStatic(
+          LocaleKeys.sleepReasonWideUsual,
+          "Tonight's estimate is still wide — recent wake timing sits outside a typical evening window, so we are using $cName's usual bedtime as a guide.",
+          namedArgs: <String, String>{'childName': cName},
+        );
       }
     }
 
@@ -406,9 +512,14 @@ class EnergyBridgeSleepCalculator {
     // Health context downgrade: illness/teething reduces confidence and widens window
     String? healthCaveat;
     if (todayHealthLog != null && todayHealthLog.issues.isNotEmpty) {
-      final String issuesList = todayHealthLog.issues.join(', ');
-      healthCaveat =
-          'Health context noted: adjusted because $issuesList was logged today.';
+      final String issuesList = todayHealthLog.issues
+          .map(HealthLogModel.localizeIssue)
+          .join(', ');
+      healthCaveat = AppLocale.trStatic(
+        LocaleKeys.healthContextAdjustedCaveat,
+        'Health context noted: adjusted because $issuesList was logged today.',
+        namedArgs: <String, String>{'issues': issuesList},
+      );
 
       if (confidence == ConfidenceTier.high) {
         confidence = ConfidenceTier.moderate;
@@ -477,10 +588,22 @@ class EnergyBridgeSleepCalculator {
     );
 
     final String confidenceLabelText = switch (confidence) {
-      ConfidenceTier.high => 'High',
-      ConfidenceTier.moderate => 'Moderate',
-      ConfidenceTier.low => 'Low',
-      ConfidenceTier.none => 'Learning',
+      ConfidenceTier.high => AppLocale.trStatic(
+        LocaleKeys.confidenceHighWord,
+        'High',
+      ),
+      ConfidenceTier.moderate => AppLocale.trStatic(
+        LocaleKeys.confidenceModerateWord,
+        'Moderate',
+      ),
+      ConfidenceTier.low => AppLocale.trStatic(
+        LocaleKeys.confidenceLowWord,
+        'Low',
+      ),
+      ConfidenceTier.none => AppLocale.trStatic(
+        LocaleKeys.learningConfidenceLabel,
+        'Learning',
+      ),
     };
 
     final String bedtimeStr = timeFormat.format(targetBedtime);
@@ -488,8 +611,22 @@ class EnergyBridgeSleepCalculator {
     final String endStr = timeFormat.format(windowEndTime);
 
     final String subtitleText = shortNapDiff > 0
-        ? "Bedtime estimate $bedtimeStr. Today's nap ran about $shortNapDiff minutes short."
-        : 'Bedtime estimate $bedtimeStr. $confidenceLabelText confidence.';
+        ? AppLocale.trStatic(
+            LocaleKeys.bedtimeEstimateShortNapSub,
+            "Bedtime estimate $bedtimeStr. Today's nap ran about $shortNapDiff minutes short.",
+            namedArgs: <String, String>{
+              'bedtime': bedtimeStr,
+              'minutes': '$shortNapDiff',
+            },
+          )
+        : AppLocale.trStatic(
+            LocaleKeys.bedtimeEstimateConfidenceSub,
+            'Bedtime estimate $bedtimeStr. $confidenceLabelText confidence.',
+            namedArgs: <String, String>{
+              'bedtime': bedtimeStr,
+              'confidence': confidenceLabelText,
+            },
+          );
 
     return SleepForecastResult(
       windowStart: startStr,
@@ -565,20 +702,38 @@ class EnergyBridgeSleepCalculator {
 
     return <TonightPlanStep>[
       TonightPlanStep(
-        title: 'Wind-down starts',
-        subtitle: 'About 20 minutes',
+        title: AppLocale.trStatic(
+          LocaleKeys.planStepWindDownTitle,
+          'Wind-down starts',
+        ),
+        subtitle: AppLocale.trStatic(
+          LocaleKeys.planStepAbout20Min,
+          'About 20 minutes',
+        ),
         scheduledTime: step1Time,
         timeLabel: timeFormat.format(step1Time),
       ),
       TonightPlanStep(
-        title: 'Book in the bedroom',
-        subtitle: 'About 20 minutes',
+        title: AppLocale.trStatic(
+          LocaleKeys.planStepBookTitle,
+          'Book in the bedroom',
+        ),
+        subtitle: AppLocale.trStatic(
+          LocaleKeys.planStepAbout20Min,
+          'About 20 minutes',
+        ),
         scheduledTime: step2Time,
         timeLabel: timeFormat.format(step2Time),
       ),
       TonightPlanStep(
-        title: 'Lights out',
-        subtitle: 'Inside recommended window',
+        title: AppLocale.trStatic(
+          LocaleKeys.planStepLightsOutTitle,
+          'Lights out',
+        ),
+        subtitle: AppLocale.trStatic(
+          LocaleKeys.planStepInsideWindow,
+          'Inside recommended window',
+        ),
         scheduledTime: bedtime,
         timeLabel: timeFormat.format(bedtime),
       ),

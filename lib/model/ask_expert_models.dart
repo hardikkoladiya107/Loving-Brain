@@ -1,3 +1,6 @@
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
+
 enum ExpertTopic { all, sleep, feeding, behaviour, wellbeing, nutrition }
 
 enum ExpertQuestionStatus { awaitingReview, answerReady, blockedUrgent }
@@ -357,14 +360,20 @@ class ExpertQuestionItem {
         );
     return ExpertQuestionItem(
       questionId: map['questionId']?.toString() ?? '',
-      topicLabel: map['topicLabel']?.toString() ?? 'Sleep',
+      topicLabel:
+          map['topicLabel']?.toString() ??
+          AppLocale.trStatic(LocaleKeys.sleep, 'Sleep'),
       questionText: map['questionText']?.toString() ?? '',
       submittedAt:
           DateTime.tryParse(map['submittedAt']?.toString() ?? '') ??
           DateTime.now(),
       status: parsedStatus,
       expectedReplyWindow:
-          map['expectedReplyWindow']?.toString() ?? 'within 1 working day*',
+          map['expectedReplyWindow']?.toString() ??
+          AppLocale.trStatic(
+            LocaleKeys.withinOneWorkingDayStar,
+            'within 1 working day*',
+          ),
       includeChildAge: map['includeChildAge'] == true,
       includeRoutineContext: map['includeRoutineContext'] == true,
       allowAnonymisedLibrary: map['allowAnonymisedLibrary'] == true,

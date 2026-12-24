@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -172,7 +174,10 @@ class AskExpertRepo {
         !MembershipRepo.instance.hasPlusContentAccess()) {
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
-          'Ask an Expert private queue requires LovingBrain Plus.',
+          AppLocale.trStatic(
+            LocaleKeys.expertQueueRequiresPlus,
+            'Ask an Expert private queue requires LovingBrain Plus.',
+          ),
         ),
       );
     }
@@ -183,13 +188,21 @@ class AskExpertRepo {
     if (cleanText.length < 8 || meaningfulChars < 8) {
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
-          'Please share a little more detail about your question.',
+          AppLocale.trStatic(
+            LocaleKeys.shareMoreDetailQuestion,
+            'Please share a little more detail about your question.',
+          ),
         ),
       );
     }
     if (cleanText.length > 600) {
       return ApiResultStatus<ExpertQuestionItem>.error(
-        error: Exception('Please keep your question within 600 characters.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.keepQuestionWithin600,
+            'Please keep your question within 600 characters.',
+          ),
+        ),
       );
     }
 
@@ -203,7 +216,10 @@ class AskExpertRepo {
       );
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
-          'This question describes an urgent symptom and cannot enter the mentor queue. Please seek immediate medical care.',
+          AppLocale.trStatic(
+            LocaleKeys.urgentSymptomNotQueue,
+            'This question describes an urgent symptom and cannot enter the mentor queue. Please seek immediate medical care.',
+          ),
         ),
       );
     }
@@ -214,7 +230,10 @@ class AskExpertRepo {
       );
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
-          'Please remove phone numbers, emails, or links before sending your question.',
+          AppLocale.trStatic(
+            LocaleKeys.removeContactInfoQuestion,
+            'Please remove phone numbers, emails, or links before sending your question.',
+          ),
         ),
       );
     }
@@ -222,7 +241,10 @@ class AskExpertRepo {
     if (remainingMonthlyAllowance(config: cfg) <= 0) {
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
-          'Your monthly question allowance has been reached. Explore reviewed answers anytime.',
+          AppLocale.trStatic(
+            LocaleKeys.monthlyQuestionAllowanceReached,
+            'Your monthly question allowance has been reached. Explore reviewed answers anytime.',
+          ),
         ),
       );
     }
@@ -234,7 +256,10 @@ class AskExpertRepo {
       questionText: cleanText,
       submittedAt: DateTime.now(),
       status: ExpertQuestionStatus.awaitingReview,
-      expectedReplyWindow: 'within 1 working day*',
+      expectedReplyWindow: AppLocale.trStatic(
+        LocaleKeys.withinOneWorkingDayStar,
+        'within 1 working day*',
+      ),
       includeChildAge: includeChildAge,
       includeRoutineContext: includeRoutineContext,
       allowAnonymisedLibrary: allowAnonymisedLibrary,

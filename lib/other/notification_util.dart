@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -24,6 +26,16 @@ class NotificationUtil {
   static const String channelName = 'Loving Brain Notifications';
   static const String channelDesc =
       'Loving Brain mobile app notifications for bedtime, routines, sleep, and family updates';
+
+  static String get localizedChannelName => AppLocale.trStatic(
+    LocaleKeys.notifChannelName,
+    channelName,
+  );
+
+  static String get localizedChannelDesc => AppLocale.trStatic(
+    LocaleKeys.notifChannelDesc,
+    channelDesc,
+  );
 
   static final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
@@ -205,11 +217,11 @@ class NotificationUtil {
 
     // Create high-importance notification channel on Android (API 26+)
     if (!kIsWeb && Platform.isAndroid) {
-      const AndroidNotificationChannel androidNotificationChannel =
+      final AndroidNotificationChannel androidNotificationChannel =
           AndroidNotificationChannel(
             channelId,
-            channelName,
-            description: channelDesc,
+            localizedChannelName,
+            description: localizedChannelDesc,
             importance: Importance.max,
             playSound: true,
             enableVibration: true,
@@ -383,8 +395,8 @@ class NotificationUtil {
       final NotificationDetails platformChannelSpecifics =
           await _notificationDetails(
             channelId: channelId,
-            channelName: channelName,
-            channelDesc: channelDesc,
+            channelName: localizedChannelName,
+            channelDesc: localizedChannelDesc,
           );
       await _localNotifications.show(
         id: id,
@@ -410,8 +422,8 @@ class NotificationUtil {
       final NotificationDetails platformChannelSpecifics =
           await _notificationDetails(
             channelId: channelId,
-            channelName: channelName,
-            channelDesc: channelDesc,
+            channelName: localizedChannelName,
+            channelDesc: localizedChannelDesc,
           );
       final String stampedPayload = stampPayload(payload, scheduledDate);
       final tz.TZDateTime zoned = tz.TZDateTime.from(scheduledDate, tz.local);

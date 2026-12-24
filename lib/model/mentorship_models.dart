@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 /// Request status enumeration per V2 specification.
 enum MentorshipRequestStatus { pending, confirmed, completed, cancelled }
@@ -93,10 +95,19 @@ class MentorshipRequestModel {
       id: id ?? map['id']?.toString() ?? '',
       userId: map['userId']?.toString() ?? '',
       childId: map['childId']?.toString() ?? '',
-      childName: map['childName']?.toString() ?? 'your child',
+      childName:
+          map['childName']?.toString() ??
+          AppLocale.trStatic(LocaleKeys.yourChild, 'your child'),
       childAge: map['childAge']?.toString() ?? '',
-      mainConcern: map['mainConcern']?.toString() ?? 'General parenting',
-      preferredDays: map['preferredDays']?.toString() ?? 'Weekdays',
+      mainConcern:
+          map['mainConcern']?.toString() ??
+          AppLocale.trStatic(
+            LocaleKeys.generalParentingLabel,
+            'General parenting',
+          ),
+      preferredDays:
+          map['preferredDays']?.toString() ??
+          AppLocale.trStatic(LocaleKeys.weekdaysLabel, 'Weekdays'),
       preferredLanguage: map['preferredLanguage']?.toString() ?? 'English',
       guideId: map['guideId']?.toString(),
       guideName: map['guideName']?.toString(),
@@ -215,7 +226,12 @@ class GuideProfileModel {
     return GuideProfileModel(
       id: id ?? map['id']?.toString() ?? '',
       name: map['name']?.toString() ?? '',
-      title: map['title']?.toString() ?? 'Parenting Guide',
+      title:
+          map['title']?.toString() ??
+          AppLocale.trStatic(
+            LocaleKeys.parentingGuideRole,
+            'Parenting Guide',
+          ),
       experienceYears: experienceYears,
       languages:
           (map['languages'] as List<dynamic>?)

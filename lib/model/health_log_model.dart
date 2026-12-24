@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 /// HealthLogModel stores non-diagnostic health context under `children/{childId}/health_logs`.
 class HealthLogModel {
@@ -60,16 +62,83 @@ class HealthLogModel {
     );
   }
 
+  static String localizeIssue(String raw) {
+    switch (raw.trim()) {
+      case 'Fever':
+        return AppLocale.trStatic(LocaleKeys.symptomFever, 'Fever');
+      case 'Cough':
+        return AppLocale.trStatic(LocaleKeys.symptomCough, 'Cough');
+      case 'Cold':
+        return AppLocale.trStatic(LocaleKeys.symptomCold, 'Cold');
+      case 'Vomiting':
+        return AppLocale.trStatic(LocaleKeys.symptomVomiting, 'Vomiting');
+      case 'Loose stools':
+        return AppLocale.trStatic(
+          LocaleKeys.symptomLooseStools,
+          'Loose stools',
+        );
+      case 'Teething':
+        return AppLocale.trStatic(LocaleKeys.symptomTeething, 'Teething');
+      case 'Rash':
+        return AppLocale.trStatic(LocaleKeys.symptomRash, 'Rash');
+      case 'Medication':
+        return AppLocale.trStatic(LocaleKeys.symptomMedication, 'Medication');
+      case 'Low appetite':
+        return AppLocale.trStatic(
+          LocaleKeys.symptomLowAppetite,
+          'Low appetite',
+        );
+      case 'Breathing difficulty':
+        return AppLocale.trStatic(
+          LocaleKeys.symptomBreathingDifficulty,
+          'Breathing difficulty',
+        );
+      case 'Other':
+        return AppLocale.trStatic(LocaleKeys.otherLabel, 'Other');
+      default:
+        return raw;
+    }
+  }
+
+  static String localizeOnset(String raw) {
+    switch (raw.trim()) {
+      case 'Just now':
+        return AppLocale.trStatic(LocaleKeys.justNowLabel, 'Just now');
+      case 'Today':
+        return AppLocale.trStatic(LocaleKeys.todayLabel, 'Today');
+      case 'Yesterday':
+        return AppLocale.trStatic(LocaleKeys.yesterdayLabel, 'Yesterday');
+      case 'Earlier':
+        return AppLocale.trStatic(LocaleKeys.earlierLabel, 'Earlier');
+      default:
+        return raw;
+    }
+  }
+
   String formatMetadataLine() {
     final List<String> parts = <String>[];
     if (temperatureCelsius != null) {
       parts.add('${temperatureCelsius!.toStringAsFixed(1)}°C');
     }
     if (onsetLabel.trim().isNotEmpty) {
-      parts.add('Started: ${onsetLabel.trim()}');
+      final String localizedOnset = localizeOnset(onsetLabel);
+      parts.add(
+        AppLocale.trStatic(
+          LocaleKeys.healthStartedOnset,
+          'Started: $localizedOnset',
+          namedArgs: <String, String>{'onset': localizedOnset},
+        ),
+      );
     }
     if (caregiverName.trim().isNotEmpty) {
-      parts.add('Added by ${caregiverName.trim()}');
+      final String name = caregiverName.trim();
+      parts.add(
+        AppLocale.trStatic(
+          LocaleKeys.addedByCaregiver,
+          'Added by $name',
+          namedArgs: <String, String>{'name': name},
+        ),
+      );
     }
     return parts.join(' · ');
   }

@@ -611,7 +611,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
           'Behaviour',
         );
       case 'Mood':
-        return AppLocale.tr(context, LocaleKeys.moodTitle, 'Mood');
+        return AppLocale.tr(context, LocaleKeys.quickUpdateMood, 'Mood');
       case 'Health':
         return AppLocale.tr(context, LocaleKeys.healthTitle, 'Health');
       case 'General':

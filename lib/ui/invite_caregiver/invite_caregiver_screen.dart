@@ -330,7 +330,7 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                           ),
                           (
                             canonical: 'Other',
-                            labelKey: LocaleKeys.other,
+                            labelKey: LocaleKeys.otherLabel,
                             fallback: 'Other',
                           ),
                         ].map((

@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 /// Normalized timeline row from `children/{id}/events` and state updates.
 class TimelineEventModel {
@@ -65,11 +67,27 @@ class TimelineEventModel {
   }
 
   static String formatSleepDuration(int minutes) {
-    if (minutes < 60) return '$minutes min sleep';
+    if (minutes < 60) {
+      return AppLocale.trStatic(
+        LocaleKeys.timelineMinutesSleep,
+        '$minutes min sleep',
+        namedArgs: <String, String>{'minutes': '$minutes'},
+      );
+    }
     final int h = minutes ~/ 60;
     final int m = minutes % 60;
-    if (m == 0) return '${h}h sleep';
-    return '${h}h ${m}m sleep';
+    if (m == 0) {
+      return AppLocale.trStatic(
+        LocaleKeys.timelineHoursSleep,
+        '${h}h sleep',
+        namedArgs: <String, String>{'hours': '$h'},
+      );
+    }
+    return AppLocale.trStatic(
+      LocaleKeys.timelineHoursMinutesSleep,
+      '${h}h ${m}m sleep',
+      namedArgs: <String, String>{'hours': '$h', 'minutes': '$m'},
+    );
   }
 
   static String _cleanSubtitle(String sub) {
@@ -82,12 +100,59 @@ class TimelineEventModel {
   static String _cleanTitle(String? raw, String fallback) {
     if (raw == null || raw.trim().isEmpty) return fallback;
     final String trimmed = raw.trim();
-    if (trimmed.toLowerCase().contains('saved')) {
-      if (trimmed.toLowerCase().contains('sleep')) return 'Sleep update';
-      if (trimmed.toLowerCase().contains('tantrum')) return 'Tantrum update';
-      if (trimmed.toLowerCase().contains('mood')) return 'Mood check-in';
-      if (trimmed.toLowerCase().contains('health')) return 'Health update';
-      if (trimmed.toLowerCase().contains('note')) return 'Quick note';
+    final String lower = trimmed.toLowerCase();
+    if (lower == 'sleep update') {
+      return AppLocale.trStatic(LocaleKeys.sleepUpdateSheetTitle, 'Sleep update');
+    }
+    if (lower == 'tantrum update') {
+      return AppLocale.trStatic(
+        LocaleKeys.tantrumUpdateSheetTitle,
+        'Tantrum update',
+      );
+    }
+    if (lower == 'mood check-in') {
+      return AppLocale.trStatic(
+        LocaleKeys.timelineMoodCheckIn,
+        'Mood check-in',
+      );
+    }
+    if (lower == 'health update') {
+      return AppLocale.trStatic(
+        LocaleKeys.healthUpdateSheetTitle,
+        'Health update',
+      );
+    }
+    if (lower == 'quick note') {
+      return AppLocale.trStatic(LocaleKeys.quickNoteTitle, 'Quick note');
+    }
+    if (lower.contains('saved')) {
+      if (lower.contains('sleep')) {
+        return AppLocale.trStatic(
+          LocaleKeys.sleepUpdateSheetTitle,
+          'Sleep update',
+        );
+      }
+      if (lower.contains('tantrum')) {
+        return AppLocale.trStatic(
+          LocaleKeys.tantrumUpdateSheetTitle,
+          'Tantrum update',
+        );
+      }
+      if (lower.contains('mood')) {
+        return AppLocale.trStatic(
+          LocaleKeys.timelineMoodCheckIn,
+          'Mood check-in',
+        );
+      }
+      if (lower.contains('health')) {
+        return AppLocale.trStatic(
+          LocaleKeys.healthUpdateSheetTitle,
+          'Health update',
+        );
+      }
+      if (lower.contains('note')) {
+        return AppLocale.trStatic(LocaleKeys.quickNoteTitle, 'Quick note');
+      }
       return fallback;
     }
     return trimmed;
@@ -96,31 +161,73 @@ class TimelineEventModel {
   static String _titleFor(String type, Map<String, dynamic> data) {
     switch (type) {
       case 'smart_moment':
-        return 'Smart Moment';
+        return AppLocale.trStatic(LocaleKeys.smartMoment, 'Smart Moment');
       case 'help_flow':
-        return 'Calm guidance';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineCalmGuidance,
+          'Calm guidance',
+        );
       case 'feed':
-        return 'Nutrition & feeding';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineNutritionFeeding,
+          'Nutrition & feeding',
+        );
       case 'sleep_start':
-        return 'Bedtime started';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineBedtimeStarted,
+          'Bedtime started',
+        );
       case 'sleep_end':
-        return 'Morning wake-up';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineMorningWakeUp,
+          'Morning wake-up',
+        );
       case 'state_update':
-        return 'State check-in';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineStateCheckIn,
+          'State check-in',
+        );
       case 'milestone':
-        return _cleanTitle(data['title'] as String?, 'Milestone');
+        return _cleanTitle(
+          data['title'] as String?,
+          AppLocale.trStatic(LocaleKeys.timelineMilestone, 'Milestone'),
+        );
       case 'sleep_log':
-        return _cleanTitle(data['title'] as String?, 'Sleep update');
+        return _cleanTitle(
+          data['title'] as String?,
+          AppLocale.trStatic(LocaleKeys.sleepUpdateSheetTitle, 'Sleep update'),
+        );
       case 'tantrum_log':
-        return _cleanTitle(data['title'] as String?, 'Tantrum update');
+        return _cleanTitle(
+          data['title'] as String?,
+          AppLocale.trStatic(
+            LocaleKeys.tantrumUpdateSheetTitle,
+            'Tantrum update',
+          ),
+        );
       case 'mood_log':
-        return _cleanTitle(data['title'] as String?, 'Mood check-in');
+        return _cleanTitle(
+          data['title'] as String?,
+          AppLocale.trStatic(LocaleKeys.timelineMoodCheckIn, 'Mood check-in'),
+        );
       case 'health_log':
-        return _cleanTitle(data['title'] as String?, 'Health update');
+        return _cleanTitle(
+          data['title'] as String?,
+          AppLocale.trStatic(
+            LocaleKeys.healthUpdateSheetTitle,
+            'Health update',
+          ),
+        );
       case 'quick_note':
-        return _cleanTitle(data['title'] as String?, 'Quick note');
+        return _cleanTitle(
+          data['title'] as String?,
+          AppLocale.trStatic(LocaleKeys.quickNoteTitle, 'Quick note'),
+        );
       default:
-        return _cleanTitle(data['title'] as String?, 'Activity');
+        return _cleanTitle(
+          data['title'] as String?,
+          AppLocale.trStatic(LocaleKeys.timelineActivity, 'Activity'),
+        );
     }
   }
 
@@ -128,27 +235,52 @@ class TimelineEventModel {
     switch (type) {
       case 'smart_moment':
         final String state = (data['state_at_time'] as String?) ?? '';
-        return state.isEmpty ? 'Connection activity completed' : state;
+        return state.isEmpty
+            ? AppLocale.trStatic(
+                LocaleKeys.timelineConnectionCompleted,
+                'Connection activity completed',
+              )
+            : state;
       case 'help_flow':
-        return (data['problem_type'] as String?) ?? 'Guidance used';
+        return (data['problem_type'] as String?) ??
+            AppLocale.trStatic(
+              LocaleKeys.timelineGuidanceUsed,
+              'Guidance used',
+            );
       case 'feed':
-        return 'Feed recorded';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineFeedRecorded,
+          'Feed recorded',
+        );
       case 'sleep_start':
-        return 'Wind-down started';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineWindDownStarted,
+          'Wind-down started',
+        );
       case 'sleep_end':
         final int? minutes = data['duration_minutes'] as int?;
         if (minutes != null) {
           return formatSleepDuration(minutes);
         }
-        return 'Sleep session ended';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineSleepEnded,
+          'Sleep session ended',
+        );
       case 'state_update':
         return (data['state_id'] as String?) ?? '';
       case 'milestone':
         final int? chapter = data['chapter'] as int?;
         if (chapter != null) {
-          return 'Chapter $chapter';
+          return AppLocale.trStatic(
+            LocaleKeys.timelineChapterLabel,
+            'Chapter $chapter',
+            namedArgs: <String, String>{'chapter': '$chapter'},
+          );
         }
-        return 'Memory saved';
+        return AppLocale.trStatic(
+          LocaleKeys.timelineMemorySaved,
+          'Memory saved',
+        );
       case 'sleep_log':
       case 'tantrum_log':
       case 'mood_log':

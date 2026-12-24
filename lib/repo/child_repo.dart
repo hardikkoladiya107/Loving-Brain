@@ -3,6 +3,7 @@ import 'dart:io' as io;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/child_state_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -264,7 +265,12 @@ class ChildRepo {
       // Delete the file
       await ref.delete();
 
-      return ApiResultStatus.data(data: "File deleted successfully");
+      return ApiResultStatus.data(
+        data: AppLocale.trStatic(
+          LocaleKeys.fileDeletedSuccessfully,
+          'File deleted successfully',
+        ),
+      );
     } on FirebaseException catch (e) {
       return ApiResultStatus.error(error: e);
     } on Exception catch (e) {

@@ -1,5 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
@@ -72,7 +74,12 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
       changeProps(
         showErrors: true,
         saveStatus: ApiResultStatus.error(
-          error: Exception('Please add details or select what helped.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.addDetailsOrHelpedError,
+              'Please add details or select what helped.',
+            ),
+          ),
         ),
       );
       return false;
@@ -87,11 +94,21 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
           TodayLogRepo.instance.resolveActiveChildId() ??
           '';
 
+      final String localizedHelped = TantrumLogModel.localizeWhatHelped(
+        state.selectedHelped,
+      );
       final String eventDesc = state.beforeEvent.trim().isNotEmpty
           ? state.beforeEvent.trim()
           : (state.selectedHelped.isNotEmpty
-                ? 'Calm reflection · Helped: ${state.selectedHelped}'
-                : 'Calm reflection');
+                ? AppLocale.trStatic(
+                    LocaleKeys.calmReflectionHelped,
+                    'Calm reflection · Helped: $localizedHelped',
+                    namedArgs: <String, String>{'helped': localizedHelped},
+                  )
+                : AppLocale.trStatic(
+                    LocaleKeys.calmReflectionTitle,
+                    'Calm reflection',
+                  ));
       final List<String> triggers = state.beforeEvent.trim().isNotEmpty
           ? <String>[state.beforeEvent.trim()]
           : <String>[];

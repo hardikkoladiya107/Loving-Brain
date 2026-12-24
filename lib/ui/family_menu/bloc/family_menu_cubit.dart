@@ -441,7 +441,7 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
       case 'Caregiver':
         return AppLocale.trStatic(LocaleKeys.roleCaregiver, 'Caregiver');
       case 'Other':
-        return AppLocale.trStatic(LocaleKeys.other, 'Other');
+        return AppLocale.trStatic(LocaleKeys.otherLabel, 'Other');
       default:
         return raw;
     }

@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -38,11 +38,21 @@ class SleepLogRepo {
       return ApiResultStatus.data(data: docRef.id);
     } on FirebaseException catch (_) {
       return ApiResultStatus.error(
-        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
       );
     } catch (_) {
       return ApiResultStatus.error(
-        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
       );
     }
   }
@@ -65,7 +75,13 @@ class SleepLogRepo {
       return ApiResultStatus.data(data: null);
     } on FirebaseException catch (e) {
       return ApiResultStatus.error(
-        error: Exception(e.message ?? LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.somethingWentWrong,
+                'Something went wrong',
+              ),
+        ),
       );
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));

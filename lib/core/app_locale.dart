@@ -147,6 +147,10 @@ class AppLocale {
     await apply(context, userPreferredLanguage!);
   }
 
+  static String normalizeLanguageCode(String? rawLanguage) {
+    return optionFor(rawLanguage).code;
+  }
+
   /// Resolves a localized string via EasyLocalization when mounted, falling
   /// back cleanly to [englishFallback] in isolated tests or missing keys.
   static String tr(
@@ -156,8 +160,12 @@ class AppLocale {
     Map<String, String>? namedArgs,
   }) {
     try {
-      if (EasyLocalization.of(context) != null) {
-        final String translated = key.tr(namedArgs: namedArgs);
+      if (EasyLocalization.of(context) != null &&
+          trExists(key, context: context)) {
+        final String translated = key.tr(
+          context: context,
+          namedArgs: namedArgs,
+        );
         if (translated != key) {
           return translated;
         }
@@ -175,8 +183,7 @@ class AppLocale {
     Map<String, String>? namedArgs,
   }) {
     try {
-      final Localization? loc = Localization.instance;
-      if (loc != null) {
+      if (trExists(key)) {
         final String translated = key.tr(namedArgs: namedArgs);
         if (translated != key) {
           return translated;

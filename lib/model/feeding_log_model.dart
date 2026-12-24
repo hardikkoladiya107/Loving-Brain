@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 enum FeedingType { breastfeed, bottle, food }
 
@@ -99,21 +101,21 @@ class FeedingLogModel {
   String get displayTitle {
     switch (type) {
       case FeedingType.breastfeed:
-        return 'Breastfeed';
+        return AppLocale.trStatic(LocaleKeys.breastfeedLabel, 'Breastfeed');
       case FeedingType.bottle:
-        return 'Bottle';
+        return AppLocale.trStatic(LocaleKeys.bottleLabel, 'Bottle');
       case FeedingType.food:
         switch (mealType) {
           case MealType.breakfast:
-            return 'Breakfast';
+            return AppLocale.trStatic(LocaleKeys.mealBreakfast, 'Breakfast');
           case MealType.lunch:
-            return 'Lunch';
+            return AppLocale.trStatic(LocaleKeys.mealLunch, 'Lunch');
           case MealType.dinner:
-            return 'Dinner';
+            return AppLocale.trStatic(LocaleKeys.mealDinner, 'Dinner');
           case MealType.snack:
-            return 'Snack';
+            return AppLocale.trStatic(LocaleKeys.mealSnack, 'Snack');
           case null:
-            return 'Food';
+            return AppLocale.trStatic(LocaleKeys.foodLabel, 'Food');
         }
     }
   }
@@ -123,21 +125,40 @@ class FeedingLogModel {
     switch (type) {
       case FeedingType.breastfeed:
         if (breastSide != null) {
-          parts.add('${_breastSideLabel(breastSide!)} side');
+          final String side = _breastSideLabel(breastSide!);
+          parts.add(
+            AppLocale.trStatic(
+              LocaleKeys.breastSideNamed,
+              '$side side',
+              namedArgs: <String, String>{'side': side},
+            ),
+          );
         }
         if (durationMinutes != null && durationMinutes! > 0) {
-          parts.add('$durationMinutes min');
+          parts.add(
+            AppLocale.trStatic(
+              LocaleKeys.durationMinutesUnit,
+              '$durationMinutes min',
+              namedArgs: <String, String>{'minutes': '$durationMinutes'},
+            ),
+          );
         }
       case FeedingType.bottle:
         if (bottleAmountMl != null && bottleAmountMl! > 0) {
-          parts.add('$bottleAmountMl ml');
+          parts.add(
+            AppLocale.trStatic(
+              LocaleKeys.amountMlUnit,
+              '$bottleAmountMl ml',
+              namedArgs: <String, String>{'amount': '$bottleAmountMl'},
+            ),
+          );
         }
         if (milkType != null) {
           parts.add(_milkTypeLabel(milkType!));
         }
       case FeedingType.food:
         if (foodItems.isNotEmpty) {
-          parts.add(foodItems.join(', '));
+          parts.add(foodItems.map(localizeFoodItem).join(', '));
         }
         if (foodAmount != null) {
           parts.add(_foodAmountLabel(foodAmount!));
@@ -149,36 +170,53 @@ class FeedingLogModel {
     return parts.join(' · ');
   }
 
+  static String localizeFoodItem(String raw) {
+    switch (raw.trim()) {
+      case 'Banana':
+        return AppLocale.trStatic(LocaleKeys.foodBanana, 'Banana');
+      case 'Rice & dal':
+        return AppLocale.trStatic(LocaleKeys.foodRiceAndDal, 'Rice & dal');
+      case 'Idli':
+        return AppLocale.trStatic(LocaleKeys.foodIdli, 'Idli');
+      case 'Khichdi':
+        return AppLocale.trStatic(LocaleKeys.foodKhichdi, 'Khichdi');
+      case 'Curd':
+        return AppLocale.trStatic(LocaleKeys.foodCurd, 'Curd');
+      default:
+        return raw;
+    }
+  }
+
   static String _breastSideLabel(BreastSide side) {
     switch (side) {
       case BreastSide.left:
-        return 'Left';
+        return AppLocale.trStatic(LocaleKeys.leftSideLabel, 'Left');
       case BreastSide.right:
-        return 'Right';
+        return AppLocale.trStatic(LocaleKeys.rightSideLabel, 'Right');
       case BreastSide.both:
-        return 'Both';
+        return AppLocale.trStatic(LocaleKeys.bothSidesLabel, 'Both');
     }
   }
 
   static String _milkTypeLabel(MilkType milk) {
     switch (milk) {
       case MilkType.breastMilk:
-        return 'Breast milk';
+        return AppLocale.trStatic(LocaleKeys.breastMilkLabel, 'Breast milk');
       case MilkType.formula:
-        return 'Formula';
+        return AppLocale.trStatic(LocaleKeys.formulaLabel, 'Formula');
       case MilkType.other:
-        return 'Other milk';
+        return AppLocale.trStatic(LocaleKeys.otherMilkLabel, 'Other milk');
     }
   }
 
   static String _foodAmountLabel(FoodAmount amt) {
     switch (amt) {
       case FoodAmount.little:
-        return 'Little';
+        return AppLocale.trStatic(LocaleKeys.foodAmountLittle, 'Little');
       case FoodAmount.some:
-        return 'Some';
+        return AppLocale.trStatic(LocaleKeys.foodAmountSome, 'Some');
       case FoodAmount.most:
-        return 'Most';
+        return AppLocale.trStatic(LocaleKeys.foodAmountMost, 'Most');
     }
   }
 

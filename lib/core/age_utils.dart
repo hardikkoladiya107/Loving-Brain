@@ -1,3 +1,5 @@
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 
 /// Child age helpers used by Help flow, Smart Moment, and onboarding.
@@ -61,14 +63,29 @@ class AgeUtils {
       return '';
     }
     if (ageInMonths < 24) {
-      return '$ageInMonths months';
+      return AppLocale.trStatic(
+        LocaleKeys.ageMonthsLabel,
+        '$ageInMonths months',
+        namedArgs: <String, String>{'months': '$ageInMonths'},
+      );
     }
     final int years = ageInMonths ~/ 12;
     final int remainingMonths = ageInMonths % 12;
     if (remainingMonths == 0) {
-      return '$years years';
+      return AppLocale.trStatic(
+        LocaleKeys.ageYearsLabel,
+        '$years years',
+        namedArgs: <String, String>{'years': '$years'},
+      );
     }
-    return '$years years $remainingMonths months';
+    return AppLocale.trStatic(
+      LocaleKeys.ageYearsMonthsLabel,
+      '$years years $remainingMonths months',
+      namedArgs: <String, String>{
+        'years': '$years',
+        'months': '$remainingMonths',
+      },
+    );
   }
 
   /// Human-readable child age subtitle for Phase B hubs (e.g. "8 months old", "2 years old").
@@ -84,12 +101,22 @@ class AgeUtils {
       return '';
     }
     if (months == 1) {
-      return '1 month old';
+      return AppLocale.trStatic(LocaleKeys.ageOneMonthOld, '1 month old');
     }
     if (months < 24) {
-      return '$months months old';
+      return AppLocale.trStatic(
+        LocaleKeys.ageMonthsOld,
+        '$months months old',
+        namedArgs: <String, String>{'months': '$months'},
+      );
     }
     final int years = months ~/ 12;
-    return years == 1 ? '1 year old' : '$years years old';
+    return years == 1
+        ? AppLocale.trStatic(LocaleKeys.ageOneYearOld, '1 year old')
+        : AppLocale.trStatic(
+            LocaleKeys.ageYearsOld,
+            '$years years old',
+            namedArgs: <String, String>{'years': '$years'},
+          );
   }
 }

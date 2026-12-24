@@ -29,14 +29,20 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22.r),
           ),
-          title: 'Glad things settled'.appText(
+          title: AppLocale.tr(
+            context,
+            LocaleKeys.gladThingsSettled,
+            'Glad things settled',
+          ).appText(
             fontSize: 20,
             fraunces: true,
             color: darkBlue,
           ),
-          content:
-              'Would you like to return to Behaviour or optionally note what helped?'
-                  .appText(fontSize: 13.5, color: greyColor6, height: 1.4),
+          content: AppLocale.tr(
+            context,
+            LocaleKeys.returnOrNoteWhatHelped,
+            'Would you like to return to Behaviour or optionally note what helped?',
+          ).appText(fontSize: 13.5, color: greyColor6, height: 1.4),
           actions: <Widget>[
             TextButton(
               onPressed: () {
@@ -45,7 +51,11 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                   context.pop();
                 }
               },
-              child: 'Back to Behaviour'.appText(
+              child: AppLocale.tr(
+                context,
+                LocaleKeys.backToBehaviourButton,
+                'Back to Behaviour',
+              ).appText(
                 color: greyColor6,
                 fontWeight: FontWeight.w600,
               ),
@@ -58,7 +68,11 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                   context.pop();
                 }
               },
-              child: 'Log what helped'.appText(
+              child: AppLocale.tr(
+                context,
+                LocaleKeys.logWhatHelpedBtn,
+                'Log what helped',
+              ).appText(
                 color: secondaryColor,
                 fontWeight: FontWeight.w700,
               ),
@@ -265,7 +279,11 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                     RoutePaths.brainyConversation,
                     extra: BrainyEntryContext.gettingStarted(),
                   ),
-                  child: 'Ask Brainy'.appText(
+                  child: AppLocale.tr(
+                    context,
+                    LocaleKeys.askBrainyAction,
+                    'Ask Brainy',
+                  ).appText(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFF4F467A),
@@ -283,7 +301,11 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                     size: 16.sp,
                     color: const Color(0xFFB54224),
                   ),
-                  label: 'Urgent concern? Get immediate help'.appText(
+                  label: AppLocale.tr(
+                    context,
+                    LocaleKeys.urgentConcernGetImmediateHelp,
+                    'Urgent concern? Get immediate help',
+                  ).appText(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
                     color: const Color(0xFFB54224),

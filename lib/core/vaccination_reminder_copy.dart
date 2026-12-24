@@ -1,4 +1,6 @@
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 
 /// Safe, non-guilt UI copy for Visit + Dose states in the Vaccination Engine v3.
@@ -15,60 +17,114 @@ class VaccinationReminderCopy {
   }) {
     final String safeName = childName.trim().isNotEmpty
         ? childName.trim()
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     if (event.isFullyDone) {
-      return '${event.displayLabel} completed';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccEventCompleted,
+        '${event.displayLabel} completed',
+        namedArgs: <String, String>{'label': event.displayLabel},
+      );
     }
 
     if (event.isPartiallyComplete) {
       final int openCount = event.openDoses.length;
       if (openCount == 1) {
-        return 'Visit attended · ${event.openDoses.first.displayName} open';
+        final String dose = event.openDoses.first.displayName;
+        return AppLocale.trStatic(
+          LocaleKeys.vaccVisitAttendedOneOpen,
+          'Visit attended · $dose open',
+          namedArgs: <String, String>{'dose': dose},
+        );
       }
       if (openCount > 1) {
-        return 'Visit attended · $openCount doses still open';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccVisitAttendedManyOpen,
+          'Visit attended · $openCount doses still open',
+          namedArgs: <String, String>{'count': '$openCount'},
+        );
       }
-      return 'Visit attended · Confirm doses received';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccVisitAttendedConfirm,
+        'Visit attended · Confirm doses received',
+      );
     }
 
     if (event.visitStatus == StageVisitStatus.booked) {
       final DateTime? appt = event.effectiveConfirmedAppointment;
       if (appt != null) {
         final String formatted = DateFormat('d MMM yyyy').format(appt);
-        return 'Booked for $formatted';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccBookedForDate,
+          'Booked for $formatted',
+          namedArgs: <String, String>{'date': formatted},
+        );
       }
-      return 'Visit booked for $safeName';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccVisitBookedForChild,
+        'Visit booked for $safeName',
+        namedArgs: <String, String>{'childName': safeName},
+      );
     }
 
     if (event.visitStatus == StageVisitStatus.rescheduled ||
         event.status == CareEventStatus.postponed) {
-      return 'Care visit rescheduled — ready when you are';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccRescheduledTitle,
+        'Care visit rescheduled — ready when you are',
+      );
     }
 
     if (event.needsPostVisitPrompt()) {
-      return 'Did you attend this clinic visit?';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccDidYouAttendQuestion,
+        'Did you attend this clinic visit?',
+      );
     }
 
     switch (event.status) {
       case CareEventStatus.upcoming:
-        return 'Routine care is coming up around this stage';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccRoutineCareComingUp,
+          'Routine care is coming up around this stage',
+        );
       case CareEventStatus.dueSoon:
-        return 'Your next care visit may be due soon';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccNextVisitDueSoon,
+          'Your next care visit may be due soon',
+        );
       case CareEventStatus.booked:
         if (event.confirmedDate != null) {
           final String formatted = DateFormat(
             'd MMM yyyy',
           ).format(event.confirmedDate!);
-          return 'Booked for $formatted';
+          return AppLocale.trStatic(
+            LocaleKeys.vaccBookedForDate,
+            'Booked for $formatted',
+            namedArgs: <String, String>{'date': formatted},
+          );
         }
-        return 'Visit booked for $safeName';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccVisitBookedForChild,
+          'Visit booked for $safeName',
+          namedArgs: <String, String>{'childName': safeName},
+        );
       case CareEventStatus.postponed:
-        return 'Care visit rescheduled — ready when you are';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccRescheduledTitle,
+          'Care visit rescheduled — ready when you are',
+        );
       case CareEventStatus.unknown:
-        return 'Did you attend this clinic visit?';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccDidYouAttendQuestion,
+          'Did you attend this clinic visit?',
+        );
       case CareEventStatus.completed:
-        return '${event.displayLabel} completed';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccEventCompleted,
+          '${event.displayLabel} completed',
+          namedArgs: <String, String>{'label': event.displayLabel},
+        );
     }
   }
 
@@ -76,15 +132,29 @@ class VaccinationReminderCopy {
     required ChildCareEventModel event,
     ClinicPartnerModel? clinic,
   }) {
-    final String clinicLine = clinic != null ? ' with ${clinic.name}' : '';
+    final String clinicLine = clinic != null
+        ? AppLocale.trStatic(
+            LocaleKeys.vaccWithClinic,
+            ' with ${clinic.name}',
+            namedArgs: <String, String>{'clinic': clinic.name},
+          )
+        : '';
 
     if (event.isFullyDone) {
       final DateTime? doneDate = event.visitAttendedAt ?? event.confirmedDate;
       if (doneDate != null) {
         final String formatted = DateFormat('d MMM yyyy').format(doneDate);
-        return 'All expected doses recorded on $formatted$clinicLine.';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccAllDosesRecordedDate,
+          'All expected doses recorded on $formatted$clinicLine.',
+          namedArgs: <String, String>{'date': formatted, 'clinic': clinicLine},
+        );
       }
-      return 'All routine doses recorded in Care Timeline$clinicLine.';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccAllDosesRecordedTimeline,
+        'All routine doses recorded in Care Timeline$clinicLine.',
+        namedArgs: <String, String>{'clinic': clinicLine},
+      );
     }
 
     if (event.isPartiallyComplete) {
@@ -92,24 +162,57 @@ class VaccinationReminderCopy {
           .map((RoutineVaccineItemModel item) => item.displayName)
           .toList();
       final String doseList = openNames.isNotEmpty
-          ? 'Open / deferred: ${openNames.join(', ')}.'
-          : 'Confirm each routine dose given during your clinic visit.';
+          ? AppLocale.trStatic(
+              LocaleKeys.vaccOpenDeferredList,
+              'Open / deferred: ${openNames.join(', ')}.',
+              namedArgs: <String, String>{'doses': openNames.join(', ')},
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.vaccConfirmEachRoutineDose,
+              'Confirm each routine dose given during your clinic visit.',
+            );
       if (event.clinicConfirmedFollowupAt != null) {
         final String followup = DateFormat(
           'd MMM yyyy',
         ).format(event.clinicConfirmedFollowupAt!);
-        return '$doseList Clinic-confirmed follow-up: $followup.';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccFollowUpWithClinic,
+          '$doseList Clinic-confirmed follow-up: $followup.',
+          namedArgs: <String, String>{
+            'doseList': doseList,
+            'followup': followup,
+          },
+        );
       }
-      return '$doseList Confirm next timing with your pediatrician$clinicLine.';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccConfirmTimingWithPeds,
+        '$doseList Confirm next timing with your pediatrician$clinicLine.',
+        namedArgs: <String, String>{'doseList': doseList, 'clinic': clinicLine},
+      );
     }
 
     if (event.visitStatus == StageVisitStatus.booked) {
       final DateTime? appt = event.effectiveConfirmedAppointment;
       if (appt != null) {
         final String formatted = DateFormat('EEE, d MMM yyyy').format(appt);
-        return '${event.displayLabel}$clinicLine · Confirmed for $formatted.';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccBookedConfirmedSub,
+          '${event.displayLabel}$clinicLine · Confirmed for $formatted.',
+          namedArgs: <String, String>{
+            'label': event.displayLabel,
+            'clinic': clinicLine,
+            'date': formatted,
+          },
+        );
       }
-      return '${event.displayLabel}$clinicLine. Add an exact date if you have one.';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccBookedAddDateSub,
+        '${event.displayLabel}$clinicLine. Add an exact date if you have one.',
+        namedArgs: <String, String>{
+          'label': event.displayLabel,
+          'clinic': clinicLine,
+        },
+      );
     }
 
     if (event.visitStatus == StageVisitStatus.rescheduled ||
@@ -118,21 +221,53 @@ class VaccinationReminderCopy {
         final String followup = DateFormat(
           'd MMM yyyy',
         ).format(event.clinicConfirmedFollowupAt!);
-        return '${event.displayLabel} follow-up confirmed for $followup$clinicLine.';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccRescheduledFollowupSub,
+          '${event.displayLabel} follow-up confirmed for $followup$clinicLine.',
+          namedArgs: <String, String>{
+            'label': event.displayLabel,
+            'followup': followup,
+            'clinic': clinicLine,
+          },
+        );
       }
-      return '${event.displayLabel} is saved for later$clinicLine. Enter a follow-up date once confirmed by your clinic.';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccSavedForLaterSub,
+        '${event.displayLabel} is saved for later$clinicLine. Enter a follow-up date once confirmed by your clinic.',
+        namedArgs: <String, String>{
+          'label': event.displayLabel,
+          'clinic': clinicLine,
+        },
+      );
     }
 
     if (event.needsPostVisitPrompt()) {
-      return '${event.displayLabel} window has passed. Let us know if you attended so you can record which doses were given or deferred.';
+      return AppLocale.trStatic(
+        LocaleKeys.vaccWindowPassedSub,
+        '${event.displayLabel} window has passed. Let us know if you attended so you can record which doses were given or deferred.',
+        namedArgs: <String, String>{'label': event.displayLabel},
+      );
     }
 
     switch (event.status) {
       case CareEventStatus.upcoming:
-        return '${event.displayLabel} may be due around this stage$clinicLine.';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccMayBeDueSub,
+          '${event.displayLabel} may be due around this stage$clinicLine.',
+          namedArgs: <String, String>{
+            'label': event.displayLabel,
+            'clinic': clinicLine,
+          },
+        );
       case CareEventStatus.dueSoon:
-        return '${event.displayLabel} may be due around this stage$clinicLine. '
-            'Check your schedule or confirm when convenient.';
+        return AppLocale.trStatic(
+          LocaleKeys.vaccMayBeDueCheckSub,
+          '${event.displayLabel} may be due around this stage$clinicLine. Check your schedule or confirm when convenient.',
+          namedArgs: <String, String>{
+            'label': event.displayLabel,
+            'clinic': clinicLine,
+          },
+        );
       case CareEventStatus.booked:
       case CareEventStatus.postponed:
       case CareEventStatus.unknown:

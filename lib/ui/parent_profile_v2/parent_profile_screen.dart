@@ -58,7 +58,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
               );
               if (context.mounted) {
                 try {
-                  context.read<TodayCubit>().init(forceRefresh: true);
+                  context.read<TodayCubit>().init();
                 } catch (_) {}
                 try {
                   context.read<BrainyHomeCubit>().init();

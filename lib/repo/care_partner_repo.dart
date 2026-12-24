@@ -4,8 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/payment_provider.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -140,7 +142,10 @@ class CarePartnerRepo {
           code != 'internal') {
         return msg;
       }
-      return 'Something went wrong while syncing. Please try again.';
+      return AppLocale.trStatic(
+        LocaleKeys.somethingWentWrongSync,
+        'Something went wrong while syncing. Please try again.',
+      );
     }
     if (error is FirebaseException) {
       final String msg = error.message?.trim() ?? '';
@@ -153,7 +158,10 @@ class CarePartnerRepo {
         .replaceAll('Exception: ', '')
         .trim();
     if (fallback.isEmpty || fallback.toUpperCase() == 'INTERNAL') {
-      return 'Something went wrong while updating. Please try again.';
+      return AppLocale.trStatic(
+        LocaleKeys.somethingWentWrongUpdate,
+        'Something went wrong while updating. Please try again.',
+      );
     }
     return fallback;
   }
@@ -392,7 +400,10 @@ class CarePartnerRepo {
               clinicPartnerId: linkedClinicId,
               name: carePass.clinicSponsorName.isNotEmpty
                   ? carePass.clinicSponsorName
-                  : 'Partner Clinic',
+                  : AppLocale.trStatic(
+                      LocaleKeys.partnerClinicDefault,
+                      'Partner Clinic',
+                    ),
             );
       }
 
@@ -545,20 +556,26 @@ class CarePartnerRepo {
   }) async {
     final String normalized = normalizeCode(code);
     if (normalized.isEmpty) {
-      return const ApiResultStatus<PartnerCodePreviewResult>.data(
+      return ApiResultStatus<PartnerCodePreviewResult>.data(
         data: PartnerCodePreviewResult(
           ok: false,
           reason: 'invalid-code',
-          message: 'Please enter a valid clinic partner code.',
+          message: AppLocale.trStatic(
+            LocaleKeys.enterValidClinicCode,
+            'Please enter a valid clinic partner code.',
+          ),
         ),
       );
     }
     if (Firebase.apps.isEmpty) {
-      return const ApiResultStatus<PartnerCodePreviewResult>.data(
+      return ApiResultStatus<PartnerCodePreviewResult>.data(
         data: PartnerCodePreviewResult(
           ok: false,
           reason: 'unavailable',
-          message: 'Preview is unavailable offline.',
+          message: AppLocale.trStatic(
+            LocaleKeys.previewUnavailableOffline,
+            'Preview is unavailable offline.',
+          ),
         ),
       );
     }
@@ -581,7 +598,10 @@ class CarePartnerRepo {
             reason: data['reason']?.toString() ?? 'invalid-code',
             message:
                 data['message']?.toString() ??
-                'This clinic Care Pass is invalid or expired.',
+                AppLocale.trStatic(
+                  LocaleKeys.clinicCarePassInvalid,
+                  'This clinic Care Pass is invalid or expired.',
+                ),
           ),
         );
       }
@@ -645,7 +665,12 @@ class CarePartnerRepo {
     final String uid = _currentUid();
     if (uid.isEmpty) {
       return ApiResultStatus<RedeemPartnerCodeResult>.error(
-        error: Exception('Please sign in to activate a Care Pass.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.signInToActivateCarePass,
+            'Please sign in to activate a Care Pass.',
+          ),
+        ),
       );
     }
 
@@ -674,7 +699,10 @@ class CarePartnerRepo {
         final String reason = data['reason']?.toString() ?? 'invalid-code';
         final String message =
             data['message']?.toString() ??
-            'Could not activate that partner code.';
+            AppLocale.trStatic(
+              LocaleKeys.couldNotActivatePartnerCode,
+              'Could not activate that partner code.',
+            );
         await CarePartnerAnalytics.instance.logEvent(
           CarePartnerAnalytics.partnerCodeFailed,
           parameters: <String, Object>{'reason': reason},
@@ -740,7 +768,10 @@ class CarePartnerRepo {
           ok: true,
           clinicPartner: clinic,
           carePass: pass,
-          message: 'Your Care Pass is active',
+          message: AppLocale.trStatic(
+            LocaleKeys.yourCarePassIsActive,
+            'Your Care Pass is active',
+          ),
         ),
       );
     } catch (e) {
@@ -761,7 +792,9 @@ class CarePartnerRepo {
     final String uid = _currentUid();
     if (uid.isEmpty) {
       return ApiResultStatus<CarePassModel>.error(
-        error: Exception('Please sign in first.'),
+        error: Exception(
+          AppLocale.trStatic(LocaleKeys.pleaseSignInFirst, 'Please sign in first.'),
+        ),
       );
     }
     await CarePartnerAnalytics.instance.logEvent(
@@ -772,7 +805,10 @@ class CarePartnerRepo {
           .startCheckout(
             PaymentCheckoutRequest(
               itemId: 'personal_care_pass_$durationDays',
-              title: 'Personal Care Pass',
+              title: AppLocale.trStatic(
+                LocaleKeys.personalCarePassLabel,
+                'Personal Care Pass',
+              ),
               amount: amount,
             ),
           );
@@ -813,7 +849,11 @@ class CarePartnerRepo {
   Future<ApiResultStatus<bool>> unlinkClinicPartner() async {
     final String uid = _currentUid();
     if (uid.isEmpty) {
-      return ApiResultStatus<bool>.error(error: Exception('Sign in required.'));
+      return ApiResultStatus<bool>.error(
+        error: Exception(
+          AppLocale.trStatic(LocaleKeys.signInRequired, 'Sign in required.'),
+        ),
+      );
     }
     try {
       await _functions.httpsCallable('unlinkClinicPartner').call();
@@ -904,7 +944,9 @@ class CarePartnerRepo {
         childId: childId,
         clinicPartnerId: linkedClinicId,
         visitType: visitType,
-        title: title.trim().isEmpty ? 'Follow-up visit' : title.trim(),
+        title: title.trim().isEmpty
+            ? AppLocale.trStatic(LocaleKeys.followUpVisitLabel, 'Follow-up visit')
+            : title.trim(),
         dueAt: dueAt,
         bookedAt: bookedAt,
         completedAt: completedAt,
@@ -1213,7 +1255,14 @@ class CarePartnerRepo {
           .startCheckout(
             PaymentCheckoutRequest(
               itemId: specialistId,
-              title: '$category with $specialistName',
+              title: AppLocale.trStatic(
+                LocaleKeys.categoryWithSpecialist,
+                '$category with $specialistName',
+                namedArgs: <String, String>{
+                  'category': category,
+                  'specialist': specialistName,
+                },
+              ),
               amount: amount,
               currency: currency,
               externalCheckoutUrl: bookingUrl,
@@ -1224,7 +1273,10 @@ class CarePartnerRepo {
           error: Exception(
             payment.message.isNotEmpty
                 ? payment.message
-                : 'Payment was not completed.',
+                : AppLocale.trStatic(
+                    LocaleKeys.paymentNotCompleted,
+                    'Payment was not completed.',
+                  ),
           ),
         );
       }

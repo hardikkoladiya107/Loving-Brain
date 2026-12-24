@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
@@ -239,7 +239,13 @@ class TodayLogRepo {
           log.durationMinutes ?? log.wakeTime.difference(log.bedTime).inMinutes;
       final String qualityText = log.sleepQualityIndex >= 0
           ? '${log.sleepQualityIndex + 1}/5'
-          : 'not rated';
+          : AppLocale.trStatic(LocaleKeys.qualityNotRatedLower, 'not rated');
+      final String nightWakingSuffix = log.isNightWaking
+          ? AppLocale.trStatic(LocaleKeys.nightWakingSuffix, ' • Night waking')
+          : '';
+      final String sleepDurText = TimelineEventModel.formatSleepDuration(
+        durationMins,
+      );
 
       await _childrenCollection
           .doc(childId)
@@ -247,9 +253,19 @@ class TodayLogRepo {
           .add({
             'type': 'sleep_log',
             'timestamp': Timestamp.fromDate(log.wakeTime.toUtc()),
-            'title': 'Sleep update',
-            'subtitle':
-                '${TimelineEventModel.formatSleepDuration(durationMins)} • Quality: $qualityText${log.isNightWaking ? " • Night waking" : ""}',
+            'title': AppLocale.trStatic(
+              LocaleKeys.sleepUpdateSheetTitle,
+              'Sleep update',
+            ),
+            'subtitle': AppLocale.trStatic(
+              LocaleKeys.sleepLogSummaryLine,
+              '$sleepDurText • Quality: $qualityText$nightWakingSuffix',
+              namedArgs: <String, String>{
+                'duration': sleepDurText,
+                'quality': qualityText,
+                'nightWaking': nightWakingSuffix,
+              },
+            ),
             'createdAt': FieldValue.serverTimestamp(),
             'userId': log.userId,
             'childId': childId,
@@ -332,6 +348,13 @@ class TodayLogRepo {
               .add(log.toMap())
               .timeout(const Duration(seconds: 4));
 
+      final String localizedTriggersList = log.triggers
+          .map(TantrumLogModel.localizeTrigger)
+          .join(', ');
+      final String localizedHelped = TantrumLogModel.localizeWhatHelped(
+        log.whatHelped,
+      );
+
       // Save compatible entry in behaviours collection for older screens
       try {
         await _childrenCollection
@@ -339,8 +362,14 @@ class TodayLogRepo {
             .collection('behaviours')
             .add({
               'behaviour': log.whatHappened,
-              'note':
-                  'Triggers: ${log.triggers.join(", ")} | Helped: ${log.whatHelped}',
+              'note': AppLocale.trStatic(
+                LocaleKeys.triggersHelpedLine,
+                'Triggers: $localizedTriggersList | Helped: $localizedHelped',
+                namedArgs: <String, String>{
+                  'triggers': localizedTriggersList,
+                  'helped': localizedHelped,
+                },
+              ),
               'time_stamp': Timestamp.fromDate(log.timestamp.toUtc()),
               'intensity': log.intensity,
               'triggers': log.triggers,
@@ -354,7 +383,7 @@ class TodayLogRepo {
 
       // Write to unified events timeline
       final String triggersStr = log.triggers.isNotEmpty
-          ? ' (${log.triggers.join(", ")})'
+          ? ' ($localizedTriggersList)'
           : '';
       await _childrenCollection
           .doc(childId)
@@ -362,9 +391,19 @@ class TodayLogRepo {
           .add({
             'type': 'tantrum_log',
             'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
-            'title': 'Tantrum update',
-            'subtitle':
-                '${log.whatHappened}$triggersStr • Helped: ${log.whatHelped}',
+            'title': AppLocale.trStatic(
+              LocaleKeys.tantrumUpdateSheetTitle,
+              'Tantrum update',
+            ),
+            'subtitle': AppLocale.trStatic(
+              LocaleKeys.whatHappenedHelpedLine,
+              '${log.whatHappened}$triggersStr • Helped: $localizedHelped',
+              namedArgs: <String, String>{
+                'happened': log.whatHappened,
+                'triggers': triggersStr,
+                'helped': localizedHelped,
+              },
+            ),
             'createdAt': FieldValue.serverTimestamp(),
             'userId': log.userId,
             'childId': childId,
@@ -448,8 +487,15 @@ class TodayLogRepo {
           .add({
             'type': 'mood_log',
             'timestamp': Timestamp.fromDate(log.logTime.toUtc()),
-            'title': 'Mood check-in',
-            'subtitle': 'Child: ${log.childMood}',
+            'title': AppLocale.trStatic(
+              LocaleKeys.timelineMoodCheckIn,
+              'Mood check-in',
+            ),
+            'subtitle': AppLocale.trStatic(
+              LocaleKeys.childMoodPrefix,
+              'Child: ${log.childMood}',
+              namedArgs: <String, String>{'mood': log.childMood},
+            ),
             'createdAt': FieldValue.serverTimestamp(),
             'userId': uid,
             'childId': childId,
@@ -511,14 +557,20 @@ class TodayLogRepo {
       final String notesPart = log.notes.trim().isNotEmpty
           ? ' • ${log.notes.trim()}'
           : '';
+      final String issuesText = log.issues
+          .map(HealthLogModel.localizeIssue)
+          .join(', ');
       await _childrenCollection
           .doc(childId)
           .collection('events')
           .add({
             'type': 'health_log',
             'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
-            'title': 'Health update',
-            'subtitle': '${log.issues.join(", ")}$notesPart',
+            'title': AppLocale.trStatic(
+              LocaleKeys.healthUpdateSheetTitle,
+              'Health update',
+            ),
+            'subtitle': '$issuesText$notesPart',
             'createdAt': FieldValue.serverTimestamp(),
             'userId': log.userId,
             'childId': childId,
@@ -546,10 +598,10 @@ class TodayLogRepo {
     final UserModel? user = preferences.getUserModel();
     final String role = (user?.relationshipToChild ?? '').trim().toLowerCase();
     if (role == 'mother') {
-      return 'Mum';
+      return AppLocale.trStatic(LocaleKeys.caregiverMum, 'Mum');
     }
     if (role == 'father') {
-      return 'Dad';
+      return AppLocale.trStatic(LocaleKeys.caregiverDad, 'Dad');
     }
     final String name = (user?.parentName ?? user?.displayName ?? '').trim();
     if (name.isNotEmpty) {
@@ -558,7 +610,7 @@ class TodayLogRepo {
     if (role.isNotEmpty) {
       return role[0].toUpperCase() + role.substring(1);
     }
-    return 'Parent';
+    return AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
   }
 
   Future<ApiResultStatus<bool>> editTantrumLog({
@@ -569,7 +621,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty || logId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception('Missing behaviour entry reference.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.missingBehaviourRef,
+              'Missing behaviour entry reference.',
+            ),
+          ),
         );
       }
       await _childrenCollection
@@ -592,7 +649,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty || logId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception('Missing health entry reference.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.missingHealthRef,
+              'Missing health entry reference.',
+            ),
+          ),
         );
       }
       await _childrenCollection
@@ -654,8 +716,19 @@ class TodayLogRepo {
             'timestamp': Timestamp.fromDate(enriched.timestamp.toUtc()),
             'title': enriched.displayTitle,
             'subtitle': detail.isNotEmpty
-                ? '$detail · Added by ${enriched.caregiverName}'
-                : 'Added by ${enriched.caregiverName}',
+                ? AppLocale.trStatic(
+                    LocaleKeys.detailAddedByCaregiver,
+                    '$detail · Added by ${enriched.caregiverName}',
+                    namedArgs: <String, String>{
+                      'detail': detail,
+                      'name': enriched.caregiverName,
+                    },
+                  )
+                : AppLocale.trStatic(
+                    LocaleKeys.addedByCaregiver,
+                    'Added by ${enriched.caregiverName}',
+                    namedArgs: <String, String>{'name': enriched.caregiverName},
+                  ),
             if (enriched.caregiverName.isNotEmpty)
               'authorName': enriched.caregiverName,
             'createdAt': FieldValue.serverTimestamp(),
@@ -688,7 +761,12 @@ class TodayLogRepo {
     try {
       if (childId.trim().isEmpty || logId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception('Missing feeding entry reference.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.missingFeedingRef,
+              'Missing feeding entry reference.',
+            ),
+          ),
         );
       }
       await _childrenCollection
@@ -771,10 +849,13 @@ class TodayLogRepo {
             .add({
               'type': 'quick_note',
               'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
-              'title': 'Quick note',
+              'title': AppLocale.trStatic(
+                LocaleKeys.quickNoteTitle,
+                'Quick note',
+              ),
               'subtitle': log.note.trim().isNotEmpty
                   ? log.note.trim()
-                  : 'Voice note',
+                  : AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note'),
               if (author.isNotEmpty) 'authorName': author,
               if (log.audioLocalPath != null)
                 'audioLocalPath': log.audioLocalPath,
@@ -1213,7 +1294,12 @@ class TodayLogRepo {
     final String clean = noteText.trim();
     if (clean.isEmpty) {
       return ApiResultStatus<String>.error(
-        error: Exception('Please write a short note for your family.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.writeShortFamilyNoteError,
+            'Please write a short note for your family.',
+          ),
+        ),
       );
     }
     final QuickNoteModel model = QuickNoteModel(

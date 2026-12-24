@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
@@ -149,15 +151,27 @@ class JourneyInsightsEngine {
     final String childName = (rawChildName != null && rawChildName.isNotEmpty)
         ? rawChildName
         : '';
-    final String subject = childName.isNotEmpty ? childName : 'your child';
+    final String subject = childName.isNotEmpty
+        ? childName
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     bool isHarderWeek = false;
-    String harderReason =
-        'A disruption changed the daily rhythm this week. Routines usually need a few quiet days to settle back in.';
-    String harderNoticedTitle = 'The usual rhythm was interrupted';
-    String harderNoticedDetail =
-        'Travel, illness, or another context change made this week less typical.';
-    String harderSmallThingToTry = 'Keep comfort and rest as the focus';
+    String harderReason = AppLocale.trStatic(
+      LocaleKeys.disruptionReasonDefault,
+      'A disruption changed the daily rhythm this week. Routines usually need a few quiet days to settle back in.',
+    );
+    String harderNoticedTitle = AppLocale.trStatic(
+      LocaleKeys.disruptionNoticedTitleDefault,
+      'The usual rhythm was interrupted',
+    );
+    String harderNoticedDetail = AppLocale.trStatic(
+      LocaleKeys.disruptionNoticedDetailDefault,
+      'Travel, illness, or another context change made this week less typical.',
+    );
+    String harderSmallThingToTry = AppLocale.trStatic(
+      LocaleKeys.disruptionTryDefault,
+      'Keep comfort and rest as the focus',
+    );
 
     if (activeDays.isNotEmpty) {
       for (final HealthLogModel h in healthLogs) {
@@ -172,12 +186,22 @@ class JourneyInsightsEngine {
             combined.contains('flight') ||
             combined.contains('hotel')) {
           isHarderWeek = true;
-          harderReason =
-              "Travel disrupted the routine. That's expected, and it isn't a setback — routines take a few days to settle again.";
-          harderNoticedTitle = 'Travel changed the usual sleep window';
-          harderNoticedDetail =
-              'Bedtimes and wake-ups were less predictable while away from home.';
-          harderSmallThingToTry = 'Return to the usual wind-down cues gently';
+          harderReason = AppLocale.trStatic(
+            LocaleKeys.disruptionReasonTravel,
+            "Travel disrupted the routine. That's expected, and it isn't a setback — routines take a few days to settle again.",
+          );
+          harderNoticedTitle = AppLocale.trStatic(
+            LocaleKeys.disruptionNoticedTitleTravel,
+            'Travel changed the usual sleep window',
+          );
+          harderNoticedDetail = AppLocale.trStatic(
+            LocaleKeys.disruptionNoticedDetailTravel,
+            'Bedtimes and wake-ups were less predictable while away from home.',
+          );
+          harderSmallThingToTry = AppLocale.trStatic(
+            LocaleKeys.disruptionTryTravel,
+            'Return to the usual wind-down cues gently',
+          );
           break;
         }
         if (combined.contains('sick') ||
@@ -185,13 +209,23 @@ class JourneyInsightsEngine {
             combined.contains('fever') ||
             combined.contains('teething')) {
           isHarderWeek = true;
-          harderReason =
-              "Illness disrupted sleep this week. That's completely expected — rest and comfort matter most right now.";
-          harderNoticedTitle = 'Illness made nights less settled';
-          harderNoticedDetail =
-              'Sleep looked different while $subject needed more comfort.';
-          harderSmallThingToTry =
-              'Prioritise rest and comfort over the routine';
+          harderReason = AppLocale.trStatic(
+            LocaleKeys.disruptionReasonIllness,
+            "Illness disrupted sleep this week. That's completely expected — rest and comfort matter most right now.",
+          );
+          harderNoticedTitle = AppLocale.trStatic(
+            LocaleKeys.disruptionNoticedTitleIllness,
+            'Illness made nights less settled',
+          );
+          harderNoticedDetail = AppLocale.trStatic(
+            LocaleKeys.disruptionNoticedDetailIllness,
+            'Sleep looked different while $subject needed more comfort.',
+            namedArgs: <String, String>{'childName': subject},
+          );
+          harderSmallThingToTry = AppLocale.trStatic(
+            LocaleKeys.disruptionTryIllness,
+            'Prioritise rest and comfort over the routine',
+          );
           break;
         }
       }
@@ -208,12 +242,22 @@ class JourneyInsightsEngine {
               noteText.contains('hard week') ||
               noteText.contains('sick')) {
             isHarderWeek = true;
-            harderReason =
-                "A disruption changed the daily rhythm this week. Routines usually need a few quiet days to settle back in.";
-            harderNoticedTitle = 'A disruption shifted the week';
-            harderNoticedDetail =
-                'Your note helped us see that this week was not a typical week.';
-            harderSmallThingToTry = 'Keep one familiar calm cue each evening';
+            harderReason = AppLocale.trStatic(
+              LocaleKeys.disruptionReasonDefault,
+              'A disruption changed the daily rhythm this week. Routines usually need a few quiet days to settle back in.',
+            );
+            harderNoticedTitle = AppLocale.trStatic(
+              LocaleKeys.disruptionNoticedTitleNote,
+              'A disruption shifted the week',
+            );
+            harderNoticedDetail = AppLocale.trStatic(
+              LocaleKeys.disruptionNoticedDetailNote,
+              'Your note helped us see that this week was not a typical week.',
+            );
+            harderSmallThingToTry = AppLocale.trStatic(
+              LocaleKeys.disruptionTryNote,
+              'Keep one familiar calm cue each evening',
+            );
             break;
           }
         }
@@ -258,18 +302,49 @@ class JourneyInsightsEngine {
     String observeTarget;
 
     if (isLearning) {
-      positiveTitle = 'Gathering baseline rhythm';
+      positiveTitle = AppLocale.trStatic(
+        LocaleKeys.gatheringBaselineRhythm,
+        'Gathering baseline rhythm',
+      );
       positiveDetail = daysCheckedIn == 0
-          ? 'Check in daily to begin learning $subject\'s unique weekly patterns.'
-          : 'Checked in $daysCheckedIn day${daysCheckedIn == 1 ? '' : 's'} so far. Patterns emerge after several days of logs.';
-      difficultyTitle = 'Learning sleep rhythms';
-      difficultyDetail =
-          'We need a few more days of check-ins to spot what is challenging.';
-      patternTitle = 'Patterns in progress';
-      patternDetail =
-          'Loving Brain learns your child\'s rhythm from real logs over time.';
-      recommendedChange = 'Keep logging daily check-ins';
-      observeTarget = 'Notice wake windows and energy levels';
+          ? AppLocale.trStatic(
+              LocaleKeys.checkInDailyDetail,
+              'Check in daily to begin learning $subject\'s unique weekly patterns.',
+              namedArgs: <String, String>{'childName': subject},
+            )
+          : AppLocale.trStatic(
+              daysCheckedIn == 1
+                  ? LocaleKeys.checkedInOneDayDetail
+                  : LocaleKeys.checkedInDaysDetail,
+              'Checked in $daysCheckedIn day${daysCheckedIn == 1 ? '' : 's'} so far. Patterns emerge after several days of logs.',
+              namedArgs: <String, String>{
+                if (daysCheckedIn != 1) 'days': '$daysCheckedIn',
+              },
+            );
+      difficultyTitle = AppLocale.trStatic(
+        LocaleKeys.learningSleepRhythms,
+        'Learning sleep rhythms',
+      );
+      difficultyDetail = AppLocale.trStatic(
+        LocaleKeys.needMoreDaysCheckins,
+        'We need a few more days of check-ins to spot what is challenging.',
+      );
+      patternTitle = AppLocale.trStatic(
+        LocaleKeys.patternsInProgressTitle,
+        'Patterns in progress',
+      );
+      patternDetail = AppLocale.trStatic(
+        LocaleKeys.lovingBrainLearnsFromLogs,
+        'Loving Brain learns your child\'s rhythm from real logs over time.',
+      );
+      recommendedChange = AppLocale.trStatic(
+        LocaleKeys.keepLoggingDailyCheckins,
+        'Keep logging daily check-ins',
+      );
+      observeTarget = AppLocale.trStatic(
+        LocaleKeys.noticeWakeWindowsEnergy,
+        'Notice wake windows and energy levels',
+      );
     } else {
       final _InsightPick pick = _buildReadyInsights(
         subject: subject,
@@ -292,18 +367,39 @@ class JourneyInsightsEngine {
     final DateTime reviewDate = saturday;
     final String reviewDateLabel = DateFormat('EEEE d MMMM').format(reviewDate);
 
-    const String harderHeadline = 'This week was harder';
+    final String harderHeadline = AppLocale.trStatic(
+      LocaleKeys.thisWeekWasHarderTitle,
+      'This week was harder',
+    );
 
     final String consistencyTitle = daysCheckedIn == 0
-        ? "Starting your family\njourney"
+        ? AppLocale.trStatic(
+            LocaleKeys.startingFamilyJourneyMultiline,
+            "Starting your family\njourney",
+          )
         : (daysCheckedIn == 1
-              ? "You've checked in 1\nday this week"
-              : "You've checked in $daysCheckedIn\ndays this week");
-    const String consistencySubtitle =
-        'No streak to lose — we just wanted to notice the effort.';
+              ? AppLocale.trStatic(
+                  LocaleKeys.checkedInOneDayMultiline,
+                  "You've checked in 1\nday this week",
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.checkedInDaysMultiline,
+                  "You've checked in $daysCheckedIn\ndays this week",
+                  namedArgs: <String, String>{'days': '$daysCheckedIn'},
+                ));
+    final String consistencySubtitle = AppLocale.trStatic(
+      LocaleKeys.noStreakToLoseSub,
+      'No streak to lose — we just wanted to notice the effort.',
+    );
     final String consistencyDetail = daysCheckedIn < 4
-        ? 'Small, regular check-ins are what let us spot patterns. After 4 days, weekly reviews appear.'
-        : "Small, regular check-ins are what let us spot patterns. Weeks where you don't manage it are fine too.";
+        ? AppLocale.trStatic(
+            LocaleKeys.smallCheckInsBefore4Days,
+            'Small, regular check-ins are what let us spot patterns. After 4 days, weekly reviews appear.',
+          )
+        : AppLocale.trStatic(
+            LocaleKeys.smallCheckInsAnyWeek,
+            "Small, regular check-ins are what let us spot patterns. Weeks where you don't manage it are fine too.",
+          );
 
     return WeeklyInsightsResult(
       weekStart: sunday,
@@ -374,21 +470,44 @@ class JourneyInsightsEngine {
     if (during.nightCount >= 2 &&
         before.nightCount >= 2 &&
         during.nightWakingCount < before.nightWakingCount) {
-      helped.add('fewer nights with waking');
+      helped.add(
+        AppLocale.trStatic(
+          LocaleKeys.helpedFewerWakingNights,
+          'fewer nights with waking',
+        ),
+      );
     }
     if (during.medianBedMinutes != null &&
         before.medianBedMinutes != null &&
         during.medianBedMinutes! + 10 < before.medianBedMinutes!) {
-      helped.add('an earlier bedtime');
+      helped.add(
+        AppLocale.trStatic(
+          LocaleKeys.helpedEarlierBedtime,
+          'an earlier bedtime',
+        ),
+      );
     }
     if (tantrumsDuring < tantrumsBefore) {
-      helped.add('fewer hard moments');
+      helped.add(
+        AppLocale.trStatic(
+          LocaleKeys.helpedFewerHardMoments,
+          'fewer hard moments',
+        ),
+      );
     }
 
     if (helped.isNotEmpty) {
-      return 'This change may have helped: ${helped.join(', ')}.';
+      final String joined = helped.join(', ');
+      return AppLocale.trStatic(
+        LocaleKeys.experimentMayHaveHelped,
+        'This change may have helped: $joined.',
+        namedArgs: <String, String>{'helped': joined},
+      );
     }
-    return 'We did not see a clear shift yet. One small change is still useful to try again or adjust.';
+    return AppLocale.trStatic(
+      LocaleKeys.experimentNoClearShift,
+      'We did not see a clear shift yet. One small change is still useful to try again or adjust.',
+    );
   }
 
   static List<SleepLogModel> _sleepInRange(
@@ -441,17 +560,38 @@ class JourneyInsightsEngine {
     required int prevTantrumCount,
     required bool isHarderWeek,
   }) {
-    String positiveTitle = 'No clear positive change yet';
-    String positiveDetail =
-        'We compared this week with the previous one and did not see a clear improvement yet.';
-    String difficultyTitle = 'Still learning what is hard';
-    String difficultyDetail =
-        'Keep logging the usual check-ins so we can spot what stays difficult.';
-    String patternTitle = 'A weekly rhythm is forming';
-    String patternDetail =
-        'With enough days logged, we can compare this week with the one before.';
-    String recommendedChange = 'Keep one steady evening wind-down';
-    String observeTarget = 'How easily bedtime starts each night';
+    String positiveTitle = AppLocale.trStatic(
+      LocaleKeys.noClearPositiveChangeYet,
+      'No clear positive change yet',
+    );
+    String positiveDetail = AppLocale.trStatic(
+      LocaleKeys.comparedWeekNoClearImp,
+      'We compared this week with the previous one and did not see a clear improvement yet.',
+    );
+    String difficultyTitle = AppLocale.trStatic(
+      LocaleKeys.stillLearningWhatIsHard,
+      'Still learning what is hard',
+    );
+    String difficultyDetail = AppLocale.trStatic(
+      LocaleKeys.keepLoggingToSpotHard,
+      'Keep logging the usual check-ins so we can spot what stays difficult.',
+    );
+    String patternTitle = AppLocale.trStatic(
+      LocaleKeys.weeklyRhythmForming,
+      'A weekly rhythm is forming',
+    );
+    String patternDetail = AppLocale.trStatic(
+      LocaleKeys.compareWeeksWhenEnough,
+      'With enough days logged, we can compare this week with the one before.',
+    );
+    String recommendedChange = AppLocale.trStatic(
+      LocaleKeys.keepOneSteadyWindDown,
+      'Keep one steady evening wind-down',
+    );
+    String observeTarget = AppLocale.trStatic(
+      LocaleKeys.observeBedtimeEase,
+      'How easily bedtime starts each night',
+    );
 
     final bool canCompareSleep =
         current.nightCount >= 2 && previous.nightCount >= 2;
@@ -465,22 +605,52 @@ class JourneyInsightsEngine {
     final bool tantrumsImproved = weekTantrumCount < prevTantrumCount;
 
     if (wakingImproved) {
-      positiveTitle = 'Fewer nights with waking this week';
-      positiveDetail =
-          'Night waking dropped from ${previous.nightWakingCount} to ${current.nightWakingCount} across logged nights.';
+      positiveTitle = AppLocale.trStatic(
+        LocaleKeys.fewerNightsWakingWeek,
+        'Fewer nights with waking this week',
+      );
+      positiveDetail = AppLocale.trStatic(
+        LocaleKeys.nightWakingDroppedDetail,
+        'Night waking dropped from ${previous.nightWakingCount} to ${current.nightWakingCount} across logged nights.',
+        namedArgs: <String, String>{
+          'prev': '${previous.nightWakingCount}',
+          'curr': '${current.nightWakingCount}',
+        },
+      );
     } else if (bedtimeEarlier) {
       final int delta = previous.medianBedMinutes! - current.medianBedMinutes!;
-      positiveTitle = 'Bedtime moved about $delta minutes earlier';
-      positiveDetail =
-          'Compared with last week, bedtime started earlier on the nights you logged.';
+      positiveTitle = AppLocale.trStatic(
+        LocaleKeys.bedtimeEarlierTitle,
+        'Bedtime moved about $delta minutes earlier',
+        namedArgs: <String, String>{'minutes': '$delta'},
+      );
+      positiveDetail = AppLocale.trStatic(
+        LocaleKeys.bedtimeEarlierDetail,
+        'Compared with last week, bedtime started earlier on the nights you logged.',
+      );
     } else if (tantrumsImproved && prevTantrumCount > 0) {
-      positiveTitle = 'Fewer hard moments this week';
-      positiveDetail =
-          'Logged hard moments went from $prevTantrumCount to $weekTantrumCount.';
+      positiveTitle = AppLocale.trStatic(
+        LocaleKeys.fewerHardMomentsWeek,
+        'Fewer hard moments this week',
+      );
+      positiveDetail = AppLocale.trStatic(
+        LocaleKeys.hardMomentsWentFromTo,
+        'Logged hard moments went from $prevTantrumCount to $weekTantrumCount.',
+        namedArgs: <String, String>{
+          'prev': '$prevTantrumCount',
+          'curr': '$weekTantrumCount',
+        },
+      );
     } else if (current.nightCount >= 3 && current.nightWakingCount == 0) {
-      positiveTitle = 'Quiet nights held for ${current.nightCount} nights';
-      positiveDetail =
-          'None of the logged nights this week included night waking.';
+      positiveTitle = AppLocale.trStatic(
+        LocaleKeys.quietNightsHeldTitle,
+        'Quiet nights held for ${current.nightCount} nights',
+        namedArgs: <String, String>{'count': '${current.nightCount}'},
+      );
+      positiveDetail = AppLocale.trStatic(
+        LocaleKeys.quietNightsNoWakingDetail,
+        'None of the logged nights this week included night waking.',
+      );
     }
 
     final bool wakingHarder =
@@ -494,62 +664,174 @@ class JourneyInsightsEngine {
     final bool tantrumsHarder = weekTantrumCount > prevTantrumCount;
 
     if (isHarderWeek) {
-      difficultyTitle = 'A disruption made this week harder';
-      difficultyDetail =
-          'Travel or illness changed the usual comparisons, so we are keeping the focus gentle.';
-      recommendedChange = 'Prioritise rest and one familiar calm cue';
-      observeTarget = 'Energy and comfort through the evening';
+      difficultyTitle = AppLocale.trStatic(
+        LocaleKeys.disruptionMadeWeekHarder,
+        'A disruption made this week harder',
+      );
+      difficultyDetail = AppLocale.trStatic(
+        LocaleKeys.travelIllnessGentleFocus,
+        'Travel or illness changed the usual comparisons, so we are keeping the focus gentle.',
+      );
+      recommendedChange = AppLocale.trStatic(
+        LocaleKeys.prioritiseRestCalmCue,
+        'Prioritise rest and one familiar calm cue',
+      );
+      observeTarget = AppLocale.trStatic(
+        LocaleKeys.observeEnergyComfort,
+        'Energy and comfort through the evening',
+      );
     } else if (wakingHarder ||
         (current.nightCount >= 3 &&
             current.nightWakingCount >= (current.nightCount / 2).ceil())) {
-      difficultyTitle = 'Night waking is still hard';
+      difficultyTitle = AppLocale.trStatic(
+        LocaleKeys.nightWakingStillHard,
+        'Night waking is still hard',
+      );
       difficultyDetail = wakingHarder
-          ? 'Night waking rose from ${previous.nightWakingCount} to ${current.nightWakingCount} this week.'
-          : 'Night waking showed up on most of the nights you logged.';
-      recommendedChange = 'Keep one steady response to night waking';
-      observeTarget = 'How long settling takes after a waking';
+          ? AppLocale.trStatic(
+              LocaleKeys.nightWakingRoseDetail,
+              'Night waking rose from ${previous.nightWakingCount} to ${current.nightWakingCount} this week.',
+              namedArgs: <String, String>{
+                'prev': '${previous.nightWakingCount}',
+                'curr': '${current.nightWakingCount}',
+              },
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.nightWakingMostNights,
+              'Night waking showed up on most of the nights you logged.',
+            );
+      recommendedChange = AppLocale.trStatic(
+        LocaleKeys.keepSteadyWakingResponse,
+        'Keep one steady response to night waking',
+      );
+      observeTarget = AppLocale.trStatic(
+        LocaleKeys.observeSettlingAfterWaking,
+        'How long settling takes after a waking',
+      );
     } else if (lateBeds || bedtimeLater) {
-      difficultyTitle = 'Bedtime is running later';
+      difficultyTitle = AppLocale.trStatic(
+        LocaleKeys.bedtimeRunningLater,
+        'Bedtime is running later',
+      );
       difficultyDetail = lateBeds
-          ? 'Bedtime was after 9:00 PM on ${current.lateBedCount} of ${current.nightCount} logged nights.'
-          : 'Median bedtime moved later than last week.';
-      recommendedChange = 'Start the wind-down a little earlier';
-      observeTarget = 'How the evening mood looks after an earlier wind-down';
+          ? AppLocale.trStatic(
+              LocaleKeys.bedtimeAfter9PmDetail,
+              'Bedtime was after 9:00 PM on ${current.lateBedCount} of ${current.nightCount} logged nights.',
+              namedArgs: <String, String>{
+                'lateCount': '${current.lateBedCount}',
+                'totalNights': '${current.nightCount}',
+              },
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.medianBedtimeLater,
+              'Median bedtime moved later than last week.',
+            );
+      recommendedChange = AppLocale.trStatic(
+        LocaleKeys.startWindDownEarlier,
+        'Start the wind-down a little earlier',
+      );
+      observeTarget = AppLocale.trStatic(
+        LocaleKeys.observeEveningMoodEarlier,
+        'How the evening mood looks after an earlier wind-down',
+      );
     } else if (tantrumsHarder || weekTantrumCount >= 3) {
-      difficultyTitle = 'Hard moments are still showing up';
+      difficultyTitle = AppLocale.trStatic(
+        LocaleKeys.hardMomentsStillShowing,
+        'Hard moments are still showing up',
+      );
       difficultyDetail = tantrumsHarder
-          ? 'Logged hard moments rose from $prevTantrumCount to $weekTantrumCount.'
-          : 'There were $weekTantrumCount hard moments logged this week.';
-      recommendedChange = 'Use one short, calm response plan';
-      observeTarget = 'What helps most when a hard moment starts';
+          ? AppLocale.trStatic(
+              LocaleKeys.hardMomentsRoseDetail,
+              'Logged hard moments rose from $prevTantrumCount to $weekTantrumCount.',
+              namedArgs: <String, String>{
+                'prev': '$prevTantrumCount',
+                'curr': '$weekTantrumCount',
+              },
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.hardMomentsCountDetail,
+              'There were $weekTantrumCount hard moments logged this week.',
+              namedArgs: <String, String>{'count': '$weekTantrumCount'},
+            );
+      recommendedChange = AppLocale.trStatic(
+        LocaleKeys.useShortCalmResponsePlan,
+        'Use one short, calm response plan',
+      );
+      observeTarget = AppLocale.trStatic(
+        LocaleKeys.observeWhatHelpsMost,
+        'What helps most when a hard moment starts',
+      );
     } else if (current.nightCount < 2) {
-      difficultyTitle = 'Sleep pattern still settling';
-      difficultyDetail =
-          'A few more night logs will make the weekly comparison clearer.';
-      recommendedChange = 'Keep logging bedtime and wake time';
-      observeTarget = 'Wake windows and evening energy';
+      difficultyTitle = AppLocale.trStatic(
+        LocaleKeys.sleepPatternStillSettling,
+        'Sleep pattern still settling',
+      );
+      difficultyDetail = AppLocale.trStatic(
+        LocaleKeys.moreNightLogsClearer,
+        'A few more night logs will make the weekly comparison clearer.',
+      );
+      recommendedChange = AppLocale.trStatic(
+        LocaleKeys.keepLoggingBedtimeWake,
+        'Keep logging bedtime and wake time',
+      );
+      observeTarget = AppLocale.trStatic(
+        LocaleKeys.observeWakeWindowsEnergy,
+        'Wake windows and evening energy',
+      );
     }
 
     if (current.nightCount >= 3 &&
         current.nightWakingCount >= (current.nightCount / 2).ceil()) {
-      patternTitle = 'Night waking shows up on most nights';
-      patternDetail =
-          '${current.nightWakingCount} of ${current.nightCount} logged nights included waking.';
+      patternTitle = AppLocale.trStatic(
+        LocaleKeys.nightWakingMostNightsTitle,
+        'Night waking shows up on most nights',
+      );
+      patternDetail = AppLocale.trStatic(
+        LocaleKeys.nightWakingCountOfTotal,
+        '${current.nightWakingCount} of ${current.nightCount} logged nights included waking.',
+        namedArgs: <String, String>{
+          'wakingCount': '${current.nightWakingCount}',
+          'totalNights': '${current.nightCount}',
+        },
+      );
     } else if (lateBeds) {
-      patternTitle = 'Later bedtimes are repeating';
-      patternDetail =
-          'Bedtime was after 9:00 PM on most of the nights you logged.';
+      patternTitle = AppLocale.trStatic(
+        LocaleKeys.laterBedtimesRepeating,
+        'Later bedtimes are repeating',
+      );
+      patternDetail = AppLocale.trStatic(
+        LocaleKeys.bedtimeAfter9PmMost,
+        'Bedtime was after 9:00 PM on most of the nights you logged.',
+      );
     } else if (bedtimeLater) {
-      patternTitle = 'Bedtime is later than last week';
-      patternDetail =
-          'Compared with the previous week, bedtime started later on logged nights.';
+      patternTitle = AppLocale.trStatic(
+        LocaleKeys.bedtimeLaterThanLastWeek,
+        'Bedtime is later than last week',
+      );
+      patternDetail = AppLocale.trStatic(
+        LocaleKeys.bedtimeStartedLaterLastWeek,
+        'Compared with the previous week, bedtime started later on logged nights.',
+      );
     } else if (weekTantrumCount >= 3) {
-      patternTitle = 'Hard moments are clustering this week';
-      patternDetail =
-          '$weekTantrumCount hard moments were logged across the week.';
+      patternTitle = AppLocale.trStatic(
+        LocaleKeys.hardMomentsClusteringWeek,
+        'Hard moments are clustering this week',
+      );
+      patternDetail = AppLocale.trStatic(
+        LocaleKeys.hardMomentsAcrossWeek,
+        '$weekTantrumCount hard moments were logged across the week.',
+        namedArgs: <String, String>{'count': '$weekTantrumCount'},
+      );
     } else if (current.nightCount >= 3 && current.nightWakingCount == 0) {
-      patternTitle = '$subject had quieter nights this week';
-      patternDetail = 'Logged nights stayed free of night waking.';
+      patternTitle = AppLocale.trStatic(
+        LocaleKeys.childQuieterNightsWeek,
+        '$subject had quieter nights this week',
+        namedArgs: <String, String>{'childName': subject},
+      );
+      patternDetail = AppLocale.trStatic(
+        LocaleKeys.nightsStayedFreeWaking,
+        'Logged nights stayed free of night waking.',
+      );
     }
 
     return _InsightPick(

@@ -1,3 +1,5 @@
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 
@@ -32,6 +34,9 @@ class BrainyEntryContext {
     final String name = (childName ?? '').trim().isNotEmpty
         ? childName!.trim()
         : 'your child';
+    final String displayChild = (childName ?? '').trim().isNotEmpty
+        ? childName!.trim()
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final StringBuffer attached = StringBuffer();
     attached.writeln('Calm Heads-Up for $name');
     attached.writeln('- Headline: $headline');
@@ -46,9 +51,16 @@ class BrainyEntryContext {
     }
 
     return extras(
-      topic: 'Calm Heads-Up',
-      initialChat:
-          'A harder evening window looks more likely ($windowStart–$windowEnd). What can I do to keep bedtime calm for $name?',
+      topic: AppLocale.trStatic(LocaleKeys.calmHeadsUpChip, 'Calm Heads-Up'),
+      initialChat: AppLocale.trStatic(
+        LocaleKeys.brainyHeadsUpPrompt,
+        'A harder evening window looks more likely ($windowStart–$windowEnd). What can I do to keep bedtime calm for $displayChild?',
+        namedArgs: <String, String>{
+          'windowStart': windowStart,
+          'windowEnd': windowEnd,
+          'childName': displayChild,
+        },
+      ),
       attachedContext: attached.toString(),
     );
   }
@@ -61,6 +73,9 @@ class BrainyEntryContext {
     final String name = (childName ?? '').trim().isNotEmpty
         ? childName!.trim()
         : 'your child';
+    final String displayChild = (childName ?? '').trim().isNotEmpty
+        ? childName!.trim()
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final StringBuffer attached = StringBuffer();
     attached.writeln('Calm Plan context for $name');
     if (windowLabel != null && windowLabel.trim().isNotEmpty) {
@@ -75,9 +90,12 @@ class BrainyEntryContext {
     }
 
     return extras(
-      topic: 'Calm Plan',
-      initialChat:
-          'Can you help me use a calming plan for $name during a hard moment?',
+      topic: AppLocale.trStatic(LocaleKeys.brainyTopicCalmPlan, 'Calm Plan'),
+      initialChat: AppLocale.trStatic(
+        LocaleKeys.brainyCalmPlanPrompt,
+        'Can you help me use a calming plan for $displayChild during a hard moment?',
+        namedArgs: <String, String>{'childName': displayChild},
+      ),
       attachedContext: attached.toString(),
     );
   }
@@ -90,6 +108,10 @@ class BrainyEntryContext {
     final String name = (effectiveChild?.childName ?? '').trim().isNotEmpty
         ? effectiveChild!.childName!.trim()
         : 'your child';
+    final String displayChild =
+        (effectiveChild?.childName ?? '').trim().isNotEmpty
+        ? effectiveChild!.childName!.trim()
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
     final StringBuffer attached = StringBuffer();
     attached.writeln('Programme fit question');
     attached.writeln('- Programme: $programmeName');
@@ -115,9 +137,18 @@ class BrainyEntryContext {
     }
 
     return extras(
-      topic: 'Sleep Journey',
-      initialChat:
-          'Can you help me understand if $programmeName fits our situation with $name?',
+      topic: AppLocale.trStatic(
+        LocaleKeys.brainyTopicSleepJourney,
+        'Sleep Journey',
+      ),
+      initialChat: AppLocale.trStatic(
+        LocaleKeys.brainySleepJourneyPrompt,
+        'Can you help me understand if $programmeName fits our situation with $displayChild?',
+        namedArgs: <String, String>{
+          'programmeName': programmeName,
+          'childName': displayChild,
+        },
+      ),
       attachedContext: attached.toString(),
     );
   }
@@ -125,15 +156,24 @@ class BrainyEntryContext {
   static Map<String, dynamic> fromMentorshipUnavailable({
     String? supportConcern,
   }) {
-    final String concern = (supportConcern ?? '').trim().isNotEmpty
+    final String rawConcern = (supportConcern ?? '').trim().isNotEmpty
         ? supportConcern!.trim()
         : 'guided parenting support while a mentor is unavailable';
+    final String displayConcern = (supportConcern ?? '').trim().isNotEmpty
+        ? supportConcern!.trim()
+        : AppLocale.trStatic(
+            LocaleKeys.brainyDefaultUnavailableConcern,
+            'guided parenting support while a mentor is unavailable',
+          );
     return extras(
-      topic: 'Support',
-      initialChat:
-          'A mentor is not available right now. Can you help with $concern?',
+      topic: AppLocale.trStatic(LocaleKeys.brainyTopicSupport, 'Support'),
+      initialChat: AppLocale.trStatic(
+        LocaleKeys.brainyMentorUnavailablePrompt,
+        'A mentor is not available right now. Can you help with $displayConcern?',
+        namedArgs: <String, String>{'concern': displayConcern},
+      ),
       attachedContext:
-          'Mentorship unavailable.\n- Parent support concern: $concern\n- Offer practical Brainy guidance while human support is unavailable.',
+          'Mentorship unavailable.\n- Parent support concern: $rawConcern\n- Offer practical Brainy guidance while human support is unavailable.',
     );
   }
 
@@ -142,7 +182,10 @@ class BrainyEntryContext {
     String? attachedSummary,
   }) {
     return extras(
-      topic: 'Weekly Review',
+      topic: AppLocale.trStatic(
+        LocaleKeys.journeyWeeklyReviewChip,
+        'Weekly Review',
+      ),
       initialChat: prompt,
       attachedContext: attachedSummary,
     );
@@ -153,7 +196,10 @@ class BrainyEntryContext {
     String? attachedSummary,
   }) {
     return extras(
-      topic: 'Harder Week Support',
+      topic: AppLocale.trStatic(
+        LocaleKeys.brainyTopicHarderWeek,
+        'Harder Week Support',
+      ),
       initialChat: prompt,
       attachedContext: attachedSummary,
     );
@@ -161,9 +207,14 @@ class BrainyEntryContext {
 
   static Map<String, dynamic> gettingStarted() {
     return extras(
-      topic: 'Getting Started',
-      initialChat:
-          "I'm new here and want to understand how Loving Brain works for my child.",
+      topic: AppLocale.trStatic(
+        LocaleKeys.brainyTopicGettingStarted,
+        'Getting Started',
+      ),
+      initialChat: AppLocale.trStatic(
+        LocaleKeys.brainyGettingStartedPrompt,
+        "I'm new here and want to understand how Loving Brain works for my child.",
+      ),
       attachedContext:
           'Parent is opening Brainy from Today with little or no logged pattern yet.',
     );

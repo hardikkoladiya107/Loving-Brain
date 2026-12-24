@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 /// TantrumLogModel stores meltdown/tantrum records under `children/{childId}/tantrum_logs`.
 class TantrumLogModel {
@@ -58,6 +60,92 @@ class TantrumLogModel {
       childId: childId ?? this.childId,
       createdAt: createdAt ?? this.createdAt,
     );
+  }
+
+  static String localizeTrigger(String raw) {
+    switch (raw.trim()) {
+      case 'Tired':
+        return AppLocale.trStatic(LocaleKeys.parentStateTired, 'Tired');
+      case 'Hungry':
+        return AppLocale.trStatic(LocaleKeys.beforeOptHungry, 'Hungry');
+      case 'Change in routine':
+        return AppLocale.trStatic(
+          LocaleKeys.beforeOptChangeInRoutine,
+          'Change in routine',
+        );
+      case 'Wanted something':
+        return AppLocale.trStatic(
+          LocaleKeys.beforeOptWantedSomething,
+          'Wanted something',
+        );
+      case 'Not sure':
+        return AppLocale.trStatic(LocaleKeys.notSureOption, 'Not sure');
+      case 'Tiredness':
+        return AppLocale.trStatic(LocaleKeys.triggerTiredness, 'Tiredness');
+      case 'Hunger':
+        return AppLocale.trStatic(LocaleKeys.triggerHunger, 'Hunger');
+      case 'Transitions':
+        return AppLocale.trStatic(
+          LocaleKeys.triggerTransitions,
+          'Transitions',
+        );
+      case 'Overstimulation':
+        return AppLocale.trStatic(
+          LocaleKeys.triggerOverstimulation,
+          'Overstimulation',
+        );
+      case 'Routine change':
+        return AppLocale.trStatic(
+          LocaleKeys.triggerRoutineChange,
+          'Routine change',
+        );
+      default:
+        return raw;
+    }
+  }
+
+  static String localizeWhatHelped(String raw) {
+    switch (raw.trim()) {
+      case 'Holding close':
+        return AppLocale.trStatic(
+          LocaleKeys.strategyHoldingClose,
+          'Holding close',
+        );
+      case 'Quiet space':
+        return AppLocale.trStatic(LocaleKeys.strategyQuietSpace, 'Quiet space');
+      case 'Distraction':
+        return AppLocale.trStatic(LocaleKeys.strategyDistraction, 'Distraction');
+      case 'Giving time':
+        return AppLocale.trStatic(
+          LocaleKeys.helpedOptGivingTime,
+          'Giving time',
+        );
+      case 'Nothing yet':
+        return AppLocale.trStatic(
+          LocaleKeys.helpedOptNothingYet,
+          'Nothing yet',
+        );
+      case 'Waiting it out':
+        return AppLocale.trStatic(
+          LocaleKeys.strategyWaitingItOut,
+          'Waiting it out',
+        );
+      case 'Lowering stimulation':
+        return AppLocale.trStatic(
+          LocaleKeys.strategyLoweringStimulation,
+          'Lowering stimulation',
+        );
+      case 'Quiet connection':
+        return AppLocale.trStatic(
+          LocaleKeys.strategyQuietConnection,
+          'Quiet connection',
+        );
+      case 'Not sure':
+      case 'not sure':
+        return AppLocale.trStatic(LocaleKeys.notSureOption, 'Not sure');
+      default:
+        return raw;
+    }
   }
 
   Map<String, dynamic> toMap() => <String, dynamic>{

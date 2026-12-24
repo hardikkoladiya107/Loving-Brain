@@ -72,7 +72,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
       case 'Caregiver':
         return AppLocale.tr(context, LocaleKeys.roleCaregiver, 'Caregiver');
       case 'Other':
-        return AppLocale.tr(context, LocaleKeys.other, 'Other');
+        return AppLocale.tr(context, LocaleKeys.otherLabel, 'Other');
       default:
         return rawRole;
     }
@@ -162,7 +162,9 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
         );
       }
       if (p.canViewMentorSummaries) {
-        parts.add('mentor');
+        parts.add(
+          AppLocale.tr(context, LocaleKeys.mentorAccessLabel, 'mentor'),
+        );
       }
       if (parts.isNotEmpty) {
         final String summary = parts.join(', ');

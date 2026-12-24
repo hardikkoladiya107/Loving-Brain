@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -94,7 +94,12 @@ class ExperimentRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -124,15 +129,29 @@ class ExperimentRepo {
         await TodayLogRepo.instance.addTimelineEvent(
           childId: childId,
           type: 'experiment',
-          title: 'Started trying: ${experiment.changeTitle}',
-          subtitle: 'Observing: ${experiment.observeTarget}',
+          title: AppLocale.trStatic(
+            LocaleKeys.startedTryingPrefix,
+            'Started trying: ${experiment.changeTitle}',
+            namedArgs: <String, String>{'title': experiment.changeTitle},
+          ),
+          subtitle: AppLocale.trStatic(
+            LocaleKeys.observingPrefix,
+            'Observing: ${experiment.observeTarget}',
+            namedArgs: <String, String>{'target': experiment.observeTarget},
+          ),
         );
       } catch (_) {}
 
       return ApiResultStatus.data(data: docId);
     } on FirebaseException catch (e) {
       return ApiResultStatus.error(
-        error: Exception(e.message ?? LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.somethingWentWrong,
+                'Something went wrong',
+              ),
+        ),
       );
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -148,7 +167,12 @@ class ExperimentRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -163,7 +187,12 @@ class ExperimentRepo {
               .doc(experimentId)
               .update(<String, dynamic>{
                 'status': 'ended_early',
-                'resultNote': reason ?? 'Ended before 7-day review',
+                'resultNote':
+                    reason ??
+                    AppLocale.trStatic(
+                      LocaleKeys.endedBefore7DayReview,
+                      'Ended before 7-day review',
+                    ),
                 'updatedAt': FieldValue.serverTimestamp(),
               });
           wrote = true;
@@ -179,14 +208,24 @@ class ExperimentRepo {
       if (cached != null) {
         _cachedActiveExperiments[childId] = cached.copyWith(
           status: 'ended_early',
-          resultNote: reason ?? 'Ended before 7-day review',
+          resultNote:
+              reason ??
+              AppLocale.trStatic(
+                LocaleKeys.endedBefore7DayReview,
+                'Ended before 7-day review',
+              ),
         );
         wrote = true;
       }
 
       if (!wrote) {
         return ApiResultStatus.error(
-          error: Exception('Could not finish this experiment right now.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.couldNotCompleteExperiment,
+              'Could not complete this experiment right now.',
+            ),
+          ),
         );
       }
 
@@ -194,8 +233,16 @@ class ExperimentRepo {
         await TodayLogRepo.instance.addTimelineEvent(
           childId: childId,
           type: 'experiment',
-          title: 'Finished experiment early',
-          subtitle: reason ?? 'Reviewed early with family',
+          title: AppLocale.trStatic(
+            LocaleKeys.finishedExperimentEarly,
+            'Finished experiment early',
+          ),
+          subtitle:
+              reason ??
+              AppLocale.trStatic(
+                LocaleKeys.reviewedEarlyWithFamily,
+                'Reviewed early with family',
+              ),
         );
       } catch (_) {}
 
@@ -214,7 +261,12 @@ class ExperimentRepo {
     try {
       if (childId.trim().isEmpty) {
         return ApiResultStatus.error(
-          error: Exception(LocaleKeys.pleaseSelectChildFirst.tr()),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.pleaseSelectChildFirst,
+              'Please select a child profile first.',
+            ),
+          ),
         );
       }
 
@@ -229,7 +281,12 @@ class ExperimentRepo {
               .doc(experimentId)
               .update(<String, dynamic>{
                 'status': 'completed',
-                'resultNote': resultNote ?? 'Completed full 7-day review',
+                'resultNote':
+                    resultNote ??
+                    AppLocale.trStatic(
+                      LocaleKeys.completedFull7DayReview,
+                      'Completed full 7-day review',
+                    ),
                 'updatedAt': FieldValue.serverTimestamp(),
               });
           wrote = true;
@@ -244,14 +301,24 @@ class ExperimentRepo {
       if (cached != null) {
         _cachedActiveExperiments[childId] = cached.copyWith(
           status: 'completed',
-          resultNote: resultNote ?? 'Completed full 7-day review',
+          resultNote:
+              resultNote ??
+              AppLocale.trStatic(
+                LocaleKeys.completedFull7DayReview,
+                'Completed full 7-day review',
+              ),
         );
         wrote = true;
       }
 
       if (!wrote) {
         return ApiResultStatus.error(
-          error: Exception('Could not complete this experiment right now.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.couldNotCompleteExperiment,
+              'Could not complete this experiment right now.',
+            ),
+          ),
         );
       }
 
@@ -259,8 +326,13 @@ class ExperimentRepo {
         await TodayLogRepo.instance.addTimelineEvent(
           childId: childId,
           type: 'experiment',
-          title: 'Completed weekly experiment',
-          subtitle: resultNote ?? 'Held for 7 days',
+          title: AppLocale.trStatic(
+            LocaleKeys.completedWeeklyExperiment,
+            'Completed weekly experiment',
+          ),
+          subtitle:
+              resultNote ??
+              AppLocale.trStatic(LocaleKeys.heldFor7Days, 'Held for 7 days'),
         );
       } catch (_) {}
 

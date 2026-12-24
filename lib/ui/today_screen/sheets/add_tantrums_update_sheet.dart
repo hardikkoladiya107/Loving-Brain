@@ -5,7 +5,8 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_choice_chip.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:intl/intl.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/snack_bar.dart';
@@ -58,7 +59,11 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
       );
       if (dt.isAfter(now)) {
         showSnackBar(
-          message: "Please choose a time that isn't in the future.",
+          message: AppLocale.tr(
+            context,
+            LocaleKeys.chooseTimeNotFutureError,
+            "Please choose a time that isn't in the future.",
+          ),
           type: SnackBarType.ERROR,
         );
         return;
@@ -70,12 +75,13 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<String> triggers = <String>[
-      "Hunger",
-      "Tiredness",
-      "Transition",
-      "Unknown",
-    ];
+    final List<({String canonical, String labelKey})> triggers =
+        const <({String canonical, String labelKey})>[
+          (canonical: 'Hunger', labelKey: LocaleKeys.triggerHunger),
+          (canonical: 'Tiredness', labelKey: LocaleKeys.triggerTiredness),
+          (canonical: 'Transition', labelKey: LocaleKeys.triggerTransition),
+          (canonical: 'Unknown', labelKey: LocaleKeys.triggerUnknown),
+        ];
 
     return BlocConsumer<TodayCubit, TodayState>(
       listener: (BuildContext context, TodayState state) {
@@ -87,7 +93,11 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
             navigator.pop();
             if (data == 'offline_queued') {
               showSnackBar(
-                message: "Saved offline. Will sync when reconnected.",
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.savedOfflineWillSync,
+                  'Saved offline. Will sync when reconnected.',
+                ),
                 type: SnackBarType.SUCCESS,
               );
             } else if (state.didForecastChangeSignificantly &&
@@ -96,23 +106,43 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                 rootContext,
                 title: state.instantResultTitle.isNotEmpty
                     ? state.instantResultTitle
-                    : 'A harder window may be more likely',
+                    : AppLocale.tr(
+                        rootContext,
+                        LocaleKeys.harderWindowLikelyHeadline,
+                        'A harder window may be more likely',
+                      ),
                 reason: state.forecastChangeReason.isNotEmpty
                     ? state.forecastChangeReason
-                    : 'Recent patterns updated the challenging window.',
+                    : AppLocale.tr(
+                        rootContext,
+                        LocaleKeys.recentPatternsUpdatedWindow,
+                        'Recent patterns updated the challenging window.',
+                      ),
                 action: state.instantResultAction.isNotEmpty
                     ? state.instantResultAction
-                    : 'Explore Calm Plan',
+                    : AppLocale.tr(
+                        rootContext,
+                        LocaleKeys.exploreCalmPlanButton,
+                        'Explore Calm Plan',
+                      ),
                 actionSubtitle: state.instantResultActionSubtitle.isNotEmpty
                     ? state.instantResultActionSubtitle
-                    : 'Strategies for the upcoming challenging window.',
+                    : AppLocale.tr(
+                        rootContext,
+                        LocaleKeys.strategiesChallengingWindow,
+                        'Strategies for the upcoming challenging window.',
+                      ),
                 onActionTap: () {
                   router.push(RoutePaths.calmPlan);
                 },
               );
             } else {
               showSnackBar(
-                message: LocaleKeys.tantrumSavedQuietly.tr(),
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.tantrumSavedQuietly,
+                  'Logged. No judgment — just one more piece of the picture.',
+                ),
                 type: SnackBarType.SUCCESS,
               );
             }
@@ -166,15 +196,28 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                         ],
                       ),
                       12.spaceH,
-                      "Tantrum update".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.tantrumUpdateSheetTitle,
+                        'Tantrum update',
+                      ).appText(
                         fontSize: 28,
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
                       24.spaceH,
                       _buildTextInput(
-                        label: "WHAT HAPPENED",
-                        hint: "Refused to leave the park",
+                        context: context,
+                        label: AppLocale.tr(
+                          context,
+                          LocaleKeys.whatHappenedUpper,
+                          'WHAT HAPPENED',
+                        ),
+                        hint: AppLocale.tr(
+                          context,
+                          LocaleKeys.refusedLeaveParkHint,
+                          'Refused to leave the park',
+                        ),
                         isError: isWhatHappenedError,
                         onChanged: (String val) => context
                             .read<TodayCubit>()
@@ -183,13 +226,21 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                       16.spaceH,
                       _buildTimePickerInput(
                         context: context,
-                        label: "APPROXIMATE TIME",
+                        label: AppLocale.tr(
+                          context,
+                          LocaleKeys.approximateTimeUpper,
+                          'APPROXIMATE TIME',
+                        ),
                         time: state.tantrumTime,
                         isError: isTimeError,
                         onTap: () => _pickTime(context),
                       ),
                       24.spaceH,
-                      "INTENSITY".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.intensityUpper,
+                        'INTENSITY',
+                      ).appText(
                         color: secondaryColor,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -215,12 +266,24 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          "Mild".appText(color: greyColor, fontSize: 12),
-                          "Intense".appText(color: greyColor, fontSize: 12),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.intensityMild,
+                            'Mild',
+                          ).appText(color: greyColor, fontSize: 12),
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.intensityIntense,
+                            'Intense',
+                          ).appText(color: greyColor, fontSize: 12),
                         ],
                       ),
                       24.spaceH,
-                      "POSSIBLE TRIGGER (OPTIONAL)".appText(
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.possibleTriggerOptionalUpper,
+                        'POSSIBLE TRIGGER (OPTIONAL)',
+                      ).appText(
                         color: secondaryColor,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -232,22 +295,36 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                         spacing: 8.w,
                         runSpacing: 10.h,
                         children: List.generate(triggers.length, (int index) {
-                          final String trigger = triggers[index];
+                          final ({String canonical, String labelKey}) trigger =
+                              triggers[index];
                           final bool isSelected = state.selectedTantrumTriggers
-                              .contains(trigger);
+                              .contains(trigger.canonical);
                           return AppChoiceChip(
-                            label: trigger,
+                            label: AppLocale.tr(
+                              context,
+                              trigger.labelKey,
+                              trigger.canonical,
+                            ),
                             isSelected: isSelected,
                             onTap: () => context
                                 .read<TodayCubit>()
-                                .toggleTantrumTrigger(trigger),
+                                .toggleTantrumTrigger(trigger.canonical),
                           );
                         }),
                       ),
                       24.spaceH,
                       _buildTextInput(
-                        label: "WHAT HELPED (OPTIONAL)",
-                        hint: "Holding them close",
+                        context: context,
+                        label: AppLocale.tr(
+                          context,
+                          LocaleKeys.whatHelpedOptionalUpper,
+                          'WHAT HELPED (OPTIONAL)',
+                        ),
+                        hint: AppLocale.tr(
+                          context,
+                          LocaleKeys.holdingThemCloseHint,
+                          'Holding them close',
+                        ),
                         isError: false,
                         icon: Icons.description_outlined,
                         onChanged: (String val) => context
@@ -257,7 +334,11 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                       24.spaceH,
                       AppButton(
                         isLoading: state.isLoading,
-                        title: "Save update",
+                        title: AppLocale.tr(
+                          context,
+                          LocaleKeys.saveUpdateBtn,
+                          'Save update',
+                        ),
                         onTap: () {
                           if (state.tantrumWhatHappened.trim().isEmpty ||
                               state.tantrumTime == null) {
@@ -289,6 +370,7 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
   }
 
   Widget _buildTextInput({
+    required BuildContext context,
     required String label,
     required String hint,
     required bool isError,
@@ -359,12 +441,18 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
         ),
         if (isError) ...[
           4.spaceH,
-          (errorText ?? "This field is required").appText(
-            fontSize: 12,
-            color: Colors.red,
-            fontWeight: FontWeight.w500,
-            textAlign: TextAlign.start,
-          ),
+          (errorText ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.thisFieldIsRequired,
+                    'This field is required',
+                  ))
+              .appText(
+                fontSize: 12,
+                color: Colors.red,
+                fontWeight: FontWeight.w500,
+                textAlign: TextAlign.start,
+              ),
         ],
       ],
     );
@@ -414,12 +502,19 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: (time ?? "Select approximate time").appText(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: time == null ? greyColor4 : greyColor9,
-                        textAlign: TextAlign.start,
-                      ),
+                      child:
+                          (time ??
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.selectApproximateTime,
+                                    'Select approximate time',
+                                  ))
+                              .appText(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: time == null ? greyColor4 : greyColor9,
+                                textAlign: TextAlign.start,
+                              ),
                     ),
                     8.spaceW,
                     Icon(
@@ -435,7 +530,13 @@ class AddTantrumsUpdateSheet extends StatelessWidget {
         ),
         if (isError) ...[
           4.spaceH,
-          (errorText ?? "Please select an approximate time").appText(
+          (errorText ??
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.pleaseSelectApproximateTimeError,
+                    'Please select an approximate time',
+                  ))
+              .appText(
             fontSize: 12,
             color: Colors.red,
             fontWeight: FontWeight.w500,

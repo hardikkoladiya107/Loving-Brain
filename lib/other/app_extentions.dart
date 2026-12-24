@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 /// Clamps [date] safely between [first] and [last] so `showDatePicker` never
 /// throws an out-of-range assertion error on stale or future dates.
@@ -108,22 +110,45 @@ extension DateTimeAgo on DateTime {
     final Duration diff = DateTime.now().difference(this);
 
     if (diff.inSeconds < 60) {
-      return "just now";
+      return AppLocale.trStatic(
+        LocaleKeys.justNowLabel,
+        'Just now',
+      ).toLowerCase();
     } else if (diff.inMinutes < 60) {
       final int m = diff.inMinutes;
-      return "$m minute${m == 1 ? '' : 's'} ago";
+      return AppLocale.trStatic(
+        m == 1 ? LocaleKeys.timeAgoMinuteOne : LocaleKeys.timeAgoMinutes,
+        "$m minute${m == 1 ? '' : 's'} ago",
+        namedArgs: <String, String>{if (m != 1) 'count': '$m'},
+      );
     } else if (diff.inHours < 24) {
       final int h = diff.inHours;
-      return "$h hour${h == 1 ? '' : 's'} ago";
+      return AppLocale.trStatic(
+        h == 1 ? LocaleKeys.timeAgoHourOne : LocaleKeys.timeAgoHours,
+        "$h hour${h == 1 ? '' : 's'} ago",
+        namedArgs: <String, String>{if (h != 1) 'count': '$h'},
+      );
     } else if (diff.inDays < 30) {
       final int d = diff.inDays;
-      return "$d day${d == 1 ? '' : 's'} ago";
+      return AppLocale.trStatic(
+        d == 1 ? LocaleKeys.timeAgoDayOne : LocaleKeys.timeAgoDays,
+        "$d day${d == 1 ? '' : 's'} ago",
+        namedArgs: <String, String>{if (d != 1) 'count': '$d'},
+      );
     } else if (diff.inDays < 365) {
       final int m = (diff.inDays / 30).floor();
-      return "$m month${m == 1 ? '' : 's'} ago";
+      return AppLocale.trStatic(
+        m == 1 ? LocaleKeys.timeAgoMonthOne : LocaleKeys.timeAgoMonths,
+        "$m month${m == 1 ? '' : 's'} ago",
+        namedArgs: <String, String>{if (m != 1) 'count': '$m'},
+      );
     } else {
       final int y = (diff.inDays / 365).floor();
-      return "$y year${y == 1 ? '' : 's'} ago";
+      return AppLocale.trStatic(
+        y == 1 ? LocaleKeys.timeAgoYearOne : LocaleKeys.timeAgoYears,
+        "$y year${y == 1 ? '' : 's'} ago",
+        namedArgs: <String, String>{if (y != 1) 'count': '$y'},
+      );
     }
   }
 }

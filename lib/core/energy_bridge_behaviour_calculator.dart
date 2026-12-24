@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/age_utils.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
@@ -125,7 +127,7 @@ class EnergyBridgeBehaviourCalculator {
     final String? rawName = childModel?.childName?.trim();
     final String childName = (rawName != null && rawName.isNotEmpty)
         ? rawName
-        : 'your child';
+        : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
     final int childAgeMonths = AgeUtils.resolvedAgeInMonths(
       dob: childModel?.childDob,
@@ -139,6 +141,8 @@ class EnergyBridgeBehaviourCalculator {
     // Context = mood or onboarding difficult-time — never enough alone (Doc 03 §3).
     final List<String> primarySignals = <String>[];
     final List<String> contextSignals = <String>[];
+    bool hasShortNap = false;
+    bool hasLateAfternoon = false;
 
     final List<SleepLogModel> sortedSleep = List<SleepLogModel>.from(sleepLogs)
       ..sort(
@@ -169,20 +173,38 @@ class EnergyBridgeBehaviourCalculator {
             recentNap.durationMinutes ??
             recentNap.wakeTime.difference(recentNap.bedTime).inMinutes;
         if (napDur > 0 && napDur < 45) {
-          primarySignals.add('a short nap');
+          hasShortNap = true;
+          primarySignals.add(
+            AppLocale.trStatic(LocaleKeys.signalShortNap, 'a short nap'),
+          );
         }
         final int hoursAwake = now.difference(recentNap.wakeTime).inHours;
-        if (hoursAwake >= 4 && !primarySignals.contains('a short nap')) {
-          primarySignals.add('extended wake window');
+        if (hoursAwake >= 4 && !hasShortNap) {
+          primarySignals.add(
+            AppLocale.trStatic(
+              LocaleKeys.signalExtendedWakeWindow,
+              'extended wake window',
+            ),
+          );
         }
       } else {
         final SleepLogModel latestSleep = sortedSleep.first;
         final int hoursAwake = now.difference(latestSleep.wakeTime).inHours;
         if (hoursAwake >= 4 && hoursAwake <= 24) {
-          primarySignals.add('extended wake window');
+          primarySignals.add(
+            AppLocale.trStatic(
+              LocaleKeys.signalExtendedWakeWindow,
+              'extended wake window',
+            ),
+          );
         }
         if (latestSleep.isNightWaking && hoursAwake <= 24) {
-          primarySignals.add('disrupted night sleep');
+          primarySignals.add(
+            AppLocale.trStatic(
+              LocaleKeys.signalDisruptedNightSleep,
+              'disrupted night sleep',
+            ),
+          );
         }
       }
     }
@@ -197,7 +219,12 @@ class EnergyBridgeBehaviourCalculator {
       if (!latestMood.logTime.isAfter(now) &&
           now.difference(latestMood.logTime).inHours <= 12 &&
           latestMood.childMoodIndex <= 2) {
-        contextSignals.add('fussy emotional state');
+        contextSignals.add(
+          AppLocale.trStatic(
+            LocaleKeys.signalFussyEmotionalState,
+            'fussy emotional state',
+          ),
+        );
       }
     }
 
@@ -210,7 +237,13 @@ class EnergyBridgeBehaviourCalculator {
           (diffTimes.contains('Evening') ||
               diffTimes.contains('Late afternoon') ||
               diffTimes.contains('Bedtime'))) {
-        contextSignals.add('late afternoon transition rhythm');
+        hasLateAfternoon = true;
+        contextSignals.add(
+          AppLocale.trStatic(
+            LocaleKeys.signalLateAfternoonTransition,
+            'late afternoon transition rhythm',
+          ),
+        );
       }
     }
 
@@ -223,9 +256,13 @@ class EnergyBridgeBehaviourCalculator {
           eveningTantrumCount++;
         }
       }
-      if (eveningTantrumCount >= 2 &&
-          !contextSignals.contains('late afternoon transition rhythm')) {
-        primarySignals.add('recurring afternoon pattern');
+      if (eveningTantrumCount >= 2 && !hasLateAfternoon) {
+        primarySignals.add(
+          AppLocale.trStatic(
+            LocaleKeys.signalRecurringAfternoonPattern,
+            'recurring afternoon pattern',
+          ),
+        );
       }
     }
 
@@ -239,7 +276,9 @@ class EnergyBridgeBehaviourCalculator {
       final TantrumLogModel latestTantrum = sortedTantrums.first;
       if (now.difference(latestTantrum.timestamp).inHours < 12 &&
           latestTantrum.triggers.contains('Hunger')) {
-        primarySignals.add('hunger context');
+        primarySignals.add(
+          AppLocale.trStatic(LocaleKeys.signalHungerContext, 'hunger context'),
+        );
       }
     }
 
@@ -270,19 +309,31 @@ class EnergyBridgeBehaviourCalculator {
     if (!hasPersonalLogs) {
       confidenceTier = ConfidenceTier.none;
       confidenceDots = 0;
-      confidenceLabel = 'General guide';
+      confidenceLabel = AppLocale.trStatic(
+        LocaleKeys.confidenceGeneralGuide,
+        'General guide',
+      );
     } else if (tantrumLogs.length <= 2) {
       confidenceTier = ConfidenceTier.low;
       confidenceDots = 1;
-      confidenceLabel = 'Confidence: low';
+      confidenceLabel = AppLocale.trStatic(
+        LocaleKeys.confidenceLowBadge,
+        'Confidence: low',
+      );
     } else if (tantrumLogs.length < 10) {
       confidenceTier = ConfidenceTier.moderate;
       confidenceDots = 2;
-      confidenceLabel = 'Confidence: moderate';
+      confidenceLabel = AppLocale.trStatic(
+        LocaleKeys.confidenceModerateBadge,
+        'Confidence: moderate',
+      );
     } else {
       confidenceTier = ConfidenceTier.high;
       confidenceDots = 3;
-      confidenceLabel = 'Confidence: high';
+      confidenceLabel = AppLocale.trStatic(
+        LocaleKeys.confidenceHighBadge,
+        'Confidence: high',
+      );
     }
 
     // 4. Health log caveats (safety boundary)
@@ -298,17 +349,29 @@ class EnergyBridgeBehaviourCalculator {
           !latestHealth.timestamp.isAfter(now) &&
           now.difference(latestHealth.timestamp).inHours < 48;
       if (isRecentHealth) {
-        healthCaveat =
-            'Recent health symptoms noted (${latestHealth.issues.join(", ")}). Behaviour predictions are less predictable during illness.';
+        final String localizedIssues = latestHealth.issues
+            .map(HealthLogModel.localizeIssue)
+            .join(', ');
+        healthCaveat = AppLocale.trStatic(
+          LocaleKeys.behaviourHealthCaveat,
+          'Recent health symptoms noted ($localizedIssues). Behaviour predictions are less predictable during illness.',
+          namedArgs: <String, String>{'issues': localizedIssues},
+        );
         // Downgrade confidence tier by 1
         if (confidenceTier == ConfidenceTier.high) {
           confidenceTier = ConfidenceTier.moderate;
           confidenceDots = 2;
-          confidenceLabel = 'Confidence: moderate';
+          confidenceLabel = AppLocale.trStatic(
+            LocaleKeys.confidenceModerateBadge,
+            'Confidence: moderate',
+          );
         } else if (confidenceTier == ConfidenceTier.moderate) {
           confidenceTier = ConfidenceTier.low;
           confidenceDots = 1;
-          confidenceLabel = 'Confidence: low';
+          confidenceLabel = AppLocale.trStatic(
+            LocaleKeys.confidenceLowBadge,
+            'Confidence: low',
+          );
         }
       }
     }
@@ -330,46 +393,97 @@ class EnergyBridgeBehaviourCalculator {
     final String headline;
     final String reason;
     if (signals.length >= 2) {
-      headline = 'A harder window may be more likely';
-      reason =
-          'Between $windowStart and $windowEnd — ${signals[0]} and ${signals[1]} today.';
+      headline = AppLocale.trStatic(
+        LocaleKeys.harderWindowLikelyHeadline,
+        'A harder window may be more likely',
+      );
+      reason = AppLocale.trStatic(
+        LocaleKeys.harderWindowBetweenReason,
+        'Between $windowStart and $windowEnd — ${signals[0]} and ${signals[1]} today.',
+        namedArgs: <String, String>{
+          'windowStart': windowStart,
+          'windowEnd': windowEnd,
+          'signalOne': signals[0],
+          'signalTwo': signals[1],
+        },
+      );
     } else if (signals.length == 1) {
-      headline = 'Still learning $childName\'s pattern';
-      reason =
-          'One context signal noted (${signals.first}), but not enough combined patterns for a predictive heads-up.';
+      headline = AppLocale.trStatic(
+        LocaleKeys.stillLearningChildPattern,
+        'Still learning $childName\'s pattern',
+        namedArgs: <String, String>{'childName': childName},
+      );
+      reason = AppLocale.trStatic(
+        LocaleKeys.oneSignalNotEnoughReason,
+        'One context signal noted (${signals.first}), but not enough combined patterns for a predictive heads-up.',
+        namedArgs: <String, String>{'signal': signals.first},
+      );
     } else {
       headline = hasPersonalLogs
-          ? 'Still learning $childName\'s pattern'
-          : 'General guide for $childName';
-      reason =
-          'Not enough recent updates to identify a harder window today. Log updates when difficult moments happen to personalise.';
+          ? AppLocale.trStatic(
+              LocaleKeys.stillLearningChildPattern,
+              'Still learning $childName\'s pattern',
+              namedArgs: <String, String>{'childName': childName},
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.generalGuideForChild,
+              'General guide for $childName',
+              namedArgs: <String, String>{'childName': childName},
+            );
+      reason = AppLocale.trStatic(
+        LocaleKeys.notEnoughUpdatesReason,
+        'Not enough recent updates to identify a harder window today. Log updates when difficult moments happen to personalise.',
+      );
     }
 
     // 7. Generate Tailored Calm Plan Actions
     final List<CalmPlanAction> actions = <CalmPlanAction>[
-      const CalmPlanAction(
+      CalmPlanAction(
         stepNumber: '1',
-        title: 'Lower stimulation now',
-        description:
-            'Dim the room, turn off background noise, and pause high-energy play.',
+        title: AppLocale.trStatic(
+          LocaleKeys.calmActionLowerStimTitle,
+          'Lower stimulation now',
+        ),
+        description: AppLocale.trStatic(
+          LocaleKeys.calmActionLowerStimDesc,
+          'Dim the room, turn off background noise, and pause high-energy play.',
+        ),
       ),
       CalmPlanAction(
         stepNumber: '2',
-        title: 'Offer a quiet, familiar activity',
-        description:
-            'Choose something $childName already knows well — soft books or gentle stacking.',
+        title: AppLocale.trStatic(
+          LocaleKeys.calmActionQuietActivityTitle,
+          'Offer a quiet, familiar activity',
+        ),
+        description: AppLocale.trStatic(
+          LocaleKeys.calmActionQuietActivityDesc,
+          'Choose something $childName already knows well — soft books or gentle stacking.',
+          namedArgs: <String, String>{'childName': childName},
+        ),
       ),
       CalmPlanAction(
         stepNumber: '3',
-        title: 'Stay close and steady',
-        description:
-            'Your calm physical presence is the clearest safety signal $childName can borrow.',
+        title: AppLocale.trStatic(
+          LocaleKeys.calmActionStayCloseTitle,
+          'Stay close and steady',
+        ),
+        description: AppLocale.trStatic(
+          LocaleKeys.calmActionStayCloseDesc,
+          'Your calm physical presence is the clearest safety signal $childName can borrow.',
+          namedArgs: <String, String>{'childName': childName},
+        ),
       ),
     ];
 
-    const String avoidTitle = "Don't introduce a new demand right now";
-    final String avoidSubtitle =
-        'Requests, transitions, and boundary debates can wait until $childName has completely settled.';
+    final String avoidTitle = AppLocale.trStatic(
+      LocaleKeys.calmActionNoDemandTitle,
+      "Don't introduce a new demand right now",
+    );
+    final String avoidSubtitle = AppLocale.trStatic(
+      LocaleKeys.calmActionNoDemandDesc,
+      'Requests, transitions, and boundary debates can wait until $childName has completely settled.',
+      namedArgs: <String, String>{'childName': childName},
+    );
 
     return BehaviourForecastResult(
       riskLevel: riskLevel,
@@ -465,12 +579,18 @@ class EnergyBridgeBehaviourCalculator {
     if (logs.isEmpty) {
       return BehaviourPatternSummary(
         totalTantrums: 0,
-        mostCommonTimeWindow: 'Still learning',
+        mostCommonTimeWindow: AppLocale.trStatic(
+          LocaleKeys.stillLearningShort,
+          'Still learning',
+        ),
         topTriggers: const <String>[],
         topHelpedStrategies: const <String>[],
         averageIntensity: 0.0,
-        insightText:
-            'Start logging difficult moments to uncover $childName\'s personal pattern and effective strategies.',
+        insightText: AppLocale.trStatic(
+          LocaleKeys.startLoggingBehaviourHint,
+          'Start logging difficult moments to uncover $childName\'s personal pattern and effective strategies.',
+          namedArgs: <String, String>{'childName': childName},
+        ),
       );
     }
 
@@ -517,16 +637,27 @@ class EnergyBridgeBehaviourCalculator {
         : 0.5;
 
     final String primaryTrigger = sortedTriggers.isNotEmpty
-        ? sortedTriggers.first
-        : 'tiredness';
+        ? TantrumLogModel.localizeTrigger(sortedTriggers.first)
+        : AppLocale.trStatic(
+            LocaleKeys.defaultTriggerTirednessLower,
+            'tiredness',
+          );
     final String primaryHelped = sortedHelped.isNotEmpty
-        ? sortedHelped.first
-        : 'calm presence';
+        ? TantrumLogModel.localizeWhatHelped(sortedHelped.first)
+        : AppLocale.trStatic(
+            LocaleKeys.defaultHelpedCalmPresence,
+            'calm presence',
+          );
 
     // Calculate time window from actual logged timestamps
-    String resolvedTimeWindow = 'Still learning';
+    String resolvedTimeWindow = AppLocale.trStatic(
+      LocaleKeys.stillLearningShort,
+      'Still learning',
+    );
     if (logs.isNotEmpty) {
-      final List<int> hours = logs.map((l) => l.timestamp.hour).toList();
+      final List<int> hours = logs
+          .map((TantrumLogModel l) => l.timestamp.hour)
+          .toList();
       hours.sort();
       final int medianHour = hours[hours.length ~/ 2];
       final int startHour = medianHour;
@@ -540,11 +671,27 @@ class EnergyBridgeBehaviourCalculator {
 
     final String insight;
     if (logs.length < 3) {
-      insight =
-          'Early observation: based on ${logs.length} logged ${logs.length == 1 ? 'event' : 'events'}, $childName was affected by ${primaryTrigger.toLowerCase()}. Log a few more moments to establish clearer patterns.';
+      insight = AppLocale.trStatic(
+        logs.length == 1
+            ? LocaleKeys.earlyBehaviourObservationOne
+            : LocaleKeys.earlyBehaviourObservationMany,
+        'Early observation: based on ${logs.length} logged ${logs.length == 1 ? 'event' : 'events'}, $childName was affected by ${primaryTrigger.toLowerCase()}. Log a few more moments to establish clearer patterns.',
+        namedArgs: <String, String>{
+          if (logs.length != 1) 'count': '${logs.length}',
+          'childName': childName,
+          'trigger': primaryTrigger.toLowerCase(),
+        },
+      );
     } else {
-      insight =
-          'Harder moments for $childName most often follow ${primaryTrigger.toLowerCase()}. ${primaryHelped.toLowerCase()} has shown the most consistent calming effect.';
+      insight = AppLocale.trStatic(
+        LocaleKeys.patternBehaviourSummary,
+        'Harder moments for $childName most often follow ${primaryTrigger.toLowerCase()}. ${primaryHelped.toLowerCase()} has shown the most consistent calming effect.',
+        namedArgs: <String, String>{
+          'childName': childName,
+          'trigger': primaryTrigger.toLowerCase(),
+          'helped': primaryHelped.toLowerCase(),
+        },
+      );
     }
 
     return BehaviourPatternSummary(

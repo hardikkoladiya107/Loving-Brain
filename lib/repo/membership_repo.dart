@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/payment_provider.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
@@ -194,7 +196,12 @@ class MembershipRepo {
   }) async {
     if (_checkoutInFlight) {
       return ApiResultStatus<MembershipStateData>.error(
-        error: Exception('A checkout request is already in progress.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.checkoutAlreadyInProgress,
+            'A checkout request is already in progress.',
+          ),
+        ),
       );
     }
     final MembershipStateData current = loadState();
@@ -214,8 +221,14 @@ class MembershipRepo {
               ? 'lovingbrain_plus_monthly'
               : 'rest_together_21d',
           title: kind == CheckoutItemKind.plusSubscription
-              ? 'LovingBrain Plus Monthly'
-              : 'Rest Together (21-day mentor-led program)',
+              ? AppLocale.trStatic(
+                  LocaleKeys.lovingBrainPlusMonthlyTitle,
+                  'LovingBrain Plus Monthly',
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.restTogether21DayTitle,
+                  'Rest Together (21-day mentor-led program)',
+                ),
           amount: kind == CheckoutItemKind.plusSubscription
               ? config.plusMonthlyPriceInr.toDouble()
               : config.restTogetherPriceInr.toDouble(),
@@ -227,7 +240,10 @@ class MembershipRepo {
           error: Exception(
             result.message.isNotEmpty
                 ? result.message
-                : 'Payment did not complete. No charge was finalised; please try again.',
+                : AppLocale.trStatic(
+                    LocaleKeys.paymentDidNotCompleteSafe,
+                    'Payment did not complete. No charge was finalised; please try again.',
+                  ),
           ),
         );
       }
@@ -260,7 +276,12 @@ class MembershipRepo {
       return ApiResultStatus<MembershipStateData>.data(data: nextState);
     } catch (e) {
       return ApiResultStatus<MembershipStateData>.error(
-        error: Exception('Unable to complete checkout. Please retry safely.'),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.unableToCompleteCheckoutSafe,
+            'Unable to complete checkout. Please retry safely.',
+          ),
+        ),
       );
     } finally {
       _checkoutInFlight = false;

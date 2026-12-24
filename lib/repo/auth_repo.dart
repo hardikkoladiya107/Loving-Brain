@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/other/app_session_manager.dart';
@@ -347,7 +348,12 @@ class AuthRepo {
 
       if (currentUser == null && uid.isEmpty) {
         return ApiResultStatus.error(
-          error: Exception('No active user found to delete.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.noActiveUserToDelete,
+              'No active user found to delete.',
+            ),
+          ),
         );
       }
 
@@ -359,7 +365,10 @@ class AuthRepo {
                 const Duration(minutes: 4, seconds: 30)) {
           return ApiResultStatus.error(
             error: Exception(
-              'For security, please sign out and sign in again before deleting your account.',
+              AppLocale.trStatic(
+                LocaleKeys.reauthBeforeDelete,
+                'For security, please sign out and sign in again before deleting your account.',
+              ),
             ),
           );
         }
@@ -395,7 +404,13 @@ class AuthRepo {
       return const ApiResultStatus.data(data: '');
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
-        error: Exception(e.message ?? 'Failed to delete account.'),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.failedToDeleteAccount,
+                'Failed to delete account.',
+              ),
+        ),
       );
     } catch (e) {
       if (FirebaseAuth.instance.currentUser == null) {
@@ -777,7 +792,12 @@ class AuthRepo {
           .authenticate();
       if (googleSignInAccount == null) {
         return ApiResultStatus.error(
-          error: Exception('Google Sign-In returned empty account.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.googleSignInEmpty,
+              'Google Sign-In returned empty account.',
+            ),
+          ),
         );
       }
 
@@ -1376,20 +1396,36 @@ class AuthRepo {
       final dynamic responseData = response.data;
       if (responseData is Map && responseData['success'] == false) {
         String msg =
-            responseData['message']?.toString() ?? 'Failed to send OTP';
+            responseData['message']?.toString() ??
+            AppLocale.trStatic(LocaleKeys.failedToSendOtp, 'Failed to send OTP');
         if (msg.toLowerCase().contains('brevo')) {
-          msg =
-              'Unable to send verification code to this email. Please check the address and try again.';
+          msg = AppLocale.trStatic(
+            LocaleKeys.unableSendCodeEmail,
+            'Unable to send verification code to this email. Please check the address and try again.',
+          );
         }
         return ApiResultStatus.error(error: Exception(msg));
       }
       return const ApiResultStatus.data(data: true);
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
-        error: Exception(e.message ?? 'Failed to send OTP'),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.failedToSendOtp,
+                'Failed to send OTP',
+              ),
+        ),
       );
     } catch (e) {
-      return ApiResultStatus.error(error: Exception('Something went wrong'));
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
+      );
     }
   }
 
@@ -1451,7 +1487,12 @@ class AuthRepo {
       final String? token = response.data['token'];
       if (token == null) {
         return ApiResultStatus.error(
-          error: Exception('Failed to retrieve authentication token.'),
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.failedRetrieveAuthToken,
+              'Failed to retrieve authentication token.',
+            ),
+          ),
         );
       }
 
@@ -1468,7 +1509,9 @@ class AuthRepo {
         if (userModel == null) {
           final Map<String, dynamic> newUserMap = <String, dynamic>{
             'uid': credential.user!.uid,
-            'display_name': credential.user!.displayName ?? 'Parent',
+            'display_name':
+                credential.user!.displayName ??
+                AppLocale.trStatic(LocaleKeys.roleParent, 'Parent'),
             'email': cleanEmail,
             'phone_number': cleanPhone,
             'is_google_sign_in': false,
@@ -1527,20 +1570,39 @@ class AuthRepo {
         );
         if (userModel == null) {
           return ApiResultStatus.error(
-            error: Exception('Failed to create user account.'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.failedCreateUserAccount,
+                'Failed to create user account.',
+              ),
+            ),
           );
         }
 
         return ApiResultStatus.data(data: userModel.toJson());
       } else {
-        return ApiResultStatus.error(error: Exception('User not found'));
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(LocaleKeys.userNotFoundError, 'User not found'),
+          ),
+        );
       }
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
-        error: Exception(e.message ?? 'Invalid OTP'),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(LocaleKeys.invalidOtpError, 'Invalid OTP'),
+        ),
       );
     } catch (e) {
-      return ApiResultStatus.error(error: Exception('Something went wrong'));
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
+      );
     }
   }
 
@@ -1578,14 +1640,27 @@ class AuthRepo {
           }
         },
         verificationFailed: (FirebaseAuthException e) {
-          String message = e.message ?? 'Phone verification failed';
+          String message =
+              e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.phoneVerificationFailed,
+                'Phone verification failed',
+              );
           if (e.code == 'invalid-phone-number') {
-            message =
-                'Invalid phone number format. Please include country code (e.g. +1...)';
+            message = AppLocale.trStatic(
+              LocaleKeys.invalidPhoneFormatCountryCode,
+              'Invalid phone number format. Please include country code (e.g. +1...)',
+            );
           } else if (e.code == 'too-many-requests') {
-            message = 'Too many requests. Please try again later.';
+            message = AppLocale.trStatic(
+              LocaleKeys.tooManyRequestsLater,
+              'Too many requests. Please try again later.',
+            );
           } else if (e.code == 'quota-exceeded') {
-            message = 'SMS quota exceeded. Please try again later.';
+            message = AppLocale.trStatic(
+              LocaleKeys.smsQuotaExceededLater,
+              'SMS quota exceeded. Please try again later.',
+            );
           }
           onError(Exception(message));
         },
@@ -1601,7 +1676,15 @@ class AuthRepo {
         onCodeSent('mock_phone_verification_id', 123456);
         return;
       }
-      onError(Exception(e.message ?? 'Failed to send verification SMS'));
+      onError(
+        Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.failedSendVerificationSms,
+                'Failed to send verification SMS',
+              ),
+        ),
+      );
     } catch (e) {
       if (e.toString().contains('no-app') ||
           e.toString().contains('No Firebase App')) {
@@ -1635,20 +1718,39 @@ class AuthRepo {
         );
         if (userModel == null) {
           return ApiResultStatus.error(
-            error: Exception('Failed to sync user account.'),
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.failedSyncUserAccount,
+                'Failed to sync user account.',
+              ),
+            ),
           );
         }
         return ApiResultStatus.data(data: userModel.toJson());
       } else {
-        return ApiResultStatus.error(error: Exception('User not found'));
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(LocaleKeys.userNotFoundError, 'User not found'),
+          ),
+        );
       }
     } on FirebaseAuthException catch (e) {
-      String message = e.message ?? 'Invalid verification code';
+      String message =
+          e.message ??
+          AppLocale.trStatic(
+            LocaleKeys.invalidVerificationCode,
+            'Invalid verification code',
+          );
       if (e.code == 'invalid-verification-code') {
-        message = 'The SMS verification code is incorrect.';
+        message = AppLocale.trStatic(
+          LocaleKeys.smsCodeIncorrect,
+          'The SMS verification code is incorrect.',
+        );
       } else if (e.code == 'session-expired') {
-        message =
-            'The verification code has expired. Please request a new code.';
+        message = AppLocale.trStatic(
+          LocaleKeys.verificationCodeExpired,
+          'The verification code has expired. Please request a new code.',
+        );
       }
       return ApiResultStatus.error(error: Exception(message));
     } catch (e) {

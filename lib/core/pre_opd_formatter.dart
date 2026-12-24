@@ -1,3 +1,5 @@
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
@@ -40,19 +42,36 @@ class PreOpdFormatter {
   }) {
     final String safeName = childName.trim().isNotEmpty
         ? childName.trim()
-        : 'Child';
+        : AppLocale.trStatic(LocaleKeys.preOpdChildFallback, 'Child');
     final String cleanSleep = _sanitize(sleepObservation);
     final String cleanFeeding = _sanitize(feedingRoutineObservation);
     final String cleanQuestion = _sanitize(topQuestion);
 
     final List<String> bullets = <String>[
-      'Sleep ($safeName): $cleanSleep',
-      'Feeding & routine: $cleanFeeding',
-      'Top question for doctor: $cleanQuestion',
+      AppLocale.trStatic(
+        LocaleKeys.preOpdBulletSleep,
+        'Sleep ($safeName): $cleanSleep',
+        namedArgs: <String, String>{'childName': safeName, 'detail': cleanSleep},
+      ),
+      AppLocale.trStatic(
+        LocaleKeys.preOpdBulletFeeding,
+        'Feeding & routine: $cleanFeeding',
+        namedArgs: <String, String>{'detail': cleanFeeding},
+      ),
+      AppLocale.trStatic(
+        LocaleKeys.preOpdBulletQuestion,
+        'Top question for doctor: $cleanQuestion',
+        namedArgs: <String, String>{'detail': cleanQuestion},
+      ),
     ];
 
+    final String header = AppLocale.trStatic(
+      LocaleKeys.preOpdNotesHeader,
+      'Pre-OPD Parent Notes for $safeName (non-diagnostic):',
+      namedArgs: <String, String>{'childName': safeName},
+    );
     final String summaryText =
-        'Pre-OPD Parent Notes for $safeName (non-diagnostic):\n'
+        '$header\n'
         '• ${bullets[0]}\n'
         '• ${bullets[1]}\n'
         '• ${bullets[2]}';
@@ -90,33 +109,65 @@ class PreOpdFormatter {
         .length;
     final String sleepLine;
     if (recentSleep.isEmpty) {
-      sleepLine = 'No sleep updates logged in the last 7 days.';
+      sleepLine = AppLocale.trStatic(
+        LocaleKeys.preOpdNoSleep7d,
+        'No sleep updates logged in the last 7 days.',
+      );
     } else if (nightWakingCount > 0) {
-      sleepLine =
-          '${recentSleep.length} sleep logs recorded · Woke during $nightWakingCount night${nightWakingCount == 1 ? '' : 's'}.';
+      sleepLine = AppLocale.trStatic(
+        nightWakingCount == 1
+            ? LocaleKeys.preOpdSleepWakingOne
+            : LocaleKeys.preOpdSleepWakingMany,
+        '${recentSleep.length} sleep logs recorded · Woke during $nightWakingCount night${nightWakingCount == 1 ? '' : 's'}.',
+        namedArgs: <String, String>{
+          'count': '${recentSleep.length}',
+          if (nightWakingCount != 1) 'wakingCount': '$nightWakingCount',
+        },
+      );
     } else {
-      sleepLine =
-          '${recentSleep.length} sleep updates logged in the last 7 days.';
+      sleepLine = AppLocale.trStatic(
+        LocaleKeys.preOpdSleepUpdatesCount,
+        '${recentSleep.length} sleep updates logged in the last 7 days.',
+        namedArgs: <String, String>{'count': '${recentSleep.length}'},
+      );
     }
 
     final String feedingLine;
     if (recentFeeding.isEmpty) {
-      feedingLine = 'No feeding updates logged in the last 7 days.';
+      feedingLine = AppLocale.trStatic(
+        LocaleKeys.preOpdNoFeeding7d,
+        'No feeding updates logged in the last 7 days.',
+      );
     } else {
       final int littleCount = recentFeeding
           .where((FeedingLogModel f) => f.foodAmount == FoodAmount.little)
           .length;
       if (littleCount > 0) {
-        feedingLine =
-            '${recentFeeding.length} feeds logged · Ate little at $littleCount solid meal${littleCount == 1 ? '' : 's'}.';
+        feedingLine = AppLocale.trStatic(
+          littleCount == 1
+              ? LocaleKeys.preOpdFeedingLittleOne
+              : LocaleKeys.preOpdFeedingLittleMany,
+          '${recentFeeding.length} feeds logged · Ate little at $littleCount solid meal${littleCount == 1 ? '' : 's'}.',
+          namedArgs: <String, String>{
+            'count': '${recentFeeding.length}',
+            if (littleCount != 1) 'littleCount': '$littleCount',
+          },
+        );
       } else {
-        feedingLine = '${recentFeeding.length} feeding updates logged.';
+        feedingLine = AppLocale.trStatic(
+          LocaleKeys.preOpdFeedingCount,
+          '${recentFeeding.length} feeding updates logged.',
+          namedArgs: <String, String>{'count': '${recentFeeding.length}'},
+        );
       }
     }
 
     final String healthLine;
     if (recentHealth.isEmpty) {
-      healthLine = 'No health symptoms logged in the last 7 days.';
+      healthLine = AppLocale.trStatic(
+        LocaleKeys.preOpdNoHealth7d,
+        'No health symptoms logged in the last 7 days.',
+      );
     } else {
       final Map<String, int> issueCounts = <String, int>{};
       for (final HealthLogModel log in recentHealth) {
@@ -125,19 +176,39 @@ class PreOpdFormatter {
         }
       }
       final List<String> summaryParts = issueCounts.entries
-          .map(
-            (MapEntry<String, int> e) =>
-                e.value == 1 ? e.key : '${e.key} (${e.value}x)',
-          )
+          .map((MapEntry<String, int> e) {
+            final String localized = HealthLogModel.localizeIssue(e.key);
+            return e.value == 1 ? localized : '$localized (${e.value}x)';
+          })
           .toList();
       healthLine = summaryParts.isEmpty
-          ? '${recentHealth.length} health updates recorded.'
-          : 'Recorded: ${summaryParts.join(', ')}.';
+          ? AppLocale.trStatic(
+              LocaleKeys.preOpdHealthCount,
+              '${recentHealth.length} health updates recorded.',
+              namedArgs: <String, String>{'count': '${recentHealth.length}'},
+            )
+          : AppLocale.trStatic(
+              LocaleKeys.preOpdHealthRecorded,
+              'Recorded: ${summaryParts.join(', ')}.',
+              namedArgs: <String, String>{'items': summaryParts.join(', ')},
+            );
     }
 
     final String behaviourLine = recentBehaviour.isEmpty
-        ? 'No difficult moments logged in the last 7 days.'
-        : '${recentBehaviour.length} difficult moment${recentBehaviour.length == 1 ? '' : 's'} logged.';
+        ? AppLocale.trStatic(
+            LocaleKeys.preOpdNoBehaviour7d,
+            'No difficult moments logged in the last 7 days.',
+          )
+        : AppLocale.trStatic(
+            recentBehaviour.length == 1
+                ? LocaleKeys.preOpdBehaviourOne
+                : LocaleKeys.preOpdBehaviourMany,
+            '${recentBehaviour.length} difficult moment${recentBehaviour.length == 1 ? '' : 's'} logged.',
+            namedArgs: <String, String>{
+              if (recentBehaviour.length != 1)
+                'count': '${recentBehaviour.length}',
+            },
+          );
 
     return PreOpdSevenDayHighlights(
       sleepLine: sleepLine,
@@ -155,7 +226,10 @@ class PreOpdFormatter {
   static String _sanitize(String raw) {
     final String trimmed = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (trimmed.isEmpty) {
-      return 'No specific change noted.';
+      return AppLocale.trStatic(
+        LocaleKeys.preOpdNoSpecificChange,
+        'No specific change noted.',
+      );
     }
     if (trimmed.length > 160) {
       return '${trimmed.substring(0, 157)}...';

@@ -198,7 +198,11 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
                   .firstOrNull
             : null;
         if (booked != null) {
-          visitText = DateFormat('d MMM · Follow-up reminder').format(booked);
+          final String followUp = AppLocale.trStatic(
+            LocaleKeys.followUpReminderLabel,
+            'Follow-up reminder',
+          );
+          visitText = '${DateFormat('d MMM').format(booked)} · $followUp';
           visitBadge = AppLocale.trStatic(
             LocaleKeys.sharedStatusLabel,
             'Shared',
@@ -261,7 +265,7 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
       case 'Nanny':
         return AppLocale.trStatic(LocaleKeys.roleNanny, 'Nanny');
       case 'Other':
-        return AppLocale.trStatic(LocaleKeys.other, 'Other');
+        return AppLocale.trStatic(LocaleKeys.otherLabel, 'Other');
       default:
         return raw;
     }

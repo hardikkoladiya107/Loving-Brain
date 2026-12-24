@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 enum ChildState { calm, highEnergy, fussy, tired }
 
@@ -19,13 +21,16 @@ extension ChildStateExtension on ChildState {
   String get label {
     switch (this) {
       case ChildState.calm:
-        return 'Calm';
+        return AppLocale.trStatic(LocaleKeys.calm, 'Calm');
       case ChildState.highEnergy:
-        return 'High Energy';
+        return AppLocale.trStatic(
+          LocaleKeys.childStateHighEnergy,
+          'High Energy',
+        );
       case ChildState.fussy:
-        return 'Fussy';
+        return AppLocale.trStatic(LocaleKeys.childStateFussy, 'Fussy');
       case ChildState.tired:
-        return 'Tired';
+        return AppLocale.trStatic(LocaleKeys.parentStateTired, 'Tired');
     }
   }
 
@@ -45,30 +50,55 @@ extension ChildStateExtension on ChildState {
   /// One-line Family Meter insight (Task 1). Use [insightTextFor] for child name.
   String insightTextFor(String childName) {
     final String name = childName.trim().isEmpty
-        ? 'your child'
+        ? AppLocale.trStatic(LocaleKeys.yourChild, 'your child')
         : childName.trim();
     switch (this) {
       case ChildState.calm:
-        return 'Good window for connection';
+        return AppLocale.trStatic(
+          LocaleKeys.familyMeterInsightCalm,
+          'Good window for connection',
+        );
       case ChildState.highEnergy:
-        return 'Energy running high — great for active play';
+        return AppLocale.trStatic(
+          LocaleKeys.familyMeterInsightHighEnergy,
+          'Energy running high — great for active play',
+        );
       case ChildState.fussy:
-        return '$name needs some support right now';
+        return AppLocale.trStatic(
+          LocaleKeys.childStateNeedsSupportNow,
+          '$name needs some support right now',
+          namedArgs: <String, String>{'childName': name},
+        );
       case ChildState.tired:
-        return 'Wind-down time — sleep may be coming';
+        return AppLocale.trStatic(
+          LocaleKeys.familyMeterInsightTired,
+          'Wind-down time — sleep may be coming',
+        );
     }
   }
 
   String get explanationText {
     switch (this) {
       case ChildState.calm:
-        return 'Your child has been calm for a while. Energy usually shifts after this period.';
+        return AppLocale.trStatic(
+          LocaleKeys.childStateExplainCalm,
+          'Your child has been calm for a while. Energy usually shifts after this period.',
+        );
       case ChildState.highEnergy:
-        return 'Your child is highly active right now. The Energy Bridge timer has been started to help you transition smoothly.';
+        return AppLocale.trStatic(
+          LocaleKeys.childStateExplainHighEnergy,
+          'Your child is highly active right now. The Energy Bridge timer has been started to help you transition smoothly.',
+        );
       case ChildState.fussy:
-        return 'Your child seems unsettled. Try connecting with comfort — a hug or quiet activity often helps.';
+        return AppLocale.trStatic(
+          LocaleKeys.childStateExplainFussy,
+          'Your child seems unsettled. Try connecting with comfort — a hug or quiet activity often helps.',
+        );
       case ChildState.tired:
-        return 'Your child is winding down. Sleep may be coming soon — keep things quiet and calm.';
+        return AppLocale.trStatic(
+          LocaleKeys.childStateExplainTired,
+          'Your child is winding down. Sleep may be coming soon — keep things quiet and calm.',
+        );
     }
   }
 
