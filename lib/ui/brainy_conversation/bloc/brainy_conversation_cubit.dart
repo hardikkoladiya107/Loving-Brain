@@ -301,6 +301,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     String? topic,
     String? attachedContext,
     bool? autoSpeak,
+    bool hasInitialAttachments = false,
   }) async {
     clearDraft();
     final String effectiveTopic = (topic ?? '').trim().isNotEmpty
@@ -362,6 +363,29 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     }
 
     if (state.messages.isEmpty) {
+      if (hasInitialAttachments) {
+        changeProps(
+          messages: <BrainyMessage>[
+            BrainyMessage(
+              id: 'default_photo',
+              type: MessageType.aiInfo,
+              chipTitle: AppLocale.trStatic(
+                LocaleKeys.brainyChipName,
+                'Brainy',
+              ),
+              headline: AppLocale.trStatic(
+                LocaleKeys.photoPromptHeadline,
+                'Ask Brainy about your photo',
+              ),
+              subtext: AppLocale.trStatic(
+                LocaleKeys.photoPromptSubtitle,
+                'Add a short note below about what you would like help noticing or understanding.',
+              ),
+            ),
+          ],
+        );
+        return;
+      }
       final ChildModel? child = preferences.getChildModel();
       final String childName = (child?.childName ?? '').trim().isNotEmpty
           ? child!.childName!.trim()
@@ -810,7 +834,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
             m.headline == serverMsg.headline;
       });
       if (replaceAt >= 0) {
-        next[replaceAt] = serverMsg;
+        next[replaceAt] = serverMsg.copyWith(
+          isSaved: next[replaceAt].isSaved || serverMsg.isSaved,
+        );
       } else {
         next.add(serverMsg);
       }
@@ -944,6 +970,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     File? audioFile,
     List<File>? imageFiles,
   }) async {
+    if (state.isTyping) {
+      return;
+    }
     final String cleanText = text.trim();
     final File? effectiveAudioFile =
         audioFile ??

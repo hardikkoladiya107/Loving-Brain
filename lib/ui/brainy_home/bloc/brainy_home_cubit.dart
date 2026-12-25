@@ -87,6 +87,48 @@ class BrainyHomeCubit extends Cubit<BrainyHomeState> {
             'How can I build a calmer evening routine?',
           ),
         ],
+        'Mood': <String>[
+          AppLocale.trStatic(
+            LocaleKeys.qMoodWhyCranky,
+            'Why is my child unusually fussy today?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qMoodHelpCalmDown,
+            'How can I soothe big feelings calmly?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qMoodConnectionSteps,
+            'Simple ways to reconnect after a tough day?',
+          ),
+        ],
+        'Health': <String>[
+          AppLocale.trStatic(
+            LocaleKeys.qHealthComfortCare,
+            'How to keep a mild, unwell child comfortable?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qHealthWhenCallDoctor,
+            'When should I check with our pediatrician?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qHealthHydrationRest,
+            'Gentle tips for rest and fluids today?',
+          ),
+        ],
+        'General': <String>[
+          AppLocale.trStatic(
+            LocaleKeys.qGeneralDailyRhythm,
+            'How do I build a calmer daily rhythm?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qGeneralPartnerTeam,
+            'How can my partner and I stay aligned on routines?',
+          ),
+          AppLocale.trStatic(
+            LocaleKeys.qIsNormalForChildAge,
+            'Is this normal for my child\'s age?',
+          ),
+        ],
       };
 
   void changeProps({
@@ -132,14 +174,15 @@ class BrainyHomeCubit extends Cubit<BrainyHomeState> {
         ? user.childName!.trim()
         : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
-    final List<String> contextQuestions = await _questionsFromRecentContext(
-      child,
-    );
+    final String activeTopic = state.selectedTopic.trim();
+    final List<String> contextQuestions = activeTopic.isNotEmpty
+        ? List<String>.from(_topicQuestions[activeTopic] ?? defaultQuestions)
+        : await _questionsFromRecentContext(child);
 
     changeProps(
       parentName: pName,
       childName: cName,
-      selectedTopic: '',
+      selectedTopic: activeTopic,
       suggestedQuestions: contextQuestions,
     );
 

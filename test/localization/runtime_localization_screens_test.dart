@@ -20,6 +20,8 @@ import 'package:loving_brain/ui/auth/register/register_screen.dart';
 import 'package:loving_brain/ui/auth/welcome/welcome_screen.dart';
 import 'package:loving_brain/ui/behaviour/behaviour_home_screen.dart';
 import 'package:loving_brain/ui/behaviour/bloc/behaviour_cubit.dart';
+import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
+import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
 import 'package:loving_brain/ui/calm_heads_up/bloc/calm_heads_up_cubit.dart';
 import 'package:loving_brain/ui/calm_heads_up/calm_heads_up_screen.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
@@ -757,6 +759,21 @@ void main() {
       expect(find.text(ml[LocaleKeys.restTogetherTitle]!), findsOneWidget);
       expect(find.text(ml[LocaleKeys.exploreProgramAction]!), findsOneWidget);
       expect(find.text(ml[LocaleKeys.notNow]!), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final BrainyHomeCubit brainyHomeCubit = BrainyHomeCubit();
+      addTearDown(brainyHomeCubit.close);
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: BlocProvider<BrainyHomeCubit>.value(
+          value: brainyHomeCubit,
+          child: const BrainyHomeScreen(),
+        ),
+      );
+      expect(find.text(ml[LocaleKeys.topicsUpper]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.askByVoice]!), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

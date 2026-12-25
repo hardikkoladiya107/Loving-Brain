@@ -7,6 +7,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/brainy_history_cubit.dart';
@@ -62,27 +63,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     16.spaceH,
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: Ink(
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(24.r),
-                            onTap: () => Navigator.pop(context),
-                            child: Padding(
-                              padding: EdgeInsets.all(8.r),
-                              child: Icon(
-                                Icons.arrow_back,
-                                color: darkBlue,
-                                size: 24.sp,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      child: AppBackButton(onTap: () => Navigator.pop(context)),
                     ),
                     32.spaceH,
                     AppLocale.tr(

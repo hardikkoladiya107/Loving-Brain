@@ -3742,4 +3742,18 @@ abstract class LocaleKeys {
   static const customizeAccessCardSubtitle = 'customizeAccessCardSubtitle';
   static const sharePartnerCodeWithLinkText = 'sharePartnerCodeWithLinkText';
   static const goBackAction = 'goBackAction';
+  static const qMoodWhyCranky = 'qMoodWhyCranky';
+  static const qMoodHelpCalmDown = 'qMoodHelpCalmDown';
+  static const qMoodConnectionSteps = 'qMoodConnectionSteps';
+  static const qHealthComfortCare = 'qHealthComfortCare';
+  static const qHealthWhenCallDoctor = 'qHealthWhenCallDoctor';
+  static const qHealthHydrationRest = 'qHealthHydrationRest';
+  static const qGeneralDailyRhythm = 'qGeneralDailyRhythm';
+  static const qGeneralPartnerTeam = 'qGeneralPartnerTeam';
+  static const voiceFeatureUnavailableError = 'voiceFeatureUnavailableError';
+  static const photoUploadFailedError = 'photoUploadFailedError';
+  static const cameraAccessError = 'cameraAccessError';
+  static const photoPromptHeadline = 'photoPromptHeadline';
+  static const photoPromptSubtitle = 'photoPromptSubtitle';
+  static const openFullConversationBtn = 'openFullConversationBtn';
 }

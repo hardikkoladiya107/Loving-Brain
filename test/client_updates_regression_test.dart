@@ -628,6 +628,18 @@ void main() {
 
         expect(find.text('Ask by voice'), findsOneWidget);
         expect(find.textContaining('Voice replies:'), findsOneWidget);
+        expect(find.text('Ask Brainy...'), findsOneWidget);
+        expect(find.text('How to handle evening meltdowns?'), findsOneWidget);
+        final Rect thirdCardRect = tester.getRect(
+          find.text('How to handle evening meltdowns?'),
+        );
+        final Rect askVoiceRect = tester.getRect(find.text('Ask by voice'));
+        expect(
+          thirdCardRect.bottom,
+          lessThanOrEqualTo(askVoiceRect.top),
+          reason:
+              'All 3 suggested cards must stay completely visible above the composer without overlapping Ask by voice',
+        );
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(const SizedBox.shrink());
@@ -675,6 +687,55 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
         unawaited(convCubit.close());
+      },
+    );
+
+    test(
+      'BrainyHomeCubit serves tailored questions for all visible topics and guards photo/typing edges',
+      () async {
+        final BrainyHomeCubit homeCubit = BrainyHomeCubit();
+        await homeCubit.init();
+
+        for (final String topic in <String>[
+          'Sleep',
+          'Behaviour',
+          'Mood',
+          'Health',
+          'General',
+        ]) {
+          homeCubit.setTopic(topic);
+          expect(homeCubit.state.selectedTopic, equals(topic));
+          expect(homeCubit.state.suggestedQuestions.length, equals(3));
+          if (topic == 'Mood') {
+            expect(homeCubit.state.suggestedQuestions.first, contains('fussy'));
+          } else if (topic == 'Health') {
+            expect(
+              homeCubit.state.suggestedQuestions.first,
+              contains('unwell'),
+            );
+          } else if (topic == 'General') {
+            expect(
+              homeCubit.state.suggestedQuestions.first,
+              contains('rhythm'),
+            );
+          }
+        }
+        await homeCubit.close();
+
+        final BrainyConversationCubit photoCubit = BrainyConversationCubit();
+        await photoCubit.init(hasInitialAttachments: true);
+        expect(photoCubit.state.messages.length, equals(1));
+        expect(
+          photoCubit.state.messages.first.headline,
+          equals('Ask Brainy about your photo'),
+        );
+
+        // Concurrent send while isTyping is true is ignored cleanly.
+        photoCubit.changeProps(isTyping: true);
+        final int beforeCount = photoCubit.state.messages.length;
+        await photoCubit.sendMessage('Duplicate rapid tap');
+        expect(photoCubit.state.messages.length, equals(beforeCount));
+        await photoCubit.close();
       },
     );
   });

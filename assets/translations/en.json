@@ -3485,5 +3485,19 @@
   "customizeAccessCardTitle": "Customize access & direct invite",
   "customizeAccessCardSubtitle": "Choose role defaults and permissions, or invite directly via phone or email.",
   "sharePartnerCodeWithLinkText": "Join me on LovingBrain to care for {childName} together! Tap {link} or open \"I have my partner's code\" in the app and enter: {code}",
-  "goBackAction": "Go back"
+  "goBackAction": "Go back",
+  "qMoodWhyCranky": "Why is my child unusually fussy today?",
+  "qMoodHelpCalmDown": "How can I soothe big feelings calmly?",
+  "qMoodConnectionSteps": "Simple ways to reconnect after a tough day?",
+  "qHealthComfortCare": "How to keep a mild, unwell child comfortable?",
+  "qHealthWhenCallDoctor": "When should I check with our pediatrician?",
+  "qHealthHydrationRest": "Gentle tips for rest and fluids today?",
+  "qGeneralDailyRhythm": "How do I build a calmer daily rhythm?",
+  "qGeneralPartnerTeam": "How can my partner and I stay aligned on routines?",
+  "voiceFeatureUnavailableError": "Voice service is temporarily unavailable. Check your connection or type your message.",
+  "photoUploadFailedError": "Could not upload your photo right now. Check your connection and try again.",
+  "cameraAccessError": "Could not open camera or photos right now. Check app permissions in Settings.",
+  "photoPromptHeadline": "Ask Brainy about your photo",
+  "photoPromptSubtitle": "Add a short note below about what you would like help noticing or understanding.",
+  "openFullConversationBtn": "Open full conversation"
 }

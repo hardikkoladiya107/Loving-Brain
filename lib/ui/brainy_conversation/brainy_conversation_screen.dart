@@ -13,12 +13,12 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/permission_helper.dart';
-import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/brainy_ai/sheets/brainy_voice_sheet.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
@@ -84,6 +84,9 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
     super.initState();
     _scrollController.addListener(_onChatScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final bool hasInitialImages =
+          widget.initialImagePaths != null &&
+          widget.initialImagePaths!.isNotEmpty;
       context.read<BrainyConversationCubit>().init(
         conversationId: widget.conversationId,
         initialChat: widget.initialChat,
@@ -91,9 +94,9 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
         topic: widget.topic,
         attachedContext: widget.attachedContext,
         autoSpeak: widget.autoSpeak,
+        hasInitialAttachments: hasInitialImages,
       );
-      if (widget.initialImagePaths != null &&
-          widget.initialImagePaths!.isNotEmpty) {
+      if (hasInitialImages) {
         context.read<BrainyConversationCubit>().addSelectedImages(
           widget.initialImagePaths!,
         );
@@ -227,7 +230,18 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                         if (picked != null) {
                           cubit.addSelectedImages(<String>[picked.path]);
                         }
-                      } catch (_) {}
+                      } catch (_) {
+                        if (context.mounted) {
+                          showSnackBar(
+                            message: AppLocale.tr(
+                              context,
+                              LocaleKeys.cameraAccessError,
+                              'Could not open camera or photos right now. Check app permissions in Settings.',
+                            ),
+                            type: SnackBarType.ERROR,
+                          );
+                        }
+                      }
                     },
                     child: Container(
                       padding: EdgeInsets.symmetric(
@@ -305,7 +319,18 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                               .toList();
                           cubit.addSelectedImages(paths);
                         }
-                      } catch (_) {}
+                      } catch (_) {
+                        if (context.mounted) {
+                          showSnackBar(
+                            message: AppLocale.tr(
+                              context,
+                              LocaleKeys.cameraAccessError,
+                              'Could not open camera or photos right now. Check app permissions in Settings.',
+                            ),
+                            type: SnackBarType.ERROR,
+                          );
+                        }
+                      }
                     },
                     child: Container(
                       padding: EdgeInsets.symmetric(
@@ -582,27 +607,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                         ),
                         child: Row(
                           children: <Widget>[
-                            Material(
-                              color: Colors.transparent,
-                              child: Ink(
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(24.r),
-                                  onTap: _onBack,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(8.r),
-                                    child: Icon(
-                                      Icons.arrow_back,
-                                      color: darkBlue,
-                                      size: 24.sp,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            AppBackButton(onTap: _onBack),
                             const Spacer(),
                             if (state.isSynthesizingSpeech ||
                                 state.isSpeakingResponse) ...<Widget>[
@@ -1046,15 +1051,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                             }
 
                                             final bool initialSpeak =
-                                                cubit
-                                                    .state
-                                                    .voiceOutputEnabled ||
-                                                (preferences.getBool(
-                                                      SharedPreference
-                                                          .brainyVoiceOutputAutoSpeak,
-                                                      defValue: true,
-                                                    ) ??
-                                                    true);
+                                                cubit.state.voiceOutputEnabled;
 
                                             showModalBottomSheet<void>(
                                               context: context,
@@ -1107,43 +1104,76 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                         6.spaceW,
                                       ],
                                     ),
-                                    onSubmitted: (val) {
-                                      context
-                                          .read<BrainyConversationCubit>()
-                                          .sendMessage(val);
+                                    onSubmitted: (String val) {
+                                      final BrainyConversationCubit cubit =
+                                          context
+                                              .read<BrainyConversationCubit>();
+                                      if (cubit.state.isTyping) return;
+                                      cubit.sendMessage(val);
                                       _controller.clear();
                                       _scrollToBottom();
                                     },
                                   ),
                                 ),
                                 12.spaceW,
-                                Material(
-                                  color: Colors.transparent,
-                                  child: Ink(
-                                    decoration: const BoxDecoration(
-                                      color: secondaryColor,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(27.r),
-                                      onTap: () {
-                                        context
-                                            .read<BrainyConversationCubit>()
-                                            .sendMessage(_controller.text);
-                                        _controller.clear();
-                                        _scrollToBottom();
+                                ValueListenableBuilder<TextEditingValue>(
+                                  valueListenable: _controller,
+                                  builder:
+                                      (
+                                        BuildContext _,
+                                        TextEditingValue value,
+                                        Widget? _,
+                                      ) {
+                                        final bool hasAttachments =
+                                            state
+                                                .selectedImagePaths
+                                                .isNotEmpty ||
+                                            (state.attachedAudioPath ?? '')
+                                                .isNotEmpty;
+                                        final bool canSend =
+                                            !state.isTyping &&
+                                            (value.text.trim().isNotEmpty ||
+                                                hasAttachments);
+                                        return Material(
+                                          color: Colors.transparent,
+                                          child: Ink(
+                                            decoration: BoxDecoration(
+                                              color: canSend
+                                                  ? secondaryColor
+                                                  : secondaryColor.withValues(
+                                                      alpha: 0.45,
+                                                    ),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(27.r),
+                                              onTap: canSend
+                                                  ? () {
+                                                      context
+                                                          .read<
+                                                            BrainyConversationCubit
+                                                          >()
+                                                          .sendMessage(
+                                                            _controller.text,
+                                                          );
+                                                      _controller.clear();
+                                                      _scrollToBottom();
+                                                    }
+                                                  : null,
+                                              child: SizedBox(
+                                                width: 54.h,
+                                                height: 54.h,
+                                                child: Icon(
+                                                  Icons.send,
+                                                  color: Colors.white,
+                                                  size: 22.sp,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
                                       },
-                                      child: SizedBox(
-                                        width: 54.h,
-                                        height: 54.h,
-                                        child: Icon(
-                                          Icons.send,
-                                          color: Colors.white,
-                                          size: 22.sp,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
                                 ),
                               ],
                             ),
@@ -1447,11 +1477,10 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             else if (networkImages.length == 1 && localImages.isEmpty)
               ClipRRect(
                 borderRadius: BorderRadius.circular(16.r),
-                child: Image.network(
+                child: _buildNetworkChatImage(
                   networkImages.first,
-                  height: 160.h,
                   width: double.infinity,
-                  fit: BoxFit.cover,
+                  height: 160.h,
                 ),
               )
             else
@@ -1474,11 +1503,10 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                               width: 110.h,
                               fit: BoxFit.cover,
                             )
-                          : Image.network(
+                          : _buildNetworkChatImage(
                               networkImages[imgIdx],
-                              height: 110.h,
                               width: 110.h,
-                              fit: BoxFit.cover,
+                              height: 110.h,
                             ),
                     );
                   },
@@ -1694,6 +1722,52 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildNetworkChatImage(
+    String url, {
+    required double width,
+    required double height,
+  }) {
+    return Image.network(
+      url,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      loadingBuilder:
+          (BuildContext _, Widget child, ImageChunkEvent? loadingProgress) {
+            if (loadingProgress == null) {
+              return child;
+            }
+            return Container(
+              width: width,
+              height: height,
+              color: const Color(0xFFF6F2EE),
+              alignment: Alignment.center,
+              child: SizedBox(
+                width: 22.w,
+                height: 22.w,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: secondaryColor,
+                ),
+              ),
+            );
+          },
+      errorBuilder: (BuildContext _, Object _, StackTrace? _) {
+        return Container(
+          width: width,
+          height: height,
+          color: const Color(0xFFF6F2EE),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.broken_image_outlined,
+            color: greyColor4,
+            size: 28.sp,
+          ),
+        );
+      },
     );
   }
 }

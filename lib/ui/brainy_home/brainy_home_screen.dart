@@ -12,6 +12,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/permission_helper.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/brainy_ai/sheets/brainy_voice_sheet.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
@@ -66,7 +67,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
       backgroundColor: Colors.transparent,
       builder: (BuildContext sheetContext) => BrainyVoiceSheet(
         topic: topic,
-        initialAutoSpeak: _voiceRepliesEnabled || true,
+        initialAutoSpeak: _voiceRepliesEnabled,
         onSendVoiceQuestion:
             (
               File? audioFile,
@@ -189,10 +190,22 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             extra: <String, dynamic>{
                               'initialImagePaths': <String>[picked.path],
                               'topic': topic,
+                              'autoSpeak': _voiceRepliesEnabled,
                             },
                           );
                         }
-                      } catch (_) {}
+                      } catch (_) {
+                        if (context.mounted) {
+                          showSnackBar(
+                            message: AppLocale.tr(
+                              context,
+                              LocaleKeys.cameraAccessError,
+                              'Could not open camera or photos right now. Check app permissions in Settings.',
+                            ),
+                            type: SnackBarType.ERROR,
+                          );
+                        }
+                      }
                     },
                     child: Container(
                       padding: EdgeInsets.symmetric(
@@ -273,10 +286,22 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             extra: <String, dynamic>{
                               'initialImagePaths': paths,
                               'topic': topic,
+                              'autoSpeak': _voiceRepliesEnabled,
                             },
                           );
                         }
-                      } catch (_) {}
+                      } catch (_) {
+                        if (context.mounted) {
+                          showSnackBar(
+                            message: AppLocale.tr(
+                              context,
+                              LocaleKeys.cameraAccessError,
+                              'Could not open camera or photos right now. Check app permissions in Settings.',
+                            ),
+                            type: SnackBarType.ERROR,
+                          );
+                        }
+                      }
                     },
                     child: Container(
                       padding: EdgeInsets.symmetric(
@@ -396,22 +421,16 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             ScrollViewKeyboardDismissBehavior.onDrag,
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
-                          16.spaceH,
+                          10.spaceH,
                           Row(
                             children: [
-                              Container(
-                                width: 80.w,
-                                height: 80.w,
-                                decoration: BoxDecoration(
-                                  image: DecorationImage(
-                                    fit: BoxFit.cover,
-                                    image: AssetImage(
-                                      Assets.v2.images.imgBrainyHome.path,
-                                    ),
-                                  ),
-                                ),
+                              Image.asset(
+                                Assets.v2.images.imgBrainyHome.path,
+                                width: 74.w,
+                                height: 88.h,
+                                fit: BoxFit.contain,
                               ),
-                              16.spaceW,
+                              14.spaceW,
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -424,13 +443,13 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                         'parentName': state.parentName,
                                       },
                                     ).appText(
-                                      fontSize: 24,
+                                      fontSize: 22,
                                       fraunces: true,
                                       color: darkBlue,
                                       textAlign: TextAlign.start,
-                                      height: 1.2,
+                                      height: 1.18,
                                     ),
-                                    12.spaceH,
+                                    6.spaceH,
                                     AppLocale.tr(
                                       context,
                                       LocaleKeys.brainyContextIntro,
@@ -439,17 +458,17 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                         'childName': state.childName,
                                       },
                                     ).appText(
-                                      fontSize: 14,
+                                      fontSize: 13.5,
                                       color: greyColor,
                                       textAlign: TextAlign.start,
-                                      height: 1.4,
+                                      height: 1.35,
                                     ),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                          32.spaceH,
+                          18.spaceH,
                           AppLocale.tr(
                             context,
                             LocaleKeys.topicsUpper,
@@ -460,10 +479,10 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             fontWeight: FontWeight.w700,
                             textAlign: TextAlign.start,
                           ),
-                          12.spaceH,
+                          8.spaceH,
                           Wrap(
                             spacing: 8.w,
-                            runSpacing: 12.h,
+                            runSpacing: 8.h,
                             children: [
                               _buildTopicChip(context, state, "Sleep"),
                               _buildTopicChip(context, state, "Behaviour"),
@@ -472,7 +491,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                               _buildTopicChip(context, state, "General"),
                             ],
                           ),
-                          32.spaceH,
+                          18.spaceH,
                           AppLocale.tr(
                             context,
                             LocaleKeys.suggestedForTodayUpper,
@@ -483,10 +502,10 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             fontWeight: FontWeight.w700,
                             textAlign: TextAlign.start,
                           ),
-                          12.spaceH,
+                          8.spaceH,
                           ...state.suggestedQuestions.map(
                             (q) => Padding(
-                              padding: EdgeInsets.only(bottom: 12.h),
+                              padding: EdgeInsets.only(bottom: 8.h),
                               child: _buildSuggestedCard(
                                 context,
                                 state,
@@ -494,7 +513,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                               ),
                             ),
                           ),
-                          24.spaceH,
+                          12.spaceH,
                         ],
                       ),
                     ),
@@ -511,7 +530,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
 
   Widget _buildTopBar(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 6.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -550,15 +569,16 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        constraints: BoxConstraints(minHeight: 44.h, minWidth: 72.w),
+        constraints: BoxConstraints(minHeight: 40.h, minWidth: 68.w),
         alignment: Alignment.center,
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+        padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 8.h),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(30.r),
+          border: Border.all(color: const Color(0xFFF0E9E2)),
         ),
         child: label.appText(
-          fontSize: 14,
+          fontSize: 13.5,
           color: greyColor9,
           fontWeight: FontWeight.w600,
           letterSpacing: 0,
@@ -580,19 +600,19 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
           color: isSelected ? indigoLight : Colors.white,
           borderRadius: BorderRadius.circular(24.r),
           border: Border.all(
-            color: isSelected ? secondaryColor : Colors.transparent,
+            color: isSelected ? secondaryColor : const Color(0xFFF0E9E2),
             width: 1,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(24.r),
           onTap: () => context.read<BrainyHomeCubit>().setTopic(title),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
             child: _localizedTopicLabel(context, title).appText(
-              fontSize: 14,
+              fontSize: 13.5,
               color: isSelected ? secondaryColor : greyColor9,
-              fontWeight: FontWeight.w500,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
         ),
@@ -658,19 +678,20 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
         child: Ink(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(color: const Color(0xFFF2ECE6)),
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20.r),
             onTap: () => _openConversation(
               context,
               initialChat: text,
               topic: state.selectedTopic,
             ),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 10.h),
               child: text.appText(
-                fontSize: 14,
+                fontSize: 13.5,
                 color: greyColor9,
                 fontWeight: FontWeight.w500,
                 textAlign: TextAlign.start,
@@ -685,121 +706,259 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
   Widget _buildBottomInputAndNav(BuildContext context, BrainyHomeState state) {
     final bool hasText = state.chatText.trim().isNotEmpty;
     final bool isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!isKeyboardOpen)
-          Padding(
-            padding: EdgeInsets.only(left: 20.w, right: 20.w, bottom: 10.h),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () =>
-                        _openVoiceAskSheet(context, state.selectedTopic),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 10.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3F1FD),
-                        borderRadius: BorderRadius.circular(18.r),
-                        border: Border.all(
-                          color: secondaryColor.withValues(alpha: 0.3),
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const <double>[0.0, 0.14],
+          colors: <Color>[
+            const Color(0xFFFEF8F4).withValues(alpha: 0.0),
+            const Color(0xFFFEF8F4),
+          ],
+        ),
+      ),
+      padding: EdgeInsets.only(top: 6.h),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!isKeyboardOpen)
+            Padding(
+              padding: EdgeInsets.only(left: 20.w, right: 20.w, bottom: 8.h),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () =>
+                          _openVoiceAskSheet(context, state.selectedTopic),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 8.h,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          Icon(
-                            Icons.mic_rounded,
-                            color: secondaryColor,
-                            size: 17.sp,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F1FD),
+                          borderRadius: BorderRadius.circular(18.r),
+                          border: Border.all(
+                            color: secondaryColor.withValues(alpha: 0.3),
                           ),
-                          5.spaceW,
-                          Flexible(
-                            child:
-                                AppLocale.tr(
-                                  context,
-                                  LocaleKeys.askByVoice,
-                                  'Ask by voice',
-                                ).appText(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: secondaryColor,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                          ),
-                        ],
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Icon(
+                              Icons.mic_rounded,
+                              color: secondaryColor,
+                              size: 16.sp,
+                            ),
+                            5.spaceW,
+                            Flexible(
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.askByVoice,
+                                    'Ask by voice',
+                                  ).appText(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: secondaryColor,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-                8.spaceW,
-                Expanded(
-                  child: GestureDetector(
-                    onTap: _toggleVoiceReplies,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 10.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _voiceRepliesEnabled
-                            ? secondaryColor
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(18.r),
-                        border: Border.all(
+                  8.spaceW,
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: _toggleVoiceReplies,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 8.h,
+                        ),
+                        decoration: BoxDecoration(
                           color: _voiceRepliesEnabled
                               ? secondaryColor
-                              : const Color(0xFFE6DFD8),
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(18.r),
+                          border: Border.all(
+                            color: _voiceRepliesEnabled
+                                ? secondaryColor
+                                : const Color(0xFFE6DFD8),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Icon(
+                              _voiceRepliesEnabled
+                                  ? Icons.volume_up_rounded
+                                  : Icons.volume_off_rounded,
+                              color: _voiceRepliesEnabled
+                                  ? Colors.white
+                                  : greyColor6,
+                              size: 16.sp,
+                            ),
+                            5.spaceW,
+                            Flexible(
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.voiceRepliesOnOffStatus,
+                                    'Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}',
+                                    namedArgs: <String, String>{
+                                      'status': _voiceRepliesEnabled
+                                          ? AppLocale.tr(
+                                              context,
+                                              LocaleKeys.voiceToggleOn,
+                                              'On',
+                                            )
+                                          : AppLocale.tr(
+                                              context,
+                                              LocaleKeys.voiceToggleOff,
+                                              'Off',
+                                            ),
+                                    },
+                                  ).appText(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: _voiceRepliesEnabled
+                                        ? Colors.white
+                                        : darkBlue,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          Icon(
-                            _voiceRepliesEnabled
-                                ? Icons.volume_up_rounded
-                                : Icons.volume_off_rounded,
-                            color: _voiceRepliesEnabled
-                                ? Colors.white
-                                : greyColor6,
-                            size: 17.sp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: EdgeInsets.only(
+              right: 20.w,
+              left: 20.w,
+              top: 0.h,
+              bottom: isKeyboardOpen ? 8.h : 10.h,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppTextField(
+                    controller: _textController,
+                    hint: AppLocale.tr(
+                      context,
+                      LocaleKeys.askBrainyInputHint,
+                      'Ask Brainy...',
+                    ),
+                    hintMaxLines: 1,
+                    hintStyle: getTextStyle(
+                      fontSize: 14.sp,
+                      color: greyColor4,
+                      fontWeight: FontWeight.w400,
+                    ),
+                    tfType: TFTYPE.FILLED,
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: Border.all(color: const Color(0xFFF0E9E2)),
+                    borderRadius: BorderRadius.circular(27.r),
+                    maxLines: 4,
+                    minLines: 1,
+                    textAlignVertical: TextAlignVertical.center,
+                    rowCrossAxisAlignment: CrossAxisAlignment.center,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 10.h,
+                    ),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: BoxConstraints(
+                            minWidth: 32.w,
+                            minHeight: 32.w,
                           ),
-                          5.spaceW,
-                          Flexible(
-                            child:
-                                AppLocale.tr(
-                                  context,
-                                  LocaleKeys.voiceRepliesOnOffStatus,
-                                  'Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}',
-                                  namedArgs: <String, String>{
-                                    'status': _voiceRepliesEnabled
-                                        ? AppLocale.tr(
-                                            context,
-                                            LocaleKeys.voiceToggleOn,
-                                            'On',
-                                          )
-                                        : AppLocale.tr(
-                                            context,
-                                            LocaleKeys.voiceToggleOff,
-                                            'Off',
-                                          ),
-                                  },
-                                ).appText(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: _voiceRepliesEnabled
-                                      ? Colors.white
-                                      : darkBlue,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                          onPressed: () => _showImageSourcePicker(
+                            context,
+                            state.selectedTopic,
                           ),
-                        ],
+                          icon: Icon(
+                            Icons.image_outlined,
+                            color: greyColor4,
+                            size: 20.sp,
+                          ),
+                        ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: BoxConstraints(
+                            minWidth: 34.w,
+                            minHeight: 34.w,
+                          ),
+                          tooltip: AppLocale.tr(
+                            context,
+                            LocaleKeys.askByVoice,
+                            'Ask by voice',
+                          ),
+                          onPressed: () =>
+                              _openVoiceAskSheet(context, state.selectedTopic),
+                          icon: Icon(
+                            Icons.mic_none_rounded,
+                            color: secondaryColor,
+                            size: 21.sp,
+                          ),
+                        ),
+                        6.spaceW,
+                      ],
+                    ),
+                    onChanged: (val) {
+                      context.read<BrainyHomeCubit>().updateChatText(val);
+                    },
+                    onSubmitted: (val) => _openConversation(
+                      context,
+                      initialChat: val,
+                      topic: state.selectedTopic,
+                    ),
+                  ),
+                ),
+                12.spaceW,
+                Material(
+                  color: Colors.transparent,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      color: hasText
+                          ? secondaryColor
+                          : secondaryColor.withValues(alpha: 0.45),
+                      shape: BoxShape.circle,
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(27.r),
+                      onTap: hasText
+                          ? () => _openConversation(
+                              context,
+                              initialChat: state.chatText,
+                              topic: state.selectedTopic,
+                            )
+                          : null,
+                      child: SizedBox(
+                        width: 54.h,
+                        height: 54.h,
+                        child: Icon(
+                          Icons.send,
+                          color: Colors.white,
+                          size: 22.sp,
+                        ),
                       ),
                     ),
                   ),
@@ -807,130 +966,12 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
               ],
             ),
           ),
-        Padding(
-          padding: EdgeInsets.only(
-            right: 20.w,
-            left: 20.w,
-            top: 0.h,
-            bottom: isKeyboardOpen ? 8.h : 16.h,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: AppTextField(
-                  controller: _textController,
-                  hint: AppLocale.tr(
-                    context,
-                    LocaleKeys.askOrSpeakToBrainyHint,
-                    "Ask or speak to Brainy...",
-                  ),
-                  hintMaxLines: 1,
-                  hintStyle: getTextStyle(
-                    fontSize: 13.5.sp,
-                    color: greyColor4,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  tfType: TFTYPE.FILLED,
-                  filled: true,
-                  fillColor: Colors.white,
-                  borderRadius: BorderRadius.circular(27.r),
-                  maxLines: 4,
-                  minLines: 1,
-                  textAlignVertical: TextAlignVertical.center,
-                  rowCrossAxisAlignment: CrossAxisAlignment.center,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 16.w,
-                    vertical: 10.h,
-                  ),
-                  suffixIcon: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints(
-                          minWidth: 32.w,
-                          minHeight: 32.w,
-                        ),
-                        onPressed: () => _showImageSourcePicker(
-                          context,
-                          state.selectedTopic,
-                        ),
-                        icon: Icon(
-                          Icons.image_outlined,
-                          color: greyColor4,
-                          size: 20.sp,
-                        ),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: BoxConstraints(
-                          minWidth: 34.w,
-                          minHeight: 34.w,
-                        ),
-                        tooltip: AppLocale.tr(
-                          context,
-                          LocaleKeys.askByVoice,
-                          'Ask by voice',
-                        ),
-                        onPressed: () =>
-                            _openVoiceAskSheet(context, state.selectedTopic),
-                        icon: Icon(
-                          Icons.mic_none_rounded,
-                          color: secondaryColor,
-                          size: 21.sp,
-                        ),
-                      ),
-                      6.spaceW,
-                    ],
-                  ),
-                  onChanged: (val) {
-                    context.read<BrainyHomeCubit>().updateChatText(val);
-                  },
-                  onSubmitted: (val) => _openConversation(
-                    context,
-                    initialChat: val,
-                    topic: state.selectedTopic,
-                  ),
-                ),
-              ),
-              12.spaceW,
-              Material(
-                color: Colors.transparent,
-                child: Ink(
-                  decoration: const BoxDecoration(
-                    color: secondaryColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(27.r),
-                    onTap: () {
-                      if (hasText) {
-                        _openConversation(
-                          context,
-                          initialChat: state.chatText,
-                          topic: state.selectedTopic,
-                        );
-                      }
-                    },
-                    child: SizedBox(
-                      width: 54.h,
-                      height: 54.h,
-                      child: Icon(Icons.send, color: Colors.white, size: 22.sp),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (!isKeyboardOpen)
-          SizedBox(
-            height: 90.h,
-          ), // padding so it floats above the actual base_screen navigation bar
-      ],
+          if (!isKeyboardOpen)
+            SizedBox(
+              height: 90.h,
+            ), // padding so it floats above the actual base_screen navigation bar
+        ],
+      ),
     );
   }
 }

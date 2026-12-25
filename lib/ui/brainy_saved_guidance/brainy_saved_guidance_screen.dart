@@ -7,6 +7,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/brainy_saved_guidance_cubit.dart';
@@ -63,27 +64,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     16.spaceH,
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: Ink(
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(24.r),
-                            onTap: () => Navigator.pop(context),
-                            child: Padding(
-                              padding: EdgeInsets.all(8.r),
-                              child: Icon(
-                                Icons.arrow_back,
-                                color: darkBlue,
-                                size: 24.sp,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      child: AppBackButton(onTap: () => Navigator.pop(context)),
                     ),
                     32.spaceH,
                     AppLocale.tr(
@@ -260,6 +241,10 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(24.r),
           onTap: () {
+            if (item.hasStoredAnswerParts) {
+              _showStoredAnswerSheet(context, item);
+              return;
+            }
             if (item.conversationId != null &&
                 item.conversationId!.trim().isNotEmpty) {
               context.push(
@@ -270,10 +255,6 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                   'topic': item.topic,
                 },
               );
-              return;
-            }
-            if (item.hasStoredAnswerParts) {
-              _showStoredAnswerSheet(context, item);
             }
           },
           child: Padding(
@@ -418,6 +399,32 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                         color: greyColor,
                       ),
                     ],
+                  ],
+                  if (item.conversationId != null &&
+                      item.conversationId!.trim().isNotEmpty) ...[
+                    20.spaceH,
+                    AppButton(
+                      height: 46.h,
+                      padding: EdgeInsets.zero,
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.openFullConversationBtn,
+                        'Open full conversation',
+                      ),
+                      backgroundColor: secondaryColor,
+                      borderColor: secondaryColor,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        context.push(
+                          RoutePaths.brainyConversation,
+                          extra: <String, dynamic>{
+                            'conversationId': item.conversationId,
+                            'initialChat': item.title,
+                            'topic': item.topic,
+                          },
+                        );
+                      },
+                    ),
                   ],
                 ],
               ),

@@ -26,6 +26,35 @@ class AiRepo {
 
   static const Duration _callableTimeout = Duration(seconds: 45);
 
+  String _mapFunctionsError(
+    FirebaseFunctionsException e, {
+    required String fallback,
+    bool isVoice = false,
+  }) {
+    switch (e.code) {
+      case 'not-found':
+      case 'unavailable':
+      case 'deadline-exceeded':
+        return isVoice
+            ? AppLocale.trStatic(
+                LocaleKeys.voiceFeatureUnavailableError,
+                'Voice service is temporarily unavailable. Check your connection or type your message.',
+              )
+            : fallback;
+      case 'unauthenticated':
+        return AppLocale.trStatic(
+          LocaleKeys.signInRequiredTitle,
+          'Sign-in required',
+        );
+      default:
+        final String msg = (e.message ?? '').trim();
+        if (msg.isNotEmpty && msg.toUpperCase() != 'NOT_FOUND') {
+          return msg;
+        }
+        return fallback;
+    }
+  }
+
   // OpenAI Chat API is stateless. We don't "create" a conversation on their side.
   // We just return a success with a mock ID or null to proceed.
   Future<ApiResultStatus> createConversation({String? conversationName}) async {
@@ -109,11 +138,14 @@ class AiRepo {
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
         error: Exception(
-          e.message ??
-              AppLocale.trStatic(
-                LocaleKeys.transcriptionFailed,
-                'Transcription failed',
-              ),
+          _mapFunctionsError(
+            e,
+            fallback: AppLocale.trStatic(
+              LocaleKeys.transcriptionFailed,
+              'Transcription failed',
+            ),
+            isVoice: true,
+          ),
         ),
       );
     } catch (e) {
@@ -197,11 +229,14 @@ class AiRepo {
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus<File>.error(
         error: Exception(
-          e.message ??
-              AppLocale.trStatic(
-                LocaleKeys.voiceOutputFailed,
-                'Voice output failed.',
-              ),
+          _mapFunctionsError(
+            e,
+            fallback: AppLocale.trStatic(
+              LocaleKeys.voiceOutputFailed,
+              'Voice output failed.',
+            ),
+            isVoice: true,
+          ),
         ),
       );
     } catch (e) {
@@ -270,6 +305,17 @@ class AiRepo {
             }
           }
         } catch (_) {}
+      }
+
+      if (effectiveImages.isNotEmpty && imageUrls.isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.photoUploadFailedError,
+              'Could not upload your photo right now. Check your connection and try again.',
+            ),
+          ),
+        );
       }
 
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
@@ -391,11 +437,13 @@ class AiRepo {
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
         error: Exception(
-          e.message ??
-              AppLocale.trStatic(
-                LocaleKeys.failedToGetResponse,
-                'Failed to get response',
-              ),
+          _mapFunctionsError(
+            e,
+            fallback: AppLocale.trStatic(
+              LocaleKeys.failedToGetResponse,
+              'Failed to get response',
+            ),
+          ),
         ),
       );
     } on Exception catch (e) {

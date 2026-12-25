@@ -3485,5 +3485,19 @@
   "customizeAccessCardTitle": "एक्सेस और डायरेक्ट आमंत्रण सेट करें",
   "customizeAccessCardSubtitle": "भूमिका और अनुमतियाँ चुनें, या सीधे फ़ोन/ईमेल से आमंत्रित करें।",
   "sharePartnerCodeWithLinkText": "{childName} की मिलकर देखभाल करने के लिए LovingBrain पर मेरे साथ जुड़ें! {link} पर टैप करें या ऐप में \"मेरे पास मेरे पार्टनर का कोड है\" खोलकर यह कोड डालें: {code}",
-  "goBackAction": "वापस जाएँ"
+  "goBackAction": "वापस जाएँ",
+  "qMoodWhyCranky": "मेरा बच्चा आज सामान्य से ज़्यादा चिड़चिड़ा क्यों है?",
+  "qMoodHelpCalmDown": "मैं बड़ी भावनाओं को शांत तरीके से कैसे संभालूँ?",
+  "qMoodConnectionSteps": "मुश्किल दिन के बाद बच्चे से फिर से जुड़ने के आसान तरीके?",
+  "qHealthComfortCare": "हल्की तबीयत खराब होने पर बच्चे को आराम कैसे दें?",
+  "qHealthWhenCallDoctor": "हमें बाल रोग विशेषज्ञ से कब संपर्क करना चाहिए?",
+  "qHealthHydrationRest": "आज आराम और तरल पदार्थ देने के आसान सुझाव?",
+  "qGeneralDailyRhythm": "मैं एक शांत दैनिक दिनचर्या कैसे बनाऊँ?",
+  "qGeneralPartnerTeam": "मैं और मेरे पार्टनर रूटीन में एक जैसा तालमेल कैसे रखें?",
+  "voiceFeatureUnavailableError": "वॉइस सेवा अभी उपलब्ध नहीं है। इंटरनेट जांचें या अपना संदेश टाइप करें।",
+  "photoUploadFailedError": "अभी फ़ोटो अपलोड नहीं हो सकी। इंटरनेट जांचें और फिर प्रयास करें।",
+  "cameraAccessError": "कैमरा या फ़ोटो अभी नहीं खुल सके। कृपया सेटिंग्स में अनुमतियाँ जांचें।",
+  "photoPromptHeadline": "अपनी फ़ोटो के बारे में Brainy से पूछें",
+  "photoPromptSubtitle": "नीचे लिखें कि आप क्या समझना या जानना चाहते हैं।",
+  "openFullConversationBtn": "पूरी बातचीत खोलें"
 }
