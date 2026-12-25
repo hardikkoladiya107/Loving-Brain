@@ -272,31 +272,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                   context.push(RoutePaths.register);
                                 },
                               ),
-                              14.spaceH,
-                              Center(
-                                child: BaseButton(
-                                  onTap: () {
-                                    context.push(RoutePaths.register);
-                                  },
-                                  child: Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      vertical: 6.h,
-                                      horizontal: 12.w,
-                                    ),
-                                    child:
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys.alreadyHaveAnAccountLink,
-                                          'I already have an account',
-                                        ).appText(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                          color: darkBlue,
-                                        ),
-                                  ),
-                                ),
-                              ),
-                              12.spaceH,
+                              20.spaceH,
                             ],
                           ),
                         ],

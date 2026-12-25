@@ -102,7 +102,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Get Started'), findsOneWidget);
-        expect(find.text('I already have an account'), findsOneWidget);
+        expect(find.text('I already have an account'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );

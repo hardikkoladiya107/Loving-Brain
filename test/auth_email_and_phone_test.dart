@@ -240,7 +240,7 @@ void main() {
     });
 
     testWidgets(
-      'WelcomeScreen routes both Get Started and existing-account link to the single RegisterScreen',
+      'WelcomeScreen displays a single Get Started CTA that routes to RegisterScreen',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -279,6 +279,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final Finder getStarted = find.text('Get Started');
+        expect(find.text('I already have an account'), findsNothing);
         await tester.ensureVisible(getStarted);
         await tester.tap(getStarted);
         await tester.pumpAndSettle();
@@ -287,18 +288,6 @@ void main() {
         expect(find.text("Let’s get you set up"), findsOneWidget);
         expect(find.text('Continue with Google'), findsOneWidget);
         expect(find.text('Continue'), findsOneWidget);
-
-        router.pop();
-        await tester.pumpAndSettle();
-
-        expect(find.byType(WelcomeScreen), findsOneWidget);
-        final Finder existingLink = find.text('I already have an account');
-        await tester.ensureVisible(existingLink);
-        await tester.tap(existingLink);
-        await tester.pumpAndSettle();
-
-        expect(find.byType(RegisterScreen), findsOneWidget);
-        expect(find.text("Let’s get you set up"), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
