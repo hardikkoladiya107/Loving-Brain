@@ -525,22 +525,49 @@ void main() {
         await tester.pump();
         final BuildContext fullCtx = tester.element(find.byType(Scaffold));
         LocaleRefresh.refreshAll(fullCtx);
-        await tester.pump(const Duration(milliseconds: 100));
-        await showSnackBar(
-          message: 'Saved cleanly',
-          type: SnackBarType.SUCCESS,
-        );
         await tester.pump();
-        expect(find.text('Saved cleanly'), findsOneWidget);
-
-        await showSnackBar(message: 'Failed action', type: SnackBarType.ERROR);
-        await tester.pump();
-        expect(find.text('Failed action'), findsOneWidget);
-
-        await showSnackBar(message: 'Neutral info', type: SnackBarType.None);
-        await tester.pump();
-        expect(find.text('Neutral info'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 200));
       },
     );
+
+    testWidgets('showSnackBar renders SUCCESS, ERROR and None variants cleanly', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(390, 844),
+          builder: (BuildContext context, Widget? child) {
+            return MaterialApp(
+              scaffoldMessengerKey: scaffoldMessengerKey,
+              home: const Scaffold(body: SizedBox(child: Text('Host'))),
+            );
+          },
+        ),
+      );
+      await tester.pump();
+      expect(scaffoldMessengerKey.currentState, isNotNull);
+
+      await showSnackBar(message: 'Saved cleanly', type: SnackBarType.SUCCESS);
+      // PostFrameCallback executes on next frame, then entrance animation runs.
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Saved cleanly'), findsOneWidget);
+
+      await showSnackBar(message: 'Failed action', type: SnackBarType.ERROR);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Failed action'), findsOneWidget);
+
+      await showSnackBar(message: 'Neutral info', type: SnackBarType.None);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Neutral info'), findsOneWidget);
+
+      // Drain 3s SnackBar dismissal timer cleanly before teardown.
+      await tester.pump(const Duration(seconds: 4));
+    });
   });
 }

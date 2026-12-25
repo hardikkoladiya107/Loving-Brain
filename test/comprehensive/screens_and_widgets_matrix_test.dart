@@ -8,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/location_data_model.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -273,7 +274,10 @@ void main() {
         expect(find.text('Aarav'), findsAtLeastNWidgets(1));
         expect(find.text('Hello'), findsOneWidget);
 
+        await tester.ensureVisible(find.text('Privacy'));
+        await tester.pump();
         await tester.tap(find.text('Privacy'));
+        await tester.pump();
         expect(tileTapped, isTrue);
 
         // Open AlertBottomSheet.showError
@@ -304,8 +308,8 @@ void main() {
           wrapWidget(
             Scaffold(
               body: LocationPickerSheet(
-                onLocationSelected: (dynamic loc) =>
-                    selectedCity = loc.toString(),
+                onLocationSelected: (LocationDataModel loc) =>
+                    selectedCity = loc.formatted,
               ),
             ),
           ),
@@ -313,13 +317,21 @@ void main() {
         await tester.pump();
 
         expect(find.byType(LocationPickerSheet), findsOneWidget);
-        // Tap quick location chip if displayed
-        final Finder mumbaiChip = find.textContaining('Mumbai');
-        if (mumbaiChip.evaluate().isNotEmpty) {
-          await tester.tap(mumbaiChip.first);
-          await tester.pump();
-          expect(selectedCity, isNotEmpty);
-        }
+        // Empty submit shows validation message
+        await tester.tap(find.text('Save location'));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(selectedCity, isEmpty);
+
+        // Select quick city chip ("Mumbai · ...") and tap Save location
+        final Finder mumbaiChip = find.textContaining('Mumbai ·');
+        expect(mumbaiChip, findsAtLeastNWidgets(1));
+        await tester.ensureVisible(mumbaiChip.first);
+        await tester.pump();
+        await tester.tap(mumbaiChip.first);
+        await tester.pump(const Duration(milliseconds: 250));
+        await tester.tap(find.text('Save location'));
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(selectedCity, contains('Mumbai'));
       },
     );
 
