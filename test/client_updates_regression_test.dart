@@ -440,7 +440,11 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(find.text('A welcome from our doctor'), findsOneWidget);
-        expect(find.text('1:00'), findsOneWidget);
+        expect(find.text('0:10'), findsOneWidget);
+        expect(
+          PilotConfigRepo.instance.activeConfig.doctorIntroVideoUrl,
+          contains('lovingbrain_doctor_welcome.mp4'),
+        );
 
         await tester.tap(find.text('Not now'));
         await tester.pumpAndSettle();

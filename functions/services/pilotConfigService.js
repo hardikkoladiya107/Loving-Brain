@@ -3,6 +3,18 @@
  * helpers per the LovingBrain MVP UI and flow handoff.
  */
 
+const DEFAULT_DOCTOR_VIDEO_URL =
+  "https://firebasestorage.googleapis.com/v0/b/" +
+  "hugsand-heart-u86wap.firebasestorage.app/o/" +
+  "app_assets%2Flovingbrain_doctor_welcome.mp4" +
+  "?alt=media&token=9c089b4a-78a0-4860-8a9f-b1e15a7bbc9f";
+
+const DEFAULT_DOCTOR_THUMB_URL =
+  "https://firebasestorage.googleapis.com/v0/b/" +
+  "hugsand-heart-u86wap.firebasestorage.app/o/" +
+  "app_assets%2Flovingbrain_doctor_welcome_thumb.jpg" +
+  "?alt=media&token=40a05f8a-5442-4d2e-b333-8bc762cebb12";
+
 const DEFAULT_PILOT_CONFIG = {
   enableProgramsTab: false,
   enableRestTogetherRecommendations: true,
@@ -13,11 +25,11 @@ const DEFAULT_PILOT_CONFIG = {
   showSubscriptionUi: true,
   doctorIntroEnabled: true,
   doctorIntroTitle: "A welcome from our doctor",
-  doctorIntroSubtitle: "Get to know LovingBrain in 60 seconds.",
+  doctorIntroSubtitle: "Get to know LovingBrain in 10 seconds.",
   doctorIntroDoctorName: "",
-  doctorIntroDurationLabel: "1:00",
-  doctorIntroThumbnailUrl: "",
-  doctorIntroVideoUrl: "",
+  doctorIntroDurationLabel: "0:10",
+  doctorIntroThumbnailUrl: DEFAULT_DOCTOR_THUMB_URL,
+  doctorIntroVideoUrl: DEFAULT_DOCTOR_VIDEO_URL,
   plusMonthlyPriceInr: 499,
   restTogetherPriceInr: 5499,
   monthlyQuestionAllowance: 2,
@@ -65,6 +77,10 @@ const EMAIL_VALUE_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
 const PHONE_VALUE_RE = /(?:\+?\d[\s\-().–—]?){8,}/;
 const URL_VALUE_RE = /(https?:\/\/|www\.|wa\.me\/|bit\.ly\/|t\.me\/)/i;
 
+/**
+ * @param {string} key Telemetry key name.
+ * @return {boolean}
+ */
 function _isForbiddenKey(key) {
   const raw = String(key || "").trim();
   if (!raw) return true;
@@ -80,6 +96,11 @@ function _isForbiddenKey(key) {
   return tokens.some((tok) => FORBIDDEN_TELEMETRY_KEYS.has(tok));
 }
 
+/**
+ * @param {*} value Telemetry field value.
+ * @param {number} depth Current recursion depth.
+ * @return {*}
+ */
 function _sanitizeValue(value, depth = 0) {
   if (depth > 3 || value == null) return undefined;
   if (typeof value === "boolean") return value;

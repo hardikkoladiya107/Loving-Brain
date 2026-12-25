@@ -40,16 +40,17 @@ class DoctorIntroVideoCard extends StatelessWidget {
     final String rawSubtitle = config.doctorIntroSubtitle.trim();
     final String subtitle =
         rawSubtitle.isNotEmpty &&
-            rawSubtitle != 'Get to know LovingBrain in 60 seconds.'
+            rawSubtitle != 'Get to know LovingBrain in 60 seconds.' &&
+            rawSubtitle != 'Get to know LovingBrain in 10 seconds.'
         ? rawSubtitle
         : AppLocale.tr(
             context,
             LocaleKeys.getToKnowLovingBrain60s,
-            'Get to know LovingBrain in 60 seconds.',
+            'Get to know LovingBrain in 10 seconds.',
           );
     final String duration = config.doctorIntroDurationLabel.trim().isNotEmpty
         ? config.doctorIntroDurationLabel.trim()
-        : '1:00';
+        : '0:10';
     final String thumbnailUrl = config.doctorIntroThumbnailUrl.trim();
 
     return Material(
@@ -350,6 +351,23 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
     super.dispose();
   }
 
+  Future<void> _togglePlayPause() async {
+    final VideoPlayerController? controller = _videoController;
+    if (controller == null || !controller.value.isInitialized) {
+      return;
+    }
+    if (controller.value.isPlaying) {
+      await controller.pause();
+      return;
+    }
+    final Duration duration = controller.value.duration;
+    final Duration position = controller.value.position;
+    if (duration > Duration.zero && position >= duration) {
+      await controller.seekTo(Duration.zero);
+    }
+    await controller.play();
+  }
+
   @override
   Widget build(BuildContext context) {
     final String title = widget.config.doctorIntroTitle.trim().isNotEmpty
@@ -427,13 +445,7 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
               Row(
                 children: <Widget>[
                   IconButton(
-                    onPressed: () {
-                      if (_videoController!.value.isPlaying) {
-                        _videoController!.pause();
-                      } else {
-                        _videoController!.play();
-                      }
-                    },
+                    onPressed: _togglePlayPause,
                     icon: Icon(
                       _videoController!.value.isPlaying
                           ? Icons.pause_circle_filled_rounded
@@ -483,7 +495,36 @@ class _DoctorIntroPlayerSheetState extends State<_DoctorIntroPlayerSheet> {
       return WebViewWidget(controller: _webViewController!);
     }
     if (_videoController != null && _videoController!.value.isInitialized) {
-      return VideoPlayer(_videoController!);
+      final VideoPlayerValue value = _videoController!.value;
+      final bool isEnded =
+          value.duration > Duration.zero && value.position >= value.duration;
+      return GestureDetector(
+        onTap: _togglePlayPause,
+        child: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            VideoPlayer(_videoController!),
+            if (!value.isPlaying)
+              Container(
+                color: Colors.black.withValues(alpha: 0.28),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 56.w,
+                  height: 56.w,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isEnded ? Icons.replay_rounded : Icons.play_arrow_rounded,
+                    color: primaryColor,
+                    size: 32.sp,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
     }
     if (videoUrl.isEmpty) {
       return Stack(

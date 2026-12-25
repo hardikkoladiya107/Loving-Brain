@@ -270,7 +270,7 @@ void main() {
         );
         expect(find.text('A welcome from our doctor'), findsNothing);
         expect(
-          find.text('Get to know LovingBrain in 60 seconds.'),
+          find.text('Get to know LovingBrain in 10 seconds.'),
           findsNothing,
         );
       },

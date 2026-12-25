@@ -258,8 +258,12 @@ test("DEFAULT_PILOT_CONFIG exposes subscription preview UI and Doctor intro conf
   assert.equal(DEFAULT_PILOT_CONFIG.enableRestTogetherRecommendations, true);
   assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroEnabled, true);
   assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroTitle, "A welcome from our doctor");
-  assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroDurationLabel, "1:00");
-  assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroVideoUrl, "");
+  assert.equal(DEFAULT_PILOT_CONFIG.doctorIntroDurationLabel, "0:10");
+  assert.ok(
+      DEFAULT_PILOT_CONFIG.doctorIntroVideoUrl.includes(
+          "lovingbrain_doctor_welcome.mp4",
+      ),
+  );
 });
 
 test("buildSpeechRequestPayload validates text, normalizes whitespace, and defaults safe voice", () => {

@@ -9,6 +9,9 @@ enum SubscriptionTier { free, lovingBrainPlus }
 
 enum CheckoutItemKind { plusSubscription, restTogetherProgram }
 
+const String _defaultDoctorIntroVideoUrl =
+    'https://firebasestorage.googleapis.com/v0/b/hugsand-heart-u86wap.firebasestorage.app/o/app_assets%2Flovingbrain_doctor_welcome.mp4?alt=media&token=9c089b4a-78a0-4860-8a9f-b1e15a7bbc9f';
+
 class MembershipConfig {
   const MembershipConfig({
     this.plusMonthlyPriceInr = 499,
@@ -21,11 +24,11 @@ class MembershipConfig {
     this.brainyDailyLimitPlus = 40,
     this.doctorIntroEnabled = true,
     this.doctorIntroTitle = 'A welcome from our doctor',
-    this.doctorIntroSubtitle = 'Get to know LovingBrain in 60 seconds.',
+    this.doctorIntroSubtitle = 'Get to know LovingBrain in 10 seconds.',
     this.doctorIntroDoctorName = '',
-    this.doctorIntroDurationLabel = '1:00',
+    this.doctorIntroDurationLabel = '0:10',
     this.doctorIntroThumbnailUrl = '',
-    this.doctorIntroVideoUrl = '',
+    this.doctorIntroVideoUrl = _defaultDoctorIntroVideoUrl,
     this.supportedReplyLanguages = const <String>[
       'English',
       'Malayalam',
@@ -151,19 +154,21 @@ class MembershipConfig {
       ),
       doctorIntroSubtitle: boundedText(
         map['doctorIntroSubtitle'],
-        'Get to know LovingBrain in 60 seconds.',
+        'Get to know LovingBrain in 10 seconds.',
         140,
       ),
       doctorIntroDoctorName: boundedText(map['doctorIntroDoctorName'], '', 80),
       doctorIntroDurationLabel: boundedText(
         map['doctorIntroDurationLabel'],
-        '1:00',
+        '0:10',
         20,
       ),
       doctorIntroThumbnailUrl: sanitizedHttpsUrl(
         map['doctorIntroThumbnailUrl'],
       ),
-      doctorIntroVideoUrl: sanitizedHttpsUrl(map['doctorIntroVideoUrl']),
+      doctorIntroVideoUrl: map.containsKey('doctorIntroVideoUrl')
+          ? sanitizedHttpsUrl(map['doctorIntroVideoUrl'])
+          : _defaultDoctorIntroVideoUrl,
       supportedReplyLanguages: (langs != null && langs.isNotEmpty)
           ? langs
           : const <String>['English', 'Malayalam', 'Hindi', 'Tamil'],
