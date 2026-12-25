@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
@@ -34,6 +35,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
+    AudioPlayer.preparationTimeout = const Duration(milliseconds: 80);
+    AudioPlayer.seekingTimeout = const Duration(milliseconds: 80);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('xyz.luan/audioplayers.global'),
