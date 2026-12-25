@@ -51,6 +51,7 @@ import 'package:loving_brain/ui/sleep_pattern/sleep_pattern_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_state.dart';
 import 'package:loving_brain/ui/today_screen/widgets/doctor_intro_video_card.dart';
+import 'package:loving_brain/ui/today_screen/widgets/rest_together_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/vaccination_banner.dart';
 import 'package:loving_brain/ui/tonights_plan/bloc/tonights_plan_cubit.dart';
 import 'package:loving_brain/ui/tonights_plan/tonights_plan_screen.dart';
@@ -742,6 +743,20 @@ void main() {
       );
       expect(find.text(ml[LocaleKeys.tryAnotherCodeBtn]!), findsOneWidget);
       expect(find.text(ml[LocaleKeys.goBackAction]!), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: const RestTogetherCard(),
+        ),
+      );
+      expect(find.text(ml[LocaleKeys.recommendedForYou]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.restTogetherTitle]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.exploreProgramAction]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.notNow]!), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
