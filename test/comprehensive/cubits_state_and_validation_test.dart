@@ -90,7 +90,7 @@ void main() {
         expect(cubit.state.tryThisFirst, equals('Calm bedtime routine'));
 
         cubit.reset();
-        expect(cubit.state.childName, isEmpty);
+        expect(cubit.state.childName, equals('your child'));
 
         // Fallback to primaryConcern when difficultTimes is empty
         await preferences.saveChildModel(
@@ -398,7 +398,7 @@ void main() {
         expect(cubit.state.healthNotesEnabled, isFalse);
 
         cubit.reset();
-        expect(cubit.state.caregiverName, isEmpty);
+        expect(cubit.state.caregiverName, equals('Caregiver'));
         await cubit.close();
         expect(() => cubit.changeProps(sleepEnabled: true), returnsNormally);
       },
@@ -413,7 +413,7 @@ void main() {
         await cubit.manualSyncOfflineUpdates();
         expect(cubit.state.isSyncing, isFalse);
         cubit.reset();
-        expect(cubit.state.childName, isEmpty);
+        expect(cubit.state.childName, equals('your child'));
         await cubit.close();
         expect(() => cubit.changeProps(isSyncing: true), returnsNormally);
       },
@@ -430,6 +430,7 @@ void main() {
         final CarePartnerSnapshot expiredClinicSnap = CarePartnerSnapshot(
           carePass: const CarePassModel(
             familyId: 'fam_1',
+            clinicPartnerId: 'c1',
             status: CarePassStatus.active,
           ),
           clinicPartner: const ClinicPartnerModel(

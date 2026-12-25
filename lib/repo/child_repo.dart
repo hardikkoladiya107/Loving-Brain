@@ -26,10 +26,10 @@ class ChildRepo {
 
   static ChildRepo get instance => _instance;
 
-  final CollectionReference<Map<String, dynamic>> routineTypeCollection =
+  CollectionReference<Map<String, dynamic>> get routineTypeCollection =>
       FirebaseFirestore.instance.collection('routine_type');
 
-  final CollectionReference<Map<String, dynamic>> childrenCollection =
+  CollectionReference<Map<String, dynamic>> get childrenCollection =>
       FirebaseFirestore.instance.collection('children');
 
   Future<ApiResultStatus> getAllRoutineCategories() async {

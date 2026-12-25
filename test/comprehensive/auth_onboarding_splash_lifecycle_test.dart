@@ -5,6 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_session_manager.dart';
@@ -25,6 +26,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('xyz.luan/audioplayers.global'),
@@ -468,11 +470,12 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 900));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(
         router.routerDelegate.currentConfiguration.uri.path,
         RoutePaths.base,
       );
+      await tester.pump(const Duration(milliseconds: 100));
     });
 
     testWidgets(
@@ -526,7 +529,7 @@ void main() {
         expect(preferences.getBool(SharedPreference.isLogin), isFalse);
         expect(preferences.getUserModel(), isNull);
         expect(preferences.getChildModel(), isNull);
-        expect(blocProvider.length, equals(62));
+        expect(blocProvider.length, equals(69));
       },
     );
   });

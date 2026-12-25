@@ -14,7 +14,7 @@ class EnergyBridgeRepo {
   factory EnergyBridgeRepo() => _instance;
   static EnergyBridgeRepo get instance => _instance;
 
-  final CollectionReference<Map<String, dynamic>> _energyBridgeCollection =
+  CollectionReference<Map<String, dynamic>> get _energyBridgeCollection =>
       FirebaseFirestore.instance.collection('energy_bridge');
 
   DocumentReference<Map<String, dynamic>> _doc(String childId) {

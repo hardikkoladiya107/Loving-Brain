@@ -262,19 +262,24 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                         size: 18.sp,
                                       ),
                                       8.spaceW,
-                                      AppLocale.tr(
-                                        context,
-                                        LocaleKeys.callEmergencyServicesNumber,
-                                        "Call emergency services (${state.emergencyPhone.replaceAll('tel:', '').trim()})",
-                                        namedArgs: <String, String>{
-                                          'number': state.emergencyPhone
-                                              .replaceAll('tel:', '')
-                                              .trim(),
-                                        },
-                                      ).appText(
-                                        fontSize: 14,
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
+                                      Flexible(
+                                        child:
+                                            AppLocale.tr(
+                                              context,
+                                              LocaleKeys
+                                                  .callEmergencyServicesNumber,
+                                              "Call emergency services (${state.emergencyPhone.replaceAll('tel:', '').trim()})",
+                                              namedArgs: <String, String>{
+                                                'number': state.emergencyPhone
+                                                    .replaceAll('tel:', '')
+                                                    .trim(),
+                                              },
+                                            ).appText(
+                                              fontSize: 14,
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                              textAlign: TextAlign.start,
+                                            ),
                                       ),
                                     ],
                                   ),

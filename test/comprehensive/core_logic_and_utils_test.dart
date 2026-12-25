@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:loving_brain/core/home_time_greeting.dart';
 import 'package:loving_brain/core/locale_refresh.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -35,6 +36,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('xyz.luan/audioplayers.global'),
@@ -405,11 +407,14 @@ void main() {
           final Map<String, dynamic> sanitized = Map<String, dynamic>.from(
             OfflineSyncRepo.sanitizeForJson(raw) as Map,
           );
-          expect(sanitized['ts'], equals(now.toIso8601String()));
+          final String expectedTsIso = Timestamp.fromDate(
+            now,
+          ).toDate().toIso8601String();
+          expect(sanitized['ts'], equals(expectedTsIso));
           expect(sanitized['dt'], equals(now.toIso8601String()));
           expect(
             ((sanitized['nested'] as Map)['list'] as List).first,
-            equals(now.toIso8601String()),
+            equals(expectedTsIso),
           );
         },
       );
@@ -522,6 +527,7 @@ void main() {
         await tester.pump();
         final BuildContext fullCtx = tester.element(find.byType(Scaffold));
         LocaleRefresh.refreshAll(fullCtx);
+        await tester.pump(const Duration(milliseconds: 100));
         await showSnackBar(
           message: 'Saved cleanly',
           type: SnackBarType.SUCCESS,
