@@ -79,7 +79,9 @@ exports.sendEmailOtp = onCall(async (request) => {
       if (!existingUsers.empty) {
         language = resolveUserLocale(existingUsers.docs[0].data());
       }
-    } catch (_) {}
+    } catch (_) {
+      // Keep default/requested locale if profile lookup fails.
+    }
   }
 
   try {
@@ -344,7 +346,9 @@ exports.sendInvitationEmail = onCall(async (request) => {
       if (inviterSnap.exists) {
         language = resolveUserLocale(inviterSnap.data());
       }
-    } catch (_) {}
+    } catch (_) {
+      // Keep default/requested locale if inviter lookup fails.
+    }
   }
   const mail = buildBrevoInvitationBody({
     toEmail,

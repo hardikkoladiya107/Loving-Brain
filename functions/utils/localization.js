@@ -515,16 +515,33 @@ const PUSH_COPY = {
   },
 };
 
+/**
+ * Returns localized OTP email subject/body templates for the requested language.
+ * @param {string} language
+ * @return {object}
+ */
 function getOtpEmailCopy(language) {
   const code = normalizeLanguageCode(language);
   return {code, ...EMAIL_COPY.otp[code]};
 }
 
+/**
+ * Returns localized co-parent invitation email templates for the requested language.
+ * @param {string} language
+ * @return {object}
+ */
 function getInvitationEmailCopy(language) {
   const code = normalizeLanguageCode(language);
   return {code, ...EMAIL_COPY.invitation[code]};
 }
 
+/**
+ * Returns localized push notification copy with interpolated parameters.
+ * @param {string} key
+ * @param {string} language
+ * @param {object} params
+ * @return {object}
+ */
 function getPushCopy(key, language, params = {}) {
   const code = normalizeLanguageCode(language);
   const table = PUSH_COPY[key] || {};

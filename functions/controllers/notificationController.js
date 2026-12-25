@@ -32,6 +32,7 @@ const db = admin.firestore();
 /**
  * Builds notification title/body for routine.
  * @param {string} description - Optional routine description from payload.
+ * @param {string} language - Target locale code.
  * @return {{title: string, body: string}}
  */
 function getRoutineNotificationCopy(description, language = "en") {
@@ -214,6 +215,12 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
   }
 });
 
+/**
+ * Groups recipient tokens by locale and sends batched localized multicast push notifications.
+ * @param {Array<object>} deliveries
+ * @param {Function} copyForLocale
+ * @return {Promise<void>}
+ */
 async function sendMulticastByLocale(deliveries, copyForLocale) {
   const byLocale = new Map();
   for (const item of deliveries) {

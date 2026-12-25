@@ -6,7 +6,6 @@ const {
   claimDailySlot,
   releaseFailedDeliveries,
 } = require("./notificationDelivery");
-const {NOTIFICATION_COPY} = require("../config/constants");
 const {resolveUserLocale, getPushCopy} = require("../utils/localization");
 
 /**
@@ -21,7 +20,6 @@ async function handleEnergyBridgeWrite(event, deps = {}) {
   const db = deps.db || admin.firestore();
   const log = deps.logger || logger;
   const sendMulticast = deps.sendMulticastNotification || sendMulticastNotification;
-  const notificationCopy = deps.notificationCopy || NOTIFICATION_COPY;
   const now = deps.now instanceof Date ? deps.now : new Date();
 
   if (!event.data) return;

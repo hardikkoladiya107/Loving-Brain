@@ -56,97 +56,103 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
     if (uid.isEmpty) return;
 
     _conversationSubscription?.cancel();
-    _conversationSubscription = AuthRepo.instance.userCollection
-        .doc(uid)
-        .collection('conversations')
-        .snapshots()
-        .listen(
-          (QuerySnapshot<Map<String, dynamic>> snapshot) {
-            if (isClosed) return;
-            if (snapshot.docs.isEmpty) {
-              changeProps(
-                thisWeekHistory: const <BrainyHistoryItem>[],
-                earlierHistory: const <BrainyHistoryItem>[],
-                hasLoadError: false,
+    try {
+      _conversationSubscription = AuthRepo.instance.userCollection
+          .doc(uid)
+          .collection('conversations')
+          .snapshots()
+          .listen(
+            (QuerySnapshot<Map<String, dynamic>> snapshot) {
+              if (isClosed) return;
+              if (snapshot.docs.isEmpty) {
+                changeProps(
+                  thisWeekHistory: const <BrainyHistoryItem>[],
+                  earlierHistory: const <BrainyHistoryItem>[],
+                  hasLoadError: false,
+                );
+                return;
+              }
+
+              final DateTime now = DateTime.now();
+              final List<(DateTime, BrainyHistoryItem)> parsed =
+                  <(DateTime, BrainyHistoryItem)>[];
+
+              for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+                  in snapshot.docs) {
+                final Map<String, dynamic> data = doc.data();
+                final String convId =
+                    data['conversation_id']?.toString() ?? doc.id;
+                final String title =
+                    (data['first_message']?.toString() ?? '').trim().isNotEmpty
+                    ? data['first_message'].toString().trim()
+                    : AppLocale.trStatic(
+                        LocaleKeys.conversationWithBrainy,
+                        'Conversation with Brainy',
+                      );
+                final String? topic = data['topic']?.toString();
+
+                DateTime createdAt = now;
+                final Object? rawCreatedAt = data['created_at'];
+                if (rawCreatedAt is Timestamp) {
+                  createdAt = rawCreatedAt.toDate();
+                } else {
+                  final int? ms = int.tryParse(convId);
+                  if (ms != null && ms > 1000000000000) {
+                    createdAt = DateTime.fromMillisecondsSinceEpoch(ms);
+                  }
+                }
+
+                if (now.difference(createdAt).inDays > retentionDays) {
+                  continue;
+                }
+
+                parsed.add((
+                  createdAt,
+                  BrainyHistoryItem(
+                    conversationId: convId,
+                    title: title,
+                    subtitle: _formatRelativeDate(createdAt, now),
+                    topic: topic,
+                  ),
+                ));
+              }
+
+              parsed.sort(
+                (
+                  (DateTime, BrainyHistoryItem) a,
+                  (DateTime, BrainyHistoryItem) b,
+                ) => b.$1.compareTo(a.$1),
               );
-              return;
-            }
 
-            final DateTime now = DateTime.now();
-            final List<(DateTime, BrainyHistoryItem)> parsed =
-                <(DateTime, BrainyHistoryItem)>[];
+              final List<BrainyHistoryItem> thisWeek = <BrainyHistoryItem>[];
+              final List<BrainyHistoryItem> earlier = <BrainyHistoryItem>[];
 
-            for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-                in snapshot.docs) {
-              final Map<String, dynamic> data = doc.data();
-              final String convId =
-                  data['conversation_id']?.toString() ?? doc.id;
-              final String title =
-                  (data['first_message']?.toString() ?? '').trim().isNotEmpty
-                  ? data['first_message'].toString().trim()
-                  : AppLocale.trStatic(
-                      LocaleKeys.conversationWithBrainy,
-                      'Conversation with Brainy',
-                    );
-              final String? topic = data['topic']?.toString();
-
-              DateTime createdAt = now;
-              final Object? rawCreatedAt = data['created_at'];
-              if (rawCreatedAt is Timestamp) {
-                createdAt = rawCreatedAt.toDate();
-              } else {
-                final int? ms = int.tryParse(convId);
-                if (ms != null && ms > 1000000000000) {
-                  createdAt = DateTime.fromMillisecondsSinceEpoch(ms);
+              for (final (DateTime, BrainyHistoryItem) entry in parsed) {
+                final int diffDays = now.difference(entry.$1).inDays;
+                if (diffDays <= 7) {
+                  thisWeek.add(entry.$2);
+                } else {
+                  earlier.add(entry.$2);
                 }
               }
 
-              if (now.difference(createdAt).inDays > retentionDays) {
-                continue;
-              }
-
-              parsed.add((
-                createdAt,
-                BrainyHistoryItem(
-                  conversationId: convId,
-                  title: title,
-                  subtitle: _formatRelativeDate(createdAt, now),
-                  topic: topic,
-                ),
-              ));
-            }
-
-            parsed.sort(
-              (
-                (DateTime, BrainyHistoryItem) a,
-                (DateTime, BrainyHistoryItem) b,
-              ) => b.$1.compareTo(a.$1),
-            );
-
-            final List<BrainyHistoryItem> thisWeek = <BrainyHistoryItem>[];
-            final List<BrainyHistoryItem> earlier = <BrainyHistoryItem>[];
-
-            for (final (DateTime, BrainyHistoryItem) entry in parsed) {
-              final int diffDays = now.difference(entry.$1).inDays;
-              if (diffDays <= 7) {
-                thisWeek.add(entry.$2);
-              } else {
-                earlier.add(entry.$2);
-              }
-            }
-
-            changeProps(
-              thisWeekHistory: thisWeek,
-              earlierHistory: earlier,
-              hasLoadError: false,
-            );
-          },
-          onError: (_) {
-            if (isClosed) return;
-            changeProps(hasLoadError: true);
-          },
-          cancelOnError: false,
-        );
+              changeProps(
+                thisWeekHistory: thisWeek,
+                earlierHistory: earlier,
+                hasLoadError: false,
+              );
+            },
+            onError: (_) {
+              if (isClosed) return;
+              changeProps(hasLoadError: true);
+            },
+            cancelOnError: false,
+          );
+    } catch (_) {
+      if (!isClosed) {
+        changeProps(hasLoadError: true);
+      }
+    }
   }
 
   void changeProps({

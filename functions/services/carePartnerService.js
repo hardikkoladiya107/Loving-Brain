@@ -388,7 +388,9 @@ async function activatePersonalCarePass(
   const existingExpiresAt = rawExistingExpiry && typeof rawExistingExpiry.toDate === "function" ?
     rawExistingExpiry.toDate() :
     (rawExistingExpiry ? new Date(rawExistingExpiry) : null);
-  const baseMs = (existingExpiresAt && !Number.isNaN(existingExpiresAt.getTime()) && existingExpiresAt > now) ?
+  const baseMs = (existingExpiresAt &&
+      !Number.isNaN(existingExpiresAt.getTime()) &&
+      existingExpiresAt > now) ?
     existingExpiresAt.getTime() :
     now.getTime();
   const expiresAt = new Date(baseMs + safeDurationDays * DAY_MS);
@@ -1619,11 +1621,6 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
           year: "numeric",
           timeZone: "Asia/Kolkata",
         });
-        const bodyText = clinicName ?
-          `Reminder: ${childName}'s visit at ${clinicName} is scheduled ` +
-            `for ${formattedDate}.` :
-          `Reminder: ${childName}'s care visit is scheduled for ` +
-            `${formattedDate}.`;
         const ok = await _deliverDeduplicatedUserPush(db, {
           uid,
           deliveryKind: "upcoming_clinic_visit",
@@ -1711,11 +1708,6 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
         skipped += 1;
         continue;
       }
-      const bodyText = clinicName ?
-        `${childName}'s follow-up visit at ${clinicName} for open doses ` +
-          `(${stageLabel}) is scheduled around today.` :
-        `${childName}'s clinic-confirmed follow-up for ${stageLabel} is ` +
-          "scheduled around today.";
       const okFollowup = await _deliverDeduplicatedUserPush(db, {
         uid,
         deliveryKind: "vaccination_due",
@@ -1806,12 +1798,6 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       continue;
     }
 
-    const dueBody = clinicName ?
-      `${childName}'s ${stageLabel} visit is coming up. Book with ` +
-        `${clinicName}.` :
-      `${childName}'s ${stageLabel} care window is coming up. View what ` +
-        "may be due next.";
-
     const delivered = await _deliverDeduplicatedUserPush(db, {
       uid,
       deliveryKind: "vaccination_due",
@@ -1884,10 +1870,6 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       skipped += 1;
       continue;
     }
-    const bodyText = childName ?
-      `You set a reminder to ask your pediatrician about ${vTitle} ` +
-        `for ${childName}.` :
-      `You set a reminder to ask your pediatrician about ${vTitle}.`;
     const okOpt = await _deliverDeduplicatedUserPush(db, {
       uid,
       deliveryKind: "vaccination_due",

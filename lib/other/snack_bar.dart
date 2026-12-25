@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 
@@ -10,12 +11,17 @@ Future<void> showSnackBar({
   required SnackBarType type,
 }) async {
   final ScaffoldMessengerState? messenger = scaffoldMessengerKey.currentState;
-  if (messenger == null) {
+  if (messenger == null || !messenger.mounted) {
     return;
   }
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
+
+  void present() {
+    final ScaffoldMessengerState? active = scaffoldMessengerKey.currentState;
+    if (active == null || !active.mounted) {
+      return;
+    }
+    active.hideCurrentSnackBar();
+    active.showSnackBar(
       SnackBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -34,7 +40,15 @@ Future<void> showSnackBar({
         ),
       ),
     );
-  });
+  }
+
+  if (SchedulerBinding.instance.schedulerPhase ==
+      SchedulerPhase.persistentCallbacks) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => present());
+    WidgetsBinding.instance.ensureVisualUpdate();
+  } else {
+    present();
+  }
 }
 
 enum SnackBarType { SUCCESS, ERROR, None }

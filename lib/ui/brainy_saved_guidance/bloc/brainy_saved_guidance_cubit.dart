@@ -61,139 +61,149 @@ class BrainySavedGuidanceCubit extends Cubit<BrainySavedGuidanceState> {
     if (uid.isEmpty) return;
 
     _savedSubscription?.cancel();
-    _savedSubscription = AuthRepo.instance.userCollection
-        .doc(uid)
-        .collection('saved_guidance')
-        .snapshots()
-        .listen(
-          (QuerySnapshot<Map<String, dynamic>> snapshot) {
-            if (isClosed) return;
-            if (snapshot.docs.isEmpty) {
+    try {
+      _savedSubscription = AuthRepo.instance.userCollection
+          .doc(uid)
+          .collection('saved_guidance')
+          .snapshots()
+          .listen(
+            (QuerySnapshot<Map<String, dynamic>> snapshot) {
+              if (isClosed) return;
+              if (snapshot.docs.isEmpty) {
+                changeProps(
+                  sleepItems: const <BrainySavedItem>[],
+                  behaviourItems: const <BrainySavedItem>[],
+                  parentWellbeingItems: const <BrainySavedItem>[],
+                  hasLoadError: false,
+                );
+                return;
+              }
+
+              final DateTime now = DateTime.now();
+              final List<BrainySavedItem> sleep = <BrainySavedItem>[];
+              final List<BrainySavedItem> behaviour = <BrainySavedItem>[];
+              final List<BrainySavedItem> wellbeing = <BrainySavedItem>[];
+
+              for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+                  in snapshot.docs) {
+                final Map<String, dynamic> data = doc.data();
+                final String topic =
+                    data['topic']?.toString().trim() ?? 'Sleep';
+                final String title =
+                    data['title']?.toString().trim() ??
+                    AppLocale.trStatic(
+                      LocaleKeys.savedGuidanceDefaultTitle,
+                      'Saved guidance',
+                    );
+                final String? convId = data['conversation_id']?.toString();
+
+                DateTime savedAt = now;
+                final Object? rawSavedAt = data['saved_at'];
+                if (rawSavedAt is Timestamp) {
+                  savedAt = rawSavedAt.toDate();
+                }
+
+                final BrainySavedItem item = BrainySavedItem(
+                  id: doc.id,
+                  conversationId: convId,
+                  title: title,
+                  subtitle: formatSavedSubtitleForTesting(savedAt, now),
+                  imagePath: Assets.v2.images.imgSleep.path,
+                  imageBgColorValue: 0xFFF1EEFF,
+                  topic: topic,
+                  whatMayBeHappeningHeadline:
+                      data['what_may_be_happening_headline']?.toString(),
+                  whatMayBeHappeningSubtext:
+                      data['what_may_be_happening_subtext']?.toString(),
+                  whatToTryNowHeadline: data['what_to_try_now_headline']
+                      ?.toString(),
+                  whatToTryNowSubtext: data['what_to_try_now_subtext']
+                      ?.toString(),
+                  whenToGetHelpHeadline: data['when_to_get_help_headline']
+                      ?.toString(),
+                  whenToGetHelpSubtext: data['when_to_get_help_subtext']
+                      ?.toString(),
+                );
+
+                final String lowerTopic = topic.toLowerCase();
+                if (lowerTopic == 'sleep') {
+                  sleep.add(
+                    BrainySavedItem(
+                      id: item.id,
+                      conversationId: item.conversationId,
+                      title: item.title,
+                      subtitle: item.subtitle,
+                      imagePath: Assets.v2.images.imgSleep.path,
+                      imageBgColorValue: 0xFFF1EEFF,
+                      topic: topic,
+                      whatMayBeHappeningHeadline:
+                          item.whatMayBeHappeningHeadline,
+                      whatMayBeHappeningSubtext: item.whatMayBeHappeningSubtext,
+                      whatToTryNowHeadline: item.whatToTryNowHeadline,
+                      whatToTryNowSubtext: item.whatToTryNowSubtext,
+                      whenToGetHelpHeadline: item.whenToGetHelpHeadline,
+                      whenToGetHelpSubtext: item.whenToGetHelpSubtext,
+                    ),
+                  );
+                } else if (lowerTopic == 'behaviour' || lowerTopic == 'mood') {
+                  behaviour.add(
+                    BrainySavedItem(
+                      id: item.id,
+                      conversationId: item.conversationId,
+                      title: item.title,
+                      subtitle: item.subtitle,
+                      imagePath: Assets.v2.images.imgTantrums.path,
+                      imageBgColorValue: 0xFFFEF0E8,
+                      topic: topic,
+                      whatMayBeHappeningHeadline:
+                          item.whatMayBeHappeningHeadline,
+                      whatMayBeHappeningSubtext: item.whatMayBeHappeningSubtext,
+                      whatToTryNowHeadline: item.whatToTryNowHeadline,
+                      whatToTryNowSubtext: item.whatToTryNowSubtext,
+                      whenToGetHelpHeadline: item.whenToGetHelpHeadline,
+                      whenToGetHelpSubtext: item.whenToGetHelpSubtext,
+                    ),
+                  );
+                } else {
+                  wellbeing.add(
+                    BrainySavedItem(
+                      id: item.id,
+                      conversationId: item.conversationId,
+                      title: item.title,
+                      subtitle: item.subtitle,
+                      imagePath: Assets.v2.images.imgHealth.path,
+                      imageBgColorValue: 0xFFE2F0FF,
+                      topic: topic,
+                      whatMayBeHappeningHeadline:
+                          item.whatMayBeHappeningHeadline,
+                      whatMayBeHappeningSubtext: item.whatMayBeHappeningSubtext,
+                      whatToTryNowHeadline: item.whatToTryNowHeadline,
+                      whatToTryNowSubtext: item.whatToTryNowSubtext,
+                      whenToGetHelpHeadline: item.whenToGetHelpHeadline,
+                      whenToGetHelpSubtext: item.whenToGetHelpSubtext,
+                    ),
+                  );
+                }
+              }
+
               changeProps(
-                sleepItems: const <BrainySavedItem>[],
-                behaviourItems: const <BrainySavedItem>[],
-                parentWellbeingItems: const <BrainySavedItem>[],
+                sleepItems: sleep,
+                behaviourItems: behaviour,
+                parentWellbeingItems: wellbeing,
                 hasLoadError: false,
               );
-              return;
-            }
-
-            final DateTime now = DateTime.now();
-            final List<BrainySavedItem> sleep = <BrainySavedItem>[];
-            final List<BrainySavedItem> behaviour = <BrainySavedItem>[];
-            final List<BrainySavedItem> wellbeing = <BrainySavedItem>[];
-
-            for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-                in snapshot.docs) {
-              final Map<String, dynamic> data = doc.data();
-              final String topic = data['topic']?.toString().trim() ?? 'Sleep';
-              final String title =
-                  data['title']?.toString().trim() ??
-                  AppLocale.trStatic(
-                    LocaleKeys.savedGuidanceDefaultTitle,
-                    'Saved guidance',
-                  );
-              final String? convId = data['conversation_id']?.toString();
-
-              DateTime savedAt = now;
-              final Object? rawSavedAt = data['saved_at'];
-              if (rawSavedAt is Timestamp) {
-                savedAt = rawSavedAt.toDate();
-              }
-
-              final BrainySavedItem item = BrainySavedItem(
-                id: doc.id,
-                conversationId: convId,
-                title: title,
-                subtitle: formatSavedSubtitleForTesting(savedAt, now),
-                imagePath: Assets.v2.images.imgSleep.path,
-                imageBgColorValue: 0xFFF1EEFF,
-                topic: topic,
-                whatMayBeHappeningHeadline:
-                    data['what_may_be_happening_headline']?.toString(),
-                whatMayBeHappeningSubtext: data['what_may_be_happening_subtext']
-                    ?.toString(),
-                whatToTryNowHeadline: data['what_to_try_now_headline']
-                    ?.toString(),
-                whatToTryNowSubtext: data['what_to_try_now_subtext']
-                    ?.toString(),
-                whenToGetHelpHeadline: data['when_to_get_help_headline']
-                    ?.toString(),
-                whenToGetHelpSubtext: data['when_to_get_help_subtext']
-                    ?.toString(),
-              );
-
-              final String lowerTopic = topic.toLowerCase();
-              if (lowerTopic == 'sleep') {
-                sleep.add(
-                  BrainySavedItem(
-                    id: item.id,
-                    conversationId: item.conversationId,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    imagePath: Assets.v2.images.imgSleep.path,
-                    imageBgColorValue: 0xFFF1EEFF,
-                    topic: topic,
-                    whatMayBeHappeningHeadline: item.whatMayBeHappeningHeadline,
-                    whatMayBeHappeningSubtext: item.whatMayBeHappeningSubtext,
-                    whatToTryNowHeadline: item.whatToTryNowHeadline,
-                    whatToTryNowSubtext: item.whatToTryNowSubtext,
-                    whenToGetHelpHeadline: item.whenToGetHelpHeadline,
-                    whenToGetHelpSubtext: item.whenToGetHelpSubtext,
-                  ),
-                );
-              } else if (lowerTopic == 'behaviour' || lowerTopic == 'mood') {
-                behaviour.add(
-                  BrainySavedItem(
-                    id: item.id,
-                    conversationId: item.conversationId,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    imagePath: Assets.v2.images.imgTantrums.path,
-                    imageBgColorValue: 0xFFFEF0E8,
-                    topic: topic,
-                    whatMayBeHappeningHeadline: item.whatMayBeHappeningHeadline,
-                    whatMayBeHappeningSubtext: item.whatMayBeHappeningSubtext,
-                    whatToTryNowHeadline: item.whatToTryNowHeadline,
-                    whatToTryNowSubtext: item.whatToTryNowSubtext,
-                    whenToGetHelpHeadline: item.whenToGetHelpHeadline,
-                    whenToGetHelpSubtext: item.whenToGetHelpSubtext,
-                  ),
-                );
-              } else {
-                wellbeing.add(
-                  BrainySavedItem(
-                    id: item.id,
-                    conversationId: item.conversationId,
-                    title: item.title,
-                    subtitle: item.subtitle,
-                    imagePath: Assets.v2.images.imgHealth.path,
-                    imageBgColorValue: 0xFFE2F0FF,
-                    topic: topic,
-                    whatMayBeHappeningHeadline: item.whatMayBeHappeningHeadline,
-                    whatMayBeHappeningSubtext: item.whatMayBeHappeningSubtext,
-                    whatToTryNowHeadline: item.whatToTryNowHeadline,
-                    whatToTryNowSubtext: item.whatToTryNowSubtext,
-                    whenToGetHelpHeadline: item.whenToGetHelpHeadline,
-                    whenToGetHelpSubtext: item.whenToGetHelpSubtext,
-                  ),
-                );
-              }
-            }
-
-            changeProps(
-              sleepItems: sleep,
-              behaviourItems: behaviour,
-              parentWellbeingItems: wellbeing,
-              hasLoadError: false,
-            );
-          },
-          onError: (_) {
-            if (isClosed) return;
-            changeProps(hasLoadError: true);
-          },
-          cancelOnError: false,
-        );
+            },
+            onError: (_) {
+              if (isClosed) return;
+              changeProps(hasLoadError: true);
+            },
+            cancelOnError: false,
+          );
+    } catch (_) {
+      if (!isClosed) {
+        changeProps(hasLoadError: true);
+      }
+    }
   }
 
   static String formatSavedSubtitleForTesting(DateTime savedAt, DateTime now) {

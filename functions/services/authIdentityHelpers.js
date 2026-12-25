@@ -131,6 +131,11 @@ function resolveSocialIdentityMerge(opts) {
   };
 }
 
+/**
+ * Normalizes a phone string into digits-only `+` E.164 basic format when valid.
+ * @param {string} phone
+ * @return {string}
+ */
 function normalizePhoneBasic(phone) {
   const raw = String(phone || "").trim();
   if (!raw) return "";
