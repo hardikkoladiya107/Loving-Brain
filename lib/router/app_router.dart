@@ -12,7 +12,6 @@ import 'package:loving_brain/ui/add_child/add_child_screen.dart';
 import 'package:loving_brain/ui/after_reflection/after_reflection_screen.dart';
 import 'package:loving_brain/ui/ask_expert/ask_expert_screen.dart';
 import 'package:loving_brain/ui/ask_expert/expert_answer_detail_screen.dart';
-import 'package:loving_brain/ui/auth/login/login_screen.dart';
 import 'package:loving_brain/ui/auth/otp/otp_screen.dart';
 import 'package:loving_brain/ui/auth/register/register_screen.dart';
 import 'package:loving_brain/ui/auth/welcome/welcome_screen.dart';
@@ -128,7 +127,6 @@ class AppRouter {
 
         const Set<String> unauthenticatedOnlyRoutes = <String>{
           RoutePaths.welcome,
-          RoutePaths.login,
           RoutePaths.register,
           RoutePaths.otp,
         };
@@ -186,7 +184,6 @@ class AppRouter {
         } else {
           const Set<String> publicRoutes = <String>{
             RoutePaths.welcome,
-            RoutePaths.login,
             RoutePaths.register,
             RoutePaths.otp,
             RoutePaths.terms,
@@ -234,11 +231,6 @@ class AppRouter {
           path: RoutePaths.welcome,
           builder: (BuildContext context, GoRouterState state) =>
               const WelcomeScreen(),
-        ),
-        GoRoute(
-          path: RoutePaths.login,
-          builder: (BuildContext context, GoRouterState state) =>
-              const LoginScreen(),
         ),
         GoRoute(
           path: RoutePaths.register,

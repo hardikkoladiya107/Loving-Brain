@@ -4,7 +4,6 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
-import 'package:loving_brain/ui/auth/login/bloc/login_cubit.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -119,22 +118,6 @@ void main() {
         cubit.close();
       },
     );
-
-    test('LoginCubit sets emailAddress and clears error when pre-filled', () {
-      final LoginCubit cubit = LoginCubit();
-      cubit.init();
-
-      expect(cubit.state.emailAddress, isEmpty);
-
-      cubit.changeProps(
-        emailAddress: 'invited_coparent@test.com',
-        emailAddressError: '',
-      );
-
-      expect(cubit.state.emailAddress, 'invited_coparent@test.com');
-      expect(cubit.state.emailAddressError, isEmpty);
-      cubit.close();
-    });
   });
 
   group('CoParent Invitation Validation Edge Cases', () {

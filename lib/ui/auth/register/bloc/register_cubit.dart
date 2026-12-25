@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -12,7 +11,7 @@ import '../../../../../repo/auth_repo.dart';
 class RegisterCubit extends Cubit<RegisterState> {
   RegisterCubit() : super(RegisterState());
 
-  /// Tracks which button initiated submission: `'email'`, `'google'`, `'apple'`, or `''`.
+  /// Tracks which button initiated submission: `'phone'`, `'email'`, `'google'`, `'apple'`, or `''`.
   String _submittingMethod = '';
   String get submittingMethod => _submittingMethod;
 
@@ -89,112 +88,6 @@ class RegisterCubit extends Cubit<RegisterState> {
         linkedEmail: linkedEmail ?? state.linkedEmail,
         linkedPhone: linkedPhone ?? state.linkedPhone,
       ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // Step 0 → Step 1: validate email then advance
-  // ---------------------------------------------------------------------------
-  Future<void> nextStep() async {
-    final String email = state.emailAddress.trim();
-    if (email.isEmpty) {
-      changeProps(emailAddressError: LocaleKeys.pleaseEnterEmailAddress.tr());
-      return;
-    }
-    if (!email.isValidEmail) {
-      changeProps(emailAddressError: LocaleKeys.pleaseEnterValidEmail.tr());
-      return;
-    }
-
-    // Check if account already exists
-    changeProps(emailAddressError: '', isEmailChecking: true);
-    final bool exists = await AuthRepo.instance.isAccountExistWithEmail(
-      email: email,
-    );
-    changeProps(isEmailChecking: false);
-
-    if (exists) {
-      changeProps(emailAddressError: LocaleKeys.accountAlreadyExists.tr());
-      return;
-    }
-
-    // Advance to password step
-    changeProps(currentStep: 1);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Back from step 1 → step 0
-  // ---------------------------------------------------------------------------
-  void previousStep() {
-    changeProps(currentStep: 0);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Step 1: validate passwords and register
-  // ---------------------------------------------------------------------------
-  bool _isPasswordValid() {
-    bool valid = true;
-
-    if (state.password.trim().isEmpty) {
-      changeProps(passwordError: LocaleKeys.pleaseEnterPassword.tr());
-      valid = false;
-    } else if (state.password.length < 6) {
-      changeProps(passwordError: LocaleKeys.passwordShouldBeMoreLetters.tr());
-      valid = false;
-    } else {
-      changeProps(passwordError: '');
-    }
-
-    if (state.confirmPassword.trim().isEmpty) {
-      changeProps(
-        confirmPasswordError: LocaleKeys.pleaseEnterConfirmPassword.tr(),
-      );
-      valid = false;
-    } else if (state.password.trim() != state.confirmPassword.trim()) {
-      changeProps(
-        confirmPasswordError: LocaleKeys.passwordAndConfirmPasswordShouldSame
-            .tr(),
-      );
-      valid = false;
-    } else {
-      changeProps(confirmPasswordError: '');
-    }
-
-    if (!state.isTermsAndConditionAccepted) {
-      changeProps(
-        apiResultStatus: ApiResultStatus.error(
-          error: Exception(
-            AppLocale.trStatic(
-              LocaleKeys.pleaseAcceptTermsAndConditions,
-              'Please accept Terms and Conditions',
-            ),
-          ),
-        ),
-      );
-      valid = false;
-    }
-
-    return valid;
-  }
-
-  Future<void> register() async {
-    if (!_isPasswordValid()) return;
-
-    changeProps(
-      apiResultStatus: ApiResultStatus.loading(),
-      isAuthSubmitting: true,
-      submittingMethod: 'email',
-    );
-
-    final ApiResultStatus<dynamic> credential = await AuthRepo.instance
-        .createUserWithEmailAndPassword(
-          email: state.emailAddress.trim(),
-          password: state.password.trim(),
-        );
-    changeProps(
-      apiResultStatus: credential,
-      isAuthSubmitting: false,
-      submittingMethod: '',
     );
   }
 

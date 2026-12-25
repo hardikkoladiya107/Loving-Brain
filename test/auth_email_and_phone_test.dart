@@ -1,6 +1,18 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/provider.dart';
+import 'package:loving_brain/router/app_router.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/auth/otp/bloc/otp_cubit.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
+import 'package:loving_brain/ui/auth/register/register_screen.dart';
+import 'package:loving_brain/ui/auth/welcome/welcome_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -217,6 +229,140 @@ void main() {
         await cubit.verifyOtp();
         expect(cubit.state.otpError, 'Please enter 6-digit verification code');
         cubit.close();
+      },
+    );
+  });
+
+  group('Unified Auth Page & Conditional Login/Registration Routing Tests', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      await SharedPreference.init(forceRefresh: true);
+    });
+
+    testWidgets(
+      'WelcomeScreen routes both Get Started and existing-account link to the single RegisterScreen',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final RegisterCubit registerCubit = RegisterCubit();
+        addTearDown(registerCubit.close);
+
+        final GoRouter router = GoRouter(
+          initialLocation: RoutePaths.welcome,
+          routes: <RouteBase>[
+            GoRoute(
+              path: RoutePaths.welcome,
+              builder: (BuildContext context, GoRouterState state) =>
+                  const WelcomeScreen(),
+            ),
+            GoRoute(
+              path: RoutePaths.register,
+              builder: (BuildContext context, GoRouterState state) =>
+                  const RegisterScreen(),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          BlocProvider<RegisterCubit>.value(
+            value: registerCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (BuildContext context, Widget? _) =>
+                  MaterialApp.router(routerConfig: router),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder getStarted = find.text('Get Started');
+        await tester.ensureVisible(getStarted);
+        await tester.tap(getStarted);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(RegisterScreen), findsOneWidget);
+        expect(find.text("Let’s get you set up"), findsOneWidget);
+        expect(find.text('Continue with Google'), findsOneWidget);
+        expect(find.text('Continue'), findsOneWidget);
+
+        router.pop();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(WelcomeScreen), findsOneWidget);
+        final Finder existingLink = find.text('I already have an account');
+        await tester.ensureVisible(existingLink);
+        await tester.tap(existingLink);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(RegisterScreen), findsOneWidget);
+        expect(find.text("Let’s get you set up"), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'AppRouter routes conditionally after unified auth: onboarding for new users, Today for existing users',
+      (WidgetTester tester) async {
+        final GlobalKey<NavigatorState> navKey1 = GlobalKey<NavigatorState>();
+        await preferences.saveUserModel(
+          UserModel(
+            uid: 'new_parent_uid',
+            email: 'newparent@example.com',
+            isOnboardingCompleted: false,
+          ),
+        );
+        await preferences.putBool(SharedPreference.isLogin, true);
+
+        final GoRouter newRouter = AppRouter.createRouter(navKey1);
+        addTearDown(newRouter.dispose);
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: blocProvider,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (BuildContext context, Widget? _) =>
+                  MaterialApp.router(routerConfig: newRouter),
+            ),
+          ),
+        );
+        newRouter.go(RoutePaths.base);
+        await tester.pump();
+        expect(
+          newRouter.routeInformationProvider.value.uri.path,
+          equals(RoutePaths.onboarding),
+        );
+
+        final GlobalKey<NavigatorState> navKey2 = GlobalKey<NavigatorState>();
+        await preferences.saveUserModel(
+          UserModel(
+            uid: 'existing_parent_uid',
+            email: 'existing@example.com',
+            isOnboardingCompleted: true,
+          ),
+        );
+        await preferences.putBool(SharedPreference.isLogin, true);
+
+        final GoRouter existingRouter = AppRouter.createRouter(navKey2);
+        addTearDown(existingRouter.dispose);
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: blocProvider,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (BuildContext context, Widget? _) =>
+                  MaterialApp.router(routerConfig: existingRouter),
+            ),
+          ),
+        );
+        existingRouter.go(RoutePaths.register);
+        await tester.pump();
+        expect(
+          existingRouter.routeInformationProvider.value.uri.path,
+          equals(RoutePaths.base),
+        );
       },
     );
   });

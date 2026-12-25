@@ -276,7 +276,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               Center(
                                 child: BaseButton(
                                   onTap: () {
-                                    context.push(RoutePaths.login);
+                                    context.push(RoutePaths.register);
                                   },
                                   child: Padding(
                                     padding: EdgeInsets.symmetric(

@@ -8,7 +8,6 @@ import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/ui/add_child/bloc/add_child_cubit.dart';
 import 'package:loving_brain/ui/after_reflection/bloc/after_reflection_cubit.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
-import 'package:loving_brain/ui/auth/login/bloc/login_cubit.dart';
 import 'package:loving_brain/ui/auth/otp/bloc/otp_cubit.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
 import 'package:loving_brain/ui/base_screen/bloc/base_cubit.dart';
@@ -293,9 +292,6 @@ class AppSessionManager {
     } catch (_) {}
     try {
       context.read<NotificationsPermissionCubit>().reset();
-    } catch (_) {}
-    try {
-      context.read<LoginCubit>().reset();
     } catch (_) {}
     try {
       context.read<RegisterCubit>().reset();

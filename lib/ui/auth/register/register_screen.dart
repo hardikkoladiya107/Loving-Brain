@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,6 +42,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       TextEditingController();
   final TextEditingController emailTextEditingController =
       TextEditingController();
+  RegisterCubit? _registerCubit;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _registerCubit = context.read<RegisterCubit>();
+  }
 
   @override
   void initState() {
@@ -114,7 +122,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           body: PopScope(
             canPop: true,
             onPopInvokedWithResult: (bool didPop, Object? result) {
-              context.read<RegisterCubit>().init();
+              if (didPop) {
+                _registerCubit?.init();
+              }
             },
             child: Container(
               width: double.infinity,
@@ -264,24 +274,36 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   backgroundColor: const Color(0xFF1F222A),
                                   isLoading: isAppleLoading,
                                   loaderColor: Colors.white,
-                                  widget: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Assets.v2.icons.icAppleIcon.image(
-                                        color: Colors.white,
-                                        height: 24.r,
-                                        width: 24.r,
-                                      ),
-                                      10.spaceW,
-                                      AppLocale.tr(
-                                        context,
-                                        LocaleKeys.continueWithApple,
-                                        "Continue with Apple",
-                                      ).appText(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ],
+                                  widget: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16.w,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Assets.v2.icons.icAppleIcon.image(
+                                          color: Colors.white,
+                                          height: 24.r,
+                                          width: 24.r,
+                                        ),
+                                        10.spaceW,
+                                        Flexible(
+                                          child:
+                                              AppLocale.tr(
+                                                context,
+                                                LocaleKeys.continueWithApple,
+                                                "Continue with Apple",
+                                              ).appText(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w600,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 14.spaceH,
@@ -298,23 +320,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 backgroundColor: const Color(0xFF1F222A),
                                 isLoading: isGoogleLoading,
                                 loaderColor: Colors.white,
-                                widget: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Assets.v2.icons.icGoogleIcon.image(
-                                      height: 24.r,
-                                      width: 24.r,
-                                    ),
-                                    10.spaceW,
-                                    AppLocale.tr(
-                                      context,
-                                      LocaleKeys.continueWithGoogle,
-                                      "Continue with Google",
-                                    ).appText(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ],
+                                widget: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 16.w,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Assets.v2.icons.icGoogleIcon.image(
+                                        height: 24.r,
+                                        width: 24.r,
+                                      ),
+                                      10.spaceW,
+                                      Flexible(
+                                        child:
+                                            AppLocale.tr(
+                                              context,
+                                              LocaleKeys.continueWithGoogle,
+                                              "Continue with Google",
+                                            ).appText(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w600,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               const Spacer(),
@@ -333,7 +366,72 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 ),
                                 isLoading: isContinueLoading,
                               ),
-                              32.spaceH,
+                              16.spaceH,
+                              Center(
+                                child: RichText(
+                                  textAlign: TextAlign.center,
+                                  text: TextSpan(
+                                    style: getTextStyle(
+                                      color: greyColor,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    children: <InlineSpan>[
+                                      TextSpan(
+                                        text: AppLocale.tr(
+                                          context,
+                                          LocaleKeys.byContinuingAgreePrefix,
+                                          "By continuing, you agree to our\n",
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: AppLocale.tr(
+                                          context,
+                                          LocaleKeys.termsConditions,
+                                          "Terms & Conditions",
+                                        ),
+                                        style: getTextStyle(
+                                          color: primaryColor,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          textDecoration:
+                                              TextDecoration.underline,
+                                        ),
+                                        recognizer: TapGestureRecognizer()
+                                          ..onTap = () {
+                                            if (!mounted) return;
+                                            context.push(RoutePaths.terms);
+                                          },
+                                      ),
+                                      TextSpan(
+                                        text:
+                                            " ${AppLocale.tr(context, LocaleKeys.and, 'and')} ",
+                                      ),
+                                      TextSpan(
+                                        text: AppLocale.tr(
+                                          context,
+                                          LocaleKeys.privacyPolicy,
+                                          "Privacy Policy",
+                                        ),
+                                        style: getTextStyle(
+                                          color: primaryColor,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          textDecoration:
+                                              TextDecoration.underline,
+                                        ),
+                                        recognizer: TapGestureRecognizer()
+                                          ..onTap = () {
+                                            if (!mounted) return;
+                                            context.push(RoutePaths.privacy);
+                                          },
+                                      ),
+                                      const TextSpan(text: "."),
+                                    ],
+                                  ),
+                                ).appPadding(left: 20.r, right: 20.r),
+                              ),
+                              28.spaceH,
                             ],
                           ),
                         ),
