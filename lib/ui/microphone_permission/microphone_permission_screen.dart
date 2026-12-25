@@ -9,6 +9,7 @@ import 'package:loving_brain/ui/widget/action_consent_screen.dart';
 
 import 'bloc/microphone_permission_cubit.dart';
 import 'bloc/microphone_permission_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 73: Microphone Permission Explainer.
 /// Conforms to AGENTS.md §5.1.
@@ -94,7 +95,7 @@ class _MicrophonePermissionScreenState
               );
             }
             if (context.mounted) {
-              Navigator.of(context).pop(granted);
+              AppBackButton.popOrHome(context, result: granted);
             }
           },
           secondaryButtonText: AppLocale.tr(
@@ -102,7 +103,8 @@ class _MicrophonePermissionScreenState
             LocaleKeys.notNow,
             "Not now",
           ),
-          onSecondaryAction: () => Navigator.of(context).pop(false),
+          onSecondaryAction: () =>
+              AppBackButton.popOrHome(context, result: false),
         );
       },
     );

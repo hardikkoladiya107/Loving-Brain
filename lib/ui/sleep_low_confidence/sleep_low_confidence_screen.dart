@@ -7,6 +7,7 @@ import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/ui/today_screen/sheets/add_sleep_update_sheet.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
@@ -295,7 +296,7 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                         LocaleKeys.addTonightsUpdateBtn,
                         "Add tonight's update",
                       ),
-                      onTap: () => Navigator.pop(context),
+                      onTap: () => showAddSleepUpdateSheet(context),
                     ),
                   ),
                 ),

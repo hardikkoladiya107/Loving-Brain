@@ -22,6 +22,7 @@ import 'package:loving_brain/ui/widget/status_pill.dart';
 
 import 'bloc/family_menu_cubit.dart';
 import 'bloc/family_menu_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 54: Family Menu.
 /// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
@@ -199,7 +200,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
               ),
               type: SnackBarType.SUCCESS,
             );
-            context.pop();
+            AppBackButton.popOrHome(context);
           },
           error: (Exception error) {
             EasyLoading.dismiss();
@@ -264,7 +265,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

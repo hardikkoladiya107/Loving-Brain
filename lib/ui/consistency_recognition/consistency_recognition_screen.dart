@@ -6,6 +6,7 @@ import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/consistency_recognition_cubit.dart';
@@ -118,7 +119,7 @@ class _ConsistencyRecognitionScreenState
                         alignment: Alignment.centerLeft,
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20.r),
-                          onTap: () => Navigator.pop(context),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: const BoxDecoration(
@@ -229,9 +230,7 @@ class _ConsistencyRecognitionScreenState
               LocaleKeys.journeyBackToJourney,
               'Back to Journey',
             ),
-            onTap: () {
-              Navigator.pop(context);
-            },
+            onTap: () => AppBackButton.popOrHome(context),
           ),
         ),
       ),

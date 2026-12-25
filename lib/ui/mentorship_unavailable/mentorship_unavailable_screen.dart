@@ -244,7 +244,7 @@ class _MentorshipUnavailableScreenState
                   backgroundColor: Colors.transparent,
                   textColor: const Color(0xFF1E293B),
                   borderColor: const Color(0xFFE2E8F0),
-                  onTap: () => Navigator.pop(context),
+                  onTap: () => AppBackButton.popOrHome(context),
                 ),
                 16.spaceH,
                 Center(

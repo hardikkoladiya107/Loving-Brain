@@ -35,9 +35,14 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
           if (!context.mounted) {
             return;
           }
-          context.pop();
-          context.pop();
+          AppBackButton.popOrHome(context);
+          if (context.mounted && context.canPop()) {
+            context.pop();
+          }
           await Future<void>.delayed(const Duration(milliseconds: 80));
+          if (!context.mounted) {
+            return;
+          }
           await showSnackBar(
             message: AppLocale.tr(
               context,

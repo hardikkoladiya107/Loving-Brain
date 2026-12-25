@@ -8,6 +8,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
 
@@ -65,7 +66,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 ),
                 type: SnackBarType.SUCCESS,
               );
-              Navigator.pop(context);
+              AppBackButton.popOrHome(context);
             } else if (data == 'access_revoked') {
               showSnackBar(
                 message: AppLocale.tr(
@@ -78,7 +79,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                 ),
                 type: SnackBarType.SUCCESS,
               );
-              Navigator.pop(context);
+              AppBackButton.popOrHome(context);
             }
           },
           error: (Exception error) {
@@ -147,7 +148,7 @@ class _PermissionsScreenState extends State<PermissionsScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => Navigator.pop(context),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

@@ -70,6 +70,7 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
     final CarePartnerSnapshot? cached = CarePartnerRepo.instance
         .cachedSnapshotFor(childId: childId);
 
+    if (isClosed) return;
     emit(
       CarePassEntryState(
         fromOnboarding: fromOnboarding,
@@ -149,6 +150,7 @@ class CarePassEntryCubit extends Cubit<CarePassEntryState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const CarePassEntryState());
   }
 

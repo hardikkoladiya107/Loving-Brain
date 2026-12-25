@@ -36,6 +36,7 @@ class JourneyCubit extends Cubit<JourneyState> {
   static const int _twoWeekLogLimit = 40;
 
   void init() {
+    if (isClosed) return;
     emit(const JourneyState());
     _loadJourneyData();
   }
@@ -47,6 +48,7 @@ class JourneyCubit extends Cubit<JourneyState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const JourneyState());
   }
 

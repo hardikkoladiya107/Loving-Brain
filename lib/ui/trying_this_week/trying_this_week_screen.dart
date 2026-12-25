@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -12,6 +11,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/today_screen/sheets/add_notes_update_sheet.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/common_info_card.dart';
 
@@ -86,7 +86,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                   children: [
                     8.spaceH,
                     InkWell(
-                      onTap: () => Navigator.pop(context),
+                      onTap: () => AppBackButton.popOrHome(context),
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: const BoxDecoration(
@@ -117,7 +117,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                     24.spaceH,
                     AppButton(
                       title: LocaleKeys.journeyBackToJourney.tr(),
-                      onTap: () => Navigator.pop(context),
+                      onTap: () => AppBackButton.popOrHome(context),
                     ),
                     const Spacer(),
                   ],
@@ -176,7 +176,7 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: const BoxDecoration(

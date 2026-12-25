@@ -64,7 +64,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     16.spaceH,
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: AppBackButton(onTap: () => Navigator.pop(context)),
+                      child: const AppBackButton(),
                     ),
                     32.spaceH,
                     AppLocale.tr(

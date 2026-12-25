@@ -14,6 +14,7 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/calm_heads_up_cubit.dart';
 import 'bloc/calm_heads_up_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 class CalmHeadsUpScreen extends StatefulWidget {
   const CalmHeadsUpScreen({super.key});
@@ -97,7 +98,7 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                           ),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(24.r),
-                            onTap: () => context.pop(),
+                            onTap: () => AppBackButton.popOrHome(context),
                             child: Padding(
                               padding: EdgeInsets.all(8.r),
                               child: Icon(
@@ -160,9 +161,7 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                           LocaleKeys.addUpdateButton,
                           'Add update',
                         ),
-                        onTap: () {
-                          context.pop();
-                        },
+                        onTap: () => AppBackButton.popOrHome(context),
                         backgroundColor: Colors.white,
                         textColor: greyColor9,
                       ),

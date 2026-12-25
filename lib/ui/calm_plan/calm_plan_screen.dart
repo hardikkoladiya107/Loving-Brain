@@ -17,6 +17,7 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/calm_plan_cubit.dart';
 import 'bloc/calm_plan_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 class CalmPlanScreen extends StatefulWidget {
   final BehaviourForecastResult? forecast;
@@ -99,7 +100,7 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         borderRadius: BorderRadius.circular(24.r),
                         child: Container(
                           padding: EdgeInsets.all(8.r),

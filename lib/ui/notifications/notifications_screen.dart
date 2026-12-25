@@ -9,6 +9,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/notification_util.dart';
 import 'package:loving_brain/other/permission_helper.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 import 'bloc/notifications_cubit.dart';
 import 'bloc/notifications_state.dart';
@@ -209,7 +210,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => Navigator.pop(context),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

@@ -8,6 +8,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/common_info_card.dart';
 
@@ -94,7 +95,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           InkWell(
-                            onTap: () => context.pop(),
+                            onTap: () => AppBackButton.popOrHome(context),
                             child: Container(
                               padding: EdgeInsets.all(8.r),
                               decoration: const BoxDecoration(

@@ -21,6 +21,7 @@ class BrainySavedGuidanceCubit extends Cubit<BrainySavedGuidanceState> {
     List<BrainySavedItem>? parentWellbeingItems,
     bool? hasLoadError,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         sleepItems: sleepItems ?? state.sleepItems,
@@ -35,10 +36,12 @@ class BrainySavedGuidanceCubit extends Cubit<BrainySavedGuidanceState> {
   void reset() {
     _savedSubscription?.cancel();
     _savedSubscription = null;
+    if (isClosed) return;
     emit(const BrainySavedGuidanceState());
   }
 
   void init() {
+    if (isClosed) return;
     emit(const BrainySavedGuidanceState());
     _listen();
   }

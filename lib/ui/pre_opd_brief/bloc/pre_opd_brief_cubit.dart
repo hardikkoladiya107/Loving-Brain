@@ -115,6 +115,7 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const PreOpdBriefState());
   }
 

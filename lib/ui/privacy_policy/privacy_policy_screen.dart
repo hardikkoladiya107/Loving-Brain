@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/legal_urls.dart';
@@ -10,6 +9,7 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class PrivacyPolicyScreen extends StatefulWidget {
@@ -174,7 +174,7 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
         BaseButton(
-          onTap: () => context.pop(),
+          onTap: () => AppBackButton.popOrHome(context),
           child: Container(
             padding: EdgeInsets.all(10.w),
             decoration: BoxDecoration(

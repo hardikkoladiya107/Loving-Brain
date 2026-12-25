@@ -17,11 +17,13 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
   FamilyTimelineCubit() : super(const FamilyTimelineState());
 
   void init() {
+    if (isClosed) return;
     emit(const FamilyTimelineState());
     _loadTimeline();
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const FamilyTimelineState());
   }
 

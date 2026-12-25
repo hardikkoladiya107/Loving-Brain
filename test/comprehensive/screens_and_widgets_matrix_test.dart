@@ -136,10 +136,7 @@ void main() {
       builder: (BuildContext context, Widget? _) {
         return MultiBlocProvider(
           providers: blocProvider,
-          child: MaterialApp(
-            home: child,
-            builder: EasyLoading.init(),
-          ),
+          child: MaterialApp(home: child, builder: EasyLoading.init()),
         );
       },
     );
@@ -234,9 +231,13 @@ void main() {
                     const SkeletonBlock(height: 24, width: 140),
                     TextControllerScope(
                       initialTexts: const <String>['Hello'],
-                      builder: (BuildContext ctx, List<TextEditingController> ctrls) {
-                        return Text(ctrls.first.text);
-                      },
+                      builder:
+                          (
+                            BuildContext ctx,
+                            List<TextEditingController> ctrls,
+                          ) {
+                            return Text(ctrls.first.text);
+                          },
                     ),
                     Builder(
                       builder: (BuildContext ctx) {
@@ -377,7 +378,15 @@ void main() {
       'GuideListScreen': GuideListScreen(
         supportArea: 'Sleep guidance',
         guides: const <GuideProfileModel>[
-          GuideProfileModel(id: 'g1', name: 'Dr. Kavya'),
+          GuideProfileModel(
+            id: 'g1',
+            name: 'Dr. Kavya',
+            title: 'Sleep Coach',
+            experienceYears: 6,
+            languages: <String>['English'],
+            supportAreas: <String>['Sleep guidance'],
+            bio: 'Sleep consultant.',
+          ),
         ],
       ),
       'GuideProfileScreen': const GuideProfileScreen(
@@ -405,7 +414,15 @@ void main() {
         programId: 'foundations_newborn_lactation',
       ),
       'RequestSessionScreen': const RequestSessionScreen(
-        guide: GuideProfileModel(id: 'g1', name: 'Dr. Kavya'),
+        guide: GuideProfileModel(
+          id: 'g1',
+          name: 'Dr. Kavya',
+          title: 'Sleep Coach',
+          experienceYears: 6,
+          languages: <String>['English'],
+          supportAreas: <String>['Sleep guidance'],
+          bio: 'Sleep consultant.',
+        ),
       ),
       'SharedChildSummaryScreen': const SharedChildSummaryScreen(),
       'StatesGalleryScreen': const StatesGalleryScreen(),
@@ -427,7 +444,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.byType(Scaffold), findsAtLeastNWidgets(1));
-        expect(tester.takeException(), isNull, reason: 'Exception in ${entry.key}');
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Exception in ${entry.key}',
+        );
       });
     }
   });

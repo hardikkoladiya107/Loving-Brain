@@ -32,10 +32,12 @@ class CalmPlanCubit extends Cubit<CalmPlanState> {
     try {
       _audioPlayer?.stop().catchError((_) {});
     } catch (_) {}
+    if (isClosed) return;
     emit(const CalmPlanState());
   }
 
   void init({BehaviourForecastResult? forecast}) {
+    if (isClosed) return;
     emit(const CalmPlanState());
     _initAudioPlayer();
     if (forecast != null) {
@@ -67,6 +69,7 @@ class CalmPlanCubit extends Cubit<CalmPlanState> {
     int? audioPositionSeconds,
     int? audioDurationSeconds,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         isLoading: isLoading ?? state.isLoading,

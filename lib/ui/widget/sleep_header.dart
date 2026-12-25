@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 class SleepHeader extends StatelessWidget {
   final Widget titleWidget;
@@ -65,10 +65,8 @@ class SleepHeader extends StatelessWidget {
                   onTap: () {
                     if (onBackTap != null) {
                       onBackTap!();
-                    } else if (Navigator.canPop(context)) {
-                      Navigator.pop(context);
                     } else {
-                      context.pop();
+                      AppBackButton.popOrHome(context);
                     }
                   },
                   behavior: HitTestBehavior.opaque,

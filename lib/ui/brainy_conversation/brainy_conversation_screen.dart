@@ -78,7 +78,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
   void _onBack() {
     FocusScope.of(context).unfocus();
     _clearDraft();
-    Navigator.pop(context);
+    AppBackButton.popOrHome(context);
   }
 
   @override

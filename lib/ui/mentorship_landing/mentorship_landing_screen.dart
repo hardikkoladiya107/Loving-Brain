@@ -10,6 +10,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/mentorship_unavailable/mentorship_unavailable_screen.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 import 'bloc/mentorship_landing_cubit.dart';
 import 'bloc/mentorship_landing_state.dart';
@@ -100,11 +101,7 @@ class _MentorshipLandingScreenState extends State<MentorshipLandingScreen> {
                           ),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(24.r),
-                            onTap: () {
-                              if (Navigator.canPop(context)) {
-                                Navigator.pop(context);
-                              }
-                            },
+                            onTap: () => AppBackButton.popOrHome(context),
                             child: Padding(
                               padding: EdgeInsets.all(8.r),
                               child: Icon(

@@ -16,6 +16,7 @@ import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/editable_field_card.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/location_picker_sheet.dart';
 
 class ChildProfileScreen extends StatefulWidget {
@@ -446,7 +447,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                       child: Row(
                         children: [
                           InkWell(
-                            onTap: () => context.pop(),
+                            onTap: () => AppBackButton.popOrHome(context),
                             child: Container(
                               padding: const EdgeInsets.all(8),
                               decoration: const BoxDecoration(

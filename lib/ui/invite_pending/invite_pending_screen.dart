@@ -10,6 +10,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
@@ -80,7 +81,7 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                 ),
                 type: SnackBarType.SUCCESS,
               );
-              Navigator.pop(context);
+              AppBackButton.popOrHome(context);
             }
           },
           error: (Exception error) {
@@ -148,7 +149,7 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => Navigator.pop(context),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

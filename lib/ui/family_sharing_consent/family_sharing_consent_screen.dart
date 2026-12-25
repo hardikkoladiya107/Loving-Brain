@@ -7,6 +7,7 @@ import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/action_consent_screen.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 import 'bloc/family_sharing_consent_cubit.dart';
 import 'bloc/family_sharing_consent_state.dart';
@@ -91,7 +92,7 @@ class _FamilySharingConsentScreenState
             LocaleKeys.notNow,
             'Not now',
           ),
-          onSecondaryAction: () => context.pop(),
+          onSecondaryAction: () => AppBackButton.popOrHome(context),
         );
       },
     );

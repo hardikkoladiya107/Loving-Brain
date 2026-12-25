@@ -52,6 +52,7 @@ class ProgramsCubit extends Cubit<ProgramsState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const ProgramsState());
   }
 

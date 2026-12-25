@@ -17,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'bloc/help_safety_cubit.dart';
 import 'bloc/help_safety_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 63: Help & Safety Screen.
 /// Conforms to AGENTS.md §5.1, §6.1, and §6.4.
@@ -121,7 +122,7 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                           vertical: 8.h,
                         ),
                         child: InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             padding: EdgeInsets.all(8.r),
                             decoration: const BoxDecoration(

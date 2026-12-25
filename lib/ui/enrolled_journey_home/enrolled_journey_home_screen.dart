@@ -14,6 +14,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/enrolled_journey_home_cubit.dart';
@@ -67,7 +68,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                   children: [
                     8.spaceH,
                     InkWell(
-                      onTap: () => context.pop(),
+                      onTap: () => AppBackButton.popOrHome(context),
                       child: Container(
                         padding: EdgeInsets.all(8.r),
                         decoration: const BoxDecoration(
@@ -170,7 +171,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

@@ -9,6 +9,7 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -437,21 +438,35 @@ class OfflineSyncRepo {
                       .add(firestorePayload)
                       .timeout(const Duration(seconds: 6));
 
-              final String feedType =
-                  (item.payload['type'] as String?) ?? 'feeding';
+              final FeedingLogModel parsed = FeedingLogModel.fromMap(
+                item.payload,
+              );
+              final String caregiver = parsed.caregiverName.trim().isNotEmpty
+                  ? parsed.caregiverName.trim()
+                  : TodayLogRepo.instance.resolveCaregiverLabel();
+              final String detail = parsed.formatDetailSummary();
               await childrenCollection
                   .doc(childId)
                   .collection('events')
                   .add(<String, dynamic>{
                     'type': 'feeding_log',
                     'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                    'title': AppLocale.trStatic(
-                      LocaleKeys.feedingUpdateWithType,
-                      'Feeding update ($feedType)',
-                      namedArgs: <String, String>{'type': feedType},
-                    ),
-                    'subtitle':
-                        (item.payload['notes'] as String?)?.trim() ?? '',
+                    'title': parsed.displayTitle,
+                    'subtitle': detail.isNotEmpty
+                        ? AppLocale.trStatic(
+                            LocaleKeys.detailAddedByCaregiver,
+                            '$detail · Added by $caregiver',
+                            namedArgs: <String, String>{
+                              'detail': detail,
+                              'name': caregiver,
+                            },
+                          )
+                        : AppLocale.trStatic(
+                            LocaleKeys.addedByCaregiver,
+                            'Added by $caregiver',
+                            namedArgs: <String, String>{'name': caregiver},
+                          ),
+                    if (caregiver.isNotEmpty) 'authorName': caregiver,
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,
                     'childId': childId,
@@ -686,6 +701,24 @@ class OfflineSyncRepo {
         exportData['quick_notes'] = <dynamic>[];
       }
 
+      // 6. Feeding logs
+      try {
+        if (childrenCollection != null) {
+          final QuerySnapshot<Map<String, dynamic>> feedingDocs =
+              await childrenCollection
+                  .doc(activeChildId)
+                  .collection('feeding_logs')
+                  .get();
+          exportData['feeding_logs'] = feedingDocs.docs
+              .map((QueryDocumentSnapshot<Map<String, dynamic>> d) => d.data())
+              .toList();
+        } else {
+          exportData['feeding_logs'] = <dynamic>[];
+        }
+      } catch (_) {
+        exportData['feeding_logs'] = <dynamic>[];
+      }
+
       return ApiResultStatus.data(
         data: Map<String, dynamic>.from(sanitizeForJson(exportData) as Map),
       );
@@ -789,6 +822,12 @@ class OfflineSyncRepo {
           'payloadKey': 'quick_notes',
           'collection': 'quick_notes',
           'queueType': 'note',
+          'dateFields': <String>['timestamp', 'createdAt'],
+        },
+        <String, dynamic>{
+          'payloadKey': 'feeding_logs',
+          'collection': 'feeding_logs',
+          'queueType': 'feeding',
           'dateFields': <String>['timestamp', 'createdAt'],
         },
       ];

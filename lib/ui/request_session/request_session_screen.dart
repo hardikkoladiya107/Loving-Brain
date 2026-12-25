@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'bloc/request_session_cubit.dart';
 import 'bloc/request_session_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 47: Request a Session.
 /// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
@@ -114,7 +115,7 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                     Row(
                       children: [
                         InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             padding: EdgeInsets.all(12.r),
                             decoration: const BoxDecoration(

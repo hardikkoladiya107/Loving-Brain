@@ -17,6 +17,7 @@ import 'package:loving_brain/ui/widget/common_info_card.dart';
 
 import 'bloc/guide_profile_cubit.dart';
 import 'bloc/guide_profile_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 46: Guide Profile.
 /// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
@@ -115,7 +116,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             padding: EdgeInsets.all(8.r),
                             decoration: const BoxDecoration(

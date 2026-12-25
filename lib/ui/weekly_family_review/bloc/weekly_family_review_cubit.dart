@@ -24,11 +24,13 @@ class WeeklyFamilyReviewCubit extends Cubit<WeeklyFamilyReviewState> {
   static const int _twoWeekLogLimit = 40;
 
   void init() {
+    if (isClosed) return;
     emit(const WeeklyFamilyReviewState());
     _loadReview();
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const WeeklyFamilyReviewState());
   }
 
@@ -39,6 +41,7 @@ class WeeklyFamilyReviewCubit extends Cubit<WeeklyFamilyReviewState> {
     ApiResultStatus? fetchStatus,
     ApiResultStatus? saveStatus,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         child: child ?? state.child,

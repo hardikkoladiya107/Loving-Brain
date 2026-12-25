@@ -19,6 +19,7 @@ import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/care_timeline/sheets/dose_confirmation_sheet.dart';
 import 'package:loving_brain/ui/care_timeline/sheets/optional_vaccine_sheet.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 
@@ -351,13 +352,7 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                   child: Row(
                     children: <Widget>[
                       InkWell(
-                        onTap: () {
-                          if (context.canPop()) {
-                            context.pop();
-                          } else {
-                            context.go(RoutePaths.base);
-                          }
-                        },
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

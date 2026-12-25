@@ -9,6 +9,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/tonights_plan_cubit.dart';
@@ -153,7 +154,7 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
               : 20.h,
           left: 20.w,
           child: InkWell(
-            onTap: () => Navigator.pop(context),
+            onTap: () => AppBackButton.popOrHome(context),
             child: Container(
               padding: EdgeInsets.all(8.r),
               decoration: const BoxDecoration(

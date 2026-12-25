@@ -15,6 +15,7 @@ import 'package:loving_brain/ui/widget/status_pill.dart';
 
 import 'bloc/invite_accepted_cubit.dart';
 import 'bloc/invite_accepted_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 57: Invite Accepted.
 /// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
@@ -114,7 +115,7 @@ class _InviteAcceptedScreenState extends State<InviteAcceptedScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

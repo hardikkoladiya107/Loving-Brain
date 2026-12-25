@@ -25,6 +25,7 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
   PrivacyDataCubit() : super(const PrivacyDataState());
 
   void reset() {
+    if (isClosed) return;
     emit(const PrivacyDataState());
   }
 
@@ -95,6 +96,7 @@ class PrivacyDataCubit extends Cubit<PrivacyDataState> {
     String? lastExportedPath,
     Map<String, dynamic>? exportedData,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         childName: childName ?? state.childName,

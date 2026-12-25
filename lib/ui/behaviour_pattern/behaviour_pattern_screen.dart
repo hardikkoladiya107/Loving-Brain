@@ -10,6 +10,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/behaviour_pattern_cubit.dart';
@@ -103,7 +104,7 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         borderRadius: BorderRadius.circular(24.r),
                         child: Container(
                           padding: EdgeInsets.all(8.r),

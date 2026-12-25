@@ -269,6 +269,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     try {
       _audioPlayer.stop().catchError((_) {});
     } catch (_) {}
+    if (isClosed) return;
     emit(const BrainyConversationState());
   }
 

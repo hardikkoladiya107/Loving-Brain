@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -9,6 +8,7 @@ import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/behaviour/sheets/behaviour_log_sheet.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
 
@@ -207,7 +207,7 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
                         10.spaceH,
                         InkWell(
                           borderRadius: BorderRadius.circular(20.r),
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             width: double.infinity,
                             padding: EdgeInsets.all(16.w),

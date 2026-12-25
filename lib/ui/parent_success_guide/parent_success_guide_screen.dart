@@ -61,7 +61,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                     ),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: AppBackButton(onTap: () => context.pop()),
+                      child: const AppBackButton(),
                     ),
                   ),
                   Expanded(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 class ActionConsentScreen extends StatelessWidget {
@@ -46,7 +47,7 @@ class ActionConsentScreen extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20.r),
-                      onTap: () => Navigator.of(context).pop(),
+                      onTap: () => AppBackButton.popOrHome(context),
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: const BoxDecoration(
@@ -208,7 +209,10 @@ class ActionConsentScreen extends StatelessWidget {
                           GestureDetector(
                             onTap:
                                 onSecondaryAction ??
-                                () => Navigator.of(context).pop(false),
+                                () => AppBackButton.popOrHome(
+                                  context,
+                                  result: false,
+                                ),
                             behavior: HitTestBehavior.opaque,
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 8.h),

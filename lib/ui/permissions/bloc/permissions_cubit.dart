@@ -23,6 +23,7 @@ class PermissionsCubit extends Cubit<PermissionsState> {
   void reset() {
     _caregiverId = null;
     _caregiverEmail = null;
+    if (isClosed) return;
     emit(const PermissionsState());
   }
 
@@ -194,6 +195,7 @@ class PermissionsCubit extends Cubit<PermissionsState> {
     bool? isSaving,
     ApiResultStatus? saveStatus,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         caregiverName: caregiverName ?? state.caregiverName,

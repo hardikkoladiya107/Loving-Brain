@@ -10,6 +10,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/after_reflection_cubit.dart';
@@ -104,7 +105,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                       Align(
                         alignment: Alignment.centerLeft,
                         child: InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           borderRadius: BorderRadius.circular(24.r),
                           child: Container(
                             padding: EdgeInsets.all(8.r),
@@ -375,9 +376,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
                     ),
                     16.spaceH,
                     TextButton(
-                      onPressed: () {
-                        context.pop();
-                      },
+                      onPressed: () => AppBackButton.popOrHome(context),
                       child:
                           AppLocale.tr(
                             context,

@@ -16,6 +16,7 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/choose_support_area_cubit.dart';
 import 'bloc/choose_support_area_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 45: Choose a Support Area.
 /// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
@@ -123,7 +124,7 @@ class _ChooseSupportAreaScreenState extends State<ChooseSupportAreaScreen> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             padding: EdgeInsets.all(8.r),
                             decoration: const BoxDecoration(

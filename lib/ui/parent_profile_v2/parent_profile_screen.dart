@@ -215,7 +215,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       ),
                       child: Row(
                         children: [
-                          AppBackButton(onTap: () => context.pop()),
+                          const AppBackButton(),
                           Expanded(
                             child: Center(
                               child:

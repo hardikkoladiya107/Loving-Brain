@@ -45,6 +45,7 @@ class BehaviourCubit extends Cubit<BehaviourState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const BehaviourState());
   }
 

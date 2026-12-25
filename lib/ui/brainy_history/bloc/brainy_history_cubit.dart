@@ -32,10 +32,12 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
   void reset() {
     _conversationSubscription?.cancel();
     _conversationSubscription = null;
+    if (isClosed) return;
     emit(const BrainyHistoryState());
   }
 
   void init() {
+    if (isClosed) return;
     emit(const BrainyHistoryState());
     _listen();
   }
@@ -152,6 +154,7 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
     List<BrainyHistoryItem>? earlierHistory,
     bool? hasLoadError,
   }) {
+    if (isClosed) return;
     emit(
       state.copyWith(
         thisWeekHistory: thisWeekHistory ?? state.thisWeekHistory,

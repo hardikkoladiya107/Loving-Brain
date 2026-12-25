@@ -621,6 +621,7 @@ class TodayCubit extends Cubit<TodayState> {
           (currentChildId.isNotEmpty && !currentChildId.startsWith('local_'))
           ? CarePartnerRepo.instance.cachedSnapshotFor(childId: currentChildId)
           : null;
+      if (isClosed) return;
       emit(
         TodayState(
           isLoading:

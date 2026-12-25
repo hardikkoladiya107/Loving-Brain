@@ -177,7 +177,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     } else if (widget.addAnotherChild) {
       _cubit.addAnotherChild();
     } else if (widget.editConcerns) {
-      context.pop(List<String>.from(_cubit.state.concerns));
+      AppBackButton.popOrHome(
+        context,
+        result: List<String>.from(_cubit.state.concerns),
+      );
     } else {
       _cubit.completeOnboarding();
     }
@@ -190,9 +193,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         curve: Curves.easeOut,
       );
     } else if (widget.addAnotherChild || widget.editConcerns) {
-      if (context.canPop()) {
-        context.pop();
-      }
+      AppBackButton.popOrHome(context);
     } else if (context.canPop()) {
       context.pop();
     } else {

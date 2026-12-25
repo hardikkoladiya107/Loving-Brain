@@ -39,6 +39,7 @@ class HealthCubit extends Cubit<HealthState> {
   }
 
   void reset() {
+    if (isClosed) return;
     emit(const HealthState());
   }
 

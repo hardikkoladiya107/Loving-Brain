@@ -9,6 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
+import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
@@ -18,7 +19,6 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/provider.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
-import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/router/app_router.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -384,7 +384,7 @@ void main() {
         }
 
         // Disable feature flags -> routes redirect to /base
-        PilotFeatureFlags.instance.applyFromMap(<String, dynamic>{
+        PilotFeatureFlags.instance.configureFromMap(<String, dynamic>{
           'enableProgramsTab': false,
           'enableShortPrograms': false,
           'enableRestTogetherRecommendations': false,
@@ -414,7 +414,7 @@ void main() {
         }
 
         // Enable flags -> routes render cleanly
-        PilotFeatureFlags.instance.applyFromMap(<String, dynamic>{
+        PilotFeatureFlags.instance.configureFromMap(<String, dynamic>{
           'enableProgramsTab': true,
           'enableShortPrograms': true,
           'enableRestTogetherRecommendations': true,
@@ -450,7 +450,7 @@ void main() {
       'AppRouter extra & query parameter builders construct target screens cleanly',
       (WidgetTester tester) async {
         await seedLoggedIn(onboarded: true);
-        PilotFeatureFlags.instance.applyFromMap(<String, dynamic>{
+        PilotFeatureFlags.instance.configureFromMap(<String, dynamic>{
           'enableProgramsTab': true,
           'enableShortPrograms': true,
           'enableAskAnExpert': true,
@@ -470,7 +470,10 @@ void main() {
 
         // 1. childProfile with query param
         router.go(
-          RoutePaths.childProfilePath('parent_router_test', fromManageChildren: true),
+          RoutePaths.childProfilePath(
+            'parent_router_test',
+            fromManageChildren: true,
+          ),
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
@@ -489,9 +492,8 @@ void main() {
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
-        final SafetyConcernScreen safetyScreen = tester.widget<SafetyConcernScreen>(
-          find.byType(SafetyConcernScreen),
-        );
+        final SafetyConcernScreen safetyScreen = tester
+            .widget<SafetyConcernScreen>(find.byType(SafetyConcernScreen));
         expect(safetyScreen.mode, equals(SafetyConcernMode.clinical));
         expect(safetyScreen.sourceMessage, equals('High fever 104F'));
 
@@ -504,7 +506,11 @@ void main() {
               const GuideProfileModel(
                 id: 'g1',
                 name: 'Dr. Ananya',
-                credential: 'Pediatric Sleep Coach',
+                title: 'Pediatric Sleep Coach',
+                experienceYears: 8,
+                languages: <String>['English', 'Hindi'],
+                supportAreas: <String>['Sleep guidance'],
+                bio: 'Experienced pediatric sleep specialist.',
                 rating: 4.9,
               ),
             ],
@@ -518,14 +524,23 @@ void main() {
         router.go(
           RoutePaths.calmPlan,
           extra: const BehaviourForecastResult(
-            band: BehaviourRiskBand.rising,
+            riskLevel: BehaviourRiskLevel.moderate,
+            confidenceTier: ConfidenceTier.moderate,
+            confidenceLabel: 'Moderate',
+            confidenceDots: 2,
+            windowStart: '5:30 PM',
+            windowEnd: '7:00 PM',
             headline: 'Evening tiredness window',
-            summary: 'Quiet connection helps right now.',
+            reason: 'Quiet connection helps right now.',
+            contributingSignals: <String>['Missed nap'],
             avoidInstructionTitle: 'Avoid rapid transitions',
             avoidInstructionSubtitle: 'Keep voices soft',
             childName: 'Aarav',
+            childAgeMonths: 18,
+            hasPersonalLogs: true,
             actions: <CalmPlanAction>[
               CalmPlanAction(
+                stepNumber: '1',
                 title: 'Dim lights',
                 description: 'Reduce bright glare',
               ),
@@ -542,13 +557,17 @@ void main() {
         // 5. askExpertDetail with ExpertAnswerItem
         router.go(
           RoutePaths.askExpertDetail,
-          extra: ExpertAnswerItem(
-            questionId: 'q1',
+          extra: const ExpertAnswerItem(
+            answerId: 'q1',
+            topic: ExpertTopic.sleep,
+            topicLabel: 'Sleep',
             question: 'Why does bedtime take 45 minutes?',
-            answerSummary: 'Consistent wind-down cues lower cortisol.',
-            expertName: 'Dr. Maya',
-            expertCredential: 'Developmental Pediatrician',
-            answeredAt: DateTime(2026, 12, 1),
+            previewExcerpt: 'Consistent wind-down cues lower cortisol.',
+            reviewerLabel: 'Dr. Maya',
+            reviewerStatusNote: 'Developmental Pediatrician',
+            understanding: 'Bedtime settling improves with predictable cues.',
+            whatYouCanTry: <String>['Start calm story 15 mins earlier'],
+            whenToSeekCare: 'Consult your doctor if breathing looks labored.',
           ),
         );
         await tester.pump();
@@ -561,7 +580,7 @@ void main() {
         // 6. paymentSuccess with CheckoutItemKind
         router.go(
           RoutePaths.paymentSuccess,
-          extra: CheckoutItemKind.restTogether,
+          extra: CheckoutItemKind.restTogetherProgram,
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
@@ -615,10 +634,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(router.canPop(), isFalse);
-        await tester.tap(find.descendant(
-          of: find.byType(SleepHeader),
-          matching: find.byIcon(Icons.arrow_back),
-        ));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(SleepHeader),
+            matching: find.byIcon(Icons.arrow_back),
+          ),
+        );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(
@@ -631,10 +652,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(router.canPop(), isFalse);
-        await tester.tap(find.descendant(
-          of: find.byType(PhaseBHubHeader),
-          matching: find.byIcon(Icons.arrow_back_rounded),
-        ));
+        await tester.tap(
+          find.descendant(
+            of: find.byType(PhaseBHubHeader),
+            matching: find.byIcon(Icons.arrow_back_rounded),
+          ),
+        );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(
@@ -648,7 +671,9 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(router.canPop(), isFalse);
-        final BuildContext faqCtx = tester.element(find.byIcon(Icons.arrow_back));
+        final BuildContext faqCtx = tester.element(
+          find.byIcon(Icons.arrow_back),
+        );
         AppBackButton.popOrHome(faqCtx);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
@@ -685,7 +710,7 @@ void main() {
                     chipText: 'Based on 5 days',
                     timeText: '7:45 PM',
                     estimateText: 'Bedtime window',
-                    cloudImagePath: Assets.v2.images.imgSleepCloud.path,
+                    cloudImagePath: Assets.v2.images.imgSleep.path,
                     childName: 'Aarav',
                   ),
                 ),

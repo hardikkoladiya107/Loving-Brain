@@ -7,6 +7,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
 class ProgramRecommendationScreen extends StatefulWidget {
@@ -187,7 +188,7 @@ class _ProgramRecommendationScreenState
                 ),
                 16.spaceH,
                 TextButton(
-                  onPressed: () => context.pop(),
+                  onPressed: () => AppBackButton.popOrHome(context),
                   child: AppLocale.tr(context, LocaleKeys.notNow, "Not now")
                       .appText(
                         fontSize: 16,
@@ -244,7 +245,7 @@ class _ProgramRecommendationScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InkWell(
-                onTap: () => context.pop(),
+                onTap: () => AppBackButton.popOrHome(context),
                 child: Container(
                   margin: EdgeInsets.only(left: 16.w, top: 16.h),
                   padding: const EdgeInsets.all(8),

@@ -15,6 +15,7 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 
 import 'bloc/child_essentials_cubit.dart';
 import 'bloc/child_essentials_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 53: Child Essentials.
 /// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
@@ -153,7 +154,7 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

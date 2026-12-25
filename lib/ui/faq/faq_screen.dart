@@ -4,6 +4,7 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -265,7 +266,7 @@ class _FaqScreenState extends State<FaqScreen> {
                           ),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(24.r),
-                            onTap: () => Navigator.pop(context),
+                            onTap: () => AppBackButton.popOrHome(context),
                             child: Padding(
                               padding: EdgeInsets.all(8.r),
                               child: Icon(

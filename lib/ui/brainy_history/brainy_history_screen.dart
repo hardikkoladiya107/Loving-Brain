@@ -63,7 +63,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                     16.spaceH,
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: AppBackButton(onTap: () => Navigator.pop(context)),
+                      child: const AppBackButton(),
                     ),
                     32.spaceH,
                     AppLocale.tr(

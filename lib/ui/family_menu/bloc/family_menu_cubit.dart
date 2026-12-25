@@ -54,6 +54,7 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
     _inviteSubscription = null;
     _incomingInviteSubscription?.cancel();
     _incomingInviteSubscription = null;
+    if (isClosed) return;
     emit(const FamilyMenuState());
   }
 

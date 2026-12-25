@@ -20,6 +20,7 @@ import 'package:loving_brain/ui/widget/warning_box.dart';
 
 import 'bloc/privacy_data_cubit.dart';
 import 'bloc/privacy_data_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 62: Privacy & Data.
 /// Conforms to AGENTS.md §5.1 and v2-doc/04_DATABASE_SCHEMA_AND_OFFLINE_RULES.md.
@@ -1134,7 +1135,7 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(

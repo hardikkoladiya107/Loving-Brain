@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -9,6 +8,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Shared top chrome for Phase B hub and history screens:
 /// circular back button + right child switcher pill + Fraunces title + subtitle.
@@ -51,11 +51,7 @@ class PhaseBHubHeader extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 borderRadius: BorderRadius.circular(24.r),
-                onTap: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  }
-                },
+                onTap: () => AppBackButton.popOrHome(context),
                 child: Container(
                   width: 40.w,
                   height: 40.w,

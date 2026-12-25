@@ -8,6 +8,7 @@ import 'package:loving_brain/ui/widget/action_consent_screen.dart';
 
 import 'bloc/notifications_permission_cubit.dart';
 import 'bloc/notifications_permission_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 72: Notification Permission Explainer.
 /// Conforms to AGENTS.md §5.1.
@@ -86,7 +87,7 @@ class _NotificationsPermissionScreenState
                 .read<NotificationsPermissionCubit>()
                 .grantPermission();
             if (context.mounted) {
-              Navigator.of(context).pop(granted);
+              AppBackButton.popOrHome(context, result: granted);
             }
           },
           secondaryButtonText: AppLocale.tr(
@@ -94,7 +95,8 @@ class _NotificationsPermissionScreenState
             LocaleKeys.notNow,
             "Not now",
           ),
-          onSecondaryAction: () => Navigator.of(context).pop(false),
+          onSecondaryAction: () =>
+              AppBackButton.popOrHome(context, result: false),
         );
       },
     );

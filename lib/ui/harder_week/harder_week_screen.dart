@@ -16,6 +16,7 @@ import 'package:loving_brain/ui/widget/common_info_card.dart';
 
 import 'bloc/harder_week_cubit.dart';
 import 'bloc/harder_week_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 class HarderWeekScreen extends StatefulWidget {
   const HarderWeekScreen({super.key});
@@ -77,7 +78,7 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: InkWell(
-                          onTap: () => context.pop(),
+                          onTap: () => AppBackButton.popOrHome(context),
                           child: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: const BoxDecoration(
@@ -365,9 +366,7 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                       fontWeight: FontWeight.w500,
                       textAlign: TextAlign.center,
                     ),
-                onTap: () {
-                  context.pop();
-                },
+                onTap: () => AppBackButton.popOrHome(context),
               ),
             ],
           ),

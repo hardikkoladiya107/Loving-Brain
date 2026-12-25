@@ -17,6 +17,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/text_controller_scope.dart';
@@ -967,11 +968,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                     children: <Widget>[
                       InkWell(
                         borderRadius: BorderRadius.circular(24.r),
-                        onTap: () {
-                          if (context.canPop()) {
-                            context.pop();
-                          }
-                        },
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           width: 40.w,
                           height: 40.w,

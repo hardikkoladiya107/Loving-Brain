@@ -19,6 +19,7 @@ import 'package:loving_brain/ui/widget/common_info_card.dart';
 
 import 'bloc/post_session_plan_cubit.dart';
 import 'bloc/post_session_plan_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Screen 50: Post-Session Plan.
 /// Conforms strictly to AGENTS.md Rules 3, 5, and 6.
@@ -67,7 +68,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                   children: [
                     8.spaceH,
                     InkWell(
-                      onTap: () => context.pop(),
+                      onTap: () => AppBackButton.popOrHome(context),
                       child: Container(
                         padding: EdgeInsets.all(8.r),
                         decoration: const BoxDecoration(
@@ -91,7 +92,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                     24.spaceH,
                     AppButton(
                       title: LocaleKeys.journeyBackToJourney.tr(),
-                      onTap: () => context.pop(),
+                      onTap: () => AppBackButton.popOrHome(context),
                     ),
                     const Spacer(),
                   ],
@@ -156,7 +157,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                         vertical: 8.h,
                       ),
                       child: InkWell(
-                        onTap: () => context.pop(),
+                        onTap: () => AppBackButton.popOrHome(context),
                         child: Container(
                           padding: EdgeInsets.all(8.r),
                           decoration: const BoxDecoration(
@@ -348,9 +349,7 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
                   LocaleKeys.journeyBackToJourney,
                   "Back to Journey",
                 ),
-                onTap: () {
-                  context.pop();
-                },
+                onTap: () => AppBackButton.popOrHome(context),
               ),
               16.spaceH,
               BaseButton(

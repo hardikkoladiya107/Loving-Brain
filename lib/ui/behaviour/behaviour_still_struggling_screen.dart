@@ -8,6 +8,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/safety_concern/safety_concern_screen.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
 
@@ -79,11 +80,7 @@ class _BehaviourStillStrugglingScreenState
                         LocaleKeys.tryCalmingStepsAgain,
                         'Try the calming steps again',
                       ),
-                      onTap: () {
-                        if (context.canPop()) {
-                          context.pop();
-                        }
-                      },
+                      onTap: () => AppBackButton.popOrHome(context),
                     ),
                     10.spaceH,
                     AppButton(
@@ -283,8 +280,8 @@ class _BehaviourStillStrugglingScreenState
               16.spaceH,
               InkWell(
                 onTap: () {
-                  context.pop();
-                  if (context.canPop()) {
+                  AppBackButton.popOrHome(context);
+                  if (context.mounted && context.canPop()) {
                     context.pop();
                   }
                 },

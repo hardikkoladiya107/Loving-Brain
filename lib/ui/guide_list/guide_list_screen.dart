@@ -14,6 +14,7 @@ import 'package:loving_brain/router/route_paths.dart';
 
 import 'bloc/guide_list_cubit.dart';
 import 'bloc/guide_list_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 /// Multi-guide results after Choose Support when more than one match exists.
 class GuideListScreen extends StatefulWidget {
@@ -70,7 +71,7 @@ class _GuideListScreenState extends State<GuideListScreen> {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: InkWell(
-                      onTap: () => context.pop(),
+                      onTap: () => AppBackButton.popOrHome(context),
                       child: Container(
                         padding: EdgeInsets.all(8.r),
                         decoration: const BoxDecoration(
