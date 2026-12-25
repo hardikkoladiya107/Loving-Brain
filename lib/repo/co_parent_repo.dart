@@ -113,14 +113,41 @@ class CoParentRepo {
     }
   }
 
-  ApiResultStatus _mapFunctionsError(Object e) {
+  ApiResultStatus _mapFunctionsError(
+    Object e, {
+    bool isPartnerCodeCreate = false,
+  }) {
     if (e is FirebaseFunctionsException) {
+      if (isPartnerCodeCreate &&
+          (e.code == 'not-found' ||
+              e.code == 'unimplemented' ||
+              e.code == 'unavailable')) {
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.partnerCodeServiceUnavailableError,
+              'Partner code service is temporarily unavailable. Check your connection and try again, or invite by email below.',
+            ),
+          ),
+        );
+      }
       return ApiResultStatus.error(
-        error: Exception(e.message ?? LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          e.message ??
+              AppLocale.trStatic(
+                LocaleKeys.somethingWentWrong,
+                'Something went wrong',
+              ),
+        ),
       );
     }
     return ApiResultStatus.error(
-      error: Exception(LocaleKeys.somethingWentWrong.tr()),
+      error: Exception(
+        AppLocale.trStatic(
+          LocaleKeys.somethingWentWrong,
+          'Something went wrong',
+        ),
+      ),
     );
   }
 
@@ -182,6 +209,7 @@ class CoParentRepo {
               'fromParentName': fromParentName.trim(),
             if (permissions != null) 'permissions': permissions,
             'forceNew': forceNew,
+            'language': AppLocale.activeLanguageCode(),
           });
       final dynamic data = response.data;
       if (data is Map) {
@@ -196,10 +224,15 @@ class CoParentRepo {
         );
       }
       return ApiResultStatus.error(
-        error: Exception(LocaleKeys.somethingWentWrong.tr()),
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.somethingWentWrong,
+            'Something went wrong',
+          ),
+        ),
       );
     } catch (e) {
-      return _mapFunctionsError(e);
+      return _mapFunctionsError(e, isPartnerCodeCreate: true);
     }
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -14,6 +15,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/invite_caregiver/sheets/enter_partner_code_dialog.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -78,32 +80,29 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
     InviteCaregiverCubit cubit,
     InviteCaregiverState state,
   ) async {
+    final String shareSubject = AppLocale.tr(
+      context,
+      LocaleKeys.joinMeOnLovingBrainSubject,
+      'Join me on LovingBrain',
+    );
     String code = state.partnerInviteCode.trim();
     if (code.isEmpty) {
       code = (await cubit.loadOrCreatePartnerCode()).trim();
     }
+    if (!mounted) return;
     if (code.isEmpty) {
-      if (mounted) {
-        showSnackBar(
-          message: AppLocale.tr(
-            context,
-            LocaleKeys.unableGeneratePartnerCode,
-            'Unable to generate a partner code right now. Please try again or use email below.',
-          ),
-          type: SnackBarType.ERROR,
-        );
-      }
+      final String err = cubit.state.codeError.trim().isNotEmpty
+          ? cubit.state.codeError.trim()
+          : AppLocale.tr(
+              context,
+              LocaleKeys.unableGeneratePartnerCode,
+              'Unable to generate a partner code right now. Please try again or use email below.',
+            );
+      showSnackBar(message: err, type: SnackBarType.ERROR);
       return;
     }
     await SharePlus.instance.share(
-      ShareParams(
-        text: cubit.buildShareMessage(),
-        subject: AppLocale.tr(
-          context,
-          LocaleKeys.joinMeOnLovingBrainSubject,
-          'Join me on LovingBrain',
-        ),
-      ),
+      ShareParams(text: cubit.buildShareMessage(), subject: shareSubject),
     );
   }
 
@@ -231,7 +230,7 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                   _buildHeader(context),
                   14.spaceH,
                   _buildPartnerCodeHeroCard(context, cubit, state),
-                  24.spaceH,
+                  22.spaceH,
                   _buildSectionDividerLabel(
                     AppLocale.tr(
                       context,
@@ -239,278 +238,337 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                       'OR CUSTOMIZE ACCESS & INVITE BY EMAIL / PHONE',
                     ),
                   ),
-                  16.spaceH,
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.phoneOrEmailLabel,
-                    'Phone number or email',
-                  ).appText(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: darkBlue,
-                    textAlign: TextAlign.start,
-                  ),
-                  8.spaceH,
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 6.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18.r),
-                      border: Border.all(
-                        color: state.emailError.isNotEmpty
-                            ? redColor
-                            : const Color(0xFFE6DFD8),
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      autocorrect: false,
-                      onChanged: cubit.updateEmailOrPhone,
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        hintText: AppLocale.tr(
-                          context,
-                          LocaleKeys.enterPhoneOrEmailHint,
-                          'Enter phone number or email',
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (state.emailError.isNotEmpty) ...<Widget>[
-                    6.spaceH,
-                    state.emailError.appText(
-                      fontSize: 12,
-                      color: redColor,
-                      textAlign: TextAlign.start,
-                    ),
-                  ],
-                  18.spaceH,
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.theirRelationshipToChild,
-                    'Their relationship to ${state.childName}',
-                    namedArgs: <String, String>{'childName': state.childName},
-                  ).appText(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: darkBlue,
-                    textAlign: TextAlign.start,
-                  ),
-                  10.spaceH,
-                  Wrap(
-                    spacing: 8.w,
-                    runSpacing: 8.h,
-                    children:
-                        const <
-                              ({
-                                String canonical,
-                                String labelKey,
-                                String fallback,
-                              })
-                            >[
-                              (
-                                canonical: 'Partner',
-                                labelKey: LocaleKeys.rolePartner,
-                                fallback: 'Partner',
-                              ),
-                              (
-                                canonical: 'Parent',
-                                labelKey: LocaleKeys.roleParent,
-                                fallback: 'Parent',
-                              ),
-                              (
-                                canonical: 'Grandparent',
-                                labelKey: LocaleKeys.roleGrandparent,
-                                fallback: 'Grandparent',
-                              ),
-                              (
-                                canonical: 'Nanny',
-                                labelKey: LocaleKeys.roleNanny,
-                                fallback: 'Nanny',
-                              ),
-                              (
-                                canonical: 'Other',
-                                labelKey: LocaleKeys.otherLabel,
-                                fallback: 'Other',
-                              ),
-                            ]
-                            .map((
-                              ({
-                                String canonical,
-                                String labelKey,
-                                String fallback,
-                              })
-                              role,
-                            ) {
-                              final bool selected =
-                                  state.selectedRole == role.canonical;
-                              return GestureDetector(
-                                onTap: () => cubit.selectRole(role.canonical),
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 14.w,
-                                    vertical: 8.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? const Color(0xFFEEEBFC)
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(22.r),
-                                    border: Border.all(
-                                      color: selected
-                                          ? secondaryColor
-                                          : const Color(0xFFE6DFD8),
-                                    ),
-                                  ),
-                                  child:
-                                      AppLocale.tr(
-                                        context,
-                                        role.labelKey,
-                                        role.fallback,
-                                      ).appText(
-                                        fontSize: 13.5,
-                                        fontWeight: selected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: selected
-                                            ? secondaryColor
-                                            : darkBlue,
-                                      ),
-                                ),
-                              );
-                            })
-                            .toList(),
-                  ),
-                  20.spaceH,
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.whatCanTheyAccessTitle,
-                    'What can they access?',
-                  ).appText(
-                    fontSize: 17,
-                    fraunces: true,
-                    color: darkBlue,
-                    textAlign: TextAlign.start,
-                  ),
-                  2.spaceH,
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.selectOnlyWhatToShare,
-                    'Select only what you want to share.',
-                  ).appText(
-                    fontSize: 12.5,
-                    color: greyColor6,
-                    textAlign: TextAlign.start,
-                  ),
-                  10.spaceH,
+                  14.spaceH,
                   Container(
                     width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 18.h),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(20.r),
+                      borderRadius: BorderRadius.circular(24.r),
                       border: Border.all(color: const Color(0xFFF0E9E2)),
-                    ),
-                    child: Column(
-                      children: <Widget>[
-                        for (int i = 0; i < perms.length; i++) ...<Widget>[
-                          InkWell(
-                            onTap: () => cubit.togglePermission(perms[i].key),
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 14.w,
-                                vertical: 11.h,
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  Container(
-                                    width: 22.w,
-                                    height: 22.w,
-                                    decoration: BoxDecoration(
-                                      color: perms[i].checked
-                                          ? secondaryColor
-                                          : Colors.white,
-                                      borderRadius: BorderRadius.circular(6.r),
-                                      border: Border.all(
-                                        color: perms[i].checked
-                                            ? secondaryColor
-                                            : greyColor4,
-                                      ),
-                                    ),
-                                    child: perms[i].checked
-                                        ? Icon(
-                                            Icons.check_rounded,
-                                            size: 15.sp,
-                                            color: Colors.white,
-                                          )
-                                        : null,
-                                  ),
-                                  12.spaceW,
-                                  Expanded(
-                                    child: perms[i].label.appText(
-                                      fontSize: 14,
-                                      fontWeight: perms[i].checked
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: darkBlue,
-                                      textAlign: TextAlign.start,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (i < perms.length - 1)
-                            const Divider(height: 1, color: Color(0xFFF2ECE6)),
-                        ],
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.025),
+                          blurRadius: 12.r,
+                          offset: Offset(0, 4.h),
+                        ),
                       ],
                     ),
-                  ),
-                  12.spaceH,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Icon(
-                        Icons.lock_outline_rounded,
-                        size: 15.sp,
-                        color: greyColor6,
-                      ),
-                      8.spaceW,
-                      Expanded(
-                        child:
-                            AppLocale.tr(
-                              context,
-                              LocaleKeys.privateNotesStayPrivate,
-                              'Your private notes, mood and Brainy AI chats stay private.',
-                            ).appText(
-                              fontSize: 12.5,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
-                      ),
-                    ],
-                  ),
-                  16.spaceH,
-                  AppButton(
-                    padding: EdgeInsets.zero,
-                    height: 50.h,
-                    backgroundColor: const Color(0xFF4F467A),
-                    borderColor: const Color(0xFF4F467A),
-                    title: state.isSending
-                        ? AppLocale.tr(
-                            context,
-                            LocaleKeys.sendingAction,
-                            'Sending...',
-                          )
-                        : AppLocale.tr(
-                            context,
-                            LocaleKeys.sendInviteAction,
-                            'Send invite',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.customizeAccessCardTitle,
+                          'Customize access & direct invite',
+                        ).appText(
+                          fontSize: 18,
+                          fraunces: true,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                        4.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.customizeAccessCardSubtitle,
+                          'Choose role defaults and permissions, or invite directly via phone or email.',
+                        ).appText(
+                          fontSize: 12.5,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                          height: 1.35,
+                        ),
+                        16.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.phoneOrEmailLabel,
+                          'Phone number or email',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                        8.spaceH,
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14.w,
+                            vertical: 4.h,
                           ),
-                    onTap: state.isSending ? () {} : cubit.sendInvite,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFCF9F6),
+                            borderRadius: BorderRadius.circular(16.r),
+                            border: Border.all(
+                              color: state.emailError.isNotEmpty
+                                  ? redColor
+                                  : const Color(0xFFE6DFD8),
+                            ),
+                          ),
+                          child: TextField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            autocorrect: false,
+                            onChanged: cubit.updateEmailOrPhone,
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              hintText: AppLocale.tr(
+                                context,
+                                LocaleKeys.enterPhoneOrEmailHint,
+                                'Enter phone number or email',
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (state.emailError.isNotEmpty) ...<Widget>[
+                          6.spaceH,
+                          state.emailError.appText(
+                            fontSize: 12,
+                            color: redColor,
+                            textAlign: TextAlign.start,
+                          ),
+                        ],
+                        18.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.theirRelationshipToChild,
+                          'Their relationship to ${state.childName}',
+                          namedArgs: <String, String>{
+                            'childName': state.childName,
+                          },
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                        10.spaceH,
+                        Wrap(
+                          spacing: 8.w,
+                          runSpacing: 8.h,
+                          children:
+                              const <
+                                    ({
+                                      String canonical,
+                                      String labelKey,
+                                      String fallback,
+                                    })
+                                  >[
+                                    (
+                                      canonical: 'Partner',
+                                      labelKey: LocaleKeys.rolePartner,
+                                      fallback: 'Partner',
+                                    ),
+                                    (
+                                      canonical: 'Parent',
+                                      labelKey: LocaleKeys.roleParent,
+                                      fallback: 'Parent',
+                                    ),
+                                    (
+                                      canonical: 'Grandparent',
+                                      labelKey: LocaleKeys.roleGrandparent,
+                                      fallback: 'Grandparent',
+                                    ),
+                                    (
+                                      canonical: 'Nanny',
+                                      labelKey: LocaleKeys.roleNanny,
+                                      fallback: 'Nanny',
+                                    ),
+                                    (
+                                      canonical: 'Other',
+                                      labelKey: LocaleKeys.otherLabel,
+                                      fallback: 'Other',
+                                    ),
+                                  ]
+                                  .map((
+                                    ({
+                                      String canonical,
+                                      String labelKey,
+                                      String fallback,
+                                    })
+                                    role,
+                                  ) {
+                                    final bool selected =
+                                        state.selectedRole == role.canonical;
+                                    return GestureDetector(
+                                      onTap: () =>
+                                          cubit.selectRole(role.canonical),
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 14.w,
+                                          vertical: 8.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: selected
+                                              ? const Color(0xFFEEEBFC)
+                                              : const Color(0xFFFCF9F6),
+                                          borderRadius: BorderRadius.circular(
+                                            22.r,
+                                          ),
+                                          border: Border.all(
+                                            color: selected
+                                                ? secondaryColor
+                                                : const Color(0xFFE6DFD8),
+                                          ),
+                                        ),
+                                        child:
+                                            AppLocale.tr(
+                                              context,
+                                              role.labelKey,
+                                              role.fallback,
+                                            ).appText(
+                                              fontSize: 13.5,
+                                              fontWeight: selected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: selected
+                                                  ? secondaryColor
+                                                  : darkBlue,
+                                            ),
+                                      ),
+                                    );
+                                  })
+                                  .toList(),
+                        ),
+                        20.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.whatCanTheyAccessTitle,
+                          'What can they access?',
+                        ).appText(
+                          fontSize: 17,
+                          fraunces: true,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                        2.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.selectOnlyWhatToShare,
+                          'Select only what you want to share.',
+                        ).appText(
+                          fontSize: 12.5,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
+                        10.spaceH,
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFCF9F6),
+                            borderRadius: BorderRadius.circular(18.r),
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
+                          ),
+                          child: Column(
+                            children: <Widget>[
+                              for (
+                                int i = 0;
+                                i < perms.length;
+                                i++
+                              ) ...<Widget>[
+                                InkWell(
+                                  onTap: () =>
+                                      cubit.togglePermission(perms[i].key),
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14.w,
+                                      vertical: 11.h,
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        Container(
+                                          width: 22.w,
+                                          height: 22.w,
+                                          decoration: BoxDecoration(
+                                            color: perms[i].checked
+                                                ? secondaryColor
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              6.r,
+                                            ),
+                                            border: Border.all(
+                                              color: perms[i].checked
+                                                  ? secondaryColor
+                                                  : greyColor4,
+                                            ),
+                                          ),
+                                          child: perms[i].checked
+                                              ? Icon(
+                                                  Icons.check_rounded,
+                                                  size: 15.sp,
+                                                  color: Colors.white,
+                                                )
+                                              : null,
+                                        ),
+                                        12.spaceW,
+                                        Expanded(
+                                          child: perms[i].label.appText(
+                                            fontSize: 14,
+                                            fontWeight: perms[i].checked
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: darkBlue,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (i < perms.length - 1)
+                                  const Divider(
+                                    height: 1,
+                                    color: Color(0xFFF2ECE6),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        12.spaceH,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Icon(
+                              Icons.lock_outline_rounded,
+                              size: 15.sp,
+                              color: greyColor6,
+                            ),
+                            8.spaceW,
+                            Expanded(
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.privateNotesStayPrivate,
+                                    'Your private notes, mood and Brainy AI chats stay private.',
+                                  ).appText(
+                                    fontSize: 12.5,
+                                    color: greyColor6,
+                                    textAlign: TextAlign.start,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        16.spaceH,
+                        AppButton(
+                          padding: EdgeInsets.zero,
+                          height: 50.h,
+                          backgroundColor: const Color(0xFF4F467A),
+                          borderColor: const Color(0xFF4F467A),
+                          title: state.isSending
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.sendingAction,
+                                  'Sending...',
+                                )
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.sendInviteAction,
+                                  'Send invite',
+                                ),
+                          onTap: state.isSending ? () {} : cubit.sendInvite,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -524,32 +582,14 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
   Widget _buildHeader(BuildContext context) {
     return Row(
       children: <Widget>[
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24.r),
-            onTap: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              } else {
-                GoRouter.maybeOf(context)?.go(RoutePaths.base);
-              }
-            },
-            child: Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFF0E9E2)),
-              ),
-              child: Icon(
-                Icons.arrow_back_rounded,
-                color: darkBlue,
-                size: 20.sp,
-              ),
-            ),
-          ),
+        AppBackButton(
+          onTap: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              GoRouter.maybeOf(context)?.go(RoutePaths.base);
+            }
+          },
         ),
         Expanded(
           child:
@@ -621,89 +661,214 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
             height: 1.4,
           ),
           18.spaceH,
-          CustomPaint(
-            painter: _DashedRRectPainter(
-              color: const Color(0xFFBDB4EA),
-              radius: 16.r,
-            ),
-            child: Container(
+          if (!state.isPrimaryParent)
+            Container(
               width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+              padding: EdgeInsets.all(14.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAF9FE),
+                color: const Color(0xFFF9F7FE),
                 borderRadius: BorderRadius.circular(16.r),
+                border: Border.all(color: const Color(0xFFE4E0F4)),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Expanded(
-                    child: state.isLoadingCode
-                        ? AppLocale.tr(
-                            context,
-                            LocaleKeys.generatingAction,
-                            'Generating...',
-                          ).appText(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: secondaryColor,
-                            textAlign: TextAlign.start,
-                          )
-                        : _formatSpacedCode(code).appText(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: darkBlue,
-                            letterSpacing: 1.5,
-                            textAlign: TextAlign.start,
-                          ),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18.sp,
+                    color: secondaryColor,
                   ),
-                  if (hasCode)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(10.r),
-                      onTap: () => _copyPartnerCode(code),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 6.w,
-                          vertical: 4.h,
+                  10.spaceW,
+                  Expanded(
+                    child:
+                        (state.codeError.trim().isNotEmpty
+                                ? state.codeError.trim()
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys.onlyPrimaryParentCanShareCode,
+                                    'Only the primary parent can share an invite code for ${state.childName}.',
+                                    namedArgs: <String, String>{
+                                      'childName': state.childName,
+                                    },
+                                  ))
+                            .appText(
+                              fontSize: 13,
+                              color: greyColor,
+                              textAlign: TextAlign.start,
+                              height: 1.4,
+                            ),
+                  ),
+                ],
+              ),
+            )
+          else
+            CustomPaint(
+              painter: _DashedRRectPainter(
+                color: const Color(0xFFBDB4EA),
+                radius: 16.r,
+              ),
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAF9FE),
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: state.isLoadingCode
+                          ? Row(
+                              children: <Widget>[
+                                SpinKitThreeBounce(
+                                  color: secondaryColor,
+                                  size: 16.sp,
+                                ),
+                                10.spaceW,
+                                Flexible(
+                                  child:
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.generatingAction,
+                                        'Generating...',
+                                      ).appText(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: secondaryColor,
+                                        textAlign: TextAlign.start,
+                                      ),
+                                ),
+                              ],
+                            )
+                          : Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _formatSpacedCode(code).appText(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: hasCode ? darkBlue : greyColor4,
+                                  letterSpacing: 1.5,
+                                  textAlign: TextAlign.start,
+                                ),
+                              ),
+                            ),
+                    ),
+                    if (hasCode || !state.isLoadingCode) 10.spaceW,
+                    if (hasCode)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 130.w),
+                        child: Material(
+                          color: const Color(0xFFEEEBFC),
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12.r),
+                            onTap: () => _copyPartnerCode(code),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 8.h,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Icon(
+                                      Icons.copy_rounded,
+                                      size: 15.sp,
+                                      color: secondaryColor,
+                                    ),
+                                    5.spaceW,
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.copyButtonLabel,
+                                      'Copy',
+                                    ).appText(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: secondaryColor,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              Icons.copy_rounded,
-                              size: 16.sp,
-                              color: secondaryColor,
+                      )
+                    else if (!state.isLoadingCode)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 130.w),
+                        child: Material(
+                          color: const Color(0xFFEEEBFC),
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12.r),
+                            onTap: () => cubit.loadOrCreatePartnerCode(),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 8.h,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child:
+                                    AppLocale.tr(
+                                      context,
+                                      state.codeError.isNotEmpty
+                                          ? LocaleKeys.retryBtn
+                                          : LocaleKeys.generateButtonLabel,
+                                      state.codeError.isNotEmpty
+                                          ? 'Retry'
+                                          : 'Generate',
+                                    ).appText(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: secondaryColor,
+                                    ),
+                              ),
                             ),
-                            5.spaceW,
-                            AppLocale.tr(
-                              context,
-                              LocaleKeys.copyButtonLabel,
-                              'Copy',
-                            ).appText(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: secondaryColor,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    )
-                  else if (!state.isLoadingCode)
-                    TextButton(
-                      onPressed: () => cubit.loadOrCreatePartnerCode(),
-                      child:
-                          AppLocale.tr(
-                            context,
-                            LocaleKeys.generateButtonLabel,
-                            'Generate',
-                          ).appText(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: secondaryColor,
-                          ),
+                  ],
+                ),
+              ),
+            ),
+          if (!hasCode &&
+              !state.isLoadingCode &&
+              state.isPrimaryParent &&
+              state.codeError.trim().isNotEmpty) ...<Widget>[
+            10.spaceH,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF4EA),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: const Color(0xFFF6D4B8)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 16.sp,
+                    color: const Color(0xFFC85B40),
+                  ),
+                  8.spaceW,
+                  Expanded(
+                    child: state.codeError.trim().appText(
+                      fontSize: 12,
+                      color: greyColor9,
+                      textAlign: TextAlign.start,
+                      height: 1.35,
                     ),
+                  ),
                 ],
               ),
             ),
-          ),
+          ],
           if (hasCode) ...<Widget>[
             6.spaceH,
             Align(
@@ -757,10 +922,12 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
             ),
           ),
           18.spaceH,
-          SizedBox(
-            width: double.infinity,
-            height: 48.h,
-            child: ElevatedButton.icon(
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: 48.h,
+              minWidth: double.infinity,
+            ),
+            child: ElevatedButton(
               onPressed: state.isLoadingCode
                   ? null
                   : () => _sharePartnerCode(cubit, state),
@@ -768,48 +935,76 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                 backgroundColor: secondaryColor,
                 foregroundColor: Colors.white,
                 elevation: 0,
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24.r),
                 ),
               ),
-              icon: Icon(Icons.ios_share_rounded, size: 18.sp),
-              label:
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.shareInviteButton,
-                    'Share invite',
-                  ).appText(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(Icons.ios_share_rounded, size: 18.sp),
+                  8.spaceW,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.shareInviteButton,
+                            'Share invite',
+                          ).appText(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                    ),
                   ),
+                ],
+              ),
             ),
           ),
           10.spaceH,
-          SizedBox(
-            width: double.infinity,
-            height: 48.h,
-            child: OutlinedButton.icon(
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: 48.h,
+              minWidth: double.infinity,
+            ),
+            child: OutlinedButton(
               onPressed: () => showEnterPartnerCodeDialog(context),
               style: OutlinedButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: secondaryColor,
                 side: BorderSide(color: secondaryColor.withValues(alpha: 0.5)),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24.r),
                 ),
               ),
-              icon: Icon(Icons.link_rounded, size: 18.sp),
-              label:
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.iHavePartnersCodeButton,
-                    "I have my partner's code",
-                  ).appText(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: secondaryColor,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(Icons.link_rounded, size: 18.sp),
+                  8.spaceW,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.iHavePartnersCodeButton,
+                            "I have my partner's code",
+                          ).appText(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                            color: secondaryColor,
+                          ),
+                    ),
                   ),
+                ],
+              ),
             ),
           ),
         ],

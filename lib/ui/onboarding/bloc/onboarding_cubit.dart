@@ -73,6 +73,26 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     );
   }
 
+  /// Refreshes linked-child state (e.g. after accepting a co-parent code mid-onboarding)
+  /// so step 2 ("About your child") is skipped without creating a duplicate child.
+  void refreshLinkedChildState({
+    UserModel? userOverride,
+    bool? hasLinkedChildOverride,
+  }) {
+    if (_addAnotherChild || _editConcerns || isClosed) {
+      return;
+    }
+    if (hasLinkedChildOverride != null) {
+      _skipChildSetup = hasLinkedChildOverride;
+    } else {
+      final UserModel? user = userOverride ?? preferences.getUserModel();
+      _refreshSkipChildSetup(user);
+    }
+    final int nextTotal = _skipChildSetup ? 1 : 2;
+    final int nextPage = state.currentPage.clamp(0, nextTotal - 1);
+    changeProps(totalPages: nextTotal, currentPage: nextPage);
+  }
+
   /// Child-only flow for a parent who already finished onboarding.
   /// Starts on the little-one page and does not touch the onboarding draft.
   void beginAddAnotherChild() {

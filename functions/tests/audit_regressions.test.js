@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const familyAccess = require("../services/familyAccessHelpers");
+const familyAccessService = require("../services/familyAccess");
 const {
   sanitizeTelemetryPayload,
   DEFAULT_PILOT_CONFIG,
@@ -234,20 +235,20 @@ test("6-char partner invite code helpers normalize, validate, and generate clean
     child_ids: ["child_1"],
   };
   assert.equal(
-    familyAccess.validateAcceptInvite(openShareInvite, {
-      uid: "owner_1",
-      userEmail: "owner@example.com",
-      userPhone: "",
-    }),
-    "self-invite",
+      familyAccess.validateAcceptInvite(openShareInvite, {
+        uid: "owner_1",
+        userEmail: "owner@example.com",
+        userPhone: "",
+      }),
+      "self-invite",
   );
   assert.equal(
-    familyAccess.validateAcceptInvite(openShareInvite, {
-      uid: "partner_2",
-      userEmail: "partner2@example.com",
-      userPhone: "",
-    }),
-    null,
+      familyAccess.validateAcceptInvite(openShareInvite, {
+        uid: "partner_2",
+        userEmail: "partner2@example.com",
+        userPhone: "",
+      }),
+      null,
   );
 });
 
@@ -276,7 +277,167 @@ test("buildSpeechRequestPayload validates text, normalizes whitespace, and defau
   assert.equal(fallbackVoice.voice, "nova");
 
   assert.throws(
-    () => buildSpeechRequestPayload({text: "   "}),
-    /Speech text is required/,
+      () => buildSpeechRequestPayload({text: "   "}),
+      /Speech text is required/,
   );
+});
+
+test("6-char partner code end-to-end flow avoids invite_code composite index and links co-parent", async () => {
+  const store = {
+    "users": {
+      owner_1: {uid: "owner_1", email: "owner@example.com", parent_name: "Aswin"},
+      partner_2: {uid: "partner_2", email: "partner@example.com", parent_name: "Meera"},
+    },
+    "children": {
+      child_1: {
+        child_name: "Mia",
+        primary_parent_uid: "owner_1",
+        parent_reference_ids: ["owner_1"],
+      },
+    },
+    "co-parent-invitation": {},
+  };
+
+  let nextId = 1;
+  const makeDocRef = (colName, docId) => ({
+    id: docId,
+    path: `${colName}/${docId}`,
+    async get() {
+      const doc = (store[colName] || {})[docId];
+      return {
+        id: docId,
+        exists: Boolean(doc),
+        ref: this,
+        data: () => doc ? {...doc} : undefined,
+      };
+    },
+    async update(updates) {
+      const target = store[colName][docId] || {};
+      for (const [k, v] of Object.entries(updates)) {
+        if (v && v.__arrayUnion) {
+          const cur = Array.isArray(target[k]) ? target[k] : [];
+          target[k] = [...new Set([...cur, ...v.__arrayUnion])];
+        } else {
+          target[k] = v;
+        }
+      }
+      store[colName][docId] = target;
+    },
+    async set(data) {
+      const target = store[colName][docId] || {};
+      for (const [k, v] of Object.entries(data)) {
+        if (v && v.__arrayUnion) {
+          const cur = Array.isArray(target[k]) ? target[k] : [];
+          target[k] = [...new Set([...cur, ...v.__arrayUnion])];
+        } else {
+          target[k] = v;
+        }
+      }
+      store[colName][docId] = target;
+    },
+    collection(subName) {
+      const key = `${colName}/${docId}/${subName}`;
+      store[key] = store[key] || {};
+      return {
+        doc: (subId) => makeDocRef(key, subId),
+      };
+    },
+  });
+
+  // Intercept FieldValue.arrayUnion cleanly for test execution without Firebase Admin SDK init.
+  const admin = require("firebase-admin");
+  const origArrayUnion = admin.firestore.FieldValue.arrayUnion;
+  admin.firestore.FieldValue.arrayUnion = (...els) => ({__arrayUnion: els});
+
+  try {
+    const buildQuery = (colName, filters = []) => ({
+      where(field, op, val) {
+        return buildQuery(colName, [...filters, {field, op, val}]);
+      },
+      limit() {
+        return this;
+      },
+      async get() {
+        const fields = filters.map((f) => f.field);
+        if (fields.includes("invite_code") && fields.includes("status")) {
+          throw new Error("FAILED_PRECONDITION: composite index invite_code+status should not be required");
+        }
+        const entries = Object.entries(store[colName] || {}).filter(([, data]) =>
+          filters.every(({field, val}) => data[field] === val),
+        );
+        return {
+          empty: entries.length === 0,
+          docs: entries.map(([id, data]) => ({
+            id,
+            exists: true,
+            ref: makeDocRef(colName, id),
+            data: () => ({...data}),
+          })),
+        };
+      },
+    });
+
+    const mockDb = {
+      collection(colName) {
+        return {
+          doc: (id) => makeDocRef(colName, id),
+          add: async (data) => {
+            const id = `inv_${nextId++}`;
+            store[colName][id] = {...data};
+            return makeDocRef(colName, id);
+          },
+          where: (field, op, val) => buildQuery(colName, [{field, op, val}]),
+        };
+      },
+      batch() {
+        const ops = [];
+        return {
+          update: (ref, data) => ops.push(() => ref.update(data)),
+          set: (ref, data) => ops.push(() => ref.set(data)),
+          delete: () => {},
+          commit: async () => {
+            for (const fn of ops) await fn();
+          },
+        };
+      },
+    };
+
+    const created = await familyAccessService.createOrReusePartnerInviteCode(mockDb, {
+      fromUid: "owner_1",
+      role: "Partner",
+      childIds: ["child_1"],
+      fromParentName: "Aswin",
+    });
+    assert.equal(created.inviteCode.length, 6);
+    assert.equal(created.reused, false);
+
+    const reused = await familyAccessService.createOrReusePartnerInviteCode(mockDb, {
+      fromUid: "owner_1",
+      role: "Partner",
+      childIds: ["child_1"],
+      fromParentName: "Aswin",
+    });
+    assert.equal(reused.inviteCode, created.inviteCode);
+    assert.equal(reused.reused, true);
+
+    const preview = await familyAccessService.getInvitationPreview(
+        mockDb,
+        created.inviteCode.toLowerCase(),
+        "partner_2",
+    );
+    assert.equal(preview.inviteCode, created.inviteCode);
+    assert.deepEqual(preview.childNames, ["Mia"]);
+
+    const accepted = await familyAccessService.acceptInvitation(mockDb, {
+      invitationId: created.inviteCode,
+      uid: "partner_2",
+      userEmail: "partner@example.com",
+      userPhone: "",
+    });
+    assert.equal(accepted.status, "ACCEPTED");
+    assert.ok(store.children.child_1.parent_reference_ids.includes("partner_2"));
+    assert.equal(store.users.partner_2.default_child.id, "child_1");
+  } finally {
+    admin.firestore.FieldValue.arrayUnion = origArrayUnion;
+  }
 });

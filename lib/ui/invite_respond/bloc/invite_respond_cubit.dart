@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -22,7 +21,10 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
     if (isClosed) {
       return;
     }
-    emit(InviteRespondState(invitationId: invitationId.trim()));
+    final String normalized = CoParentInvitationHelpers.normalizeInviteCodeOrId(
+      invitationId,
+    );
+    emit(InviteRespondState(invitationId: normalized));
     loadPreview();
   }
 
@@ -33,6 +35,7 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
     String? invitedEmailMasked,
     String? role,
     String? status,
+    String? previewError,
     bool? isLoadingPreview,
     ApiResultStatus? previewStatus,
     ApiResultStatus? actionStatus,
@@ -48,6 +51,7 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
         invitedEmailMasked: invitedEmailMasked ?? state.invitedEmailMasked,
         role: role ?? state.role,
         status: status ?? state.status,
+        previewError: previewError ?? state.previewError,
         isLoadingPreview: isLoadingPreview ?? state.isLoadingPreview,
         previewStatus: previewStatus ?? ApiResultStatus.initial(),
         actionStatus: actionStatus ?? ApiResultStatus.initial(),
@@ -58,20 +62,20 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
   Future<void> loadPreview() async {
     final String id = state.invitationId.trim();
     if (id.isEmpty) {
+      final String missingMsg = AppLocale.trStatic(
+        LocaleKeys.missingInvitationIdError,
+        'Missing invitation id',
+      );
       changeProps(
-        previewStatus: ApiResultStatus.error(
-          error: Exception(
-            AppLocale.trStatic(
-              LocaleKeys.missingInvitationIdError,
-              'Missing invitation id',
-            ),
-          ),
-        ),
+        isLoadingPreview: false,
+        previewError: missingMsg,
+        previewStatus: ApiResultStatus.error(error: Exception(missingMsg)),
       );
       return;
     }
     changeProps(
       isLoadingPreview: true,
+      previewError: '',
       previewStatus: const ApiResultStatus.loading(),
     );
     final ApiResultStatus result = await CoParentRepo.instance
@@ -85,11 +89,16 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
             status: status,
             expiresAt: expiresAt,
           )) {
+            final String expiredMsg = AppLocale.trStatic(
+              LocaleKeys.deepLinkInvitationInvalid,
+              'This invitation link is invalid or has expired.',
+            );
             changeProps(
               isLoadingPreview: false,
               status: status,
+              previewError: expiredMsg,
               previewStatus: ApiResultStatus.error(
-                error: Exception(LocaleKeys.deepLinkInvitationInvalid.tr()),
+                error: Exception(expiredMsg),
               ),
             );
             return;
@@ -99,6 +108,7 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
               : <dynamic>[];
           changeProps(
             isLoadingPreview: false,
+            previewError: '',
             fromParentName: data['fromParentName']?.toString() ?? '',
             childNames: names.map((dynamic e) => e.toString()).join(' & '),
             invitedEmailMasked: data['invitedEmailMasked']?.toString() ?? '',
@@ -109,22 +119,25 @@ class InviteRespondCubit extends Cubit<InviteRespondState> {
             previewStatus: result,
           );
         } else {
+          final String invalidMsg = AppLocale.trStatic(
+            LocaleKeys.invalidInvitationPreviewError,
+            'Invalid invitation preview',
+          );
           changeProps(
             isLoadingPreview: false,
-            previewStatus: ApiResultStatus.error(
-              error: Exception(
-                AppLocale.trStatic(
-                  LocaleKeys.invalidInvitationPreviewError,
-                  'Invalid invitation preview',
-                ),
-              ),
-            ),
+            previewError: invalidMsg,
+            previewStatus: ApiResultStatus.error(error: Exception(invalidMsg)),
           );
         }
       },
       error: (Exception err) {
+        final String errMsg = err
+            .toString()
+            .replaceAll('Exception: ', '')
+            .trim();
         changeProps(
           isLoadingPreview: false,
+          previewError: errMsg,
           previewStatus: ApiResultStatus.error(error: err),
         );
       },

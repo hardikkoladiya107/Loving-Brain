@@ -16,6 +16,7 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/ui/brainy_ai/bloc/brainy_voice_cubit.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
@@ -25,8 +26,11 @@ import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
 import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
 import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dart';
 import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
+import 'package:loving_brain/ui/invite_respond/bloc/invite_respond_cubit.dart';
+import 'package:loving_brain/ui/invite_respond/invite_respond_screen.dart';
 import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
 import 'package:loving_brain/ui/membership/membership_screen.dart';
+import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/parent_profile_screen.dart';
 import 'package:loving_brain/ui/programs/bloc/short_program_cubit.dart';
@@ -121,6 +125,138 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets(
+      'InviteCaregiverScreen renders 6-char spaced code Copy pill, retry error state, and non-primary notice cleanly',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final _StubInviteCaregiverCubit cubit = _StubInviteCaregiverCubit()
+          ..changeProps(
+            childName: 'Mia',
+            partnerInviteCode: '947DFF',
+            isPrimaryParent: true,
+          );
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<InviteCaregiverCubit>.value(
+            value: cubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const InviteCaregiverScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('9 4 7 D F F'), findsOneWidget);
+        expect(find.text('Copy'), findsOneWidget);
+        expect(find.text('Generate new code'), findsOneWidget);
+        expect(
+          cubit.buildShareMessage(),
+          contains('https://www.lovingbrain.com/invite/947DFF'),
+        );
+        expect(cubit.buildShareMessage(), contains('947DFF'));
+
+        cubit.changeProps(
+          partnerInviteCode: '',
+          codeError: 'Partner code service is temporarily unavailable.',
+          isPrimaryParent: true,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Retry'), findsOneWidget);
+        expect(
+          find.text('Partner code service is temporarily unavailable.'),
+          findsOneWidget,
+        );
+
+        cubit.changeProps(
+          isPrimaryParent: false,
+          codeError:
+              'Only the primary parent can share an invite code for Mia.',
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Only the primary parent can share an invite code for Mia.',
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'InviteRespondScreen displays error recovery actions cleanly on invalid partner code',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final _StubInviteRespondCubit respondCubit = _StubInviteRespondCubit()
+          ..changeProps(
+            invitationId: 'XYZ999',
+            isLoadingPreview: false,
+            previewError: 'This invitation link is invalid or has expired.',
+          );
+        addTearDown(respondCubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<InviteRespondCubit>.value(
+            value: respondCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const InviteRespondScreen(invitationId: 'XYZ999'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Unable to load invite'), findsOneWidget);
+        expect(find.text('Try another code'), findsOneWidget);
+        expect(find.text('Go back'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    test(
+      'OnboardingCubit.refreshLinkedChildState skips child step once partner invite attaches child',
+      () async {
+        final OnboardingCubit cubit = OnboardingCubit();
+        cubit.init();
+        expect(cubit.skipChildSetup, isFalse);
+        expect(cubit.state.totalPages, equals(2));
+
+        // When no child is attached yet, calling refreshLinkedChildState keeps 2 pages.
+        cubit.refreshLinkedChildState(
+          userOverride: UserModel(
+            uid: 'partner_uid_2',
+            email: 'partner2@example.com',
+            isOnboardingCompleted: false,
+          ),
+        );
+        expect(cubit.skipChildSetup, isFalse);
+        expect(cubit.state.totalPages, equals(2));
+
+        // Advance to page 1 (About your child) and simulate accepting a partner invite.
+        cubit.changeProps(currentPage: 1);
+        cubit.refreshLinkedChildState(hasLinkedChildOverride: true);
+        expect(cubit.skipChildSetup, isTrue);
+        expect(cubit.state.totalPages, equals(1));
+        expect(cubit.state.currentPage, equals(0));
+
+        await cubit.close();
+      },
+    );
   });
 
   group('Subscription UI Preview & Unlocked Features', () {
@@ -167,21 +303,61 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(find.text('Unlock LovingBrain Plus'), findsOneWidget);
-        expect(find.text('Coming soon'), findsAtLeastNWidgets(1));
-        await tester.scrollUntilVisible(
-          find.text('Your membership'),
-          250,
-          scrollable: find.byType(Scrollable).first,
-        );
-        expect(find.text('Your membership'), findsOneWidget);
-        expect(find.text('Coming soon'), findsAtLeastNWidgets(1));
+        expect(find.text('Coming soon'), findsOneWidget);
         expect(find.text('Explore LovingBrain Plus benefits'), findsOneWidget);
+        // Never show a second redundant "Your membership" row pointing to the
+        // same page alongside the "Unlock LovingBrain Plus" banner.
+        expect(find.text('Your membership'), findsNothing);
         await tester.scrollUntilVisible(
           find.text('Invite Partner'),
           250,
           scrollable: find.byType(Scrollable).first,
         );
         expect(find.text('Invite Partner'), findsOneWidget);
+
+        // When paid subscriptions are live AND the user is an active Plus
+        // subscriber, swap the upsell banner for the "Your membership" tile.
+        addTearDown(() async {
+          PilotFeatureFlags.instance.configure(paidSubscriptions: false);
+          await MembershipRepo.instance.saveState(const MembershipStateData());
+        });
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+
+        PilotFeatureFlags.instance.configure(paidSubscriptions: true);
+        await MembershipRepo.instance.saveState(
+          MembershipStateData(
+            tier: SubscriptionTier.lovingBrainPlus,
+            nextRenewalAt: DateTime.now().add(const Duration(days: 20)),
+          ),
+        );
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<ParentProfileV2Cubit>(
+                create: (_) => ParentProfileV2Cubit(),
+              ),
+              BlocProvider<MembershipCubit>(create: (_) => MembershipCubit()),
+            ],
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const ParentProfileScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Your membership'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Your membership'), findsOneWidget);
+        expect(find.text('Unlock LovingBrain Plus'), findsNothing);
+        PilotFeatureFlags.instance.configure(paidSubscriptions: false);
+        await MembershipRepo.instance.saveState(const MembershipStateData());
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
@@ -503,4 +679,25 @@ void main() {
 class _StubTodayCubit extends TodayCubit {
   @override
   Future<void> init({bool forceRefresh = false}) async {}
+}
+
+class _StubInviteCaregiverCubit extends InviteCaregiverCubit {
+  @override
+  void init() {}
+
+  @override
+  Future<String> loadOrCreatePartnerCode({
+    bool forceNew = false,
+    bool silentSync = false,
+  }) async {
+    return state.partnerInviteCode;
+  }
+}
+
+class _StubInviteRespondCubit extends InviteRespondCubit {
+  @override
+  void init({required String invitationId}) {}
+
+  @override
+  Future<void> loadPreview() async {}
 }

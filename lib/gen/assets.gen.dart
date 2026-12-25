@@ -33,11 +33,38 @@ class $AssetsHtmlGen {
   /// File path: assets/html/privacy_policy.html
   String get privacyPolicy => 'assets/html/privacy_policy.html';
 
+  /// File path: assets/html/privacy_policy_hi.html
+  String get privacyPolicyHi => 'assets/html/privacy_policy_hi.html';
+
+  /// File path: assets/html/privacy_policy_ml.html
+  String get privacyPolicyMl => 'assets/html/privacy_policy_ml.html';
+
+  /// File path: assets/html/privacy_policy_ta.html
+  String get privacyPolicyTa => 'assets/html/privacy_policy_ta.html';
+
   /// File path: assets/html/terms_and_conditions.html
   String get termsAndConditions => 'assets/html/terms_and_conditions.html';
 
+  /// File path: assets/html/terms_and_conditions_hi.html
+  String get termsAndConditionsHi => 'assets/html/terms_and_conditions_hi.html';
+
+  /// File path: assets/html/terms_and_conditions_ml.html
+  String get termsAndConditionsMl => 'assets/html/terms_and_conditions_ml.html';
+
+  /// File path: assets/html/terms_and_conditions_ta.html
+  String get termsAndConditionsTa => 'assets/html/terms_and_conditions_ta.html';
+
   /// List of all assets
-  List<String> get values => [privacyPolicy, termsAndConditions];
+  List<String> get values => [
+    privacyPolicy,
+    privacyPolicyHi,
+    privacyPolicyMl,
+    privacyPolicyTa,
+    termsAndConditions,
+    termsAndConditionsHi,
+    termsAndConditionsMl,
+    termsAndConditionsTa,
+  ];
 }
 
 class $AssetsIconsGen {

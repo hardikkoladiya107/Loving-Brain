@@ -3484,5 +3484,6 @@
   "inviteCodeNotValidHeading": "आमंत्रण लोड नहीं हो सका",
   "customizeAccessCardTitle": "एक्सेस और डायरेक्ट आमंत्रण सेट करें",
   "customizeAccessCardSubtitle": "भूमिका और अनुमतियाँ चुनें, या सीधे फ़ोन/ईमेल से आमंत्रित करें।",
-  "sharePartnerCodeWithLinkText": "{childName} की मिलकर देखभाल करने के लिए LovingBrain पर मेरे साथ जुड़ें! {link} पर टैप करें या ऐप में \"मेरे पास मेरे पार्टनर का कोड है\" खोलकर यह कोड डालें: {code}"
+  "sharePartnerCodeWithLinkText": "{childName} की मिलकर देखभाल करने के लिए LovingBrain पर मेरे साथ जुड़ें! {link} पर टैप करें या ऐप में \"मेरे पास मेरे पार्टनर का कोड है\" खोलकर यह कोड डालें: {code}",
+  "goBackAction": "वापस जाएँ"
 }

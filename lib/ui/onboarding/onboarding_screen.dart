@@ -10,7 +10,6 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
-import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
@@ -266,112 +265,134 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           initialTexts: const <String>[''],
           builder: (BuildContext scopeCtx, List<TextEditingController> controllers) {
             final TextEditingController codeController = controllers.first;
-            return Dialog(
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.transparent,
-              insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24.r),
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 20.h),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Container(
-                      width: 52.w,
-                      height: 52.w,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF3F2FE),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.diversity_1_rounded,
-                        color: _accentPurple,
-                        size: 26.sp,
-                      ),
-                    ),
-                    16.spaceH,
-                    AppLocale.tr(
-                      context,
-                      LocaleKeys.enterInvitationCodeTitle,
-                      'Enter Invitation Code',
-                    ).appText(
-                      fontSize: 20,
-                      color: greyColor9,
-                      fraunces: true,
-                      textAlign: TextAlign.center,
-                    ),
-                    10.spaceH,
-                    AppLocale.tr(
-                      context,
-                      LocaleKeys.enterInvitationCodeDesc,
-                      "If another parent invited you to care for their child, enter their 6-character partner code or invite link.",
-                    ).appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      textAlign: TextAlign.center,
-                      height: 1.4,
-                    ),
-                    20.spaceH,
-                    AppTextField(
-                      controller: codeController,
-                      hint: AppLocale.tr(
-                        context,
-                        LocaleKeys.partnerCodeHint,
-                        'e.g. 947DFF or invite link',
-                      ),
-                      border: Border.all(color: const Color(0xFFE9E2DC)),
-                      borderRadius: BorderRadius.circular(16.r),
-                    ),
-                    20.spaceH,
-                    AppButton(
-                      height: 48.h,
-                      padding: EdgeInsets.zero,
-                      title: AppLocale.tr(
-                        context,
-                        LocaleKeys.joinFamily,
-                        'Join Family',
-                      ),
-                      backgroundColor: _accentTerracotta,
-                      borderColor: _accentTerracotta,
-                      textColor: Colors.white,
-                      onTap: () async {
-                        final String inviteId =
-                            CoParentInvitationHelpers.normalizeInviteCodeOrId(
-                              codeController.text,
+            String inlineError = '';
+            return StatefulBuilder(
+              builder: (BuildContext sbCtx, void Function(void Function()) setModalState) {
+                return Dialog(
+                  backgroundColor: Colors.white,
+                  surfaceTintColor: Colors.transparent,
+                  insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24.r),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 20.h),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Container(
+                          width: 52.w,
+                          height: 52.w,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFF3F2FE),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.diversity_1_rounded,
+                            color: _accentPurple,
+                            size: 26.sp,
+                          ),
+                        ),
+                        16.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.enterInvitationCodeTitle,
+                          'Enter Invitation Code',
+                        ).appText(
+                          fontSize: 20,
+                          color: greyColor9,
+                          fraunces: true,
+                          textAlign: TextAlign.center,
+                        ),
+                        10.spaceH,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.enterInvitationCodeDesc,
+                          "If another parent invited you to care for their child, enter their 6-character partner code or invite link.",
+                        ).appText(
+                          fontSize: 14,
+                          color: greyColor,
+                          textAlign: TextAlign.center,
+                          height: 1.4,
+                        ),
+                        20.spaceH,
+                        AppTextField(
+                          controller: codeController,
+                          error: inlineError.isNotEmpty ? inlineError : null,
+                          onChanged: (_) {
+                            if (inlineError.isNotEmpty) {
+                              setModalState(() => inlineError = '');
+                            }
+                          },
+                          hint: AppLocale.tr(
+                            context,
+                            LocaleKeys.partnerCodeHint,
+                            'e.g. 947DFF or invite link',
+                          ),
+                          border: Border.all(color: const Color(0xFFE9E2DC)),
+                          borderRadius: BorderRadius.circular(16.r),
+                        ),
+                        20.spaceH,
+                        AppButton(
+                          height: 48.h,
+                          padding: EdgeInsets.zero,
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.joinFamily,
+                            'Join Family',
+                          ),
+                          backgroundColor: _accentTerracotta,
+                          borderColor: _accentTerracotta,
+                          textColor: Colors.white,
+                          onTap: () async {
+                            final String inviteId =
+                                CoParentInvitationHelpers.normalizeInviteCodeOrId(
+                                  codeController.text,
+                                );
+                            if (inviteId.isEmpty) {
+                              setModalState(() {
+                                inlineError = AppLocale.tr(
+                                  dialogContext,
+                                  LocaleKeys.pleaseEnterPartnerCodeError,
+                                  "Please enter your partner's 6-character code or invite link.",
+                                );
+                              });
+                              return;
+                            }
+                            Navigator.pop(dialogContext);
+                            if (!context.mounted) {
+                              return;
+                            }
+                            await context.push(
+                              RoutePaths.inviteRespond,
+                              extra: <String, dynamic>{
+                                'invitationId': inviteId,
+                              },
                             );
-                        if (inviteId.isEmpty) {
-                          return;
-                        }
-                        Navigator.pop(dialogContext);
-                        await PendingInvitationManager.save(
-                          invitationId: inviteId,
-                          invitationEmail:
-                              preferences.getUserModel()?.email ?? '',
-                        );
-                        if (!context.mounted) {
-                          return;
-                        }
-                        context.push(
-                          RoutePaths.inviteRespond,
-                          extra: <String, dynamic>{'invitationId': inviteId},
-                        );
-                      },
+                            if (mounted) {
+                              _cubit.refreshLinkedChildState();
+                            }
+                          },
+                        ),
+                        12.spaceH,
+                        AppButton(
+                          height: 48.h,
+                          padding: EdgeInsets.zero,
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ),
+                          backgroundColor: const Color(0xFFF8F5F2),
+                          borderColor: const Color(0xFFE9E2DC),
+                          textColor: greyColor9,
+                          onTap: () => Navigator.pop(dialogContext),
+                        ),
+                      ],
                     ),
-                    12.spaceH,
-                    AppButton(
-                      height: 48.h,
-                      padding: EdgeInsets.zero,
-                      title: AppLocale.tr(context, LocaleKeys.cancel, 'Cancel'),
-                      backgroundColor: const Color(0xFFF8F5F2),
-                      borderColor: const Color(0xFFE9E2DC),
-                      textColor: greyColor9,
-                      onTap: () => Navigator.pop(dialogContext),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             );
           },
         );

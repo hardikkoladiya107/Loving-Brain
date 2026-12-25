@@ -3484,5 +3484,6 @@
   "inviteCodeNotValidHeading": "Unable to load invite",
   "customizeAccessCardTitle": "Customize access & direct invite",
   "customizeAccessCardSubtitle": "Choose role defaults and permissions, or invite directly via phone or email.",
-  "sharePartnerCodeWithLinkText": "Join me on LovingBrain to care for {childName} together! Tap {link} or open \"I have my partner's code\" in the app and enter: {code}"
+  "sharePartnerCodeWithLinkText": "Join me on LovingBrain to care for {childName} together! Tap {link} or open \"I have my partner's code\" in the app and enter: {code}",
+  "goBackAction": "Go back"
 }

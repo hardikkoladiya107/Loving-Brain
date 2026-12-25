@@ -3732,4 +3732,14 @@ abstract class LocaleKeys {
   static const pilotScaleHighLabel = 'pilotScaleHighLabel';
   static const pilotPrivacyNote = 'pilotPrivacyNote';
   static const explorePlusPreviewSubtitle = 'explorePlusPreviewSubtitle';
+  static const onlyPrimaryParentCanShareCode = 'onlyPrimaryParentCanShareCode';
+  static const partnerCodeServiceUnavailableError =
+      'partnerCodeServiceUnavailableError';
+  static const noActiveChildForInviteError = 'noActiveChildForInviteError';
+  static const tryAnotherCodeBtn = 'tryAnotherCodeBtn';
+  static const inviteCodeNotValidHeading = 'inviteCodeNotValidHeading';
+  static const customizeAccessCardTitle = 'customizeAccessCardTitle';
+  static const customizeAccessCardSubtitle = 'customizeAccessCardSubtitle';
+  static const sharePartnerCodeWithLinkText = 'sharePartnerCodeWithLinkText';
+  static const goBackAction = 'goBackAction';
 }

@@ -9,10 +9,12 @@ import 'package:loving_brain/core/locale_refresh.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_state.dart';
@@ -153,6 +155,15 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       },
       builder: (BuildContext context, ParentProfileV2State state) {
         final ParentProfileV2Cubit cubit = context.read<ParentProfileV2Cubit>();
+        final PilotFeatureFlags pilotFlags = PilotFeatureFlags.instance;
+        final MembershipStateData membershipData = MembershipRepo.instance
+            .loadState();
+        final bool showAnyMembershipEntry =
+            pilotFlags.showSubscriptionUi || pilotFlags.enablePaidSubscriptions;
+        final bool showManageMembershipTile =
+            pilotFlags.enablePaidSubscriptions && membershipData.isPlusActive;
+        final bool showUnlockPlusBanner =
+            showAnyMembershipEntry && !showManageMembershipTile;
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
           body: Stack(
@@ -440,10 +451,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             ),
                           ),
                           32.spaceH,
-                          if (PilotFeatureFlags.instance.showSubscriptionUi ||
-                              PilotFeatureFlags
-                                  .instance
-                                  .enablePaidSubscriptions) ...<Widget>[
+                          if (showUnlockPlusBanner) ...<Widget>[
                             _buildUnlockPlusBanner(context),
                             16.spaceH,
                           ],
@@ -459,17 +467,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             textAlign: TextAlign.start,
                           ),
                           12.spaceH,
-                          if (PilotFeatureFlags.instance.showSubscriptionUi ||
-                              PilotFeatureFlags
-                                  .instance
-                                  .enablePaidSubscriptions) ...<Widget>[
+                          if (showManageMembershipTile) ...<Widget>[
                             SettingTile(
-                              borderColor:
-                                  !PilotFeatureFlags
-                                      .instance
-                                      .enablePaidSubscriptions
-                                  ? const Color(0xFFE9E4FF)
-                                  : null,
                               icon: const Icon(
                                 Icons.workspace_premium_outlined,
                                 color: secondaryColor,
@@ -480,27 +479,17 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                 LocaleKeys.yourMembershipTitle,
                                 'Your membership',
                               ),
-                              titleBadge:
-                                  !PilotFeatureFlags
-                                      .instance
-                                      .enablePaidSubscriptions
-                                  ? _buildComingSoonPill(context)
-                                  : null,
-                              subtitle:
-                                  PilotFeatureFlags
-                                      .instance
-                                      .enablePaidSubscriptions
-                                  ? AppLocale.tr(
-                                      context,
-                                      LocaleKeys.managePlusProgramsSubtitle,
-                                      "Manage LovingBrain Plus & programs",
-                                    )
-                                  : AppLocale.tr(
-                                      context,
-                                      LocaleKeys.explorePlusPreviewSubtitle,
-                                      'Explore LovingBrain Plus benefits',
-                                    ),
-                              onTap: () => context.push(RoutePaths.membership),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.managePlusProgramsSubtitle,
+                                "Manage LovingBrain Plus & programs",
+                              ),
+                              onTap: () async {
+                                await context.push(RoutePaths.membership);
+                                if (mounted) {
+                                  setState(() {});
+                                }
+                              },
                             ),
                             12.spaceH,
                           ],
@@ -966,7 +955,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(20.r),
-        onTap: () => context.push(RoutePaths.membership),
+        onTap: () async {
+          await context.push(RoutePaths.membership);
+          if (mounted) {
+            setState(() {});
+          }
+        },
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 15.h),
@@ -1020,8 +1014,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           color: Colors.white,
                           textAlign: TextAlign.start,
                         ),
-                        if (!billingActive)
-                          _buildComingSoonPill(context, onDarkBanner: true),
+                        if (!billingActive) _buildComingSoonPill(context),
                       ],
                     ),
                     4.spaceH,
@@ -1057,26 +1050,18 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
     );
   }
 
-  Widget _buildComingSoonPill(
-    BuildContext context, {
-    bool onDarkBanner = false,
-  }) {
-    final Color bgColor = onDarkBanner
-        ? const Color(0xFFFCD34D).withValues(alpha: 0.22)
-        : const Color(0xFFFFF2BC);
-    final Color borderColor = onDarkBanner
-        ? const Color(0xFFFCD34D).withValues(alpha: 0.72)
-        : const Color(0xFFEBD075);
-    final Color fgColor = onDarkBanner
-        ? const Color(0xFFFEF08A)
-        : const Color(0xFF7D5800);
+  Widget _buildComingSoonPill(BuildContext context) {
+    const Color fgColor = Color(0xFFFEF08A);
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.5.h),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: const Color(0xFFFCD34D).withValues(alpha: 0.22),
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: borderColor, width: 1.w),
+        border: Border.all(
+          color: const Color(0xFFFCD34D).withValues(alpha: 0.72),
+          width: 1.w,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

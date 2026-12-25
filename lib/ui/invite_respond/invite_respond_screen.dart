@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/locale_refresh.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -16,9 +16,11 @@ import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/invite_caregiver/sheets/enter_partner_code_dialog.dart';
+import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
-import 'package:loving_brain/ui/widget/base_button.dart';
 
 import 'bloc/invite_respond_cubit.dart';
 import 'bloc/invite_respond_state.dart';
@@ -133,7 +135,7 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
     );
   }
 
-  void _leaveClosedInvite(BuildContext context) {
+  void _leaveRespondScreen(BuildContext context) {
     if (context.canPop()) {
       context.pop();
       return;
@@ -141,6 +143,57 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
     final bool isLoggedIn =
         preferences.getBool(SharedPreference.isLogin) ?? false;
     context.go(isLoggedIn ? RoutePaths.base : RoutePaths.welcome);
+  }
+
+  Widget _buildErrorRecoveryCard(
+    BuildContext context,
+    InviteRespondState state,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(22.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        children: <Widget>[
+          Container(
+            width: 52.w,
+            height: 52.w,
+            decoration: BoxDecoration(
+              color: orangeLightColor.withValues(alpha: 0.45),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.link_off_rounded,
+              color: primaryColor,
+              size: 26.sp,
+            ),
+          ),
+          14.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.inviteCodeNotValidHeading,
+            'Unable to load invite',
+          ).appText(
+            fontSize: 19,
+            fraunces: true,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.center,
+          ),
+          8.spaceH,
+          state.previewError.appText(
+            fontSize: 13.5,
+            color: greyColor6,
+            textAlign: TextAlign.center,
+            height: 1.4,
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -155,8 +208,6 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
 
   @override
   void dispose() {
-    // If splash or a new link replaces this screen mid-load, the loading
-    // mask must not stay behind and swallow taps on Today.
     unawaited(EasyLoading.dismiss(animation: false));
     super.dispose();
   }
@@ -169,16 +220,8 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
           data: (_) {
             unawaited(EasyLoading.dismiss(animation: false));
           },
-          error: (Exception error) {
+          error: (_) {
             unawaited(EasyLoading.dismiss(animation: false));
-            final String message = error.toString().replaceAll(
-              'Exception: ',
-              '',
-            );
-            showSnackBar(message: message, type: SnackBarType.ERROR);
-            if (message == LocaleKeys.deepLinkInvitationInvalid.tr()) {
-              _leaveClosedInvite(context);
-            }
           },
         );
         state.actionStatus.whenOrNull(
@@ -197,17 +240,21 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
                 ),
                 type: SnackBarType.SUCCESS,
               );
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(RoutePaths.base);
-              }
+              _leaveRespondScreen(context);
               return;
             }
+            try {
+              context.read<OnboardingCubit>().refreshLinkedChildState();
+            } catch (_) {}
+            LocaleRefresh.refreshAll(context);
             final UserModel? user = preferences.getUserModel();
             final bool onboarded = user?.isOnboardingCompleted ?? false;
             showSnackBar(
-              message: LocaleKeys.coParentInvitationAcceptedSuccess.tr(),
+              message: AppLocale.tr(
+                context,
+                LocaleKeys.coParentInvitationAcceptedSuccess,
+                "You've successfully accepted the co-parent invitation!",
+              ),
               type: SnackBarType.SUCCESS,
             );
             if (!onboarded) {
@@ -227,8 +274,12 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
       },
       builder: (BuildContext context, InviteRespondState state) {
         final InviteRespondCubit cubit = context.read<InviteRespondCubit>();
+        final bool hasPreviewError =
+            !state.isLoadingPreview && state.previewError.trim().isNotEmpty;
         final bool canRespond =
-            !state.isLoadingPreview && state.status == 'REQUESTED';
+            !state.isLoadingPreview &&
+            !hasPreviewError &&
+            state.status == 'REQUESTED';
         final String childName = state.childNames.trim().isNotEmpty
             ? state.childNames.trim()
             : AppLocale.tr(
@@ -279,27 +330,7 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       12.spaceH,
-                      BaseButton(
-                        onTap: () {
-                          if (context.canPop()) {
-                            context.pop();
-                          } else {
-                            context.go(RoutePaths.base);
-                          }
-                        },
-                        child: Container(
-                          padding: EdgeInsets.all(8.r),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            color: darkBlue,
-                            size: 22.sp,
-                          ),
-                        ),
-                      ),
+                      AppBackButton(onTap: () => _leaveRespondScreen(context)),
                       24.spaceH,
                       AppLocale.tr(
                         context,
@@ -315,7 +346,38 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
                       ),
                       if (state.isLoadingPreview)
                         const Expanded(child: AppLoadingIndicator())
-                      else ...<Widget>[
+                      else if (hasPreviewError) ...<Widget>[
+                        20.spaceH,
+                        _buildErrorRecoveryCard(context, state),
+                        const Spacer(),
+                        AppButton(
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.tryAnotherCodeBtn,
+                            'Try another code',
+                          ),
+                          padding: EdgeInsets.zero,
+                          backgroundColor: secondaryColor,
+                          borderColor: secondaryColor,
+                          onTap: () => showEnterPartnerCodeDialog(
+                            context,
+                            replaceCurrentRoute: true,
+                          ),
+                        ),
+                        12.spaceH,
+                        AppButton(
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.goBackAction,
+                            'Go back',
+                          ),
+                          padding: EdgeInsets.zero,
+                          backgroundColor: Colors.white,
+                          borderColor: const Color(0xFFE9E2DC),
+                          textColor: greyColor9,
+                          onTap: () => _leaveRespondScreen(context),
+                        ),
+                      ] else ...<Widget>[
                         10.spaceH,
                         intro.appText(
                           fontSize: 16,

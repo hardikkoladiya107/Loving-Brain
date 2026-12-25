@@ -28,6 +28,10 @@ import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
 import 'package:loving_brain/ui/feeding/feeding_home_screen.dart';
 import 'package:loving_brain/ui/health/bloc/health_cubit.dart';
 import 'package:loving_brain/ui/health/health_home_screen.dart';
+import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dart';
+import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
+import 'package:loving_brain/ui/invite_respond/bloc/invite_respond_cubit.dart';
+import 'package:loving_brain/ui/invite_respond/invite_respond_screen.dart';
 import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
 import 'package:loving_brain/ui/journey/bloc/little_milestones_cubit.dart';
 import 'package:loving_brain/ui/journey/journey_screen.dart';
@@ -450,35 +454,18 @@ void main() {
       expect(find.text(ml[LocaleKeys.preferredLanguageUpper]!), findsOneWidget);
       expect(preferences.getString(AppLocale.selectedLanguagePrefKey), 'ml');
 
-      final Finder membershipTile = find.text(
-        ml[LocaleKeys.yourMembershipTitle]!,
-      );
-      await tester.scrollUntilVisible(
-        membershipTile,
-        250,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(membershipTile, findsOneWidget);
-      expect(
-        find.text(ml[LocaleKeys.comingSoonBadge]!),
-        findsAtLeastNWidgets(1),
-      );
-
       final Finder plusBanner = find.text(
         ml[LocaleKeys.unlockLovingBrainPlus]!,
       );
       await tester.scrollUntilVisible(
         plusBanner,
-        -250,
+        250,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
       expect(plusBanner, findsOneWidget);
-      expect(
-        find.text(ml[LocaleKeys.comingSoonBadge]!),
-        findsAtLeastNWidgets(1),
-      );
+      expect(find.text(ml[LocaleKeys.comingSoonBadge]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.yourMembershipTitle]!), findsNothing);
     },
   );
 
@@ -664,4 +651,119 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'InviteCaregiverScreen & InviteRespondScreen render localized recovery states in Malayalam without overflow',
+    (WidgetTester tester) async {
+      final Map<String, String> ml = _readLocaleJson('ml');
+
+      final _StubInviteCaregiverCubit inviteErrorCubit =
+          _StubInviteCaregiverCubit();
+      addTearDown(inviteErrorCubit.close);
+      inviteErrorCubit.changeProps(
+        childName: 'Mia',
+        isPrimaryParent: true,
+        partnerInviteCode: '',
+        codeError: ml[LocaleKeys.partnerCodeServiceUnavailableError]!,
+      );
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: BlocProvider<InviteCaregiverCubit>.value(
+          value: inviteErrorCubit,
+          child: const InviteCaregiverScreen(),
+        ),
+      );
+      expect(find.text(ml[LocaleKeys.invitePartnerNavTitle]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.parentingIsATeamSport]!), findsOneWidget);
+      expect(
+        find.text(ml[LocaleKeys.partnerCodeServiceUnavailableError]!),
+        findsOneWidget,
+      );
+      expect(find.text(ml[LocaleKeys.retryBtn]!), findsOneWidget);
+      expect(
+        find.text(ml[LocaleKeys.customizeAccessCardTitle]!),
+        findsOneWidget,
+      );
+      expect(
+        find.text(ml[LocaleKeys.customizeAccessCardSubtitle]!),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      final _StubInviteCaregiverCubit secondaryParentCubit =
+          _StubInviteCaregiverCubit();
+      addTearDown(secondaryParentCubit.close);
+      secondaryParentCubit.changeProps(
+        childName: 'Mia',
+        isPrimaryParent: false,
+        partnerInviteCode: '',
+      );
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: BlocProvider<InviteCaregiverCubit>.value(
+          value: secondaryParentCubit,
+          child: const InviteCaregiverScreen(),
+        ),
+      );
+      expect(
+        find.text(
+          ml[LocaleKeys.onlyPrimaryParentCanShareCode]!.replaceAll(
+            '{childName}',
+            'Mia',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      final _StubInviteRespondCubit respondErrorCubit =
+          _StubInviteRespondCubit();
+      addTearDown(respondErrorCubit.close);
+      respondErrorCubit.changeProps(
+        isLoadingPreview: false,
+        previewError: 'Expired',
+      );
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: BlocProvider<InviteRespondCubit>.value(
+          value: respondErrorCubit,
+          child: const InviteRespondScreen(invitationId: 'BAD123'),
+        ),
+      );
+      expect(
+        find.text(ml[LocaleKeys.inviteCodeNotValidHeading]!),
+        findsOneWidget,
+      );
+      expect(find.text(ml[LocaleKeys.tryAnotherCodeBtn]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.goBackAction]!), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _StubInviteCaregiverCubit extends InviteCaregiverCubit {
+  @override
+  void init() {}
+
+  @override
+  Future<String> loadOrCreatePartnerCode({
+    bool forceNew = false,
+    bool silentSync = false,
+  }) async {
+    return state.partnerInviteCode;
+  }
+}
+
+class _StubInviteRespondCubit extends InviteRespondCubit {
+  @override
+  void init({required String invitationId}) {}
+
+  @override
+  Future<void> loadPreview() async {}
 }
