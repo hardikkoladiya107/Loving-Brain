@@ -33,6 +33,14 @@
       ]
     },
     {
+      "collectionGroup": "co-parent-invitation",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "invite_code", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "program_entitlements",
       "queryScope": "COLLECTION",
       "fields": [

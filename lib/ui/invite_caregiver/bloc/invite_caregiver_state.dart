@@ -13,6 +13,8 @@ abstract class InviteCaregiverState with _$InviteCaregiverState {
     @Default('') String email,
     @Default('') String emailError,
     @Default('') String partnerInviteCode,
+    @Default('') String codeError,
+    @Default(true) bool isPrimaryParent,
     @Default(false) bool isLoadingCode,
     @Default(false) bool isJoiningWithCode,
     @Default(true) bool allowSleep,

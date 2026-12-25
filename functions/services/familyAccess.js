@@ -531,19 +531,13 @@ async function resolveInvitationByIdOrCode(db, idOrCode) {
     const codeSnap = await db
         .collection(INVITE_COLLECTION)
         .where("invite_code", "==", code)
-        .where("status", "==", STATUS_REQUESTED)
-        .limit(1)
+        .limit(20)
         .get();
     if (!codeSnap.empty) {
-      return codeSnap.docs[0];
-    }
-    const anyCodeSnap = await db
-        .collection(INVITE_COLLECTION)
-        .where("invite_code", "==", code)
-        .limit(1)
-        .get();
-    if (!anyCodeSnap.empty) {
-      return anyCodeSnap.docs[0];
+      const requestedDoc = codeSnap.docs.find(
+          (doc) => (doc.data() || {}).status === STATUS_REQUESTED,
+      );
+      return requestedDoc || codeSnap.docs[0];
     }
   }
   const directSnap = await db.collection(INVITE_COLLECTION).doc(raw).get();
@@ -665,10 +659,12 @@ async function createOrReusePartnerInviteCode(db, params) {
     const collisionSnap = await db
         .collection(INVITE_COLLECTION)
         .where("invite_code", "==", candidate)
-        .where("status", "==", STATUS_REQUESTED)
-        .limit(1)
+        .limit(20)
         .get();
-    if (collisionSnap.empty) {
+    const hasOpenCollision = collisionSnap.docs.some(
+        (doc) => (doc.data() || {}).status === STATUS_REQUESTED,
+    );
+    if (!hasOpenCollision) {
       inviteCode = candidate;
       break;
     }

@@ -12,6 +12,7 @@ abstract class InviteRespondState with _$InviteRespondState {
     @Default('') String invitedEmailMasked,
     @Default('') String role,
     @Default('') String status,
+    @Default('') String previewError,
     @Default(false) bool isLoadingPreview,
     @Default(ApiResultStatus.initial()) ApiResultStatus previewStatus,
     @Default(ApiResultStatus.initial()) ApiResultStatus actionStatus,
