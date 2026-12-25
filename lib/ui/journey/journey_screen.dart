@@ -780,10 +780,14 @@ class _JourneyScreenState extends State<JourneyScreen> {
                           ),
                         ),
                         8.spaceW,
-                        _milestoneStatusText(context, status).appText(
-                          fontSize: 12,
-                          color: noticed ? secondaryColor : greyColor6,
-                          fontWeight: FontWeight.w600,
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: 108.w),
+                          child: _milestoneStatusText(context, status).appText(
+                            fontSize: 12,
+                            color: noticed ? secondaryColor : greyColor6,
+                            fontWeight: FontWeight.w600,
+                            textAlign: TextAlign.end,
+                          ),
                         ),
                       ],
                     ),

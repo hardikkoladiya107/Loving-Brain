@@ -320,20 +320,20 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       "$time — ".appText(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: Colors.black,
+                        textAlign: TextAlign.start,
                       ),
-                      Expanded(
-                        child: title.appText(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black,
-                          textAlign: TextAlign.start,
-                        ),
+                      title.appText(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                        textAlign: TextAlign.start,
                       ),
                     ],
                   ),

@@ -210,13 +210,17 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
             ],
           ),
           8.spaceW,
-          AppLocale.localizeSleepConfidence(
-            context,
-            state.confidenceLabel,
-          ).appText(
-            color: greyColor4,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+          Flexible(
+            child:
+                AppLocale.localizeSleepConfidence(
+                  context,
+                  state.confidenceLabel,
+                ).appText(
+                  color: greyColor4,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  textAlign: TextAlign.start,
+                ),
           ),
         ],
       ),

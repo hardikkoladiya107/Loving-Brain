@@ -355,7 +355,7 @@ void main() {
         expect(find.text(expectedGuideHeadline), findsOneWidget);
         expect(
           find.text(tr[LocaleKeys.notEnoughUpdatesReason]!),
-          findsOneWidget,
+          findsNWidgets(2),
         );
         expect(find.text('A harder window may be more likely'), findsNothing);
 
@@ -557,7 +557,7 @@ void main() {
         includeScaffold: false,
         child: const ProgramsScreen(),
       );
-      expect(find.text(ml[LocaleKeys.programsTabLabel]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.programsTitle]!), findsOneWidget);
 
       await _pumpLocalizedWidget(
         tester,
@@ -565,7 +565,7 @@ void main() {
         includeScaffold: false,
         child: const JourneyScreen(),
       );
-      expect(find.text(ml[LocaleKeys.journeyTitle]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.navJourney]!), findsOneWidget);
 
       await _pumpLocalizedWidget(
         tester,

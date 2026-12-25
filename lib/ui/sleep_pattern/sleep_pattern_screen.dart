@@ -189,10 +189,13 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                         ),
                       ),
                       6.spaceW,
-                      childDisplay.appText(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: darkBlue,
+                      Flexible(
+                        child: childDisplay.appText(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                       ),
                       4.spaceW,
                       Icon(
