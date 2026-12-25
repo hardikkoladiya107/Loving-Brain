@@ -149,22 +149,23 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
         ],
         8.spaceW,
         Expanded(
-          child: AppLocale.tr(
-            context,
-            LocaleKeys.confidenceLevelSuffix,
-            '${state.confidenceLabel} confidence',
-            namedArgs: <String, String>{
-              'level': AppLocale.localizeSleepConfidence(
+          child:
+              AppLocale.tr(
                 context,
-                state.confidenceLabel,
+                LocaleKeys.confidenceLevelSuffix,
+                '${state.confidenceLabel} confidence',
+                namedArgs: <String, String>{
+                  'level': AppLocale.localizeSleepConfidence(
+                    context,
+                    state.confidenceLabel,
+                  ),
+                },
+              ).appText(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+                textAlign: TextAlign.start,
               ),
-            },
-          ).appText(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-            textAlign: TextAlign.start,
-          ),
         ),
       ],
     );

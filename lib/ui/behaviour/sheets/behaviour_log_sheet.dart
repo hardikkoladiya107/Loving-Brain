@@ -301,15 +301,20 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.whatNoticeBeforeLabel,
-                    'What did you notice before?',
-                  ).appText(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: darkBlue,
+                  Expanded(
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.whatNoticeBeforeLabel,
+                          'What did you notice before?',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
+                  8.spaceW,
                   AppLocale.tr(
                     context,
                     LocaleKeys.optionalLabel,
@@ -362,15 +367,20 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.whatHelpedLabel,
-                    'What helped?',
-                  ).appText(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: darkBlue,
+                  Expanded(
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.whatHelpedLabel,
+                          'What helped?',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
                   ),
+                  8.spaceW,
                   AppLocale.tr(
                     context,
                     LocaleKeys.optionalLabel,

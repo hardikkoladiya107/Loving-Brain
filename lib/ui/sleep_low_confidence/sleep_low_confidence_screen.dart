@@ -103,22 +103,24 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                               ),
                               8.spaceW,
                               Flexible(
-                                child: AppLocale.tr(
-                                  context,
-                                  LocaleKeys.confidenceColonValue,
-                                  'Confidence: ${state.confidence}',
-                                  namedArgs: <String, String>{
-                                    'value': AppLocale.localizeSleepConfidence(
+                                child:
+                                    AppLocale.tr(
                                       context,
-                                      state.confidence,
-                                    ).toLowerCase(),
-                                  },
-                                ).appText(
-                                  fontSize: 14,
-                                  color: const Color(0xFF64748B),
-                                  fontWeight: FontWeight.w500,
-                                  textAlign: TextAlign.start,
-                                ),
+                                      LocaleKeys.confidenceColonValue,
+                                      'Confidence: ${state.confidence}',
+                                      namedArgs: <String, String>{
+                                        'value':
+                                            AppLocale.localizeSleepConfidence(
+                                              context,
+                                              state.confidence,
+                                            ).toLowerCase(),
+                                      },
+                                    ).appText(
+                                      fontSize: 14,
+                                      color: const Color(0xFF64748B),
+                                      fontWeight: FontWeight.w500,
+                                      textAlign: TextAlign.start,
+                                    ),
                               ),
                             ],
                           ),
