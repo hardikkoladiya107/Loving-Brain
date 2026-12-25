@@ -3731,4 +3731,5 @@ abstract class LocaleKeys {
   static const pilotScaleLowLabel = 'pilotScaleLowLabel';
   static const pilotScaleHighLabel = 'pilotScaleHighLabel';
   static const pilotPrivacyNote = 'pilotPrivacyNote';
+  static const explorePlusPreviewSubtitle = 'explorePlusPreviewSubtitle';
 }

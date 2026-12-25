@@ -8,6 +8,8 @@ class SettingTile extends StatelessWidget {
   final Color iconBackgroundColor;
   final String title;
   final String? subtitle;
+  final Widget? titleBadge;
+  final Color? borderColor;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -17,6 +19,8 @@ class SettingTile extends StatelessWidget {
     required this.iconBackgroundColor,
     required this.title,
     this.subtitle,
+    this.titleBadge,
+    this.borderColor,
     this.trailing,
     this.onTap,
   });
@@ -32,6 +36,12 @@ class SettingTile extends StatelessWidget {
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 20.h),
+          decoration: borderColor != null
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(color: borderColor!, width: 1.w),
+                )
+              : null,
           child: Row(
             children: [
               Container(
@@ -39,7 +49,7 @@ class SettingTile extends StatelessWidget {
                 height: 48.w,
                 decoration: BoxDecoration(
                   color: iconBackgroundColor,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Center(child: icon),
               ),
@@ -48,12 +58,28 @@ class SettingTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    title.appText(
-                      fontSize: 16,
-                      color: greyColor9,
-                      fontWeight: FontWeight.w600,
-                      textAlign: TextAlign.start,
-                    ),
+                    if (titleBadge == null)
+                      title.appText(
+                        fontSize: 16,
+                        color: greyColor9,
+                        fontWeight: FontWeight.w600,
+                        textAlign: TextAlign.start,
+                      )
+                    else
+                      Wrap(
+                        spacing: 8.w,
+                        runSpacing: 6.h,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          title.appText(
+                            fontSize: 16,
+                            color: greyColor9,
+                            fontWeight: FontWeight.w600,
+                            textAlign: TextAlign.start,
+                          ),
+                          titleBadge!,
+                        ],
+                      ),
                     if (subtitle != null) ...[
                       4.spaceH,
                       subtitle!.appText(

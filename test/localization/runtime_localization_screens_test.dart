@@ -449,6 +449,36 @@ void main() {
       final Map<String, String> ml = _readLocaleJson('ml');
       expect(find.text(ml[LocaleKeys.preferredLanguageUpper]!), findsOneWidget);
       expect(preferences.getString(AppLocale.selectedLanguagePrefKey), 'ml');
+
+      final Finder membershipTile = find.text(
+        ml[LocaleKeys.yourMembershipTitle]!,
+      );
+      await tester.scrollUntilVisible(
+        membershipTile,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(membershipTile, findsOneWidget);
+      expect(
+        find.text(ml[LocaleKeys.comingSoonBadge]!),
+        findsAtLeastNWidgets(1),
+      );
+
+      final Finder plusBanner = find.text(
+        ml[LocaleKeys.unlockLovingBrainPlus]!,
+      );
+      await tester.scrollUntilVisible(
+        plusBanner,
+        -250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(plusBanner, findsOneWidget);
+      expect(
+        find.text(ml[LocaleKeys.comingSoonBadge]!),
+        findsAtLeastNWidgets(1),
+      );
     },
   );
 

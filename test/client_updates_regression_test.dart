@@ -167,6 +167,15 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(find.text('Unlock LovingBrain Plus'), findsOneWidget);
+        expect(find.text('Coming soon'), findsAtLeastNWidgets(1));
+        await tester.scrollUntilVisible(
+          find.text('Your membership'),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Your membership'), findsOneWidget);
+        expect(find.text('Coming soon'), findsAtLeastNWidgets(1));
+        expect(find.text('Explore LovingBrain Plus benefits'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.text('Invite Partner'),
           250,

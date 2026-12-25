@@ -3474,5 +3474,15 @@
   "pilotRating5Label": "Very helpful",
   "pilotScaleLowLabel": "Not helpful",
   "pilotScaleHighLabel": "Very helpful",
-  "pilotPrivacyNote": "Only your 1–5 rating is saved. No personal notes or child data are collected."
+  "pilotPrivacyNote": "Only your 1–5 rating is saved. No personal notes or child data are collected.",
+  "explorePlusPreviewSubtitle": "Explore LovingBrain Plus benefits",
+  "onlyPrimaryParentCanShareCode": "Only the primary parent can share an invite code for {childName}.",
+  "partnerCodeServiceUnavailableError": "Partner code service is temporarily unavailable. Check your connection and try again, or invite by email below.",
+  "noActiveChildForInviteError": "Add or select a child profile first to generate a partner invite code.",
+  "retryBtn": "Retry",
+  "tryAnotherCodeBtn": "Try another code",
+  "inviteCodeNotValidHeading": "Unable to load invite",
+  "customizeAccessCardTitle": "Customize access & direct invite",
+  "customizeAccessCardSubtitle": "Choose role defaults and permissions, or invite directly via phone or email.",
+  "sharePartnerCodeWithLinkText": "Join me on LovingBrain to care for {childName} together! Tap {link} or open \"I have my partner's code\" in the app and enter: {code}"
 }

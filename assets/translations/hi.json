@@ -3474,5 +3474,15 @@
   "pilotRating5Label": "बहुत मददगार",
   "pilotScaleLowLabel": "मददगार नहीं",
   "pilotScaleHighLabel": "बहुत मददगार",
-  "pilotPrivacyNote": "केवल आपकी 1–5 रेटिंग सहेजी जाती है। कोई व्यक्तिगत नोट्स या बच्चे का डेटा नहीं लिया जाता।"
+  "pilotPrivacyNote": "केवल आपकी 1–5 रेटिंग सहेजी जाती है। कोई व्यक्तिगत नोट्स या बच्चे का डेटा नहीं लिया जाता।",
+  "explorePlusPreviewSubtitle": "LovingBrain Plus के लाभ देखें",
+  "onlyPrimaryParentCanShareCode": "{childName} के लिए केवल मुख्य माता-पिता ही पार्टनर कोड साझा कर सकते हैं।",
+  "partnerCodeServiceUnavailableError": "पार्टनर कोड सेवा अभी उपलब्ध नहीं है। इंटरनेट जांचें और फिर प्रयास करें, या नीचे ईमेल/फ़ोन से आमंत्रित करें।",
+  "noActiveChildForInviteError": "पार्टनर कोड बनाने के लिए पहले बच्चे की प्रोफ़ाइल चुनें या जोड़ें।",
+  "retryBtn": "पुनः प्रयास करें",
+  "tryAnotherCodeBtn": "दूसरा कोड आज़माएँ",
+  "inviteCodeNotValidHeading": "आमंत्रण लोड नहीं हो सका",
+  "customizeAccessCardTitle": "एक्सेस और डायरेक्ट आमंत्रण सेट करें",
+  "customizeAccessCardSubtitle": "भूमिका और अनुमतियाँ चुनें, या सीधे फ़ोन/ईमेल से आमंत्रित करें।",
+  "sharePartnerCodeWithLinkText": "{childName} की मिलकर देखभाल करने के लिए LovingBrain पर मेरे साथ जुड़ें! {link} पर टैप करें या ऐप में \"मेरे पास मेरे पार्टनर का कोड है\" खोलकर यह कोड डालें: {code}"
 }

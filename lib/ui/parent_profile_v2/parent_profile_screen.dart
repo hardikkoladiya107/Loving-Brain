@@ -16,6 +16,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/editable_field_card.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
@@ -203,21 +204,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       ),
                       child: Row(
                         children: [
-                          InkWell(
-                            onTap: () => context.pop(),
-                            child: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.arrow_back,
-                                color: darkBlue,
-                                size: 24.sp,
-                              ),
-                            ),
-                          ),
+                          AppBackButton(onTap: () => context.pop()),
                           Expanded(
                             child: Center(
                               child:
@@ -477,6 +464,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                   .instance
                                   .enablePaidSubscriptions) ...<Widget>[
                             SettingTile(
+                              borderColor:
+                                  !PilotFeatureFlags
+                                      .instance
+                                      .enablePaidSubscriptions
+                                  ? const Color(0xFFE9E4FF)
+                                  : null,
                               icon: const Icon(
                                 Icons.workspace_premium_outlined,
                                 color: secondaryColor,
@@ -487,6 +480,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                 LocaleKeys.yourMembershipTitle,
                                 'Your membership',
                               ),
+                              titleBadge:
+                                  !PilotFeatureFlags
+                                      .instance
+                                      .enablePaidSubscriptions
+                                  ? _buildComingSoonPill(context)
+                                  : null,
                               subtitle:
                                   PilotFeatureFlags
                                       .instance
@@ -498,8 +497,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                     )
                                   : AppLocale.tr(
                                       context,
-                                      LocaleKeys.explorePlusComingSoonSubtitle,
-                                      "Explore LovingBrain Plus (Coming soon)",
+                                      LocaleKeys.explorePlusPreviewSubtitle,
+                                      'Explore LovingBrain Plus benefits',
                                     ),
                               onTap: () => context.push(RoutePaths.membership),
                             ),
@@ -1006,17 +1005,26 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    AppLocale.tr(
-                      context,
-                      LocaleKeys.unlockLovingBrainPlus,
-                      'Unlock LovingBrain Plus',
-                    ).appText(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      textAlign: TextAlign.start,
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 6.h,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.unlockLovingBrainPlus,
+                          'Unlock LovingBrain Plus',
+                        ).appText(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          textAlign: TextAlign.start,
+                        ),
+                        if (!billingActive)
+                          _buildComingSoonPill(context, onDarkBanner: true),
+                      ],
                     ),
-                    3.spaceH,
+                    4.spaceH,
                     (billingActive
                             ? AppLocale.tr(
                                 context,
@@ -1025,13 +1033,13 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               )
                             : AppLocale.tr(
                                 context,
-                                LocaleKeys.plusBannerComingSoonSubtitle,
-                                'Explore LovingBrain Plus · Coming soon',
+                                LocaleKeys.explorePlusPreviewSubtitle,
+                                'Explore LovingBrain Plus benefits',
                               ))
                         .appText(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: Colors.white.withValues(alpha: 0.88),
+                          color: Colors.white.withValues(alpha: 0.9),
                           textAlign: TextAlign.start,
                         ),
                   ],
@@ -1045,6 +1053,47 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildComingSoonPill(
+    BuildContext context, {
+    bool onDarkBanner = false,
+  }) {
+    final Color bgColor = onDarkBanner
+        ? const Color(0xFFFCD34D).withValues(alpha: 0.22)
+        : const Color(0xFFFFF2BC);
+    final Color borderColor = onDarkBanner
+        ? const Color(0xFFFCD34D).withValues(alpha: 0.72)
+        : const Color(0xFFEBD075);
+    final Color fgColor = onDarkBanner
+        ? const Color(0xFFFEF08A)
+        : const Color(0xFF7D5800);
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 9.w, vertical: 3.5.h),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: borderColor, width: 1.w),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(Icons.schedule_rounded, size: 12.sp, color: fgColor),
+          4.spaceW,
+          AppLocale.tr(
+            context,
+            LocaleKeys.comingSoonBadge,
+            'Coming soon',
+          ).appText(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+            color: fgColor,
+            letterSpacing: 0.2,
+          ),
+        ],
       ),
     );
   }
