@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Terms of Use & Conditions | Loving Brain</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #F06D4D;
+            --primary-light: #FFF0E5;
+            --primary-glow: rgba(240, 109, 77, 0.18);
+            --secondary: #665FCE;
+            --secondary-light: #F3F2FF;
+            --secondary-glow: rgba(102, 95, 206, 0.16);
+            --dark-navy: #212E5A;
+            --dark-slate: #2D3142;
+            --body-text: #495057;
+            --muted-text: #717A8A;
+            --bg-paper: #FEF8F4;
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --card-border: rgba(240, 109, 77, 0.12);
+            --card-shadow: 0 16px 40px rgba(33, 46, 90, 0.05);
+            --warning: #D97706;
+            --warning-light: #FEF3E2;
+            --info: #0284C7;
+            --info-light: #E0F2FE;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--body-text);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Ambient Glowing Background Blobs */
+        .ambient-blob-1 {
+            position: fixed;
+            top: -120px;
+            left: -100px;
+            width: 440px;
+            height: 440px;
+            background: radial-gradient(circle, var(--secondary-glow) 0%, rgba(254, 248, 244, 0) 70%);
+            border-radius: 50%;
+            filter: blur(65px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .ambient-blob-2 {
+            position: fixed;
+            bottom: -100px;
+            right: -80px;
+            width: 460px;
+            height: 460px;
+            background: radial-gradient(circle, var(--primary-glow) 0%, rgba(254, 248, 244, 0) 70%);
+            border-radius: 50%;
+            filter: blur(70px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Top Bar & Navigation Header */
+        .top-nav {
+            position: sticky;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(254, 248, 244, 0.92);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border);
+            z-index: 100;
+            padding: 14px 20px 14px 76px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #FFFFFF;
+            border: 1px solid rgba(240, 109, 77, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(33, 46, 90, 0.06);
+            padding: 4px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .brand-icon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .brand-name {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--dark-navy);
+            letter-spacing: -0.3px;
+        }
+
+        .brand-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--primary-light);
+            padding: 3px 8px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .nav-switch {
+            display: flex;
+            background: rgba(33, 46, 90, 0.05);
+            padding: 4px;
+            border-radius: 24px;
+            gap: 4px;
+        }
+
+        .nav-pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .nav-pill.active {
+            background: white;
+            color: var(--dark-navy);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .nav-pill:not(.active) {
+            color: var(--muted-text);
+        }
+
+        .nav-pill:not(.active):hover {
+            color: var(--secondary);
+        }
+
+        /* Main Container */
+        .page-container {
+            position: relative;
+            z-index: 1;
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 24px 20px 80px 20px;
+        }
+
+        /* In-App Spacing Helper (for Floating Flutter Back Button) */
+        .webview-header-spacer {
+            height: 48px;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 36px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid rgba(240, 109, 77, 0.12);
+        }
+
+        .version-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--secondary-light);
+            color: var(--secondary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 14px;
+            letter-spacing: 0.3px;
+            border: 1px solid rgba(102, 95, 206, 0.25);
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: clamp(28px, 5vw, 38px);
+            font-weight: 800;
+            color: var(--dark-navy);
+            line-height: 1.25;
+            letter-spacing: -0.6px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: var(--muted-text);
+            max-width: 620px;
+            margin: 0 auto 10px auto;
+        }
+
+        .effective-date {
+            font-size: 13px;
+            color: var(--muted-text);
+            font-weight: 500;
+        }
+
+        /* Card styling */
+        .content-card {
+            background: var(--card-bg);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--card-shadow);
+            padding: 36px 32px;
+            margin-bottom: 28px;
+        }
+
+        h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 21px;
+            font-weight: 700;
+            color: var(--dark-navy);
+            margin-top: 36px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: -0.3px;
+        }
+
+        h2:first-of-type {
+            margin-top: 10px;
+        }
+
+        .h2-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--secondary-light);
+            color: var(--secondary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark-slate);
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        p {
+            font-size: 15px;
+            color: var(--body-text);
+            margin-bottom: 16px;
+            line-height: 1.75;
+        }
+
+        /* Callout Boxes */
+        .callout-box {
+            border-radius: 20px;
+            padding: 20px 22px;
+            margin: 22px 0;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .callout-box.medical {
+            background: var(--warning-light);
+            border: 1.5px solid rgba(217, 119, 6, 0.3);
+        }
+
+        .callout-box.medical .callout-icon {
+            background: var(--warning);
+            color: white;
+        }
+
+        .callout-box.subscription {
+            background: var(--primary-light);
+            border: 1.5px solid rgba(240, 109, 77, 0.25);
+        }
+
+        .callout-box.subscription .callout-icon {
+            background: var(--primary);
+            color: white;
+        }
+
+        .callout-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .callout-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--dark-navy);
+            margin-bottom: 4px;
+        }
+
+        .callout-body {
+            font-size: 14px;
+            color: var(--dark-slate);
+            line-height: 1.6;
+            margin-bottom: 0;
+        }
+
+        /* Lists */
+        ul {
+            list-style: none;
+            margin: 14px 0 20px 0;
+        }
+
+        li {
+            position: relative;
+            padding-left: 26px;
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: var(--body-text);
+        }
+
+        li::before {
+            content: "•";
+            position: absolute;
+            left: 8px;
+            top: 0;
+            color: var(--secondary);
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        li strong {
+            color: var(--dark-navy);
+            font-weight: 600;
+        }
+
+        /* Footer */
+        .page-footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--muted-text);
+            font-size: 13px;
+            border-top: 1px solid var(--card-border);
+            margin-top: 40px;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .footer-link {
+            color: var(--secondary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer-link:hover {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+
+        /* Responsive Mobile Adjustments */
+        @media (max-width: 640px) {
+            .top-nav {
+                padding: 10px 14px;
+            }
+            .brand-name {
+                font-size: 16px;
+            }
+            .brand-tag {
+                display: none;
+            }
+            .page-container {
+                padding: 16px 14px 60px 14px;
+            }
+            .content-card {
+                padding: 24px 18px;
+                border-radius: 22px;
+            }
+            .callout-box {
+                padding: 16px;
+                border-radius: 16px;
+                gap: 12px;
+            }
+            .nav-pill {
+                padding: 5px 10px;
+                font-size: 12px;
+            }
+        }
+
+        /* Hide any injected third-party badges */
+        [data-netlify-badge],
+        .netlify-badge,
+        #netlify-badge,
+        [class*="netlify-badge"],
+        iframe[src*="netlify"] {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Glowing Background Blobs -->
+    <div class="ambient-blob-1"></div>
+    <div class="ambient-blob-2"></div>
+
+    <!-- Top Navigation Header -->
+    <nav class="top-nav">
+        <a href="index.html" class="brand-badge">
+            <div class="brand-icon">
+                <svg viewBox="0 0 124 116" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M59.3456 48.6C60.6421 49.1299 61.0575 50.8333 60.2896 52.0193C58.326 55.0475 55.0784 56.9149 51.4658 57.2682C49.5524 57.4574 47.7021 57.0284 45.9146 56.2714C43.1202 55.1106 40.8293 52.8016 39.8852 49.9374C39.4698 48.6757 40.1118 47.4518 41.1817 47.048C42.2517 46.6443 43.6489 47.1994 44.0643 48.436C44.3916 49.3949 44.8951 50.2276 45.7132 50.8964C49.2378 53.7858 53.87 53.3315 56.4127 49.7986C57.0798 48.8776 58.0113 48.0322 59.3582 48.5874L59.3456 48.6Z" fill="#262262"/>
+                    <path d="M91.2676 52.4609C91.897 53.5586 91.5823 54.6437 90.89 55.5774C86.9123 60.9272 79.2087 61.8357 74.1485 57.4574C72.7261 56.2335 71.5681 54.6942 71.0772 52.9278C70.7499 51.767 71.3415 50.7323 72.2856 50.3159C73.2296 49.8996 74.5513 50.1898 75.0422 51.2875C76.0241 53.5208 77.7738 55.098 80.2409 55.6405C83.0228 56.2588 85.8927 55.1106 87.5039 52.688C87.9445 52.0319 88.4983 51.5777 89.1655 51.5146C89.9837 51.4263 90.827 51.7039 91.2676 52.4735V52.4609Z" fill="#262262"/>
+                    <path d="M70.5107 68.4725C66.9359 71.324 62.3666 70.895 58.8546 68.0561C58.0616 67.4126 57.9609 66.4158 58.4644 65.7345C59.0183 64.99 60.1008 64.8765 60.8183 65.5452C63.0463 67.6523 66.231 67.6019 68.7485 65.9237C69.3275 65.5326 70.2212 65.9868 70.5107 66.4537C70.838 66.971 71.1905 67.9299 70.5107 68.4725Z" fill="#262262"/>
+                    <path d="M58.54 97.4421C58.54 97.4421 49.5021 83.3989 62.6813 77.4056C65.7149 76.2574 68.7862 76.7621 70.687 77.6706C75.2688 80.1436 73.5821 86.7173 73.5695 86.7425C73.5695 86.7173 78.9066 75.2733 87.9193 77.6075C90.7641 78.3519 93.1557 80.396 94.2257 83.134C97.574 91.7138 86.434 99.625 78.4786 103.297C67.6408 110.085 58.5274 97.4421 58.5274 97.4421H58.54Z" fill="#9690D5"/>
+                    <path d="M84.5584 29.9387C84.5584 29.9387 82.1542 7.98438 59.484 1.51163C48.2055 -1.71844 36.0711 0.325591 26.2277 6.71002C2.10991 22.3683 11.689 49.4706 11.689 49.4706C11.689 49.4706 -16.9351 77.0775 15.4024 104.685C44.0265 123.611 78.2143 100.962 78.2143 100.962C78.2143 100.962 82.0786 98.9436 79.9136 94.4518C77.7485 89.9599 70.9009 93.9471 70.9009 93.9471C70.9009 93.9471 38.5005 111.372 18.8514 94.3634C14.6975 90.7675 11.7016 85.9602 10.7576 80.5473C8.86943 69.7468 15.1129 60.4225 20.1353 56.3597C22.2878 54.6185 23.1689 51.7291 22.2752 49.1046C19.1912 40.0453 15.931 21.1696 37.5061 11.8579C43.7244 9.17042 50.6979 8.60264 57.1805 10.5836C70.5736 14.6842 74.7149 26.8601 75.9988 34.1782C76.5527 37.3073 79.2213 39.6289 82.3807 39.692C92.0102 39.8939 110.451 43.1618 112.918 64.7755C113.837 72.8254 110.879 80.1183 106.939 85.3167C106.813 85.4555 106.675 85.5943 106.561 85.7331C106.121 86.263 105.668 86.7803 105.189 87.2724C94.1879 98.9688 75.6086 102.969 75.6086 102.969C75.6086 102.969 66.6085 105.442 69.2393 111.952C71.8701 118.463 87.957 112.722 87.957 112.722C87.957 112.722 105.391 106.829 115.977 91.8904C116.115 91.7012 116.229 91.4993 116.342 91.2974C116.342 91.2974 116.342 91.2974 116.342 91.31C119.325 86.793 122.132 80.8754 123.227 74.7181C128.174 46.9597 108.059 28.3489 84.5458 29.9009L84.5584 29.9387Z" fill="#FA8676"/>
+                </svg>
+            </div>
+            <span class="brand-name">Loving Brain</span>
+        </a>
+        <div class="nav-switch">
+            <a href="privacy_policy_ta.html" class="nav-pill">தனியுரிமைக் கொள்கை</a>
+            <a href="terms_and_conditions_ta.html" class="nav-pill active">பயன்பாட்டு விதிமுறைகள்</a>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="webview-header-spacer"></div>
+
+        <header class="header-section">
+            <div class="version-badge">Loving Brain · பயன்பாட்டு விதிமுறைகள்</div>
+            <h1>பயன்பாட்டு விதிமுறைகள் & நிபந்தனைகள்</h1>
+            <p class="subtitle">Loving Brain மொபைல் செயலி மற்றும் சேவைகளைப் பயன்படுத்துவதற்கு முன் இவ்விதிமுறைகளைக் கவனமாகப் படிக்கவும்.</p>
+            <div class="effective-date">கடைசியாகப் புதுப்பிக்கப்பட்டது: அக்டோபர் 2026 · உடனடியாக அமலுக்கு வருகிறது</div>
+        </header>
+
+        <div class="callout-box medical">
+            <div class="callout-icon">⚠️</div>
+            <div>
+                <div class="callout-title">முக்கிய உடல்நல மற்றும் அவசரநிலை மறுப்பு</div>
+                <div class="callout-body"><strong>Loving Brain ஒரு மருத்துவ சாதனமோ, குழந்தைகள் மருத்துவமனையோ அல்லது அவசர உதவி அமைப்போ அல்ல.</strong> எங்கள் Energy Bridge கணிப்புகளும் Brainy AI வழிகாட்டலும் அன்றாடப் பெற்றோரியத்திற்கு உதவும் கல்வி நலன் கருவிகளே. இவை உரிமம் பெற்ற மருத்துவ ஆலோசனை, நோயறிதல் அல்லது மனநல சிகிச்சைக்கு மாற்றாகாது. எந்தவொரு மருத்துவ அல்லது மனநல அவசரநிலையிலும் உடனடியாக உங்கள் உள்ளூர் அவசர சேவையை அழைக்கவும் அல்லது மருத்துவமனைக்குச் செல்லவும்.</div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h2><span class="h2-number">1</span> விதிமுறைகளை ஏற்றலும் தகுதியும்</h2>
+            <p><strong>Loving Brain</strong> ("செயலி", "சேவை") செயலியைப் பதிவிறக்கம் செய்வதன் மூலமோ பயன்படுத்துவதன் மூலமோ இவ்விதிமுறைகளுக்கும் எங்கள் <a href="privacy_policy_ta.html" style="color: var(--secondary); font-weight: 600;">தனியுரிமைக் கொள்கைக்கும்</a> கட்டுப்படுகிறீர்கள்.</p>
+            <p>கணக்கு உருவாக்கவும் குழந்தையின் சுயவிவரத்தைச் சேர்க்கவும் உங்களுக்குக் குறைந்தது 18 வயது (அல்லது உங்கள் பகுதியின் சட்டப்பூர்வ வயது) நிரம்பியிருக்க வேண்டும். நீங்கள் பதிவிடும் குழந்தையின் பெற்றோர், சட்டப்பூர்வ பாதுகாவலர் அல்லது அங்கீகரிக்கப்பட்ட பராமரிப்பாளர் என உறுதிப்படுத்துகிறீர்கள்.</p>
+
+            <h2><span class="h2-number">2</span> மருத்துவமற்ற எல்லை மற்றும் ஆலோசனையின் தன்மை</h2>
+            <p>பெற்றோர் பதிவு செய்யும் தினசரி வழக்கங்களை (தூக்கம், கோப வெடிப்பு, மனநிலை, உணவு) எங்கள் <strong>Energy Bridge</strong> கணிப்புகளுடனும் <strong>Brainy AI</strong> உரையாடல்களுடனும் Loving Brain இணைக்கிறது.</p>
+            <ul>
+                <li><strong>மருத்துவர்-நோயாளி உறவு இல்லை:</strong> Loving Brain பயன்படுத்துவது மருத்துவர்-நோயாளி அல்லது மருத்துவ ஆலோசனை உறவை உருவாக்காது.</li>
+                <li><strong>நேர்மையான நிச்சயமற்ற தன்மை:</strong> கணிப்புகளும் தூக்க நேர அளவுகளும் உங்கள் உள்ளீடுகளை அடிப்படையாகக் கொண்ட மதிப்பீடுகளே; குறிப்பிட்ட விளைவுகளுக்கு நாங்கள் உத்தரவாதம் அளிக்கவில்லை.</li>
+                <li><strong>குழந்தை நல மருத்துவர் ஆலோசனை:</strong> தொடர் தூக்கப் பிரச்சினைகள், காய்ச்சல், வளர்ச்சி சார்ந்த கவலைகள் அல்லது நடத்தைச் சிக்கல்களுக்கு எப்போதும் உங்கள் குழந்தை நல மருத்துவரை அணுகவும்.</li>
+            </ul>
+
+            <h2><span class="h2-number">3</span> அணுகலும் கட்டண விவரமும்</h2>
+            <p>Loving Brain-இன் இந்தப் பதிப்பு இலவசமாகப் பயன்படுத்தக்கூடியது. இதில் கட்டணச் சந்தா, இலவச சோதனை அல்லது செயலிக்குள் வாங்குதல்கள் இல்லை. கணக்கு உருவாக்குவதும் இணைப் பெற்றோரை அழைப்பதும் Energy Bridge & Brainy AI பயன்படுத்துவதும் இலவசம்.</p>
+            <p>எதிர்காலப் பதிப்பில் கட்டணத் திட்டம் வழங்கப்பட்டால், அது iPhone-இல் Apple In-App Purchase அல்லது Android-இல் Google Play Billing வழியாக மட்டுமே விற்கப்படும்; அதற்கு முன் இவ்விதிமுறைகள் புதுப்பிக்கப்படும்.</p>
+
+            <h2><span class="h2-number">4</span> பயனர் கணக்குகள் மற்றும் குடும்பப் பகிர்வு அணுகல்</h2>
+            <p>முதன்மை கணக்கு உரிமையாளராக:</p>
+            <ul>
+                <li>உங்கள் உள்நுழைவு விவரங்களை ரகசியமாகப் பாதுகாப்பதற்கும் உங்கள் கணக்கில் நடைபெறும் அனைத்துச் செயல்களுக்கும் நீங்களே பொறுப்பு.</li>
+                <li>இணைப் பெற்றோர் மற்றும் நம்பகமான பராமரிப்பாளர்களை அழைக்கலாம்; உங்கள் குழந்தையின் தினசரித் தரவுக்காக நீங்கள் தனிப்பட்ட முறையில் நம்பும் நபர்களை மட்டுமே அழைக்க ஒப்புக்கொள்கிறீர்கள்.</li>
+                <li>பராமரிப்பாளர்கள் தினசரிப் பதிவுகளைப் பார்க்க முடிந்தாலும், எங்கள் <strong>கடுமையான தனியுரிமை விதி</strong> உங்கள் தனிப்பட்ட சிந்தனைகளையும் நாட்குறிப்புகளையும் மற்ற உறுப்பினர்கள் பார்க்க முடியாதவாறு முழுமையாகப் பாதுகாக்கிறது.</li>
+            </ul>
+
+            <h2><span class="h2-number">5</span> ஏற்றுக்கொள்ளப்பட்ட பயன்பாடு மற்றும் நடத்தை</h2>
+            <p>சட்டப்பூர்வ, வணிகமற்ற பெற்றோர் மற்றும் பராமரிப்பு நோக்கங்களுக்காக மட்டுமே Loving Brain-ஐப் பயன்படுத்த ஒப்புக்கொள்கிறீர்கள். நீங்கள் தவிர்க்க வேண்டியவை:</p>
+            <ul>
+                <li>Brainy AI அல்லது ஆதரவு வழிகளில் சட்டவிரோத, அவதூறான அல்லது துன்புறுத்தும் உள்ளடக்கத்தைப் பதிவிடக் கூடாது.</li>
+                <li>Energy Bridge-இன் மூலக் குறியீடு அல்லது கணிப்பு வழிமுறைகளைப் பிரித்தெடுக்கவோ நகலெடுக்கவோ முயற்சிக்கக் கூடாது.</li>
+                <li>தரவைப் பிரித்தெடுக்க தானியங்கி ஸ்கிரிப்ட்கள் அல்லது பாட்களைப் பயன்படுத்தக் கூடாது.</li>
+                <li>வேறு நபராக ஆள்மாறாட்டம் செய்யவோ குழந்தை மீதான சட்டப்பூர்வப் பாதுகாவலர் உரிமையைத் தவறாகக் கூறவோ கூடாது.</li>
+            </ul>
+
+            <h2><span class="h2-number">6</span> வழிகாட்டப்பட்ட வழிகாட்டுதலும் திட்டங்களும்</h2>
+            <p>சான்றளிக்கப்பட்ட பெற்றோரிய வழிகாட்டிகளுடன் கட்டமைக்கப்பட்ட திட்டங்களையும் 1-க்கு-1 அமர்வுகளையும் Loving Brain வழங்கக்கூடும்:</p>
+            <ul>
+                <li>வழிகாட்டல் அமர்வுகள் கல்வி வழிகாட்டலுக்கும் தினசரிப் பயிற்சிக்குமானவை; இவை உளவியல் சிகிச்சையோ மருத்துவ சிகிச்சையோ அல்ல.</li>
+                <li>அமர்வு ரத்து அல்லது நேர மாற்றம் முன்பதிவில் குறிப்பிடப்பட்ட கால அவகாசத்திற்கு உட்பட்டது.</li>
+            </ul>
+
+            <h2><span class="h2-number">7</span> அறிவுசார் சொத்துரிமை</h2>
+            <p>மென்பொருள், வடிவமைப்புகள், படங்கள், வணிக முத்திரைகள், அமைதி ஆடியோக்கள் மற்றும் Energy Bridge தர்க்கம் உள்ளிட்ட Loving Brain-இன் அனைத்து உரிமைகளும் Loving Brain-க்கே உரியவை.</p>
+
+            <h2><span class="h2-number">8</span> கணக்கு முடிவு மற்றும் நீக்கம்</h2>
+            <p>செயலியில் <strong>சுயவிவரம் → தனியுரிமை & தரவு → கணக்கை நீக்கு</strong> வழியாக எந்த நேரத்திலும் உங்கள் ஒப்பந்தத்தை முடித்துக்கொள்ளலாம்.</p>
+            <p>கணக்கு நீக்கப்படும்போது அனைத்துக் குழந்தைத் தரவுகள், பதிவுகள், AI உரையாடல்கள் மற்றும் பராமரிப்பாளர் இணைப்புகள் எங்கள் தனியுரிமைக் கொள்கையின்படி நிரந்தரமாக அழிக்கப்படும். விதிமுறை மீறல்களுக்குக் கணக்கை நிறுத்தவும் எங்களுக்கு உரிமை உண்டு.</p>
+
+            <h2><span class="h2-number">9</span> உத்தரவாத மறுப்பு மற்றும் பொறுப்பு வரம்பு</h2>
+            <p>இந்தச் சேவை எந்தவித வெளிப்படையான அல்லது மறைமுக உத்தரவாதமும் இன்றி "உள்ளபடியே" மற்றும் "கிடைக்கப்பெறும் அடிப்படையில்" வழங்கப்படுகிறது. சட்டத்தால் அனுமதிக்கப்பட்ட அதிகபட்ச அளவில் Loving Brain அனைத்து உத்தரவாதங்களையும் மறுக்கிறது.</p>
+            <p>சேவையைப் பயன்படுத்துவதால் அல்லது பயன்படுத்த முடியாததால் ஏற்படும் மறைமுக அல்லது விளைவான இழப்புகளுக்கு Loving Brain பொறுப்பேற்காது.</p>
+
+            <h2><span class="h2-number">10</span> பொருந்தும் சட்டம் மற்றும் தொடர்பு</h2>
+            <p>இவ்விதிமுறைகள் பொருந்தக்கூடிய சட்ட வரம்பின் சட்டங்களின்படி நிர்வகிக்கப்படுகின்றன.</p>
+            <p>சட்ட விளக்கங்கள் அல்லது ஆதரவு கோரிக்கைகளுக்குத் தொடர்பு கொள்ளவும்:</p>
+            <p style="font-weight: 600; color: var(--secondary);">
+                📧 <a href="mailto:support@lovingbrain.com" style="color: var(--secondary); text-decoration: underline;">support@lovingbrain.com</a>
+            </p>
+        </div>
+
+        <footer class="page-footer">
+            <div class="footer-links">
+                <a href="privacy_policy_ta.html" class="footer-link">தனியுரிமைக் கொள்கை</a>
+                <span>•</span>
+                <a href="terms_and_conditions_ta.html" class="footer-link">பயன்பாட்டு விதிமுறைகள்</a>
+                <span>•</span>
+                <a href="mailto:support@lovingbrain.com" class="footer-link">ஆதரவுத் தொடர்பு</a>
+            </div>
+            <p>© 2026 Loving Brain. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை. அன்பான மற்றும் அமைதியான பெற்றோரியம்.</p>
+        </footer>
+    </div>
+</body>
+</html>

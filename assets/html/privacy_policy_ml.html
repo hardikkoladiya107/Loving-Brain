@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Privacy Policy | Loving Brain</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #F06D4D;
+            --primary-light: #FFF0E5;
+            --primary-glow: rgba(240, 109, 77, 0.18);
+            --secondary: #665FCE;
+            --secondary-light: #F3F2FF;
+            --secondary-glow: rgba(102, 95, 206, 0.16);
+            --dark-navy: #212E5A;
+            --dark-slate: #2D3142;
+            --body-text: #495057;
+            --muted-text: #717A8A;
+            --bg-paper: #FEF8F4;
+            --card-bg: rgba(255, 255, 255, 0.92);
+            --card-border: rgba(240, 109, 77, 0.12);
+            --card-shadow: 0 16px 40px rgba(33, 46, 90, 0.05);
+            --success: #29985E;
+            --success-light: #E7F6ED;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--body-text);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Ambient Glowing Background Blobs */
+        .ambient-blob-1 {
+            position: fixed;
+            top: -120px;
+            right: -100px;
+            width: 420px;
+            height: 420px;
+            background: radial-gradient(circle, var(--primary-glow) 0%, rgba(254, 248, 244, 0) 70%);
+            border-radius: 50%;
+            filter: blur(60px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .ambient-blob-2 {
+            position: fixed;
+            bottom: -100px;
+            left: -80px;
+            width: 480px;
+            height: 480px;
+            background: radial-gradient(circle, var(--secondary-glow) 0%, rgba(254, 248, 244, 0) 70%);
+            border-radius: 50%;
+            filter: blur(70px);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Top Bar & Navigation Header */
+        .top-nav {
+            position: sticky;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(254, 248, 244, 0.96);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border);
+            z-index: 100;
+            padding-top: calc(env(safe-area-inset-top, 24px) + 20px);
+            padding-bottom: 16px;
+            padding-left: 88px;
+            padding-right: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand-badge {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #FFFFFF;
+            border: 1px solid rgba(240, 109, 77, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 8px rgba(33, 46, 90, 0.06);
+            padding: 4px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .brand-icon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .brand-name {
+            font-family: 'Fraunces', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--dark-navy);
+            letter-spacing: -0.3px;
+        }
+
+        .brand-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--secondary);
+            background: var(--secondary-light);
+            padding: 3px 8px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .nav-switch {
+            display: flex;
+            background: rgba(33, 46, 90, 0.05);
+            padding: 4px;
+            border-radius: 24px;
+            gap: 4px;
+        }
+
+        .nav-pill {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .nav-pill.active {
+            background: white;
+            color: var(--dark-navy);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .nav-pill:not(.active) {
+            color: var(--muted-text);
+        }
+
+        .nav-pill:not(.active):hover {
+            color: var(--primary);
+        }
+
+        /* Main Container */
+        .page-container {
+            position: relative;
+            z-index: 1;
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 24px 20px 80px 20px;
+        }
+
+        /* In-App Spacing Helper (for Floating Flutter Back Button) */
+        .webview-header-spacer {
+            height: 48px;
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 36px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid rgba(240, 109, 77, 0.12);
+        }
+
+        .version-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            margin-bottom: 14px;
+            letter-spacing: 0.3px;
+            border: 1px solid rgba(240, 109, 77, 0.25);
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: clamp(28px, 5vw, 38px);
+            font-weight: 800;
+            color: var(--dark-navy);
+            line-height: 1.25;
+            letter-spacing: -0.6px;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: var(--muted-text);
+            max-width: 620px;
+            margin: 0 auto 10px auto;
+        }
+
+        .effective-date {
+            font-size: 13px;
+            color: var(--muted-text);
+            font-weight: 500;
+        }
+
+        /* Card styling */
+        .content-card {
+            background: var(--card-bg);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            border-radius: 28px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--card-shadow);
+            padding: 36px 32px;
+            margin-bottom: 28px;
+        }
+
+        h2 {
+            font-family: 'Fraunces', serif;
+            font-size: 21px;
+            font-weight: 700;
+            color: var(--dark-navy);
+            margin-top: 36px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: -0.3px;
+        }
+
+        h2:first-of-type {
+            margin-top: 10px;
+        }
+
+        .h2-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark-slate);
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        p {
+            font-size: 15px;
+            color: var(--body-text);
+            margin-bottom: 16px;
+            line-height: 1.75;
+        }
+
+        /* Callout Boxes */
+        .callout-box {
+            border-radius: 20px;
+            padding: 20px 22px;
+            margin: 22px 0;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .callout-box.invariant {
+            background: var(--secondary-light);
+            border: 1.5px solid rgba(102, 95, 206, 0.25);
+        }
+
+        .callout-box.invariant .callout-icon {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .callout-box.promise {
+            background: var(--primary-light);
+            border: 1.5px solid rgba(240, 109, 77, 0.25);
+        }
+
+        .callout-box.promise .callout-icon {
+            background: var(--primary);
+            color: white;
+        }
+
+        .callout-box.rights {
+            background: var(--success-light);
+            border: 1.5px solid rgba(41, 152, 94, 0.25);
+        }
+
+        .callout-box.rights .callout-icon {
+            background: var(--success);
+            color: white;
+        }
+
+        .callout-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .callout-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--dark-navy);
+            margin-bottom: 4px;
+        }
+
+        .callout-body {
+            font-size: 14px;
+            color: var(--dark-slate);
+            line-height: 1.6;
+            margin-bottom: 0;
+        }
+
+        /* Lists */
+        ul {
+            list-style: none;
+            margin: 14px 0 20px 0;
+        }
+
+        li {
+            position: relative;
+            padding-left: 26px;
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: var(--body-text);
+        }
+
+        li::before {
+            content: "•";
+            position: absolute;
+            left: 8px;
+            top: 0;
+            color: var(--primary);
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        li strong {
+            color: var(--dark-navy);
+            font-weight: 600;
+        }
+
+        /* Quick Navigation Bar / Jump Pills */
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin: 20px 0 28px 0;
+        }
+
+        .toc-item {
+            background: white;
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--dark-navy);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .toc-item:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        /* Footer */
+        .page-footer {
+            text-align: center;
+            padding: 30px 20px;
+            color: var(--muted-text);
+            font-size: 13px;
+            border-top: 1px solid var(--card-border);
+            margin-top: 40px;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .footer-link {
+            color: var(--secondary);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer-link:hover {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+
+        /* Responsive Mobile Adjustments */
+        @media (max-width: 640px) {
+            .top-nav {
+                padding: 10px 14px;
+            }
+            .brand-name {
+                font-size: 16px;
+            }
+            .brand-tag {
+                display: none;
+            }
+            .page-container {
+                padding: 16px 14px 60px 14px;
+            }
+            .content-card {
+                padding: 24px 18px;
+                border-radius: 22px;
+            }
+            .callout-box {
+                padding: 16px;
+                border-radius: 16px;
+                gap: 12px;
+            }
+            .toc-grid {
+                grid-template-columns: 1fr;
+            }
+        /* Hide any injected third-party badges */
+        [data-netlify-badge],
+        .netlify-badge,
+        #netlify-badge,
+        [class*="netlify-badge"],
+        iframe[src*="netlify"] {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Ambient Glows -->
+    <div class="ambient-blob-1"></div>
+    <div class="ambient-blob-2"></div>
+
+    <!-- Top Navigation Header -->
+    <nav class="top-nav">
+        <a href="index.html" class="brand-badge">
+            <div class="brand-icon">
+                <svg viewBox="0 0 124 116" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M59.3456 48.6C60.6421 49.1299 61.0575 50.8333 60.2896 52.0193C58.326 55.0475 55.0784 56.9149 51.4658 57.2682C49.5524 57.4574 47.7021 57.0284 45.9146 56.2714C43.1202 55.1106 40.8293 52.8016 39.8852 49.9374C39.4698 48.6757 40.1118 47.4518 41.1817 47.048C42.2517 46.6443 43.6489 47.1994 44.0643 48.436C44.3916 49.3949 44.8951 50.2276 45.7132 50.8964C49.2378 53.7858 53.87 53.3315 56.4127 49.7986C57.0798 48.8776 58.0113 48.0322 59.3582 48.5874L59.3456 48.6Z" fill="#262262"/>
+                    <path d="M91.2676 52.4609C91.897 53.5586 91.5823 54.6437 90.89 55.5774C86.9123 60.9272 79.2087 61.8357 74.1485 57.4574C72.7261 56.2335 71.5681 54.6942 71.0772 52.9278C70.7499 51.767 71.3415 50.7323 72.2856 50.3159C73.2296 49.8996 74.5513 50.1898 75.0422 51.2875C76.0241 53.5208 77.7738 55.098 80.2409 55.6405C83.0228 56.2588 85.8927 55.1106 87.5039 52.688C87.9445 52.0319 88.4983 51.5777 89.1655 51.5146C89.9837 51.4263 90.827 51.7039 91.2676 52.4735V52.4609Z" fill="#262262"/>
+                    <path d="M70.5107 68.4725C66.9359 71.324 62.3666 70.895 58.8546 68.0561C58.0616 67.4126 57.9609 66.4158 58.4644 65.7345C59.0183 64.99 60.1008 64.8765 60.8183 65.5452C63.0463 67.6523 66.231 67.6019 68.7485 65.9237C69.3275 65.5326 70.2212 65.9868 70.5107 66.4537C70.838 66.971 71.1905 67.9299 70.5107 68.4725Z" fill="#262262"/>
+                    <path d="M58.54 97.4421C58.54 97.4421 49.5021 83.3989 62.6813 77.4056C65.7149 76.2574 68.7862 76.7621 70.687 77.6706C75.2688 80.1436 73.5821 86.7173 73.5695 86.7425C73.5695 86.7173 78.9066 75.2733 87.9193 77.6075C90.7641 78.3519 93.1557 80.396 94.2257 83.134C97.574 91.7138 86.434 99.625 78.4786 103.297C67.6408 110.085 58.5274 97.4421 58.5274 97.4421H58.54Z" fill="#9690D5"/>
+                    <path d="M84.5584 29.9387C84.5584 29.9387 82.1542 7.98438 59.484 1.51163C48.2055 -1.71844 36.0711 0.325591 26.2277 6.71002C2.10991 22.3683 11.689 49.4706 11.689 49.4706C11.689 49.4706 -16.9351 77.0775 15.4024 104.685C44.0265 123.611 78.2143 100.962 78.2143 100.962C78.2143 100.962 82.0786 98.9436 79.9136 94.4518C77.7485 89.9599 70.9009 93.9471 70.9009 93.9471C70.9009 93.9471 38.5005 111.372 18.8514 94.3634C14.6975 90.7675 11.7016 85.9602 10.7576 80.5473C8.86943 69.7468 15.1129 60.4225 20.1353 56.3597C22.2878 54.6185 23.1689 51.7291 22.2752 49.1046C19.1912 40.0453 15.931 21.1696 37.5061 11.8579C43.7244 9.17042 50.6979 8.60264 57.1805 10.5836C70.5736 14.6842 74.7149 26.8601 75.9988 34.1782C76.5527 37.3073 79.2213 39.6289 82.3807 39.692C92.0102 39.8939 110.451 43.1618 112.918 64.7755C113.837 72.8254 110.879 80.1183 106.939 85.3167C106.813 85.4555 106.675 85.5943 106.561 85.7331C106.121 86.263 105.668 86.7803 105.189 87.2724C94.1879 98.9688 75.6086 102.969 75.6086 102.969C75.6086 102.969 66.6085 105.442 69.2393 111.952C71.8701 118.463 87.957 112.722 87.957 112.722C87.957 112.722 105.391 106.829 115.977 91.8904C116.115 91.7012 116.229 91.4993 116.342 91.2974C116.342 91.2974 116.342 91.2974 116.342 91.31C119.325 86.793 122.132 80.8754 123.227 74.7181C128.174 46.9597 108.059 28.3489 84.5458 29.9009L84.5584 29.9387Z" fill="#FA8676"/>
+                </svg>
+            </div>
+            <span class="brand-name">Loving Brain</span>
+        </a>
+        <div class="nav-switch">
+            <a href="privacy_policy_ml.html" class="nav-pill active">സ്വകാര്യതാ നയം</a>
+            <a href="terms_and_conditions_ml.html" class="nav-pill">ഉപയോഗ നിബന്ധനകൾ</a>
+        </div>
+    </nav>
+
+    <div class="page-container">
+        <div class="webview-header-spacer"></div>
+
+        <header class="header-section">
+            <div class="version-badge">Loving Brain · ഔദ്യോഗിക സ്വകാര്യതാ നയം</div>
+            <h1>സ്വകാര്യതയും ഡാറ്റാ സംരക്ഷണവും</h1>
+            <p class="subtitle">കുടുംബ ദിനചര്യകൾ, വ്യക്തിഗത ചിന്തകൾ, കുട്ടിയുടെ വളർച്ചാ നാഴികക്കല്ലുകൾ എന്നിവ ഞങ്ങൾ എങ്ങനെ സംരക്ഷിക്കുന്നു.</p>
+            <div class="effective-date">അവസാനം പുതുക്കിയത്: ഒക്ടോബർ 2026 · ഉടൻ പ്രാബല്യത്തിൽ</div>
+        </header>
+
+        <div class="callout-box promise">
+            <div class="callout-icon">🛡️</div>
+            <div>
+                <div class="callout-title">ഡാറ്റ വിൽപനയില്ലാത്ത ഉറപ്പ് (Zero Data Sale)</div>
+                <div class="callout-body">നിങ്ങളുടെ കുടുംബത്തിന്റെ സ്വകാര്യ വിവരങ്ങളോ പാരന്റിംഗ് ലോഗുകളോ കുട്ടിയുടെ നാഴികക്കല്ലുകളോ ഞങ്ങൾ ഒരിക്കലും വിൽക്കുകയോ കൈമാറുകയോ വാണിജ്യവത്കരിക്കുകയോ ചെയ്യുന്നില്ല. Loving Brain പ്രവചന എഞ്ചിനും നിങ്ങളുടെ കുടുംബത്തിന് ശാന്തമായ ദിനചര്യകളും നൽകുന്നതിന് മാത്രമാണ് ഡാറ്റ ഉപയോഗിക്കുന്നത്.</div>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <h2><span class="h2-number">1</span> ആമുഖവും ഞങ്ങളുടെ അടിസ്ഥാന തത്വവും</h2>
+            <p><strong>Loving Brain</strong>-ലേക്ക് സ്വാഗതം. ദൈനംദിന കുടുംബ ജീവിതത്തിൽ ശാന്തതയും മനസ്സിലാക്കലും ക്രമവും കൊണ്ടുവരാൻ രൂപകൽപ്പന ചെയ്ത ഒരു AI-സഹായത്തോടെയുള്ള രക്ഷാകർതൃ സഹായിയാണ് Loving Brain. ഞങ്ങളുടെ <strong>Energy Bridge</strong> എഞ്ചിനിലൂടെ കുട്ടിയുടെ വികാരങ്ങളും ഉറക്ക സമയവും മനസ്സിലാക്കാൻ ഞങ്ങൾ സഹായിക്കുന്നു.</p>
+            <p>ഉറക്കവുമായി ബന്ധപ്പെട്ട ബുദ്ധിമുട്ടുകൾ, ദേഷ്യപ്രകടനങ്ങൾ, സ്വകാര്യ ചിന്തകൾ എന്നിവ രേഖപ്പെടുത്തുന്നതിന് വലിയ വിശ്വാസം ആവശ്യമാണെന്ന് ഞങ്ങൾ മനസ്സിലാക്കുന്നു. ഞങ്ങൾ ശേഖരിക്കുന്ന ഡാറ്റയും അത് സംരക്ഷിക്കുന്ന കർശന നിയമങ്ങളും ഈ നയം വ്യക്തമാക്കുന്നു.</p>
+
+            <div class="callout-box invariant">
+                <div class="callout-icon">🔒</div>
+                <div>
+                    <div class="callout-title">കർശന സ്വകാര്യ ചിന്താ നിയമം (Strict Reflection Invariant)</div>
+                    <div class="callout-body"><strong>രക്ഷിതാവിന്റെ സ്വകാര്യ ചിന്തകളും (Reflections) വ്യക്തിഗത ജേണൽ കുറിപ്പുകളും എഴുതുന്ന രക്ഷിതാവിന് മാത്രമായി കർശനമായി സ്വകാര്യമായിരിക്കും.</strong> ഒരു കാരണവശാലും ഇവ സഹ-രക്ഷിതാക്കളുമായോ മുത്തശ്ശിമാരുമായോ മറ്റ് പരിചാരകരുമായോ പങ്കിടില്ല.</div>
+                </div>
+            </div>
+
+            <h2><span class="h2-number">2</span> ഞങ്ങൾ ശേഖരിക്കുന്ന വിവരങ്ങൾ</h2>
+            <p>കുറഞ്ഞ ഡാറ്റാ ശേഖരണ തത്വമാണ് ഞങ്ങൾ പാലിക്കുന്നത്—വ്യക്തിഗത ശാന്ത നിർദ്ദേശങ്ങൾ നൽകാൻ ആവശ്യമായ വിവരങ്ങൾ മാത്രമാണ് ശേഖരിക്കുന്നത്:</p>
+            <h3>A. രക്ഷിതാവിന്റെയും കുടുംബ അക്കൗണ്ടിന്റെയും വിവരങ്ങൾ</h3>
+            <ul>
+                <li><strong>അക്കൗണ്ട് വിവരങ്ങൾ:</strong> മുഴുവൻ പേര്, സ്ഥിരീകരിച്ച ഇമെയിൽ വിലാസം, ലോഗിൻ വിവരങ്ങൾ, പ്രൊഫൈൽ മുൻഗണനകൾ.</li>
+                <li><strong>കുടുംബവും പരിചാരക ക്രമീകരണവും:</strong> കുട്ടിയുമായുള്ള ബന്ധം (ഉദാ. അമ്മ, അച്ഛൻ, പ്രധാന പരിചാരകൻ), ക്ഷണിക്കപ്പെട്ട കുടുംബാംഗങ്ങളുടെ ചുമതലകൾ.</li>
+            </ul>
+            <h3>B. കുട്ടിയുടെ പ്രൊഫൈൽ വിവരങ്ങൾ</h3>
+            <ul>
+                <li><strong>അടിസ്ഥാന വിവരങ്ങൾ:</strong> കുട്ടിയുടെ പേര് അല്ലെങ്കിൽ വിളിപ്പേര്, ജനനത്തീയതി, പ്രായം, ഐച്ഛിക അവതാർ.</li>
+                <li><strong>വളർച്ചാ ഘട്ടം:</strong> സ്വാഭാവിക ഉറക്ക സമയവും വിശ്രമ ഘട്ടങ്ങളും കണക്കാക്കുന്നതിനുള്ള പ്രായാധിഷ്ഠിത അടിസ്ഥാന വിവരങ്ങൾ.</li>
+            </ul>
+            <h3>C. ദൈനംദിന പാരന്റിംഗ് ലോഗുകൾ (Energy Bridge ഇൻപുട്ടുകൾ)</h3>
+            <ul>
+                <li><strong>ഉറക്ക രേഖകൾ:</strong> ഉണർന്ന സമയം, പകലുറക്കങ്ങൾ, ഉറക്ക ദിനചര്യ, രാത്രി ഉണരലുകൾ, ഉറങ്ങാൻ എടുത്ത സമയം.</li>
+                <li><strong>വികാരപ്രകടനങ്ങളും ടാൻട്രമുകളും:</strong> ആരംഭ സമയം, കാരണങ്ങൾ, തീവ്രത, ശാന്തമാക്കിയ രീതികൾ, ശാന്തമാകാൻ എടുത്ത സമയം.</li>
+                <li><strong>മൂഡും ക്ഷേമവും:</strong> ദ്രുത മൂഡ് ചെക്ക്-ഇന്നുകൾ (ഉദാ. ഉത്സാഹം, അസ്വസ്ഥത, ശാന്തം, ക്ഷീണം).</li>
+                <li><strong>ആരോഗ്യവും പരിചരണവും:</strong> ഭക്ഷണ സമയം, പനി/താപനില ലോഗുകൾ, മരുന്ന് സമയം (പ്രവചന കൃത്യതയ്ക്കായി).</li>
+            </ul>
+            <h3>D. Brainy AI സംഭാഷണങ്ങൾ</h3>
+            <ul>
+                <li><strong>ചാറ്റ് വിവരങ്ങൾ:</strong> ഞങ്ങളുടെ സംഭാഷണ സഹായിയായ <strong>Brainy</strong>-യോട് ചോദിച്ച ചോദ്യങ്ങളും രക്ഷാകർതൃ സംശയങ്ങളും.</li>
+            </ul>
+
+            <h2><span class="h2-number">3</span> നിങ്ങളുടെ വിവരങ്ങൾ ഞങ്ങൾ എങ്ങനെ ഉപയോഗിക്കുന്നു</h2>
+            <p>Loving Brain-ൽ രേഖപ്പെടുത്തുന്ന ഓരോ വിവരവും നിങ്ങളുടെ കുടുംബത്തിന് പ്രായോഗിക സഹായം നൽകുന്നതിനാണ് ഉപയോഗിക്കുന്നത്:</p>
+            <ul>
+                <li><strong>ഉറക്ക സമയ പ്രവചനം:</strong> ഉറങ്ങുന്നതിലെ ബുദ്ധിമുട്ട് കുറയ്ക്കാൻ അനുയോജ്യമായ സമയം കണക്കാക്കുന്നു.</li>
+                <li><strong>Calm Heads-Up മുന്നറിയിപ്പുകൾ:</strong> വിശപ്പും ക്ഷീണവും മുൻ രീതികളും അനുസരിച്ച് പ്രയാസകരമായേക്കാവുന്ന സമയം മുൻകൂട്ടി അറിയിക്കുന്നു.</li>
+                <li><strong>Brainy സഹായ നിർദ്ദേശങ്ങൾ:</strong> കുട്ടിയുടെ സമീപകാല ദിനചര്യയ്ക്ക് അനുയോജ്യമായ പ്രായാനുസൃത ശാന്ത മാർഗ്ഗങ്ങൾ നൽകുന്നു.</li>
+                <li><strong>പരിചാരക ഏകോപനം:</strong> അവസാന ഭക്ഷണം, മരുന്ന്, ഉറക്കം എന്നിവയിൽ സഹ-രക്ഷിതാക്കളെയും പരിചാരകരെയും ഒരേ ധാരണയിൽ നിർത്തുന്നു.</li>
+            </ul>
+
+            <h2><span class="h2-number">4</span> ആർട്ടിഫിഷ്യൽ ഇന്റലിജൻസും Brainy AI സുരക്ഷയും</h2>
+            <p>സഹാനുഭൂതിയോടെയുള്ള സഹ-നിയന്ത്രണ മാർഗ്ഗനിർദ്ദേശങ്ങൾ നൽകുന്നതിനാണ് Brainy രൂപകൽപ്പന ചെയ്തിരിക്കുന്നത്:</p>
+            <ul>
+                <li><strong>രഹസ്യ സ്വഭാവമുള്ള പ്രോസസ്സിംഗ്:</strong> AI സന്ദേശങ്ങൾ സുരക്ഷിതവും എൻക്രിപ്റ്റ് ചെയ്തതുമായ ചാനലുകളിലൂടെയാണ് കൈമാറുന്നത്.</li>
+                <li><strong>പൊതു മോഡൽ പരിശീലനമില്ല:</strong> നിങ്ങളുടെ കുടുംബ സംഭാഷണങ്ങളോ ചിന്തകളോ ലോഗുകളോ <strong>ഒരിക്കലും</strong> പൊതു ജനറേറ്റീവ് AI മോഡലുകൾ പരിശീലിപ്പിക്കാൻ ഉപയോഗിക്കില്ല.</li>
+                <li><strong>ചികിത്സാ പരിധി:</strong> Brainy ഒരു വിദ്യാഭ്യാസ ക്ഷേമ സഹായിയാണ്; ഇത് വൈദ്യപരിശോധനയോ ക്ലിനിക്കൽ/മാനസിക ചികിത്സയോ നൽകുന്നില്ല.</li>
+            </ul>
+
+            <h2><span class="h2-number">5</span> കുടുംബ പങ്കിടലും സൂക്ഷ്മ അനുമതികളും</h2>
+            <p>സഹ-രക്ഷിതാക്കളെയും വിശ്വസ്തരായ പരിചാരകരെയും (മുത്തശ്ശിമാർ, ആയമാർ) പങ്കിട്ട ഇടത്തിലേക്ക് ക്ഷണിക്കാൻ Loving Brain സഹായിക്കുന്നു:</p>
+            <ul>
+                <li><strong>പങ്കിട്ട ദിനചര്യ ടൈംലൈൻ:</strong> സുഗമമായ കൈമാറ്റത്തിനായി പരിചാരകർക്ക് ഉറക്കം, ഭക്ഷണം, മരുന്ന് എന്നിവ കാണാം.</li>
+                <li><strong>സ്ഥിരമായ സ്വകാര്യത:</strong> നിങ്ങളുടെ സ്വകാര്യ ചിന്തകളോ വ്യക്തിഗത കുറിപ്പുകളോ ബില്ലിംഗ് വിവരങ്ങളോ പരിചാരകർക്ക് ഒരിക്കലും കാണാനാകില്ല.</li>
+                <li><strong>അനുമതി പിൻവലിക്കൽ:</strong> പ്രധാന അക്കൗണ്ട് ഉടമയ്ക്ക് ഫാമിലി മെനുവിലൂടെ എപ്പോൾ വേണമെങ്കിലും പ്രവേശനം പിൻവലിക്കാം.</li>
+            </ul>
+
+            <h2><span class="h2-number">6</span> കുട്ടികളുടെ സ്വകാര്യത (COPPA & GDPR-K പാലനം)</h2>
+            <p>മുതിർന്ന രക്ഷിതാക്കൾക്കും നിയമപരമായ സംരക്ഷകർക്കും മാത്രമാണ് Loving Brain രൂപകൽപ്പന ചെയ്തിരിക്കുന്നത്. 13 വയസ്സിൽ താഴെയുള്ള (അല്ലെങ്കിൽ EEA/UK-ൽ 16 വയസ്സിൽ താഴെ) കുട്ടികൾക്ക് നേരിട്ട് ഉപയോഗിക്കാനുള്ള ഇന്റർഫേസ് ഞങ്ങൾ നൽകുന്നില്ല.</p>
+            <p>രക്ഷാകർതൃ മാർഗ്ഗനിർദ്ദേശത്തിനായി മാതാപിതാക്കളോ നിയമപരമായ സംരക്ഷകരോ മാത്രമാണ് കുട്ടിയുടെ വിവരങ്ങൾ നൽകുന്നത്.</p>
+
+            <h2><span class="h2-number">7</span> ഓഫ്‌ലൈൻ-ആദ്യ രൂപകൽപ്പനയും സുരക്ഷയും</h2>
+            <p>ഇന്റർനെറ്റ് കുറവുള്ള ഇടങ്ങളിലും രക്ഷാകർതൃത്വം തുടരുന്നു:</p>
+            <ul>
+                <li><strong>പ്രാദേശിക ഓഫ്‌ലൈൻ സംഭരണം:</strong> ലോഗുകൾ ആദ്യം നിങ്ങളുടെ ഉപകരണത്തിൽ സംരക്ഷിക്കപ്പെടുകയും നെറ്റ്‌വർക്ക് ലഭിക്കുമ്പോൾ സുരക്ഷിതമായി ക്ലൗഡുമായി സമന്വയിപ്പിക്കുകയും ചെയ്യുന്നു.</li>
+                <li><strong>ട്രാൻസിറ്റ് എൻക്രിപ്ഷൻ:</strong> ഉപകരണത്തിനും സെർവറിനും ഇടയിലുള്ള എല്ലാ ഡാറ്റയും TLS 1.3 എൻക്രിപ്ഷനിലൂടെ സംരക്ഷിക്കപ്പെടുന്നു.</li>
+                <li><strong>സംഭരണ എൻക്രിപ്ഷൻ:</strong> കർശനമായ തിരിച്ചറിയൽ നിയന്ത്രണങ്ങളുള്ള എൻക്രിപ്റ്റ് ചെയ്ത ഡാറ്റാബേസുകളിലാണ് ക്ലൗഡ് ഡാറ്റ സൂക്ഷിക്കുന്നത്.</li>
+            </ul>
+
+            <div class="callout-box rights">
+                <div class="callout-icon">📋</div>
+                <div>
+                    <div class="callout-title">നിങ്ങളുടെ സ്വകാര്യതാ അവകാശങ്ങൾ</div>
+                    <div class="callout-body">Loving Brain ആപ്പിനുള്ളിൽ തന്നെ (പ്രൊഫൈൽ → സ്വകാര്യതയും ഡാറ്റയും) നിങ്ങളുടെ വിവരങ്ങളിൽ പൂർണ്ണ നിയന്ത്രണം ലഭ്യമാണ്.</div>
+                </div>
+            </div>
+
+            <h2><span class="h2-number">8</span> ഡാറ്റ എക്‌സ്‌പോർട്ടും സ്ഥിരമായ അക്കൗണ്ട് നീക്കംചെയ്യലും</h2>
+            <p>ആഗോള സ്വകാര്യതാ നിയമങ്ങൾ (GDPR, CCPA എന്നിവയുൾപ്പെടെ) പ്രകാരം:</p>
+            <ul>
+                <li><strong>എന്റെ ഡാറ്റ എക്‌സ്‌പോർട്ട് ചെയ്യുക:</strong> കുടുംബ ലോഗുകളുടെയും ദിനചര്യകളുടെയും വായിക്കാവുന്ന പകർപ്പ് എപ്പോൾ വേണമെങ്കിലും ഡൗൺലോഡ് ചെയ്യാം.</li>
+                <li><strong>സ്ഥിരമായ അക്കൗണ്ട് നീക്കംചെയ്യൽ:</strong> ആപ്പിനുള്ളിൽ തന്നെ നിങ്ങളുടെ അക്കൗണ്ട് സ്ഥിരമായി നീക്കം ചെയ്യാം. അങ്ങനെ ചെയ്യുമ്പോൾ ബന്ധിപ്പിച്ച എല്ലാ പരിചാരക പ്രവേശനവും കുട്ടിയുടെ പ്രൊഫൈലുകളും ലോഗുകളും ചാറ്റുകളും ഉടൻ പൂർണ്ണമായി നീക്കം ചെയ്യപ്പെടും.</li>
+            </ul>
+
+            <h2><span class="h2-number">9</span> നയം പുതുക്കലും ബന്ധപ്പെടേണ്ട വിവരങ്ങളും</h2>
+            <p>സേവനത്തിലെ മെച്ചപ്പെടുത്തലുകൾക്കനുസരിച്ച് ഈ നയം പുതുക്കാവുന്നതാണ്. പ്രധാന മാറ്റങ്ങൾ ഉണ്ടായാൽ ആപ്പിലോ രജിസ്റ്റർ ചെയ്ത ഇമെയിലിലോ മുൻകൂട്ടി അറിയിക്കും.</p>
+            <p>സംശയങ്ങൾക്കും ഡാറ്റാ അഭ്യർത്ഥനകൾക്കും ഞങ്ങളുടെ ഡാറ്റാ സംരക്ഷണ വിഭാഗവുമായി ബന്ധപ്പെടുക:</p>
+            <p style="font-weight: 600; color: var(--secondary);">
+                📧 <a href="mailto:support@lovingbrain.com" style="color: var(--secondary); text-decoration: underline;">support@lovingbrain.com</a>
+            </p>
+        </div>
+
+        <footer class="page-footer">
+            <div class="footer-links">
+                <a href="privacy_policy_ml.html" class="footer-link">സ്വകാര്യതാ നയം</a>
+                <span>•</span>
+                <a href="terms_and_conditions_ml.html" class="footer-link">ഉപയോഗ നിബന്ധനകൾ</a>
+                <span>•</span>
+                <a href="mailto:support@lovingbrain.com" class="footer-link">പിന്തുണാ ബന്ധം</a>
+            </div>
+            <p>© 2026 Loving Brain. എല്ലാ അവകാശങ്ങളും നിക്ഷിപ്തം. സഹാനുഭൂതിയോടെയുള്ള മനഃപൂർണ്ണ രക്ഷാകർതൃത്വം.</p>
+        </footer>
+    </div>
+</body>
+</html>
