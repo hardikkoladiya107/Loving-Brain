@@ -18,14 +18,22 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
 import 'package:loving_brain/ui/auth/register/register_screen.dart';
 import 'package:loving_brain/ui/auth/welcome/welcome_screen.dart';
+import 'package:loving_brain/ui/behaviour/behaviour_home_screen.dart';
+import 'package:loving_brain/ui/behaviour/bloc/behaviour_cubit.dart';
 import 'package:loving_brain/ui/calm_heads_up/bloc/calm_heads_up_cubit.dart';
 import 'package:loving_brain/ui/calm_heads_up/calm_heads_up_screen.dart';
 import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
+import 'package:loving_brain/ui/feeding/feeding_home_screen.dart';
 import 'package:loving_brain/ui/health/bloc/health_cubit.dart';
+import 'package:loving_brain/ui/health/health_home_screen.dart';
 import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
+import 'package:loving_brain/ui/journey/bloc/little_milestones_cubit.dart';
+import 'package:loving_brain/ui/journey/journey_screen.dart';
+import 'package:loving_brain/ui/journey/little_milestones_screen.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/parent_profile_screen.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
+import 'package:loving_brain/ui/programs/programs_screen.dart';
 import 'package:loving_brain/ui/sleep_details/bloc/sleep_details_cubit.dart';
 import 'package:loving_brain/ui/sleep_details/sleep_details_screen.dart';
 import 'package:loving_brain/ui/sleep_forecast/bloc/sleep_forecast_cubit.dart';
@@ -129,8 +137,12 @@ Future<Key> _pumpLocalizedWidget(
           BlocProvider<CalmHeadsUpCubit>(create: (_) => CalmHeadsUpCubit()),
           BlocProvider<ProgramsCubit>(create: (_) => ProgramsCubit()),
           BlocProvider<JourneyCubit>(create: (_) => JourneyCubit()),
+          BlocProvider<LittleMilestonesCubit>(
+            create: (_) => LittleMilestonesCubit(),
+          ),
           BlocProvider<FeedingCubit>(create: (_) => FeedingCubit()),
           BlocProvider<HealthCubit>(create: (_) => HealthCubit()),
+          BlocProvider<BehaviourCubit>(create: (_) => BehaviourCubit()),
         ],
         child: ScreenUtilInit(
           designSize: const Size(389, 844),
@@ -335,14 +347,17 @@ void main() {
           includeScaffold: false,
           child: const CalmHeadsUpScreen(),
         );
+        final String expectedGuideHeadline =
+            tr[LocaleKeys.generalGuideForChild]!.replaceAll(
+              '{childName}',
+              tr[LocaleKeys.yourChild]!,
+            );
+        expect(find.text(expectedGuideHeadline), findsOneWidget);
         expect(
-          find.text(tr[LocaleKeys.calmHeadsUpDefaultHeadline]!),
+          find.text(tr[LocaleKeys.notEnoughUpdatesReason]!),
           findsOneWidget,
         );
-        expect(
-          find.text(tr[LocaleKeys.calmHeadsUpDefaultReason]!),
-          findsOneWidget,
-        );
+        expect(find.text('A harder window may be more likely'), findsNothing);
 
         await _pumpLocalizedWidget(
           tester,
@@ -506,4 +521,81 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'Phase B/C hubs and detached context fallback render localized Malayalam',
+    (WidgetTester tester) async {
+      final Map<String, String> ml = _readLocaleJson('ml');
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: const FeedingHomeScreen(),
+      );
+      expect(find.text(ml[LocaleKeys.feedingTitle]!), findsOneWidget);
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: const HealthHomeScreen(),
+      );
+      expect(find.text(ml[LocaleKeys.healthTitle]!), findsOneWidget);
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: const BehaviourHomeScreen(),
+      );
+      expect(find.text(ml[LocaleKeys.behaviourTitle]!), findsOneWidget);
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: const ProgramsScreen(),
+      );
+      expect(find.text(ml[LocaleKeys.programsTabLabel]!), findsOneWidget);
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: const JourneyScreen(),
+      );
+      expect(find.text(ml[LocaleKeys.journeyTitle]!), findsOneWidget);
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: const LittleMilestonesScreen(),
+      );
+      expect(find.text(ml[LocaleKeys.littleMilestonesTitle]!), findsOneWidget);
+
+      // Verify detached BuildContext without EasyLocalizationProvider still
+      // resolves localized copy via AppLocale.trStatic instead of English fallback.
+      late BuildContext detachedCtx;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (BuildContext ctx) {
+              detachedCtx = ctx;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      expect(
+        AppLocale.tr(
+          detachedCtx,
+          LocaleKeys.welcomeHeadline,
+          'Understand patterns.',
+        ),
+        ml[LocaleKeys.welcomeHeadline],
+      );
+    },
+  );
 }
