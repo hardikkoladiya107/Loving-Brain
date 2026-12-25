@@ -306,6 +306,9 @@ exports.transcribeAudio = onCall(
       if (!buffer.length) {
         throw new HttpsError("invalid-argument", "Empty audio payload.");
       }
+      if (buffer.length > 8 * 1024 * 1024) {
+        throw new HttpsError("invalid-argument", "Audio payload too large.");
+      }
 
       const form = new FormData();
       form.append(
@@ -323,6 +326,8 @@ exports.transcribeAudio = onCall(
       );
 
       let response;
+      const controller = new AbortController();
+      const timeoutHandle = setTimeout(() => controller.abort(), 30000);
       try {
         response = await fetch(OPENAI_TRANSCRIBE_URL, {
           method: "POST",
@@ -330,10 +335,13 @@ exports.transcribeAudio = onCall(
             Authorization: `Bearer ${apiKey}`,
           },
           body: form,
+          signal: controller.signal,
         });
       } catch (err) {
         logger.error("OpenAI transcribe network error", err);
         throw new HttpsError("internal", "Failed to reach transcription.");
+      } finally {
+        clearTimeout(timeoutHandle);
       }
 
       if (!response.ok) {

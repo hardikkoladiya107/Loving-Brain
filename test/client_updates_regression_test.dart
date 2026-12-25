@@ -15,10 +15,12 @@ import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/ui/brainy_ai/bloc/brainy_voice_cubit.dart';
+import 'package:loving_brain/ui/brainy_ai/sheets/brainy_voice_sheet.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_state.dart';
 import 'package:loving_brain/ui/brainy_conversation/brainy_conversation_screen.dart';
@@ -37,6 +39,7 @@ import 'package:loving_brain/ui/programs/bloc/short_program_cubit.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/today_screen.dart';
 import 'package:loving_brain/ui/today_screen/widgets/doctor_intro_video_card.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -738,7 +741,143 @@ void main() {
         await photoCubit.close();
       },
     );
+
+    test(
+      'AiRepo.createResponse fails cleanly instead of sending Voice note placeholder when transcription fails',
+      () async {
+        final File missingAudio = File(
+          '/tmp/missing_voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
+        );
+        final ApiResultStatus res = await AiRepo.instance.createResponse(
+          conversationId: 'conv_voice_fail',
+          messageText: 'Voice note',
+          audioFile: missingAudio,
+          forceTranscribeAudio: true,
+        );
+        expect(res, isA<Error<dynamic>>());
+      },
+    );
+
+    test(
+      'BrainyConversationCubit clearDraft(sessionToken) only clears matching active session',
+      () async {
+        final BrainyConversationCubit cubit = BrainyConversationCubit();
+        final int oldToken = cubit.reserveSessionToken();
+        final int newToken = cubit.reserveSessionToken();
+        cubit.addSelectedImages(<String>['/tmp/sample.jpg']);
+        expect(cubit.state.selectedImagePaths, isNotEmpty);
+
+        // Stale route disposal must not wipe the newer session's draft.
+        cubit.clearDraft(sessionToken: oldToken);
+        expect(cubit.state.selectedImagePaths, isNotEmpty);
+
+        cubit.clearDraft(sessionToken: newToken);
+        expect(cubit.state.selectedImagePaths, isEmpty);
+        await cubit.close();
+      },
+    );
+
+    testWidgets(
+      'BrainyVoiceSheet shows Try again on mic failure and requires text when transcription fails',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final _StubBrainyVoiceCubit voiceCubit = _StubBrainyVoiceCubit();
+        voiceCubit.changeProps(
+          recordingFailed: true,
+          errorMessage: 'Microphone permission needed',
+        );
+
+        String? sentText;
+        bool? sentAutoSpeak;
+
+        await tester.pumpWidget(
+          BlocProvider<BrainyVoiceCubit>.value(
+            value: voiceCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: Scaffold(
+                  body: BrainyVoiceSheet(
+                    topic: 'Sleep',
+                    initialAutoSpeak: true,
+                    onSendVoiceQuestion:
+                        (
+                          File? file,
+                          String transcriptText,
+                          Duration duration,
+                          bool autoSpeakReply,
+                        ) {
+                          sentText = transcriptText;
+                          sentAutoSpeak = autoSpeakReply;
+                        },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Microphone unavailable'), findsOneWidget);
+        expect(find.widgetWithText(AppButton, 'Try again'), findsOneWidget);
+
+        // Transition to failed transcription awaiting review
+        final Directory tempDir = Directory.systemTemp.createTempSync(
+          'brainy_sheet_test_',
+        );
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+        final File fakeAudio = File('${tempDir.path}/clip.m4a')
+          ..writeAsBytesSync(<int>[1, 2, 3, 4]);
+
+        voiceCubit.changeProps(
+          recordingFailed: false,
+          isRecording: false,
+          isProcessing: false,
+          awaitingConfirm: true,
+          transcriptionFailed: true,
+          recordedFile: fakeAudio,
+          previewText: '',
+          errorMessage: 'Voice service is temporarily unavailable.',
+        );
+        await tester.pump();
+
+        expect(find.text('Could not transcribe audio'), findsOneWidget);
+        expect(find.widgetWithText(AppButton, 'Record again'), findsOneWidget);
+        final AppButton disabledAskBtn = tester.widget<AppButton>(
+          find.widgetWithText(AppButton, 'Ask Brainy'),
+        );
+        expect(disabledAskBtn.onTap, isNull);
+
+        // Typing question updates state and enables Ask Brainy
+        await tester.enterText(
+          find.byType(TextField),
+          'Why is he waking at 5 AM?',
+        );
+        await tester.pump();
+
+        expect(find.text('Ready to ask Brainy'), findsOneWidget);
+        final AppButton enabledAskBtn = tester.widget<AppButton>(
+          find.widgetWithText(AppButton, 'Ask Brainy'),
+        );
+        expect(enabledAskBtn.onTap, isNotNull);
+        enabledAskBtn.onTap!();
+        await tester.pump();
+
+        expect(sentText, equals('Why is he waking at 5 AM?'));
+        expect(sentAutoSpeak, isTrue);
+
+        await voiceCubit.close();
+      },
+    );
   });
+}
+
+class _StubBrainyVoiceCubit extends BrainyVoiceCubit {
+  @override
+  Future<void> init({String? topic, bool? initialAutoSpeak}) async {}
 }
 
 class _StubTodayCubit extends TodayCubit {

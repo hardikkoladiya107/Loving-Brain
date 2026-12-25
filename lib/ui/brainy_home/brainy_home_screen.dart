@@ -46,6 +46,19 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
     });
   }
 
+  void _syncVoiceRepliesPreference() {
+    if (!mounted) return;
+    final bool latest =
+        preferences.getBool(
+          SharedPreference.brainyVoiceOutputAutoSpeak,
+          defValue: false,
+        ) ??
+        false;
+    if (latest != _voiceRepliesEnabled) {
+      setState(() => _voiceRepliesEnabled = latest);
+    }
+  }
+
   Future<void> _toggleVoiceReplies() async {
     final bool next = !_voiceRepliesEnabled;
     setState(() => _voiceRepliesEnabled = next);
@@ -56,6 +69,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
   }
 
   Future<void> _openVoiceAskSheet(BuildContext context, String topic) async {
+    FocusScope.of(context).unfocus();
     final bool granted = await PermissionHelper.ensureMicrophonePermission(
       context,
     );
@@ -81,15 +95,24 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                 autoSpeakReply,
               );
               if (!context.mounted) return;
-              context.push(
+              final String draft = _textController.text.trim();
+              final String spoken = text.trim();
+              final String combined = draft.isNotEmpty && spoken.isNotEmpty
+                  ? '$draft $spoken'
+                  : (spoken.isNotEmpty ? spoken : draft);
+              if (combined.isEmpty && audioFile == null) return;
+              context.read<BrainyHomeCubit>().clearChatText();
+              _textController.clear();
+              await context.push(
                 RoutePaths.brainyConversation,
                 extra: <String, dynamic>{
                   'initialAudioFile': audioFile,
-                  'initialChat': text,
+                  'initialChat': combined,
                   'topic': topic,
                   'autoSpeak': autoSpeakReply,
                 },
               );
+              _syncVoiceRepliesPreference();
             },
       ),
     );
@@ -101,17 +124,17 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
     super.dispose();
   }
 
-  void _openConversation(
+  Future<void> _openConversation(
     BuildContext context, {
     required String initialChat,
     required String topic,
-  }) {
+  }) async {
     final String trimmed = initialChat.trim();
     if (trimmed.isEmpty) return;
     context.read<BrainyHomeCubit>().clearChatText();
     _textController.clear();
     FocusScope.of(context).unfocus();
-    context.push(
+    await context.push(
       RoutePaths.brainyConversation,
       extra: <String, dynamic>{
         'initialChat': trimmed,
@@ -119,6 +142,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
         'autoSpeak': _voiceRepliesEnabled,
       },
     );
+    _syncVoiceRepliesPreference();
   }
 
   Future<void> _showImageSourcePicker(
@@ -185,7 +209,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           imageQuality: 80,
                         );
                         if (picked != null && context.mounted) {
-                          context.push(
+                          await context.push(
                             RoutePaths.brainyConversation,
                             extra: <String, dynamic>{
                               'initialImagePaths': <String>[picked.path],
@@ -193,6 +217,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                               'autoSpeak': _voiceRepliesEnabled,
                             },
                           );
+                          _syncVoiceRepliesPreference();
                         }
                       } catch (_) {
                         if (context.mounted) {
@@ -281,7 +306,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           final List<String> paths = pickedList
                               .map((XFile e) => e.path)
                               .toList();
-                          context.push(
+                          await context.push(
                             RoutePaths.brainyConversation,
                             extra: <String, dynamic>{
                               'initialImagePaths': paths,
@@ -289,6 +314,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                               'autoSpeak': _voiceRepliesEnabled,
                             },
                           );
+                          _syncVoiceRepliesPreference();
                         }
                       } catch (_) {
                         if (context.mounted) {
@@ -729,14 +755,9 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
               child: Row(
                 children: <Widget>[
                   Expanded(
-                    child: GestureDetector(
-                      onTap: () =>
-                          _openVoiceAskSheet(context, state.selectedTopic),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                          vertical: 8.h,
-                        ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Ink(
                         decoration: BoxDecoration(
                           color: const Color(0xFFF3F1FD),
                           borderRadius: BorderRadius.circular(18.r),
@@ -744,43 +765,50 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             color: secondaryColor.withValues(alpha: 0.3),
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            Icon(
-                              Icons.mic_rounded,
-                              color: secondaryColor,
-                              size: 16.sp,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18.r),
+                          onTap: () =>
+                              _openVoiceAskSheet(context, state.selectedTopic),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10.w,
+                              vertical: 8.h,
                             ),
-                            5.spaceW,
-                            Flexible(
-                              child:
-                                  AppLocale.tr(
-                                    context,
-                                    LocaleKeys.askByVoice,
-                                    'Ask by voice',
-                                  ).appText(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: secondaryColor,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Icon(
+                                  Icons.mic_rounded,
+                                  color: secondaryColor,
+                                  size: 16.sp,
+                                ),
+                                5.spaceW,
+                                Flexible(
+                                  child:
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.askByVoice,
+                                        'Ask by voice',
+                                      ).appText(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: secondaryColor,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                   8.spaceW,
                   Expanded(
-                    child: GestureDetector(
-                      onTap: _toggleVoiceReplies,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                          vertical: 8.h,
-                        ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Ink(
                         decoration: BoxDecoration(
                           color: _voiceRepliesEnabled
                               ? secondaryColor
@@ -792,49 +820,59 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                                 : const Color(0xFFE6DFD8),
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            Icon(
-                              _voiceRepliesEnabled
-                                  ? Icons.volume_up_rounded
-                                  : Icons.volume_off_rounded,
-                              color: _voiceRepliesEnabled
-                                  ? Colors.white
-                                  : greyColor6,
-                              size: 16.sp,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18.r),
+                          onTap: _toggleVoiceReplies,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 10.w,
+                              vertical: 8.h,
                             ),
-                            5.spaceW,
-                            Flexible(
-                              child:
-                                  AppLocale.tr(
-                                    context,
-                                    LocaleKeys.voiceRepliesOnOffStatus,
-                                    'Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}',
-                                    namedArgs: <String, String>{
-                                      'status': _voiceRepliesEnabled
-                                          ? AppLocale.tr(
-                                              context,
-                                              LocaleKeys.voiceToggleOn,
-                                              'On',
-                                            )
-                                          : AppLocale.tr(
-                                              context,
-                                              LocaleKeys.voiceToggleOff,
-                                              'Off',
-                                            ),
-                                    },
-                                  ).appText(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: _voiceRepliesEnabled
-                                        ? Colors.white
-                                        : darkBlue,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Icon(
+                                  _voiceRepliesEnabled
+                                      ? Icons.volume_up_rounded
+                                      : Icons.volume_off_rounded,
+                                  color: _voiceRepliesEnabled
+                                      ? Colors.white
+                                      : greyColor6,
+                                  size: 16.sp,
+                                ),
+                                5.spaceW,
+                                Flexible(
+                                  child:
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys.voiceRepliesOnOffStatus,
+                                        'Voice replies: ${_voiceRepliesEnabled ? 'On' : 'Off'}',
+                                        namedArgs: <String, String>{
+                                          'status': _voiceRepliesEnabled
+                                              ? AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.voiceToggleOn,
+                                                  'On',
+                                                )
+                                              : AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.voiceToggleOff,
+                                                  'Off',
+                                                ),
+                                        },
+                                      ).appText(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: _voiceRepliesEnabled
+                                            ? Colors.white
+                                            : darkBlue,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

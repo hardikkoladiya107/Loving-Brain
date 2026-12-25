@@ -57,6 +57,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _imagePicker = ImagePicker();
   late BrainyConversationCubit _cubit;
+  int? _sessionToken;
   int _lastMessageCount = 0;
   bool _seenLatest = false;
   double? _olderAnchorExtent;
@@ -66,11 +67,12 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _cubit = context.read<BrainyConversationCubit>();
+    _sessionToken ??= _cubit.reserveSessionToken();
   }
 
   void _clearDraft() {
     _controller.clear();
-    _cubit.clearDraft();
+    _cubit.clearDraft(sessionToken: _sessionToken);
   }
 
   void _onBack() {
@@ -1014,11 +1016,18 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                             minWidth: 32.w,
                                             minHeight: 32.w,
                                           ),
-                                          onPressed: () =>
-                                              _showImageSourcePicker(context),
+                                          onPressed: state.isTyping
+                                              ? null
+                                              : () => _showImageSourcePicker(
+                                                  context,
+                                                ),
                                           icon: Icon(
                                             Icons.image_outlined,
-                                            color: greyColor4,
+                                            color: state.isTyping
+                                                ? greyColor4.withValues(
+                                                    alpha: 0.45,
+                                                  )
+                                                : greyColor4,
                                             size: 20.sp,
                                           ),
                                         ),
@@ -1034,70 +1043,91 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                             LocaleKeys.askByVoice,
                                             'Ask by voice',
                                           ),
-                                          onPressed: () async {
-                                            final BrainyConversationCubit
-                                            cubit = context
-                                                .read<
-                                                  BrainyConversationCubit
-                                                >();
-                                            await cubit.stopSpeaking();
-                                            if (!context.mounted) return;
-                                            final bool granted =
-                                                await PermissionHelper.ensureMicrophonePermission(
-                                                  context,
-                                                );
-                                            if (!granted || !context.mounted) {
-                                              return;
-                                            }
-
-                                            final bool initialSpeak =
-                                                cubit.state.voiceOutputEnabled;
-
-                                            showModalBottomSheet<void>(
-                                              context: context,
-                                              isScrollControlled: true,
-                                              backgroundColor:
-                                                  Colors.transparent,
-                                              builder: (_) => BrainyVoiceSheet(
-                                                topic: state.topic,
-                                                addsToMessage: false,
-                                                initialAutoSpeak: initialSpeak,
-                                                onSendVoiceQuestion:
-                                                    (
-                                                      File? audioFile,
-                                                      String transcriptText,
-                                                      Duration recordedDuration,
-                                                      bool autoSpeakReply,
-                                                    ) async {
-                                                      await cubit
-                                                          .setVoiceOutputEnabled(
-                                                            autoSpeakReply,
-                                                          );
-                                                      final String draft =
-                                                          _controller.text
-                                                              .trim();
-                                                      final String spoken =
-                                                          transcriptText.trim();
-                                                      final String combined =
-                                                          draft.isNotEmpty &&
-                                                              spoken.isNotEmpty
-                                                          ? '$draft $spoken'
-                                                          : (spoken.isNotEmpty
-                                                                ? spoken
-                                                                : draft);
-                                                      _controller.clear();
-                                                      await cubit.sendMessage(
-                                                        combined,
-                                                        audioFile: audioFile,
+                                          onPressed: state.isTyping
+                                              ? null
+                                              : () async {
+                                                  FocusScope.of(
+                                                    context,
+                                                  ).unfocus();
+                                                  final BrainyConversationCubit
+                                                  cubit = context
+                                                      .read<
+                                                        BrainyConversationCubit
+                                                      >();
+                                                  await cubit.stopSpeaking();
+                                                  if (!context.mounted) return;
+                                                  final bool granted =
+                                                      await PermissionHelper.ensureMicrophonePermission(
+                                                        context,
                                                       );
-                                                      _scrollToBottom();
-                                                    },
-                                              ),
-                                            );
-                                          },
+                                                  if (!granted ||
+                                                      !context.mounted) {
+                                                    return;
+                                                  }
+
+                                                  final bool initialSpeak =
+                                                      cubit
+                                                          .state
+                                                          .voiceOutputEnabled;
+
+                                                  showModalBottomSheet<void>(
+                                                    context: context,
+                                                    isScrollControlled: true,
+                                                    backgroundColor:
+                                                        Colors.transparent,
+                                                    builder: (_) => BrainyVoiceSheet(
+                                                      topic: state.topic,
+                                                      addsToMessage: false,
+                                                      initialAutoSpeak:
+                                                          initialSpeak,
+                                                      onSendVoiceQuestion:
+                                                          (
+                                                            File? audioFile,
+                                                            String
+                                                            transcriptText,
+                                                            Duration
+                                                            recordedDuration,
+                                                            bool autoSpeakReply,
+                                                          ) async {
+                                                            await cubit
+                                                                .setVoiceOutputEnabled(
+                                                                  autoSpeakReply,
+                                                                );
+                                                            final String draft =
+                                                                _controller.text
+                                                                    .trim();
+                                                            final String
+                                                            spoken =
+                                                                transcriptText
+                                                                    .trim();
+                                                            final String
+                                                            combined =
+                                                                draft.isNotEmpty &&
+                                                                    spoken
+                                                                        .isNotEmpty
+                                                                ? '$draft $spoken'
+                                                                : (spoken.isNotEmpty
+                                                                      ? spoken
+                                                                      : draft);
+                                                            _controller.clear();
+                                                            await cubit
+                                                                .sendMessage(
+                                                                  combined,
+                                                                  audioFile:
+                                                                      audioFile,
+                                                                );
+                                                            _scrollToBottom();
+                                                          },
+                                                    ),
+                                                  );
+                                                },
                                           icon: Icon(
                                             Icons.mic_rounded,
-                                            color: secondaryColor,
+                                            color: state.isTyping
+                                                ? secondaryColor.withValues(
+                                                    alpha: 0.45,
+                                                  )
+                                                : secondaryColor,
                                             size: 21.sp,
                                           ),
                                         ),

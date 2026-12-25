@@ -3756,4 +3756,13 @@ abstract class LocaleKeys {
   static const photoPromptHeadline = 'photoPromptHeadline';
   static const photoPromptSubtitle = 'photoPromptSubtitle';
   static const openFullConversationBtn = 'openFullConversationBtn';
+  static const voiceTranscriptionFailedHeadline =
+      'voiceTranscriptionFailedHeadline';
+  static const voiceNoSpeechDetectedHeadline = 'voiceNoSpeechDetectedHeadline';
+  static const voiceNoSpeechDetectedSubtitle = 'voiceNoSpeechDetectedSubtitle';
+  static const voiceRecordingTooShort = 'voiceRecordingTooShort';
+  static const voiceAudioTooLargeError = 'voiceAudioTooLargeError';
+  static const micPermissionDeniedSettings = 'micPermissionDeniedSettings';
+  static const brainyVoiceTranscribeFailedRetry =
+      'brainyVoiceTranscribeFailedRetry';
 }

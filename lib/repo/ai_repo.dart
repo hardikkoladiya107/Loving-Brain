@@ -94,6 +94,16 @@ class AiRepo {
           ),
         );
       }
+      if (bytes.length > 7 * 1024 * 1024) {
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.voiceAudioTooLargeError,
+              'That voice recording is too long. Please keep voice questions under 2 minutes.',
+            ),
+          ),
+        );
+      }
       final String extension = file.path.split('.').last.toLowerCase();
       final String mimeType = extension == 'wav'
           ? 'audio/wav'
@@ -250,6 +260,7 @@ class AiRepo {
     File? imageFile,
     List<File>? imageFiles,
     File? audioFile,
+    bool forceTranscribeAudio = false,
     List<Map<String, dynamic>>? history,
     String? systemPrompt,
   }) async {
@@ -257,10 +268,19 @@ class AiRepo {
       String finalText = messageText;
 
       final String cleanDraft = finalText.trim();
+      final String localizedVoicePlaceholder = AppLocale.trStatic(
+        LocaleKeys.chipVoiceNote,
+        'Voice note',
+      ).trim().toLowerCase();
+      final bool isPlaceholderText =
+          cleanDraft.isEmpty ||
+          cleanDraft.toLowerCase() == 'voice note' ||
+          cleanDraft.toLowerCase() == localizedVoicePlaceholder;
       final bool needsTranscription =
-          audioFile != null &&
-          (cleanDraft.isEmpty || cleanDraft.toLowerCase() == 'voice note');
+          audioFile != null && (forceTranscribeAudio || isPlaceholderText);
+      String? resolvedTranscript;
       if (needsTranscription) {
+        String? transcriptionErrMsg;
         final ApiResultStatus audioFileResponse = await transcribeAudio(
           file: audioFile,
         );
@@ -271,16 +291,33 @@ class AiRepo {
             );
             final String? transcribedText = transcribeModel.text;
             if (transcribedText != null && transcribedText.trim().isNotEmpty) {
-              if (cleanDraft.isEmpty ||
-                  cleanDraft.toLowerCase() == 'voice note') {
-                finalText = transcribedText.trim();
+              resolvedTranscript = transcribedText.trim();
+              if (isPlaceholderText) {
+                finalText = resolvedTranscript!;
               } else {
-                finalText +=
-                    '\n[Audio Transcription]: ${transcribedText.trim()}';
+                finalText += '\n[Audio Transcription]: $resolvedTranscript';
               }
             }
           },
+          error: (Exception err) {
+            transcriptionErrMsg = err
+                .toString()
+                .replaceAll('Exception: ', '')
+                .trim();
+          },
         );
+        if (resolvedTranscript == null && isPlaceholderText) {
+          return ApiResultStatus.error(
+            error: Exception(
+              transcriptionErrMsg != null && transcriptionErrMsg!.isNotEmpty
+                  ? transcriptionErrMsg!
+                  : AppLocale.trStatic(
+                      LocaleKeys.brainyVoiceTranscribeFailedRetry,
+                      'Could not transcribe your voice note right now. Please tap Try again or type your question.',
+                    ),
+            ),
+          );
+        }
       }
 
       final List<File> effectiveImages = <File>[];
@@ -357,6 +394,8 @@ class AiRepo {
           if (content.trim().isNotEmpty) {
             return ApiResultStatus.data(
               data: <String, dynamic>{
+                if (resolvedTranscript != null)
+                  'transcribedText': resolvedTranscript,
                 'output': <Map<String, dynamic>>[
                   <String, dynamic>{
                     'type': 'message',

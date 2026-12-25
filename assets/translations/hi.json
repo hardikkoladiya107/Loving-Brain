@@ -3499,5 +3499,12 @@
   "cameraAccessError": "कैमरा या फ़ोटो अभी नहीं खुल सके। कृपया सेटिंग्स में अनुमतियाँ जांचें।",
   "photoPromptHeadline": "अपनी फ़ोटो के बारे में Brainy से पूछें",
   "photoPromptSubtitle": "नीचे लिखें कि आप क्या समझना या जानना चाहते हैं।",
-  "openFullConversationBtn": "पूरी बातचीत खोलें"
+  "openFullConversationBtn": "पूरी बातचीत खोलें",
+  "voiceTranscriptionFailedHeadline": "ऑडियो ट्रांसक्राइब नहीं हो सका",
+  "voiceNoSpeechDetectedHeadline": "कोई आवाज़ समझ नहीं आई",
+  "voiceNoSpeechDetectedSubtitle": "माइक के पास स्पष्ट बोलकर 'फिर से रिकॉर्ड करें' दबाएँ, या नीचे अपना सवाल टाइप करें।",
+  "voiceRecordingTooShort": "यह रिकॉर्डिंग बहुत छोटी थी। कृपया अपना सवाल स्पष्ट बोलें या नीचे टाइप करें।",
+  "voiceAudioTooLargeError": "यह वॉइस रिकॉर्डिंग बहुत लंबी है। कृपया वॉइस प्रश्न 2 मिनट से कम रखें।",
+  "micPermissionDeniedSettings": "माइक्रोफ़ोन की अनुमति बंद है। Brainy से बात करने के लिए डिवाइस सेटिंग्स में माइक्रोफ़ोन चालू करें।",
+  "brainyVoiceTranscribeFailedRetry": "अभी आपका वॉइस नोट ट्रांसक्राइब नहीं हो सका। कृपया फिर प्रयास करें या अपना सवाल टाइप करें।"
 }

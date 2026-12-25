@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -54,16 +54,18 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   final TextEditingController _transcriptController = TextEditingController();
-  final Random _random = Random();
+  bool _submitted = false;
 
   @override
   void initState() {
     super.initState();
+    _submitted = false;
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 900),
+    )..repeat();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<BrainyVoiceCubit>().init(
         topic: widget.topic,
         initialAutoSpeak: widget.initialAutoSpeak,
@@ -89,11 +91,15 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
       },
       listener: (BuildContext context, BrainyVoiceState state) {
         if (state.isRecording) {
-          _controller.repeat(reverse: true);
+          if (!_controller.isAnimating) {
+            _controller.repeat();
+          }
         } else {
           _controller.stop();
         }
-        if (state.awaitingConfirm &&
+        if (!state.awaitingConfirm && _transcriptController.text.isNotEmpty) {
+          _transcriptController.clear();
+        } else if (state.awaitingConfirm &&
             _transcriptController.text != state.previewText) {
           _transcriptController.value = TextEditingValue(
             text: state.previewText,
@@ -108,7 +114,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
         return PopScope(
           canPop: true,
           onPopInvokedWithResult: (bool didPop, Object? _) {
-            if (didPop && (state.isRecording || state.isProcessing)) {
+            if (didPop && !_submitted) {
               cubit.cancelRecording();
             }
           },
@@ -116,9 +122,9 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
             padding: EdgeInsets.only(bottom: bottomInset),
             child: Container(
               width: double.infinity,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32.r)),
               ),
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 28.h),
@@ -130,7 +136,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                       height: 4.h,
                       decoration: BoxDecoration(
                         color: greyColor4,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(4.r),
                       ),
                     ),
                     24.spaceH,
@@ -139,26 +145,34 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                         shape: BoxShape.circle,
                         color: Color(0xFFFAF9FF),
                       ),
-                      padding: const EdgeInsets.all(10),
+                      padding: EdgeInsets.all(10.r),
                       child: Container(
                         decoration: const BoxDecoration(
                           shape: BoxShape.circle,
                           color: Color(0xFFF4F3FF),
                         ),
-                        padding: const EdgeInsets.all(10),
+                        padding: EdgeInsets.all(10.r),
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color(0xFFECEAFF),
+                            color: state.recordingFailed
+                                ? const Color(0xFFFFF4ED)
+                                : const Color(0xFFECEAFF),
                           ),
-                          padding: const EdgeInsets.all(16),
+                          padding: EdgeInsets.all(16.r),
                           child: Icon(
-                            state.awaitingConfirm
-                                ? Icons.check_rounded
+                            state.recordingFailed
+                                ? Icons.mic_off_rounded
+                                : state.awaitingConfirm
+                                ? (state.previewText.trim().isNotEmpty
+                                      ? Icons.check_rounded
+                                      : Icons.edit_note_rounded)
                                 : (state.isProcessing
                                       ? Icons.hourglass_top_rounded
                                       : Icons.mic_rounded),
-                            color: secondaryColor,
+                            color: state.recordingFailed
+                                ? const Color(0xFFB45309)
+                                : secondaryColor,
                             size: 42.sp,
                           ),
                         ),
@@ -183,7 +197,12 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                       padding: EdgeInsets.symmetric(horizontal: 12.w),
                       child: _subtitle(state).appText(
                         fontSize: 13.5,
-                        color: greyColor6,
+                        color:
+                            (state.recordingFailed ||
+                                (state.awaitingConfirm &&
+                                    state.previewText.trim().isEmpty))
+                            ? const Color(0xFFB45309)
+                            : greyColor6,
                         textAlign: TextAlign.center,
                         height: 1.4,
                       ),
@@ -298,7 +317,8 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                           ),
                         ),
                       ),
-                      if (state.errorMessage.trim().isNotEmpty) ...<Widget>[
+                      if (state.previewText.trim().isNotEmpty &&
+                          state.errorMessage.trim().isNotEmpty) ...<Widget>[
                         8.spaceH,
                         state.errorMessage.appText(
                           fontSize: 12,
@@ -329,6 +349,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                                 await cubit.retryRecording();
                                 return;
                               }
+                              _submitted = false;
                               await cubit.cancelRecording();
                               if (context.mounted) {
                                 Navigator.pop(context);
@@ -343,112 +364,148 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
                         ),
                         14.spaceW,
                         Expanded(
-                          child: AppButton(
-                            height: 48.h,
-                            title: _primaryTitle(state),
-                            onTap: state.isProcessing || state.recordingFailed
-                                ? null
-                                : () async {
-                                    if (!state.awaitingConfirm) {
-                                      final (
-                                        File? file,
-                                        String text,
-                                      ) = await cubit
-                                          .stopAndPrepareTranscript();
-                                      if (!context.mounted) return;
-                                      if ((file == null ||
-                                              !await file.exists()) &&
-                                          text.trim().isEmpty) {
-                                        if (!context.mounted) return;
-                                        showSnackBar(
-                                          message: AppLocale.tr(
-                                            context,
-                                            LocaleKeys.brainyNoAudioRecorded,
-                                            'No audio was recorded. Please speak and try again.',
-                                          ),
-                                          type: SnackBarType.ERROR,
-                                        );
-                                        return;
-                                      }
-                                      if (widget.addsToMessage &&
-                                          widget.onSendAudio != null &&
-                                          widget.onSendVoiceQuestion == null) {
-                                        if (!context.mounted) return;
+                          child: ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _transcriptController,
+                            builder: (BuildContext _, TextEditingValue textVal, Widget? _) {
+                              final bool needsTypedOrHeardText =
+                                  state.awaitingConfirm &&
+                                  !widget.addsToMessage &&
+                                  textVal.text.trim().isEmpty;
+                              final bool isDisabled =
+                                  state.isProcessing || needsTypedOrHeardText;
+                              return AppButton(
+                                height: 48.h,
+                                isLoading: state.isProcessing,
+                                title: _primaryTitle(state),
+                                onTap: isDisabled
+                                    ? null
+                                    : () async {
+                                        if (state.recordingFailed) {
+                                          await cubit.retryRecording();
+                                          return;
+                                        }
+                                        if (!state.awaitingConfirm) {
+                                          final (
+                                            File? file,
+                                            String text,
+                                          ) = await cubit
+                                              .stopAndPrepareTranscript();
+                                          if (!context.mounted) return;
+                                          if ((file == null ||
+                                                  !await file.exists()) &&
+                                              text.trim().isEmpty) {
+                                            if (!context.mounted) return;
+                                            showSnackBar(
+                                              message:
+                                                  cubit.state.errorMessage
+                                                      .trim()
+                                                      .isNotEmpty
+                                                  ? cubit.state.errorMessage
+                                                  : AppLocale.tr(
+                                                      context,
+                                                      LocaleKeys
+                                                          .brainyNoAudioRecorded,
+                                                      'No audio was recorded. Please speak and try again.',
+                                                    ),
+                                              type: SnackBarType.ERROR,
+                                            );
+                                            return;
+                                          }
+                                          if (widget.addsToMessage &&
+                                              widget.onSendAudio != null &&
+                                              widget.onSendVoiceQuestion ==
+                                                  null) {
+                                            if (!context.mounted) return;
+                                            final Duration recordedDuration =
+                                                Duration(
+                                                  seconds: cubit
+                                                      .state
+                                                      .elapsedSeconds,
+                                                );
+                                            _submitted = true;
+                                            Navigator.of(context).pop();
+                                            widget.onSendAudio!(
+                                              file,
+                                              text,
+                                              recordedDuration,
+                                            );
+                                          }
+                                          return;
+                                        }
+
+                                        final NavigatorState navigator =
+                                            Navigator.of(context);
+                                        final (File? file, String text) = cubit
+                                            .confirmPreparedNote();
+                                        final String resolvedText =
+                                            _transcriptController.text
+                                                .trim()
+                                                .isNotEmpty
+                                            ? _transcriptController.text.trim()
+                                            : text.trim();
+                                        final bool fileExists =
+                                            file != null && file.existsSync();
+                                        if (!fileExists &&
+                                            resolvedText.isEmpty) {
+                                          if (!context.mounted) return;
+                                          showSnackBar(
+                                            message: AppLocale.tr(
+                                              context,
+                                              LocaleKeys.brainyNoAudioRecorded,
+                                              'No audio was recorded. Please speak and try again.',
+                                            ),
+                                            type: SnackBarType.ERROR,
+                                          );
+                                          return;
+                                        }
+
                                         final Duration recordedDuration =
                                             Duration(
                                               seconds:
                                                   cubit.state.elapsedSeconds,
                                             );
-                                        Navigator.of(context).pop();
-                                        widget.onSendAudio!(
-                                          file,
-                                          text,
-                                          recordedDuration,
-                                        );
-                                      }
-                                      return;
-                                    }
-
-                                    final NavigatorState navigator =
-                                        Navigator.of(context);
-                                    final (File? file, String text) = cubit
-                                        .confirmPreparedNote();
-                                    final String resolvedText =
-                                        _transcriptController.text
-                                            .trim()
-                                            .isNotEmpty
-                                        ? _transcriptController.text.trim()
-                                        : text.trim();
-                                    if ((file == null ||
-                                            !await file.exists()) &&
-                                        resolvedText.isEmpty) {
-                                      if (!context.mounted) return;
-                                      showSnackBar(
-                                        message: AppLocale.tr(
-                                          context,
-                                          LocaleKeys.brainyNoAudioRecorded,
-                                          'No audio was recorded. Please speak and try again.',
-                                        ),
-                                        type: SnackBarType.ERROR,
-                                      );
-                                      return;
-                                    }
-
-                                    if (!context.mounted) return;
-                                    final Duration recordedDuration = Duration(
-                                      seconds: cubit.state.elapsedSeconds,
-                                    );
-                                    final bool autoSpeak =
-                                        cubit.state.autoSpeakReply;
-                                    navigator.pop();
-                                    if (widget.onSendVoiceQuestion != null) {
-                                      widget.onSendVoiceQuestion!(
-                                        file,
-                                        resolvedText,
-                                        recordedDuration,
-                                        autoSpeak,
-                                      );
-                                    } else if (widget.onSendAudio != null) {
-                                      widget.onSendAudio!(
-                                        file,
-                                        resolvedText,
-                                        recordedDuration,
-                                      );
-                                    } else {
-                                      context.push(
-                                        RoutePaths.brainyConversation,
-                                        extra: <String, dynamic>{
-                                          'initialChat': resolvedText,
-                                          'initialAudioFile': file,
-                                          'topic': widget.topic,
-                                          'autoSpeak': autoSpeak,
-                                        },
-                                      );
-                                    }
-                                  },
-                            backgroundColor: secondaryColor,
-                            textColor: Colors.white,
-                            padding: EdgeInsets.zero,
+                                        final bool autoSpeak =
+                                            cubit.state.autoSpeakReply;
+                                        _submitted = true;
+                                        if (navigator.canPop()) {
+                                          navigator.pop();
+                                        }
+                                        if (widget.onSendVoiceQuestion !=
+                                            null) {
+                                          widget.onSendVoiceQuestion!(
+                                            file,
+                                            resolvedText,
+                                            recordedDuration,
+                                            autoSpeak,
+                                          );
+                                        } else if (widget.onSendAudio != null) {
+                                          widget.onSendAudio!(
+                                            file,
+                                            resolvedText,
+                                            recordedDuration,
+                                          );
+                                        } else {
+                                          context.push(
+                                            RoutePaths.brainyConversation,
+                                            extra: <String, dynamic>{
+                                              'initialChat': resolvedText,
+                                              'initialAudioFile': file,
+                                              'topic': widget.topic,
+                                              'autoSpeak': autoSpeak,
+                                            },
+                                          );
+                                        }
+                                      },
+                                backgroundColor: isDisabled
+                                    ? secondaryColor.withValues(alpha: 0.4)
+                                    : secondaryColor,
+                                borderColor: isDisabled
+                                    ? secondaryColor.withValues(alpha: 0.4)
+                                    : secondaryColor,
+                                textColor: Colors.white,
+                                padding: EdgeInsets.zero,
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -468,18 +525,16 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
       return AnimatedBuilder(
         animation: _controller,
         builder: (BuildContext context, Widget? child) {
+          final double t = _controller.value * 2 * math.pi;
+          const List<double> baseHeights = <double>[18, 28, 40, 48, 40, 28, 18];
+          const List<double> swings = <double>[8, 12, 16, 14, 16, 12, 8];
           return Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              _buildEqBar(16.0 + _random.nextDouble() * 10),
-              _buildEqBar(24.0 + _random.nextDouble() * 20),
-              _buildEqBar(32.0 + _random.nextDouble() * 30),
-              _buildEqBar(42.0 + _random.nextDouble() * 24),
-              _buildEqBar(32.0 + _random.nextDouble() * 30),
-              _buildEqBar(24.0 + _random.nextDouble() * 20),
-              _buildEqBar(16.0 + _random.nextDouble() * 10),
-            ],
+            children: List<Widget>.generate(baseHeights.length, (int i) {
+              final double wave = (math.sin(t + (i * 0.7)) + 1) / 2;
+              return _buildEqBar((baseHeights[i] + swings[i] * wave).h);
+            }),
           );
         },
       );
@@ -517,6 +572,13 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
 
   String _headline(BrainyVoiceState state) {
     if (state.recordingFailed) {
+      if (state.recordingTooShort) {
+        return AppLocale.tr(
+          context,
+          LocaleKeys.voiceNoSpeechDetectedHeadline,
+          "Didn't catch any speech",
+        );
+      }
       return AppLocale.tr(
         context,
         LocaleKeys.microphoneUnavailable,
@@ -531,17 +593,25 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
       );
     }
     if (state.awaitingConfirm) {
-      return state.previewText.trim().isNotEmpty
-          ? AppLocale.tr(
-              context,
-              LocaleKeys.readyToAskBrainy,
-              'Ready to ask Brainy',
-            )
-          : AppLocale.tr(
-              context,
-              LocaleKeys.voiceQuestionReady,
-              'Voice question ready',
-            );
+      if (state.previewText.trim().isNotEmpty) {
+        return AppLocale.tr(
+          context,
+          LocaleKeys.readyToAskBrainy,
+          'Ready to ask Brainy',
+        );
+      }
+      if (state.transcriptionFailed) {
+        return AppLocale.tr(
+          context,
+          LocaleKeys.voiceTranscriptionFailedHeadline,
+          'Could not transcribe audio',
+        );
+      }
+      return AppLocale.tr(
+        context,
+        LocaleKeys.voiceNoSpeechDetectedHeadline,
+        "Didn't catch any speech",
+      );
     }
     return _clock(state.elapsedSeconds);
   }
@@ -564,11 +634,20 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
       );
     }
     if (state.awaitingConfirm) {
-      return AppLocale.tr(
-        context,
-        LocaleKeys.reviewOrEditHeard,
-        'Review or edit what Brainy heard, then send.',
-      );
+      if (state.previewText.trim().isNotEmpty) {
+        return AppLocale.tr(
+          context,
+          LocaleKeys.reviewOrEditHeard,
+          'Review or edit what Brainy heard, then send.',
+        );
+      }
+      return state.errorMessage.trim().isNotEmpty
+          ? state.errorMessage
+          : AppLocale.tr(
+              context,
+              LocaleKeys.voiceNoSpeechDetectedSubtitle,
+              'Speak closer to the microphone and tap Record again, or type your question below.',
+            );
     }
     return AppLocale.tr(
       context,
@@ -578,6 +657,9 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
   }
 
   String _primaryTitle(BrainyVoiceState state) {
+    if (state.recordingFailed) {
+      return AppLocale.tr(context, LocaleKeys.tryAgainAction, 'Try again');
+    }
     if (state.isProcessing) {
       return AppLocale.tr(
         context,
@@ -609,7 +691,7 @@ class _BrainyVoiceSheetState extends State<BrainyVoiceSheet>
       margin: EdgeInsets.symmetric(horizontal: 4.w),
       decoration: BoxDecoration(
         color: secondaryColor,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(4.r),
       ),
     );
   }

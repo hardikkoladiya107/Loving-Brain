@@ -3499,5 +3499,12 @@
   "cameraAccessError": "Could not open camera or photos right now. Check app permissions in Settings.",
   "photoPromptHeadline": "Ask Brainy about your photo",
   "photoPromptSubtitle": "Add a short note below about what you would like help noticing or understanding.",
-  "openFullConversationBtn": "Open full conversation"
+  "openFullConversationBtn": "Open full conversation",
+  "voiceTranscriptionFailedHeadline": "Could not transcribe audio",
+  "voiceNoSpeechDetectedHeadline": "Didn't catch any speech",
+  "voiceNoSpeechDetectedSubtitle": "Speak closer to the microphone and tap Record again, or type your question below.",
+  "voiceRecordingTooShort": "That recording was too brief. Hold and speak your question clearly, or type it below.",
+  "voiceAudioTooLargeError": "That voice recording is too long. Please keep voice questions under 2 minutes.",
+  "micPermissionDeniedSettings": "Microphone access is turned off. Enable Microphone in device Settings to talk to Brainy.",
+  "brainyVoiceTranscribeFailedRetry": "Could not transcribe your voice note right now. Please tap Try again or type your question."
 }

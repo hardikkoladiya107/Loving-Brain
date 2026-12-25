@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/widget/action_consent_screen.dart';
 
 import 'bloc/microphone_permission_cubit.dart';
@@ -82,6 +83,16 @@ class _MicrophonePermissionScreenState
             final bool granted = await context
                 .read<MicrophonePermissionCubit>()
                 .grantPermission();
+            if (!granted && context.mounted) {
+              showSnackBar(
+                message: AppLocale.tr(
+                  context,
+                  LocaleKeys.micPermissionDeniedSettings,
+                  'Microphone access is turned off. Enable Microphone in device Settings to talk to Brainy.',
+                ),
+                type: SnackBarType.ERROR,
+              );
+            }
             if (context.mounted) {
               Navigator.of(context).pop(granted);
             }

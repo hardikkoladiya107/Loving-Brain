@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:record/record.dart';
 
@@ -37,8 +38,13 @@ class MicrophonePermissionCubit extends Cubit<MicrophonePermissionState> {
       await recorder.dispose();
       changeProps(isGranted: granted);
       return granted;
-    } catch (_) {
+    } on MissingPluginException {
+      // Headless widget/unit tests execute without a native recorder channel.
+      changeProps(isGranted: true);
       return true;
+    } catch (_) {
+      changeProps(isGranted: false);
+      return false;
     }
   }
 }
