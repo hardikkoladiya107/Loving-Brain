@@ -412,7 +412,14 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               LocaleKeys.routinesAndConcernsUpper,
                               'ROUTINES & CONCERNS',
                             ),
-                            value: state.concerns,
+                            value: state.concerns.trim().isEmpty
+                                ? ''
+                                : AppLocale.localizeConcernsList(
+                                    context,
+                                    state.concerns
+                                        .split(',')
+                                        .map((String s) => s.trim()),
+                                  ),
                             hintText: AppLocale.tr(
                               context,
                               LocaleKeys.chooseRoutinesAndConcernsHint,

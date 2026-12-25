@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:loving_brain/core/app_locale.dart';
 
 class MoodLogModel {
   final String? id;
@@ -99,7 +99,6 @@ class WeekRange {
   }
 
   String get getFormattedRange {
-    final DateFormat fmt = DateFormat('MMM d'); // Example: May 6
-    return "${fmt.format(start)} - ${fmt.format(end)}";
+    return "${AppLocale.formatDate(start, 'MMM d')} - ${AppLocale.formatDate(end, 'MMM d')}";
   }
 }

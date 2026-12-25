@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -202,7 +201,7 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
             LocaleKeys.followUpReminderLabel,
             'Follow-up reminder',
           );
-          visitText = '${DateFormat('d MMM').format(booked)} · $followUp';
+          visitText = '${AppLocale.formatDate(booked, 'd MMM')} · $followUp';
           visitBadge = AppLocale.trStatic(
             LocaleKeys.sharedStatusLabel,
             'Shared',
@@ -216,8 +215,12 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
               firstOpen.effectiveConfirmedAppointment ??
               firstOpen.recommendedWindowStart;
           if (target != null) {
+            final String stageLabel = AppLocale.localizeCareStageLabel(
+              firstOpen.resolvedStageId,
+              firstOpen.displayLabel,
+            );
             visitText =
-                '${DateFormat('d MMM').format(target)} · ${firstOpen.displayLabel}';
+                '${AppLocale.formatDate(target, 'd MMM')} · $stageLabel';
             visitBadge = AppLocale.trStatic(
               LocaleKeys.sharedStatusLabel,
               'Shared',

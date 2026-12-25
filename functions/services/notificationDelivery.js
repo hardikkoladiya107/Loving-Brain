@@ -4,6 +4,7 @@
  */
 
 const admin = require("firebase-admin");
+const {resolveUserLocale} = require("../utils/localization");
 
 const DEFAULT_PREFS = {
   sleepReminders: true,
@@ -460,7 +461,12 @@ async function selectDeliverableTokens(docs, kind, now) {
     const claimed = await claimDailySlot(doc.ref, data, decision);
     if (!claimed) continue;
     seen.add(token);
-    deliveries.push({token, ref: doc.ref, decision});
+    deliveries.push({
+      token,
+      ref: doc.ref,
+      decision,
+      locale: resolveUserLocale(data),
+    });
   }
   return deliveries;
 }

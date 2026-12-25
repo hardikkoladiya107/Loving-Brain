@@ -12,6 +12,7 @@ const {
   releaseDailySlot,
 } = require("./notificationDelivery");
 const {buildBrevoInvitationBody} = require("../utils/emailTemplate");
+const {resolveUserLocale, getPushCopy} = require("../utils/localization");
 const {
   normalizeInviteCode,
   isShortPartnerCode,
@@ -304,6 +305,7 @@ async function createCoParentInvitation(db, params) {
     childIds,
     fromParentName,
     permissions = null,
+    language = "",
   } = params;
   const targetIsEmail = isEmailRecipient(toEmail);
   const cleanRecipient = targetIsEmail ?
@@ -417,6 +419,10 @@ async function createCoParentInvitation(db, params) {
     childNames.length > 0 ? childNames.join(" & ") : "your child";
 
   let emailSent = false;
+  const invitationLocale =
+    (typeof language === "string" && language.trim()) ?
+      resolveUserLocale(invitee ? invitee.data : null, language) :
+      resolveUserLocale(invitee ? invitee.data : fromUser);
   if (targetIsEmail) {
     const apiKey = process.env.BREVO_API_KEY;
     if (apiKey) {
@@ -435,6 +441,7 @@ async function createCoParentInvitation(db, params) {
             childrenNames,
             invitationId,
             invitationLink,
+            language: invitationLocale,
             sender: {name: SENDER_NAME, email: SENDER_EMAIL},
           })),
         });
@@ -482,10 +489,15 @@ async function createCoParentInvitation(db, params) {
       await claimDailySlot(userRef, invitee.data, decision) :
       false;
     if (token && decision.allow && claimed) {
+      const pushCopy = getPushCopy(
+          "co_parent_invitation",
+          resolveUserLocale(invitee.data, invitationLocale),
+          {fromName: displayName, childrenNames},
+      );
       const result = await sendNotification(
           token,
-          "Co-parent invitation",
-          `${displayName} invited you to care for ${childrenNames}`,
+          pushCopy.title,
+          pushCopy.body,
           {
             type: "co_parent_invitation",
             invitationId,

@@ -1,4 +1,4 @@
-import 'package:easy_localization/easy_localization.dart';
+import '../../core/app_locale.dart';
 import '../../generated/locale_keys.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,7 +38,11 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
           context.pop();
           await Future<void>.delayed(const Duration(milliseconds: 80));
           await showSnackBar(
-            message: LocaleKeys.helpFlowSuccessMessage.tr(),
+            message: AppLocale.tr(
+              context,
+              LocaleKeys.helpFlowSuccessMessage,
+              'Great job — your response helped.',
+            ),
             type: SnackBarType.SUCCESS,
           );
           return;
@@ -60,11 +64,12 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
             elevation: 0,
             backgroundColor: Colors.transparent,
             foregroundColor: const Color(0xFF2F2A44),
-            title: LocaleKeys.guidance.tr().appText(
-              fontWeight: FontWeight.w900,
-              fontSize: 18,
-              color: const Color(0xFF2F2A44),
-            ),
+            title: AppLocale.tr(context, LocaleKeys.guidance, 'Guidance')
+                .appText(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 18,
+                  color: const Color(0xFF2F2A44),
+                ),
           ),
           body: SafeArea(
             child: Padding(
@@ -146,7 +151,11 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
                             ),
                             if (state.showEscalationHint) ...<Widget>[
                               12.spaceH,
-                              LocaleKeys.helpFlowEscalationHint.tr().appText(
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.helpFlowEscalationHint,
+                                'It may be worth calling your health nurse or doctor.',
+                              ).appText(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
                                 color: const Color(0xFFAB2D55),
@@ -169,11 +178,16 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
                         color: const Color(0xFF2DBE6C),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child: LocaleKeys.thisHelped.tr().appText(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 15,
-                        color: Colors.white,
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.thisHelped,
+                            'This helped',
+                          ).appText(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                            color: Colors.white,
+                          ),
                     ),
                   ),
                   10.spaceH,
@@ -188,11 +202,16 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
                         color: const Color(0xFFE9E9EE),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child: LocaleKeys.stillNotWorking.tr().appText(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 15,
-                        color: const Color(0xFF50505D),
-                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.stillNotWorking,
+                            'Still not working',
+                          ).appText(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                            color: const Color(0xFF50505D),
+                          ),
                     ),
                   ),
                   14.spaceH,

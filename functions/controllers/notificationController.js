@@ -24,6 +24,7 @@ const {
   verifyCloudTasksRequest,
   verifyAdminHttpRequest,
 } = require("../utils/requestAuth");
+const {getPushCopy} = require("../utils/localization");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -33,28 +34,31 @@ const db = admin.firestore();
  * @param {string} description - Optional routine description from payload.
  * @return {{title: string, body: string}}
  */
-function getRoutineNotificationCopy(description) {
-  const copy = NOTIFICATION_COPY.ROUTINE;
-  const title = copy.TITLE;
+function getRoutineNotificationCopy(description, language = "en") {
+  const localized = getPushCopy("routine", language, {
+    description: (description || "").trim().slice(0, 80),
+  });
+  const title = localized.title || NOTIFICATION_COPY.ROUTINE.TITLE;
   const body = (description && description.trim()) ?
-      copy.BODY_WITH_DESCRIPTION.replace("{{description}}",
-          description.trim().slice(0, 80)) :
-      copy.BODY;
+      localized.bodyWithDesc :
+      localized.body;
   return {title, body};
 }
 
 /**
  * Builds notification title/body for shared event.
  * @param {string} eventTitle - Optional event title from Firestore.
+ * @param {string} [language] - Target BCP-47 locale code.
  * @return {{title: string, body: string}}
  */
-function getSharedEventNotificationCopy(eventTitle) {
-  const copy = NOTIFICATION_COPY.SHARED_EVENT;
-  const title = copy.TITLE;
+function getSharedEventNotificationCopy(eventTitle, language = "en") {
+  const localized = getPushCopy("shared_event", language, {
+    title: (eventTitle || "").trim().slice(0, 80),
+  });
+  const title = localized.title || NOTIFICATION_COPY.SHARED_EVENT.TITLE;
   const body = (eventTitle && eventTitle.trim()) ?
-      copy.BODY_WITH_TITLE.replace(
-          "{{title}}", eventTitle.trim().slice(0, 80)) :
-      copy.BODY;
+      localized.bodyWithTitle :
+      localized.body;
   return {title, body};
 }
 
@@ -155,12 +159,8 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
       );
 
       if (deliveries.length > 0) {
-        const {title, body: notificationBody} =
-          getRoutineNotificationCopy(description);
-        await sendMulticastBatched(
-            deliveries,
-            title,
-            notificationBody,
+        await sendMulticastByLocale(deliveries, (locale) =>
+          getRoutineNotificationCopy(description, locale),
         );
       }
     } else if (type === "shared_event") {
@@ -201,12 +201,8 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
       );
       if (deliveries.length > 0) {
         const eventTitle = eventData.title || "";
-        const {title, body: notificationBody} =
-          getSharedEventNotificationCopy(eventTitle);
-        await sendMulticastBatched(
-            deliveries,
-            title,
-            notificationBody,
+        await sendMulticastByLocale(deliveries, (locale) =>
+          getSharedEventNotificationCopy(eventTitle, locale),
         );
       }
     }
@@ -217,6 +213,19 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
     return res.status(500).send(error.message || "Internal error");
   }
 });
+
+async function sendMulticastByLocale(deliveries, copyForLocale) {
+  const byLocale = new Map();
+  for (const item of deliveries) {
+    const loc = item.locale || "en";
+    if (!byLocale.has(loc)) byLocale.set(loc, []);
+    byLocale.get(loc).push(item);
+  }
+  for (const [locale, items] of byLocale.entries()) {
+    const {title, body} = copyForLocale(locale);
+    await sendMulticastBatched(items, title, body);
+  }
+}
 
 /**
  * Sends reserved deliveries in batches of FCM_MULTICAST_LIMIT.
@@ -258,9 +267,9 @@ exports.sendNotificationToAll = onRequest(async (req, res) => {
   try {
     // Accept custom title/body from POST body; fall back to announcement defaults
     const {title: reqTitle, body: reqBody} = req.body || {};
-    const {TITLE: defaultTitle, BODY: defaultBody} = NOTIFICATION_COPY.ANNOUNCEMENT;
-    const title = (reqTitle && reqTitle.trim()) ? reqTitle.trim() : defaultTitle;
-    const body = (reqBody && reqBody.trim()) ? reqBody.trim() : defaultBody;
+    const customTitle = (reqTitle && reqTitle.trim()) ? reqTitle.trim() : "";
+    const customBody = (reqBody && reqBody.trim()) ? reqBody.trim() : "";
+    const hasCustomCopy = !!(customTitle && customBody);
 
     // Send to users with an FCM token unless they explicitly disabled push
     // (selectDeliverableTokens -> evaluateDelivery checks is_notification === false).
@@ -282,7 +291,13 @@ exports.sendNotificationToAll = onRequest(async (req, res) => {
       });
     }
 
-    await sendMulticastBatched(deliveries, title, body);
+    if (hasCustomCopy) {
+      await sendMulticastBatched(deliveries, customTitle, customBody);
+    } else {
+      await sendMulticastByLocale(deliveries, (locale) =>
+        getPushCopy("announcement", locale),
+      );
+    }
     logger.info(`Broadcast notification sent to ${deliveries.length} users.`);
 
     return res.status(200).send({

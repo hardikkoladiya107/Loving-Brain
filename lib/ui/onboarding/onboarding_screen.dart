@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -248,7 +247,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
 
     if (picked != null) {
-      final String formatted = DateFormat('dd / MM / yyyy').format(picked);
+      final String formatted = AppLocale.formatDate(
+        picked,
+        'dd / MM / yyyy',
+        context: context,
+      );
       cubit.updateChildDob(formattedDate: formatted, dob: picked);
     }
   }

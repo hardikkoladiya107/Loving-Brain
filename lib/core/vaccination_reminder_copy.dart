@@ -10,6 +10,17 @@ import 'package:loving_brain/model/care_partner_models.dart';
 class VaccinationReminderCopy {
   VaccinationReminderCopy._();
 
+  static String _stageLabel(ChildCareEventModel event) {
+    return AppLocale.localizeCareStageLabel(
+      event.resolvedStageId,
+      event.displayLabel,
+    );
+  }
+
+  static String _doseLabel(RoutineVaccineItemModel item) {
+    return AppLocale.localizeVaccineName(item.doseId, item.displayName);
+  }
+
   static String titleForEvent({
     required ChildCareEventModel event,
     required String childName,
@@ -17,19 +28,20 @@ class VaccinationReminderCopy {
     final String safeName = childName.trim().isNotEmpty
         ? childName.trim()
         : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
+    final String stageLabel = _stageLabel(event);
 
     if (event.isFullyDone) {
       return AppLocale.trStatic(
         LocaleKeys.vaccEventCompleted,
-        '${event.displayLabel} completed',
-        namedArgs: <String, String>{'label': event.displayLabel},
+        '$stageLabel completed',
+        namedArgs: <String, String>{'label': stageLabel},
       );
     }
 
     if (event.isPartiallyComplete) {
       final int openCount = event.openDoses.length;
       if (openCount == 1) {
-        final String dose = event.openDoses.first.displayName;
+        final String dose = _doseLabel(event.openDoses.first);
         return AppLocale.trStatic(
           LocaleKeys.vaccVisitAttendedOneOpen,
           'Visit attended · $dose open',
@@ -120,10 +132,11 @@ class VaccinationReminderCopy {
           'Did you attend this clinic visit?',
         );
       case CareEventStatus.completed:
+        final String stageLabel = _stageLabel(event);
         return AppLocale.trStatic(
           LocaleKeys.vaccEventCompleted,
-          '${event.displayLabel} completed',
-          namedArgs: <String, String>{'label': event.displayLabel},
+          '$stageLabel completed',
+          namedArgs: <String, String>{'label': stageLabel},
         );
     }
   }
@@ -132,6 +145,7 @@ class VaccinationReminderCopy {
     required ChildCareEventModel event,
     ClinicPartnerModel? clinic,
   }) {
+    final String stageLabel = _stageLabel(event);
     final String clinicLine = clinic != null
         ? AppLocale.trStatic(
             LocaleKeys.vaccWithClinic,
@@ -158,9 +172,7 @@ class VaccinationReminderCopy {
     }
 
     if (event.isPartiallyComplete) {
-      final List<String> openNames = event.openDoses
-          .map((RoutineVaccineItemModel item) => item.displayName)
-          .toList();
+      final List<String> openNames = event.openDoses.map(_doseLabel).toList();
       final String doseList = openNames.isNotEmpty
           ? AppLocale.trStatic(
               LocaleKeys.vaccOpenDeferredList,
@@ -198,9 +210,9 @@ class VaccinationReminderCopy {
         final String formatted = AppLocale.formatDate(appt, 'EEE, d MMM yyyy');
         return AppLocale.trStatic(
           LocaleKeys.vaccBookedConfirmedSub,
-          '${event.displayLabel}$clinicLine · Confirmed for $formatted.',
+          '$stageLabel$clinicLine · Confirmed for $formatted.',
           namedArgs: <String, String>{
-            'label': event.displayLabel,
+            'label': stageLabel,
             'clinic': clinicLine,
             'date': formatted,
           },
@@ -208,11 +220,8 @@ class VaccinationReminderCopy {
       }
       return AppLocale.trStatic(
         LocaleKeys.vaccBookedAddDateSub,
-        '${event.displayLabel}$clinicLine. Add an exact date if you have one.',
-        namedArgs: <String, String>{
-          'label': event.displayLabel,
-          'clinic': clinicLine,
-        },
+        '$stageLabel$clinicLine. Add an exact date if you have one.',
+        namedArgs: <String, String>{'label': stageLabel, 'clinic': clinicLine},
       );
     }
 
@@ -225,9 +234,9 @@ class VaccinationReminderCopy {
         );
         return AppLocale.trStatic(
           LocaleKeys.vaccRescheduledFollowupSub,
-          '${event.displayLabel} follow-up confirmed for $followup$clinicLine.',
+          '$stageLabel follow-up confirmed for $followup$clinicLine.',
           namedArgs: <String, String>{
-            'label': event.displayLabel,
+            'label': stageLabel,
             'followup': followup,
             'clinic': clinicLine,
           },
@@ -235,19 +244,16 @@ class VaccinationReminderCopy {
       }
       return AppLocale.trStatic(
         LocaleKeys.vaccSavedForLaterSub,
-        '${event.displayLabel} is saved for later$clinicLine. Enter a follow-up date once confirmed by your clinic.',
-        namedArgs: <String, String>{
-          'label': event.displayLabel,
-          'clinic': clinicLine,
-        },
+        '$stageLabel is saved for later$clinicLine. Enter a follow-up date once confirmed by your clinic.',
+        namedArgs: <String, String>{'label': stageLabel, 'clinic': clinicLine},
       );
     }
 
     if (event.needsPostVisitPrompt()) {
       return AppLocale.trStatic(
         LocaleKeys.vaccWindowPassedSub,
-        '${event.displayLabel} window has passed. Let us know if you attended so you can record which doses were given or deferred.',
-        namedArgs: <String, String>{'label': event.displayLabel},
+        '$stageLabel window has passed. Let us know if you attended so you can record which doses were given or deferred.',
+        namedArgs: <String, String>{'label': stageLabel},
       );
     }
 
@@ -255,18 +261,18 @@ class VaccinationReminderCopy {
       case CareEventStatus.upcoming:
         return AppLocale.trStatic(
           LocaleKeys.vaccMayBeDueSub,
-          '${event.displayLabel} may be due around this stage$clinicLine.',
+          '$stageLabel may be due around this stage$clinicLine.',
           namedArgs: <String, String>{
-            'label': event.displayLabel,
+            'label': stageLabel,
             'clinic': clinicLine,
           },
         );
       case CareEventStatus.dueSoon:
         return AppLocale.trStatic(
           LocaleKeys.vaccMayBeDueCheckSub,
-          '${event.displayLabel} may be due around this stage$clinicLine. Check your schedule or confirm when convenient.',
+          '$stageLabel may be due around this stage$clinicLine. Check your schedule or confirm when convenient.',
           namedArgs: <String, String>{
-            'label': event.displayLabel,
+            'label': stageLabel,
             'clinic': clinicLine,
           },
         );
@@ -274,7 +280,7 @@ class VaccinationReminderCopy {
       case CareEventStatus.postponed:
       case CareEventStatus.unknown:
       case CareEventStatus.completed:
-        return '${event.displayLabel}$clinicLine.';
+        return '$stageLabel$clinicLine.';
     }
   }
 }

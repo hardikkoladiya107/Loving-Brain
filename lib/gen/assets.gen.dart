@@ -43,34 +43,12 @@ class $AssetsHtmlGen {
 class $AssetsIconsGen {
   const $AssetsIconsGen();
 
-  /// File path: assets/icons/ic_back_icon.png
-  AssetGenImage get icBackIcon =>
-      const AssetGenImage('assets/icons/ic_back_icon.png');
-
   /// File path: assets/icons/ic_best_day_ever.png
   AssetGenImage get icBestDayEver =>
       const AssetGenImage('assets/icons/ic_best_day_ever.png');
 
-  /// File path: assets/icons/ic_brain_ai.png
-  AssetGenImage get icBrainAi =>
-      const AssetGenImage('assets/icons/ic_brain_ai.png');
-
-  /// File path: assets/icons/ic_email_prefix_icon.png
-  AssetGenImage get icEmailPrefixIcon =>
-      const AssetGenImage('assets/icons/ic_email_prefix_icon.png');
-
-  /// File path: assets/icons/ic_password_prefix_icon.png
-  AssetGenImage get icPasswordPrefixIcon =>
-      const AssetGenImage('assets/icons/ic_password_prefix_icon.png');
-
   /// List of all assets
-  List<AssetGenImage> get values => [
-    icBackIcon,
-    icBestDayEver,
-    icBrainAi,
-    icEmailPrefixIcon,
-    icPasswordPrefixIcon,
-  ];
+  List<AssetGenImage> get values => [icBestDayEver];
 }
 
 class $AssetsImagesGen {
@@ -156,24 +134,9 @@ class $AssetsV2IconsGen {
   SvgGenImage get icBrainy =>
       const SvgGenImage('assets/v2/icons/ic_brainy.svg');
 
-  /// File path: assets/v2/icons/ic_calmer_tantrums.png
-  AssetGenImage get icCalmerTantrums =>
-      const AssetGenImage('assets/v2/icons/ic_calmer_tantrums.png');
-
-  /// File path: assets/v2/icons/ic_child.png
-  AssetGenImage get icChild =>
-      const AssetGenImage('assets/v2/icons/ic_child.png');
-
-  /// File path: assets/v2/icons/ic_clock.svg
-  SvgGenImage get icClock => const SvgGenImage('assets/v2/icons/ic_clock.svg');
-
   /// File path: assets/v2/icons/ic_contact_support.png
   AssetGenImage get icContactSupport =>
       const AssetGenImage('assets/v2/icons/ic_contact_support.png');
-
-  /// File path: assets/v2/icons/ic_easier_bedtimes.png
-  AssetGenImage get icEasierBedtimes =>
-      const AssetGenImage('assets/v2/icons/ic_easier_bedtimes.png');
 
   /// File path: assets/v2/icons/ic_edit_field.png
   AssetGenImage get icEditField =>
@@ -190,9 +153,6 @@ class $AssetsV2IconsGen {
   /// File path: assets/v2/icons/ic_google_icon.png
   AssetGenImage get icGoogleIcon =>
       const AssetGenImage('assets/v2/icons/ic_google_icon.png');
-
-  /// File path: assets/v2/icons/ic_info.svg
-  SvgGenImage get icInfo => const SvgGenImage('assets/v2/icons/ic_info.svg');
 
   /// File path: assets/v2/icons/ic_journey.svg
   SvgGenImage get icJourney =>
@@ -222,25 +182,13 @@ class $AssetsV2IconsGen {
   AssetGenImage get icMoreConfident =>
       const AssetGenImage('assets/v2/icons/ic_more_confident.png');
 
-  /// File path: assets/v2/icons/ic_more_than_one.png
-  AssetGenImage get icMoreThanOne =>
-      const AssetGenImage('assets/v2/icons/ic_more_than_one.png');
-
   /// File path: assets/v2/icons/ic_next_session.png
   AssetGenImage get icNextSession =>
       const AssetGenImage('assets/v2/icons/ic_next_session.png');
 
-  /// File path: assets/v2/icons/ic_parenting_stress.png
-  AssetGenImage get icParentingStress =>
-      const AssetGenImage('assets/v2/icons/ic_parenting_stress.png');
-
   /// File path: assets/v2/icons/ic_privacy_policy.png
   AssetGenImage get icPrivacyPolicy =>
       const AssetGenImage('assets/v2/icons/ic_privacy_policy.png');
-
-  /// File path: assets/v2/icons/ic_routine.png
-  AssetGenImage get icRoutine =>
-      const AssetGenImage('assets/v2/icons/ic_routine.png');
 
   /// File path: assets/v2/icons/ic_sleep.png
   AssetGenImage get icSleep =>
@@ -261,10 +209,6 @@ class $AssetsV2IconsGen {
   /// File path: assets/v2/icons/ic_today.svg
   SvgGenImage get icToday => const SvgGenImage('assets/v2/icons/ic_today.svg');
 
-  /// File path: assets/v2/icons/ic_tonights_plan.svg
-  SvgGenImage get icTonightsPlan =>
-      const SvgGenImage('assets/v2/icons/ic_tonights_plan.svg');
-
   /// File path: assets/v2/icons/ic_wake_up_time.svg
   SvgGenImage get icWakeUpTime =>
       const SvgGenImage('assets/v2/icons/ic_wake_up_time.svg');
@@ -281,16 +225,11 @@ class $AssetsV2IconsGen {
     icAppleIcon,
     icBack,
     icBrainy,
-    icCalmerTantrums,
-    icChild,
-    icClock,
     icContactSupport,
-    icEasierBedtimes,
     icEditField,
     icFaqs,
     icFellAsleep,
     icGoogleIcon,
-    icInfo,
     icJourney,
     icLinkedCaregivers,
     icLovingBrainText,
@@ -298,17 +237,13 @@ class $AssetsV2IconsGen {
     icMedications,
     icMentorshipBooking,
     icMoreConfident,
-    icMoreThanOne,
     icNextSession,
-    icParentingStress,
     icPrivacyPolicy,
-    icRoutine,
     icSleep,
     icTantrums,
     icTeamwork,
     icTimeInSleep,
     icToday,
-    icTonightsPlan,
     icWakeUpTime,
     icWentToBed,
   ];
@@ -317,25 +252,12 @@ class $AssetsV2IconsGen {
 class $AssetsV2ImagesGen {
   const $AssetsV2ImagesGen();
 
-  /// File path: assets/v2/images/img_ask_brainy.png
-  AssetGenImage get imgAskBrainy =>
-      const AssetGenImage('assets/v2/images/img_ask_brainy.png');
-
-  /// File path: assets/v2/images/img_behaviour_pattern_common_times.png
-  AssetGenImage get imgBehaviourPatternCommonTimes => const AssetGenImage(
-    'assets/v2/images/img_behaviour_pattern_common_times.png',
-  );
-
   /// File path: assets/v2/images/img_bg.png
   AssetGenImage get imgBg => const AssetGenImage('assets/v2/images/img_bg.png');
 
   /// File path: assets/v2/images/img_brainy_home.png
   AssetGenImage get imgBrainyHome =>
       const AssetGenImage('assets/v2/images/img_brainy_home.png');
-
-  /// File path: assets/v2/images/img_conversation_history.png
-  AssetGenImage get imgConversationHistory =>
-      const AssetGenImage('assets/v2/images/img_conversation_history.png');
 
   /// File path: assets/v2/images/img_cute_cloud.png
   AssetGenImage get imgCuteCloud =>
@@ -454,10 +376,6 @@ class $AssetsV2ImagesGen {
   AssetGenImage get imgNoriTonightsPlan =>
       const AssetGenImage('assets/v2/images/img_nori_tonights_plan.png');
 
-  /// File path: assets/v2/images/img_notes.png
-  AssetGenImage get imgNotes =>
-      const AssetGenImage('assets/v2/images/img_notes.png');
-
   /// File path: assets/v2/images/img_noticed.png
   AssetGenImage get imgNoticed =>
       const AssetGenImage('assets/v2/images/img_noticed.png');
@@ -465,10 +383,6 @@ class $AssetsV2ImagesGen {
   /// File path: assets/v2/images/img_rest_together_family.jpg
   AssetGenImage get imgRestTogetherFamily =>
       const AssetGenImage('assets/v2/images/img_rest_together_family.jpg');
-
-  /// File path: assets/v2/images/img_saved_guidance.png
-  AssetGenImage get imgSavedGuidance =>
-      const AssetGenImage('assets/v2/images/img_saved_guidance.png');
 
   /// File path: assets/v2/images/img_sleep.png
   AssetGenImage get imgSleep =>
@@ -510,17 +424,10 @@ class $AssetsV2ImagesGen {
   AssetGenImage get imgTonightsPlan =>
       const AssetGenImage('assets/v2/images/img_tonights_plan.png');
 
-  /// File path: assets/v2/images/img_welcome_bg.png
-  AssetGenImage get imgWelcomeBg =>
-      const AssetGenImage('assets/v2/images/img_welcome_bg.png');
-
   /// List of all assets
   List<AssetGenImage> get values => [
-    imgAskBrainy,
-    imgBehaviourPatternCommonTimes,
     imgBg,
     imgBrainyHome,
-    imgConversationHistory,
     imgCuteCloud,
     imgDoctorIntroThumb,
     imgFamilySnapshotBg,
@@ -548,10 +455,8 @@ class $AssetsV2ImagesGen {
     imgNoriSleepForecaste,
     imgNoriSleepPattern,
     imgNoriTonightsPlan,
-    imgNotes,
     imgNoticed,
     imgRestTogetherFamily,
-    imgSavedGuidance,
     imgSleep,
     imgSleepBackground,
     imgSleepRestore01,
@@ -562,7 +467,6 @@ class $AssetsV2ImagesGen {
     imgSuccessGuide,
     imgTantrums,
     imgTonightsPlan,
-    imgWelcomeBg,
   ];
 }
 

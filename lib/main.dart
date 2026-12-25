@@ -126,6 +126,8 @@ Future<void> main() async {
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
       startLocale: initialSavedLocale,
+      useOnlyLangCode: true,
+      saveLocale: true,
       useFallbackTranslations: true,
       child: MyApp(),
     ),

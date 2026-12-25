@@ -5,27 +5,39 @@
 
 const DEFAULT_LOGO_URL =
   "https://storage.googleapis.com/hugsand-heart-u86wap.firebasestorage.app/app_assets/loving_brain_logo.png";
+const {
+  getOtpEmailCopy,
+  getInvitationEmailCopy,
+  interpolate,
+} = require("./localization");
 
 /**
  * Returns a fully styled HTML email for OTP verification.
  * @param {string} otpCode 6-digit verification code.
  * @param {string} [logoUrl] Optional hosted image URL for the logo.
  * @param {string} [reference] Footer reference, printed bottom-right.
+ * @param {string} [language] Target language code/name (`en | hi | ml | ta`).
  * @return {string} Fully formatted HTML string.
  */
-function getOtpEmailHtml(otpCode, logoUrl = DEFAULT_LOGO_URL, reference = "") {
+function getOtpEmailHtml(
+    otpCode,
+    logoUrl = DEFAULT_LOGO_URL,
+    reference = "",
+    language = "en",
+) {
+  const copy = getOtpEmailCopy(language);
   const brandLogoHtml = `
     <img src="${logoUrl}" alt="Loving Brain" width="76" height="76" style="display: block; margin: 0 auto 14px auto; border: 0; outline: none; text-decoration: none; max-width: 76px; height: auto;" />
   `;
 
   return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="${copy.code}">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="x-apple-disable-message-reformatting" />
-  <title>Loving Brain Verification Code</title>
+  <title>${escapeHtml(copy.htmlTitle)}</title>
   <!--[if mso]>
   <style type="text/css">
     body, table, td {font-family: Arial, Helvetica, sans-serif !important;}
@@ -47,7 +59,7 @@ function getOtpEmailHtml(otpCode, logoUrl = DEFAULT_LOGO_URL, reference = "") {
                 Loving Brain
               </h1>
               <p style="margin: 6px 0 0 0; font-size: 13px; color: #8A8A8A; font-weight: 500; letter-spacing: 0.2px;">
-                Understand patterns. Know what to try next.
+                ${escapeHtml(copy.tagline)}
               </p>
             </td>
           </tr>
@@ -56,10 +68,10 @@ function getOtpEmailHtml(otpCode, logoUrl = DEFAULT_LOGO_URL, reference = "") {
           <tr>
             <td style="padding: 12px 36px 36px 36px; text-align: center;">
               <h2 style="margin: 0 0 10px 0; font-size: 20px; font-weight: 700; color: #212E5A;">
-                Your Verification Code
+                ${escapeHtml(copy.heading)}
               </h2>
               <p style="margin: 0 0 28px 0; font-size: 14px; line-height: 22px; color: #545454;">
-                Welcome to Loving Brain! Use the verification code below to confirm your email and access your account.
+                ${escapeHtml(copy.intro)}
               </p>
 
               <!-- OTP Code Display Card -->
@@ -78,13 +90,13 @@ function getOtpEmailHtml(otpCode, logoUrl = DEFAULT_LOGO_URL, reference = "") {
               <!-- Expiration Notice -->
               <div style="background-color: #FAF8F6; border-radius: 14px; padding: 12px 18px; margin-bottom: 16px; border: 1px solid #F0ECE9;">
                 <p style="margin: 0; font-size: 13px; color: #495057; font-weight: 600;">
-                  ⏱️ This code will expire in <span style="color: #F06D4D;">10 minutes</span>.
+                  ${copy.expiresHtml}
                 </p>
               </div>
 
               <!-- Security Warning -->
               <p style="margin: 0; font-size: 12px; line-height: 18px; color: #939393;">
-                If you didn't request this verification code, you can safely ignore this email. Never share this code with anyone.
+                ${escapeHtml(copy.securityNote)}
               </p>
             </td>
           </tr>
@@ -96,8 +108,8 @@ function getOtpEmailHtml(otpCode, logoUrl = DEFAULT_LOGO_URL, reference = "") {
                 Loving Brain
               </p>
               <p style="margin: 0; font-size: 11px; line-height: 16px; color: #ADB5BD;">
-                Nurturing calm, connected families.<br />
-                This is an automated security email. Please do not reply directly.
+                ${escapeHtml(copy.footerTagline)}<br />
+                ${escapeHtml(copy.footerAutomated)}
               </p>
             </td>
           </tr>
@@ -186,8 +198,9 @@ function invitationReference(invitationId, sentAtMs) {
  * @return {object}
  */
 function buildInvitationEmail(input) {
-  const fromParentName = oneLine(input.fromParentName, "A parent", 40);
-  const childrenNames = oneLine(input.childrenNames, "your child", 60);
+  const copy = getInvitationEmailCopy(input.language || input.locale);
+  const fromParentName = oneLine(input.fromParentName, copy.fallbackParent, 40);
+  const childrenNames = oneLine(input.childrenNames, copy.fallbackChild, 60);
   const invitationLink = String(input.invitationLink || "").trim();
   const invitationId = String(input.invitationId || "").trim();
   const sentAtMs = Number(input.sentAtMs) || Date.now();
@@ -195,7 +208,10 @@ function buildInvitationEmail(input) {
   const logoUrl = input.logoUrl || DEFAULT_LOGO_URL;
   const appStoreUrl = input.appStoreUrl || APP_STORE_URL;
   const playStoreUrl = input.playStoreUrl || PLAY_STORE_URL;
-  const subject = `${fromParentName} invited you to Loving Brain`;
+  const subject = interpolate(copy.subject, {
+    fromParentName,
+    childrenNames,
+  });
   const htmlContent = renderInvitationEmailHtml({
     fromParentName,
     childrenNames,
@@ -204,18 +220,19 @@ function buildInvitationEmail(input) {
     logoUrl,
     appStoreUrl,
     playStoreUrl,
+    language: copy.code,
   });
   const textContent = [
-    `${fromParentName} invited you to care for ${childrenNames} on Loving Brain.`,
+    interpolate(copy.textIntro, {fromParentName, childrenNames}),
     "",
-    `Open the invitation: ${invitationLink}`,
+    interpolate(copy.textOpen, {invitationLink}),
     "",
-    "This invitation expires in 14 days.",
+    copy.expiresSentence,
     "",
-    `App Store: ${appStoreUrl}`,
-    `Google Play: ${playStoreUrl}`,
+    `${copy.appStore}: ${appStoreUrl}`,
+    `${copy.playStore}: ${playStoreUrl}`,
     "",
-    "If you did not expect this, you can ignore this email.",
+    copy.ignoreNotice,
     "",
     `Ref: ${reference}`,
   ].join("\n");
@@ -248,6 +265,8 @@ function buildBrevoOtpBody(input) {
   const otpCode = String(input.otpCode || "").trim();
   const reference = invitationReference(toEmail || "otp", sentAtMs);
   const logoUrl = input.logoUrl || DEFAULT_LOGO_URL;
+  const language = input.language || input.locale || "en";
+  const copy = getOtpEmailCopy(language);
   const sender = input.sender || {
     name: "Loving Brain",
     email: "hardikkoladiya107@gmail.com",
@@ -255,14 +274,11 @@ function buildBrevoOtpBody(input) {
   return {
     sender,
     to: [{email: toEmail}],
-    subject: "Your Loving Brain Verification Code",
-    htmlContent: getOtpEmailHtml(otpCode, logoUrl, reference),
+    subject: copy.subject,
+    htmlContent: getOtpEmailHtml(otpCode, logoUrl, reference, language),
     textContent: [
-      "Your Loving Brain verification code is:",
-      otpCode,
-      "",
-      "This code expires in 10 minutes.",
-      "If you did not request it, you can ignore this email.",
+      `${interpolate(copy.textBody, {otpCode})}`,
+      copy.securityNote,
       "",
       `Ref: ${reference}`,
     ].join("\n"),
@@ -298,6 +314,7 @@ function buildBrevoInvitationBody(input) {
  * @return {string}
  */
 function renderInvitationEmailHtml(input) {
+  const copy = getInvitationEmailCopy(input.language || input.locale);
   const safeName = escapeHtml(input.fromParentName);
   const safeChild = escapeHtml(input.childrenNames);
   const safeLink = escapeHtml(input.invitationLink);
@@ -305,17 +322,20 @@ function renderInvitationEmailHtml(input) {
   const safeAppStore = escapeHtml(input.appStoreUrl);
   const safePlay = escapeHtml(input.playStoreUrl);
   const preheader = escapeHtml(
-      `${input.fromParentName} invited you to care for ${input.childrenNames}.`,
+      interpolate(copy.preheader, {
+        fromParentName: input.fromParentName,
+        childrenNames: input.childrenNames,
+      }),
   );
 
   return `
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="${copy.code}">
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="x-apple-disable-message-reformatting" />
-  <title>You're invited</title>
+  <title>${escapeHtml(getInvitationEmailCopy(input.language || input.locale).title)}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #FEF8F4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
   <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
@@ -333,31 +353,31 @@ function renderInvitationEmailHtml(input) {
           </tr>
           <tr>
             <td style="padding: 12px 32px 28px 32px; text-align: center;">
-              <h1 style="margin: 0 0 12px 0; font-size: 22px; line-height: 28px; font-weight: 700; color: #212E5A;">You're invited</h1>
+              <h1 style="margin: 0 0 12px 0; font-size: 22px; line-height: 28px; font-weight: 700; color: #212E5A;">${escapeHtml(getInvitationEmailCopy(input.language || input.locale).title)}</h1>
               <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 22px; color: #3D3D3D;">
-                <strong>${safeName}</strong> invited you to care for <strong>${safeChild}</strong>.
+                ${interpolate(getInvitationEmailCopy(input.language || input.locale).htmlIntro, {fromParentName: safeName, childrenNames: safeChild})}
               </p>
               <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto 20px auto;">
                 <tr>
                   <td align="center" bgcolor="#F06D4D" style="border-radius: 8px;">
-                    <a href="${safeLink}" style="display: inline-block; padding: 12px 28px; font-size: 15px; font-weight: 700; color: #FFFFFF; text-decoration: none;">Open invitation</a>
+                    <a href="${safeLink}" style="display: inline-block; padding: 12px 28px; font-size: 15px; font-weight: 700; color: #FFFFFF; text-decoration: none;">${escapeHtml(getInvitationEmailCopy(input.language || input.locale).openButton)}</a>
                   </td>
                 </tr>
               </table>
               <p style="margin: 0 0 8px 0; font-size: 12px; line-height: 18px; color: #8A8A8A;">
-                Expires in 14 days
+                ${escapeHtml(getInvitationEmailCopy(input.language || input.locale).expiresShort)}
               </p>
               <p style="margin: 0; font-size: 12px; line-height: 18px; color: #8A8A8A;">
-                <a href="${safeAppStore}" style="color: #665FCE; text-decoration: underline;">App Store</a>
+                <a href="${safeAppStore}" style="color: #665FCE; text-decoration: underline;">${escapeHtml(getInvitationEmailCopy(input.language || input.locale).appStore)}</a>
                 &nbsp;·&nbsp;
-                <a href="${safePlay}" style="color: #665FCE; text-decoration: underline;">Google Play</a>
+                <a href="${safePlay}" style="color: #665FCE; text-decoration: underline;">${escapeHtml(getInvitationEmailCopy(input.language || input.locale).playStore)}</a>
               </p>
             </td>
           </tr>
           <tr>
             <td style="padding: 14px 20px 6px 20px; border-top: 1px solid #F3EBE6; text-align: center;">
               <p style="margin: 0; font-size: 11px; line-height: 16px; color: #B0A8A4;">
-                If you did not expect this, you can ignore this email.
+                ${escapeHtml(getInvitationEmailCopy(input.language || input.locale).ignoreNotice)}
               </p>
             </td>
           </tr>

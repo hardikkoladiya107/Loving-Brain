@@ -5,7 +5,6 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
-import 'package:loving_brain/ui/add_child/bloc/add_child_cubit.dart';
 import 'package:loving_brain/ui/after_reflection/bloc/after_reflection_cubit.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/auth/otp/bloc/otp_cubit.dart';
@@ -104,9 +103,6 @@ class AppSessionManager {
 
   /// Resets every session-scoped Cubit in [context] to its clean initial state.
   void resetAllCubits(BuildContext context) {
-    try {
-      context.read<AddChildCubit>().reset();
-    } catch (_) {}
     try {
       context.read<TodayCubit>().reset();
     } catch (_) {}

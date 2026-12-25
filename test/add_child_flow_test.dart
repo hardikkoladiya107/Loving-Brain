@@ -3,12 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/ui/add_child/add_child_screen.dart';
-import 'package:loving_brain/ui/add_child/bloc/add_child_cubit.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
 import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -35,69 +33,69 @@ void main() {
     await SharedPreference.init();
   });
 
-  group('AddChildCubit State & Form Validation Tests', () {
+  group('OnboardingCubit Add-Another-Child State & Validation Tests', () {
     test(
-      'init sets toddler default date and location from user model',
+      'beginAddAnotherChild starts on child page with parent location',
       () async {
         final UserModel user = UserModel(
           uid: 'user_123',
+          parentName: 'Asha',
+          relationshipToChild: 'Mother',
           location: 'Mumbai, India',
         );
         await preferences.saveUserModel(user);
 
-        final AddChildCubit cubit = AddChildCubit();
-        cubit.init();
+        final OnboardingCubit cubit = OnboardingCubit();
+        cubit.beginAddAnotherChild();
 
-        expect(cubit.state.name, isEmpty);
+        expect(cubit.state.currentPage, equals(1));
+        expect(cubit.state.totalPages, equals(1));
+        expect(cubit.state.childName, isEmpty);
+        expect(cubit.state.childDob, isNull);
         expect(cubit.state.location, contains('Mumbai, India'));
-        expect(cubit.state.childDob, isNotNull);
-        expect(cubit.state.dob, isNotEmpty);
-        expect(cubit.state.selectedConcerns, isEmpty);
 
         await cubit.close();
       },
     );
 
     test(
-      'updateName, updateDob, and toggleConcern update state correctly',
+      'updateChildName, updateChildDob, and selectChildGender update state',
       () async {
-        final AddChildCubit cubit = AddChildCubit();
-        cubit.init();
+        final OnboardingCubit cubit = OnboardingCubit();
+        cubit.beginAddAnotherChild();
 
-        cubit.updateName('Maya');
-        expect(cubit.state.name, 'Maya');
+        cubit.updateChildName('Maya');
+        expect(cubit.state.childName, 'Maya');
 
         final DateTime dob = DateTime(2023, 5, 20);
-        cubit.updateDob(dob);
+        cubit.updateChildDob(formattedDate: '20 / 05 / 2023', dob: dob);
         expect(cubit.state.childDob, dob);
-        expect(cubit.state.dob, contains('20 May 2023'));
+        expect(cubit.state.dateOfBirth, '20 / 05 / 2023');
 
-        cubit.toggleConcern('Bedtime resistance');
-        expect(cubit.state.selectedConcerns, contains('Bedtime resistance'));
-        expect(cubit.state.concerns, contains('Bedtime resistance'));
-
-        cubit.toggleConcern('Bedtime resistance');
-        expect(
-          cubit.state.selectedConcerns,
-          isNot(contains('Bedtime resistance')),
-        );
+        cubit.selectChildGender('Girl');
+        expect(cubit.state.childGender, 'Girl');
 
         await cubit.close();
       },
     );
 
     test(
-      'submit blocks empty or whitespace name with validation error',
+      'validateCurrentPage blocks empty child name or missing DOB',
       () async {
-        final AddChildCubit cubit = AddChildCubit();
-        cubit.init();
+        final OnboardingCubit cubit = OnboardingCubit();
+        cubit.beginAddAnotherChild();
 
-        cubit.updateName('   ');
-        await cubit.submit();
+        cubit.updateChildName('   ');
+        expect(cubit.validateCurrentPage(), isFalse);
+        expect(cubit.state.childNameError, isNotEmpty);
+        expect(cubit.state.dateOfBirthError, isNotEmpty);
 
-        expect(cubit.state.saveStatus, isA<Error>());
-        final Error error = cubit.state.saveStatus as Error;
-        expect(error.error.toString(), contains("Please enter child's name"));
+        cubit.updateChildName('Maya');
+        cubit.updateChildDob(
+          formattedDate: '20 / 05 / 2023',
+          dob: DateTime(2023, 5, 20),
+        );
+        expect(cubit.validateCurrentPage(), isTrue);
 
         await cubit.close();
       },

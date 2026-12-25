@@ -324,8 +324,12 @@ class EnrolledProgramModel {
       ? mentorNote.split(':').first.replaceAll('"', '').trim()
       : 'Priya S.';
   String get recentQuote => mentorNote;
-  String get quoteAuthorAndTime => '$guideName · 2 days ago';
-  String get recordedModuleDuration => '12 min';
+  String get quoteAuthorAndTime => AppLocale.trStatic(
+    LocaleKeys.enrolledQuoteAgoDefault,
+    '$guideName · 2 days ago',
+    namedArgs: <String, String>{'guideName': guideName},
+  );
+  String get recordedModuleDuration => AppLocale.localizeDurationMinutes(12);
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
@@ -368,27 +372,41 @@ class EnrolledProgramModel {
         'programId',
         'program_id',
       ], 'sleep_reset_6w'),
-      title: readString(const <String>['title'], '6-Week Sleep Reset Journey'),
+      title: readString(
+        const <String>['title'],
+        AppLocale.trStatic(
+          LocaleKeys.sleepReset6wTitleDefault,
+          '6-Week Sleep Reset Journey',
+        ),
+      ),
       currentWeek: readInt(const <String>['currentWeek', 'current_week'], 1),
       totalWeeks: readInt(const <String>['totalWeeks', 'total_weeks'], 6),
-      thisWeekFocus: readString(const <String>[
-        'thisWeekFocus',
-        'this_week_focus',
-        'currentFocus',
-      ], 'Anchor bedtime 15 minutes earlier'),
-      focusDescription: readString(const <String>[
-        'focusDescription',
-        'focus_description',
-      ], 'Start quiet bedtime cues and hold them steady for a few nights.'),
+      thisWeekFocus: readString(
+        const <String>['thisWeekFocus', 'this_week_focus', 'currentFocus'],
+        AppLocale.trStatic(
+          LocaleKeys.startWindDown15MinEarlier,
+          'Anchor bedtime 15 minutes earlier',
+        ),
+      ),
+      focusDescription: readString(
+        const <String>['focusDescription', 'focus_description'],
+        AppLocale.trStatic(
+          LocaleKeys.enrolledFocusDescDefault,
+          'Start quiet bedtime cues at 7:15 PM and hold consistent for 4 nights.',
+        ),
+      ),
       nextSessionDate: readString(const <String>[
         'nextSessionDate',
         'next_session_date',
       ], ''),
       mentorNote: readString(const <String>['mentorNote', 'mentor_note'], ''),
-      recordedModuleTitle: readString(const <String>[
-        'recordedModuleTitle',
-        'recorded_module_title',
-      ], 'Recorded module'),
+      recordedModuleTitle: readString(
+        const <String>['recordedModuleTitle', 'recorded_module_title'],
+        AppLocale.trStatic(
+          LocaleKeys.enrolledModule2Default,
+          'Module 2: Managing Evening Cortisol Surges',
+        ),
+      ),
       isModuleCompleted:
           map['isModuleCompleted'] == true ||
           map['is_module_completed'] == true,
@@ -491,8 +509,14 @@ class PostSessionPlanModel {
   }) : mentorName = mentorName ?? guideName ?? 'Priya';
 
   String get guideName => mentorName;
-  String get negativeGuidanceTitle => 'No screen time before bed';
-  String get negativeGuidanceSubtitle => 'Just while the nap change settles.';
+  String get negativeGuidanceTitle => AppLocale.trStatic(
+    LocaleKeys.postSessionNoScreensTitle,
+    'No screen time before bed',
+  );
+  String get negativeGuidanceSubtitle => AppLocale.trStatic(
+    LocaleKeys.postSessionNoScreensSub,
+    'Just while the nap change settles.',
+  );
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
@@ -535,7 +559,10 @@ class PostSessionPlanModel {
       sessionDate: parsedDate,
       summary:
           map['summary']?.toString() ??
-          'Focus on moving bedtime 15 minutes earlier and protecting quiet wind-down routines.',
+          AppLocale.trStatic(
+            LocaleKeys.postSessionSummaryExpandedDefault,
+            'Focus on moving bedtime 15 minutes earlier and protecting quiet wind-down routines.',
+          ),
       tasks: taskList,
       activeGoals: goalList,
     );

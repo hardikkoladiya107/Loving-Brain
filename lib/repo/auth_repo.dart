@@ -1391,7 +1391,10 @@ class AuthRepo {
         'sendEmailOtp',
       );
       final HttpsCallableResult response = await callable.call(
-        <String, dynamic>{'email': email.trim()},
+        <String, dynamic>{
+          'email': email.trim(),
+          'language': AppLocale.activeLanguageCode(),
+        },
       );
       final dynamic responseData = response.data;
       if (responseData is Map && responseData['success'] == false) {

@@ -13,6 +13,7 @@ const {
   claimDailySlot,
   releaseDailySlot,
 } = require("./notificationDelivery");
+const {resolveUserLocale, getPushCopy} = require("../utils/localization");
 const {
   DAY_MS,
   DEFAULT_COMMISSION_RATE,
@@ -1483,13 +1484,13 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       uid,
       deliveryKind: "pass_expiring",
       type: "pass_expiring",
-      title: "Your Care Pass is expiring soon",
-      body:
-        stage === "final" ?
-          "Your sponsored Care Pass ends in a few days. Review renewal " +
-          "or continue with a Personal Care Pass." :
-          "15 days left on your Care Pass. Renew through your clinic or " +
-          "switch to a Personal Care Pass anytime.",
+      buildCopy: (locale) => {
+        const copy = getPushCopy("pass_expiring", locale);
+        return {
+          title: copy.title,
+          body: stage === "final" ? copy.bodyFinal : copy.bodyEarly,
+        };
+      },
       payload: "care_partner",
       relatedEntity: uid,
       dedupeKey,
@@ -1580,9 +1581,8 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
             uid,
             deliveryKind: "vaccination_due",
             type: "post_visit_check",
-            title: "Clinic visit check-in",
-            body: `Did ${childName} attend the ${stageLabel} visit? Update the ` +
-              "visit and doses received.",
+            buildCopy: (locale) =>
+              getPushCopy("post_visit_booked", locale, {childName, stageLabel}),
             payload: "care_partner",
             relatedEntity: `${childId}_${stageId}`,
             dedupeKey: postDedupeKey,
@@ -1628,8 +1628,17 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
           uid,
           deliveryKind: "upcoming_clinic_visit",
           type: "upcoming_clinic_visit",
-          title: "Upcoming clinic visit",
-          body: bodyText,
+          buildCopy: (locale) => {
+            const copy = getPushCopy("upcoming_clinic_visit", locale, {
+              childName,
+              clinicName,
+              date: formattedDate,
+            });
+            return {
+              title: copy.title,
+              body: clinicName ? copy.bodyWithClinic : copy.bodyPlain,
+            };
+          },
           payload: "care_partner",
           relatedEntity: `${childId}_${stageId}`,
           dedupeKey: visitDedupeKey,
@@ -1670,10 +1679,8 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
             uid,
             deliveryKind: "prepare_for_visit",
             type: "prepare_for_visit",
-            title: "Prepare Pre-OPD Summary",
-            body:
-              `Jot down 3 quick notes for ${childName} in under a minute ` +
-              "before you go.",
+            buildCopy: (locale) =>
+              getPushCopy("prepare_for_visit", locale, {childName}),
             payload: "prepare_for_visit",
             relatedEntity: `${childId}_${stageId}`,
             dedupeKey: prepDedupeKey,
@@ -1713,8 +1720,17 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
         uid,
         deliveryKind: "vaccination_due",
         type: "vaccination_due",
-        title: "Follow-up care reminder",
-        body: bodyText,
+        buildCopy: (locale) => {
+          const copy = getPushCopy("followup_care", locale, {
+            childName,
+            clinicName,
+            stageLabel,
+          });
+          return {
+            title: copy.title,
+            body: clinicName ? copy.bodyWithClinic : copy.bodyPlain,
+          };
+        },
         payload: "care_partner",
         relatedEntity: `${childId}_${stageId}`,
         dedupeKey: followupDedupeKey,
@@ -1750,9 +1766,8 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
         uid,
         deliveryKind: "vaccination_due",
         type: "post_visit_check",
-        title: "Update your care visit",
-        body: `Did ${childName} attend the ${stageLabel} visit? Update the ` +
-          "visit and doses received.",
+        buildCopy: (locale) =>
+          getPushCopy("post_visit_window", locale, {childName, stageLabel}),
         payload: "care_partner",
         relatedEntity: `${childId}_${stageId}`,
         dedupeKey: postDedupeKey,
@@ -1801,8 +1816,17 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       uid,
       deliveryKind: "vaccination_due",
       type: "vaccination_due",
-      title: `${stageLabel} care window`,
-      body: dueBody,
+      buildCopy: (locale) => {
+        const copy = getPushCopy("due_soon_stage", locale, {
+          childName,
+          stageLabel,
+          clinicName,
+        });
+        return {
+          title: copy.title,
+          body: clinicName ? copy.bodyWithClinic : copy.bodyPlain,
+        };
+      },
       payload: "care_partner",
       relatedEntity: `${childId}_${stageId}`,
       dedupeKey,
@@ -1868,8 +1892,16 @@ async function processCarePartnerNotifications(db, {now = new Date()} = {}) {
       uid,
       deliveryKind: "vaccination_due",
       type: "optional_vaccine_reminder",
-      title: `Optional vaccine reminder: ${vTitle}`,
-      body: bodyText,
+      buildCopy: (locale) => {
+        const copy = getPushCopy("optional_vaccine", locale, {
+          vaccineTitle: vTitle,
+          childName,
+        });
+        return {
+          title: copy.title,
+          body: childName ? copy.bodyWithChild : copy.bodyPlain,
+        };
+      },
       payload: "care_partner",
       relatedEntity: `${childId}_${vKey}`,
       dedupeKey,
@@ -1906,6 +1938,7 @@ async function _deliverDeduplicatedUserPush(
       type,
       title,
       body,
+      buildCopy,
       payload,
       relatedEntity,
       dedupeKey,
@@ -1926,8 +1959,15 @@ async function _deliverDeduplicatedUserPush(
   const claimed = await claimDailySlot(userRef, userData, decision);
   if (!claimed) return false;
 
+  const locale = resolveUserLocale(userData);
+  const localized = typeof buildCopy === "function" ?
+    buildCopy(locale) :
+    {title, body};
+  const resolvedTitle = (localized && localized.title) || title || "";
+  const resolvedBody = (localized && localized.body) || body || "";
+
   try {
-    const sendRes = await sendNotification(token, title, body, {
+    const sendRes = await sendNotification(token, resolvedTitle, resolvedBody, {
       type,
       route: payload,
       related_entity: relatedEntity,

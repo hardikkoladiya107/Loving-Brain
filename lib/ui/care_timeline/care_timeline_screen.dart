@@ -865,12 +865,16 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
               Icon(Icons.check_circle_rounded, color: greenColor, size: 20.sp),
               8.spaceW,
               Expanded(
-                child: event.displayLabel.appText(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
+                child:
+                    AppLocale.localizeCareStageLabel(
+                      event.resolvedStageId,
+                      event.displayLabel,
+                    ).appText(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
               ),
             ],
           ),
@@ -1085,12 +1089,14 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: border),
       ),
-      child: '${item.displayName}$suffix'.appText(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        color: fg,
-        textAlign: TextAlign.start,
-      ),
+      child:
+          '${AppLocale.localizeVaccineName(item.doseId, item.displayName)}$suffix'
+              .appText(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: fg,
+                textAlign: TextAlign.start,
+              ),
     );
   }
 

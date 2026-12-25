@@ -28,15 +28,20 @@ class DoctorIntroVideoCard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final String title = config.doctorIntroTitle.trim().isNotEmpty
-        ? config.doctorIntroTitle.trim()
+    final String rawTitle = config.doctorIntroTitle.trim();
+    final String title =
+        rawTitle.isNotEmpty && rawTitle != 'A welcome from our doctor'
+        ? rawTitle
         : AppLocale.tr(
             context,
             LocaleKeys.welcomeFromDoctorTitle,
             'A welcome from our doctor',
           );
-    final String subtitle = config.doctorIntroSubtitle.trim().isNotEmpty
-        ? config.doctorIntroSubtitle.trim()
+    final String rawSubtitle = config.doctorIntroSubtitle.trim();
+    final String subtitle =
+        rawSubtitle.isNotEmpty &&
+            rawSubtitle != 'Get to know LovingBrain in 60 seconds.'
+        ? rawSubtitle
         : AppLocale.tr(
             context,
             LocaleKeys.getToKnowLovingBrain60s,

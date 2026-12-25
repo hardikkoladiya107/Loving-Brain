@@ -10,6 +10,7 @@ const {
   normalizePhone,
   isEmailRecipient,
 } = require("../services/familyAccessHelpers");
+const {normalizeLanguageCode, resolveUserLocale} = require("../utils/localization");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -60,6 +61,10 @@ exports.createCoParentInvitation = onCall(async (request) => {
     data.permissions && typeof data.permissions === "object" ?
       data.permissions :
       null;
+  const language =
+    typeof data.language === "string" && data.language.trim() ?
+      data.language.trim() :
+      "";
   let childIds = [];
   if (Array.isArray(data.childIds)) {
     childIds = data.childIds.map(String);
@@ -73,6 +78,7 @@ exports.createCoParentInvitation = onCall(async (request) => {
     childIds,
     fromParentName,
     permissions,
+    language,
   });
 });
 
@@ -236,6 +242,9 @@ exports.resendInvitationEmail = onCall(async (request) => {
   }
   const {buildBrevoInvitationBody} = require("../utils/emailTemplate");
   const invitationLink = `https://www.lovingbrain.com/invite/${invitationId}`;
+  const language = (data.language && String(data.language).trim()) ?
+    normalizeLanguageCode(data.language) :
+    resolveUserLocale(fromData);
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
@@ -249,6 +258,7 @@ exports.resendInvitationEmail = onCall(async (request) => {
       childrenNames: names.length ? names.join(" & ") : "your child",
       invitationId,
       invitationLink,
+      language,
       sender: {name: "Loving Brain", email: "hardikkoladiya107@gmail.com"},
     })),
   });

@@ -544,13 +544,16 @@ class TodayCubit extends Cubit<TodayState> {
     }
     try {
       final Object? decoded = json.decode(raw);
+      TodayHomeSnapshot? snapshot;
       if (decoded is Map<String, dynamic>) {
-        return TodayHomeSnapshot.fromCacheMap(decoded);
-      }
-      if (decoded is Map) {
-        return TodayHomeSnapshot.fromCacheMap(
+        snapshot = TodayHomeSnapshot.fromCacheMap(decoded);
+      } else if (decoded is Map) {
+        snapshot = TodayHomeSnapshot.fromCacheMap(
           Map<String, dynamic>.from(decoded),
         );
+      }
+      if (snapshot != null && snapshot.localeCode == AppLocale.currentCode) {
+        return snapshot;
       }
     } catch (_) {}
     return null;

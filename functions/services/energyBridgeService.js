@@ -7,6 +7,7 @@ const {
   releaseFailedDeliveries,
 } = require("./notificationDelivery");
 const {NOTIFICATION_COPY} = require("../config/constants");
+const {resolveUserLocale, getPushCopy} = require("../utils/localization");
 
 /**
  * Core business logic for energy bridge fired notifications.
@@ -79,29 +80,52 @@ async function handleEnergyBridgeWrite(event, deps = {}) {
         const claimed = await claimDailySlot(userDoc.ref, data, decision);
         if (!claimed) continue;
         seenTokens.add(token);
-        deliveries.push({token, ref: userDoc.ref, decision});
+        deliveries.push({
+          token,
+          ref: userDoc.ref,
+          decision,
+          locale: resolveUserLocale(data),
+        });
       }
     }
 
     if (deliveries.length === 0) return;
 
-    const childName = (childData.child_name || "").toString().trim();
+    const rawChildName = (childData.child_name || "").toString().trim();
     const durationMinutes = Number(afterData.duration_minutes || 105);
-    const notificationBody = `Time to slow things down - ${
-      childName || "Your child"
-    } has been in high energy for ${durationMinutes} minutes`;
+    const byLocale = new Map();
+    for (const item of deliveries) {
+      const loc = item.locale || "en";
+      if (!byLocale.has(loc)) byLocale.set(loc, []);
+      byLocale.get(loc).push(item);
+    }
 
-    const result = await sendMulticast(
-        deliveries.map((item) => item.token),
-        notificationCopy.ENERGY_BRIDGE.TITLE,
-        notificationBody,
-        {
-          type: "energy_bridge",
-          child_id: childId,
-          screen: "smart_moment",
-        },
-    );
-    await releaseFailedDeliveries(deliveries, result);
+    for (const [locale, items] of byLocale.entries()) {
+      const preview = getPushCopy("energy_bridge", locale, {
+        childName: rawChildName || "__CHILD__",
+        minutes: durationMinutes,
+      });
+      const resolvedChildName = rawChildName || preview.fallbackChild || "Your child";
+      const copy = getPushCopy("energy_bridge", locale, {
+        childName: resolvedChildName,
+        minutes: durationMinutes,
+      });
+      const title = (deps.notificationCopy && deps.notificationCopy.ENERGY_BRIDGE &&
+          deps.notificationCopy.ENERGY_BRIDGE.TITLE && locale === "en") ?
+        deps.notificationCopy.ENERGY_BRIDGE.TITLE :
+        copy.title;
+      const result = await sendMulticast(
+          items.map((item) => item.token),
+          title,
+          copy.body,
+          {
+            type: "energy_bridge",
+            child_id: childId,
+            screen: "smart_moment",
+          },
+      );
+      await releaseFailedDeliveries(items, result);
+    }
     log.info("Energy bridge fired push sent", {
       childId,
       recipients: deliveries.length,

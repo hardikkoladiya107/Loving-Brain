@@ -126,30 +126,26 @@ String getStringTime(DateTime? input) {
   if (input == null) {
     return "";
   }
-  String formattedTime = DateFormat('hh:mm a').format(input);
-  return formattedTime;
+  return AppLocale.formatDate(input, 'hh:mm a');
 }
 
 String convertToMMMMDYYYY(DateTime? input) {
   if (input == null) {
     return "";
   }
-  String formatted = DateFormat('MMM d, yyyy').format(input);
-  return formatted;
+  return AppLocale.formatDate(input, 'MMM d, yyyy');
 }
 
 String coParentScheduleTime(DateTime? input) {
   if (input == null) {
     return "";
   }
-  String formatted = DateFormat('MMM d - hh:mm a').format(input);
-  return formatted;
+  return AppLocale.formatDate(input, 'MMM d - hh:mm a');
 }
 
 String coParentEventDetailTime(DateTime? input) {
   if (input == null) {
     return "";
   }
-  String formatted = DateFormat('EEE, MMM d').format(input);
-  return formatted;
+  return AppLocale.formatDate(input, 'EEE, MMM d');
 }

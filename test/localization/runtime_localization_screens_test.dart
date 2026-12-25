@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loving_brain/content/milestone_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/today_home_assembler.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/model/milestone_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
 import 'package:loving_brain/ui/auth/register/register_screen.dart';
@@ -113,22 +115,25 @@ Future<void> _pumpLocalizedWidget(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('legal HTML assets exist for all non-English locales and map cleanly', () async {
-    for (final String code in <String>['hi', 'ml', 'ta']) {
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        AppLocale.selectedLanguagePrefKey: code,
-      });
-      await SharedPreference.init(forceRefresh: true);
-      final String pp = AppLocale.legalHtmlAssetPath('privacy_policy');
-      final String tc = AppLocale.legalHtmlAssetPath('terms_and_conditions');
-      expect(pp, 'assets/html/privacy_policy_$code.html');
-      expect(tc, 'assets/html/terms_and_conditions_$code.html');
-      expect(File(pp).existsSync(), isTrue);
-      expect(File(tc).existsSync(), isTrue);
-      expect(File(pp).readAsStringSync().contains('lang="$code"'), isTrue);
-      expect(File(tc).readAsStringSync().contains('lang="$code"'), isTrue);
-    }
-  });
+  test(
+    'legal HTML assets exist for all non-English locales and map cleanly',
+    () async {
+      for (final String code in <String>['hi', 'ml', 'ta']) {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          AppLocale.selectedLanguagePrefKey: code,
+        });
+        await SharedPreference.init(forceRefresh: true);
+        final String pp = AppLocale.legalHtmlAssetPath('privacy_policy');
+        final String tc = AppLocale.legalHtmlAssetPath('terms_and_conditions');
+        expect(pp, 'assets/html/privacy_policy_$code.html');
+        expect(tc, 'assets/html/terms_and_conditions_$code.html');
+        expect(File(pp).existsSync(), isTrue);
+        expect(File(tc).existsSync(), isTrue);
+        expect(File(pp).readAsStringSync().contains('lang="$code"'), isTrue);
+        expect(File(tc).readAsStringSync().contains('lang="$code"'), isTrue);
+      }
+    },
+  );
 
   test('TodayHomeSnapshot serializes localeCode cleanly', () {
     const TodayHomeSnapshot snapshot = TodayHomeSnapshot(
@@ -183,78 +188,96 @@ void main() {
           child: const DoctorIntroVideoCard(configOverride: MembershipConfig()),
         );
 
-        expect(find.text(tr[LocaleKeys.welcomeFromDoctorTitle]!), findsOneWidget);
-        expect(find.text(tr[LocaleKeys.getToKnowLovingBrain60s]!), findsOneWidget);
+        expect(
+          find.text(tr[LocaleKeys.welcomeFromDoctorTitle]!),
+          findsOneWidget,
+        );
+        expect(
+          find.text(tr[LocaleKeys.getToKnowLovingBrain60s]!),
+          findsOneWidget,
+        );
         expect(find.text('A welcome from our doctor'), findsNothing);
-        expect(find.text('Get to know LovingBrain in 60 seconds.'), findsNothing);
+        expect(
+          find.text('Get to know LovingBrain in 60 seconds.'),
+          findsNothing,
+        );
       },
     );
 
-    testWidgets(
-      'VaccinationBanner localizes India UIP stage label in $code',
-      (WidgetTester tester) async {
-        final TodayCubit todayCubit = TodayCubit();
-        final ChildCareEventModel dueStage = ChildCareEventModel(
-          careEventId: '6w',
-          stageId: '6w',
-          displayLabel: '6-Week Vaccination & Check-up',
-          careEventType: 'vaccination',
-          status: CareEventStatus.dueSoon,
-          visitStatus: StageVisitStatus.unknown,
-          recommendedWindowStart: DateTime.now().subtract(const Duration(days: 1)),
-          recommendedWindowEnd: DateTime.now().add(const Duration(days: 14)),
-          items: const <RoutineVaccineItemModel>[
-            RoutineVaccineItemModel(
-              doseId: 'penta_1',
-              displayName: 'Pentavalent-1',
-            ),
-          ],
-        );
+    testWidgets('VaccinationBanner localizes India UIP stage label in $code', (
+      WidgetTester tester,
+    ) async {
+      final TodayCubit todayCubit = TodayCubit();
+      final ChildCareEventModel dueStage = ChildCareEventModel(
+        careEventId: '6w',
+        stageId: '6w',
+        displayLabel: '6-Week Vaccination & Check-up',
+        careEventType: 'vaccination',
+        status: CareEventStatus.dueSoon,
+        visitStatus: StageVisitStatus.unknown,
+        recommendedWindowStart: DateTime.now().subtract(
+          const Duration(days: 1),
+        ),
+        recommendedWindowEnd: DateTime.now().add(const Duration(days: 14)),
+        items: const <RoutineVaccineItemModel>[
+          RoutineVaccineItemModel(
+            doseId: 'penta_1',
+            displayName: 'Pentavalent-1',
+          ),
+        ],
+      );
 
-        SharedPreferences.setMockInitialValues(<String, Object>{
-          AppLocale.selectedLanguagePrefKey: code,
-        });
-        await SharedPreference.init(forceRefresh: true);
-        await tester.runAsync(() async {
-          await EasyLocalization.ensureInitialized();
-        });
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        AppLocale.selectedLanguagePrefKey: code,
+      });
+      await SharedPreference.init(forceRefresh: true);
+      await tester.runAsync(() async {
+        await EasyLocalization.ensureInitialized();
+      });
 
-        await tester.pumpWidget(
-          EasyLocalization(
-            supportedLocales: AppLocale.supportedLocales,
-            path: 'assets/translations',
-            fallbackLocale: const Locale('en'),
-            startLocale: Locale(code),
-            saveLocale: false,
-            useOnlyLangCode: true,
-            child: BlocProvider<TodayCubit>.value(
-              value: todayCubit,
-              child: ScreenUtilInit(
-                designSize: const Size(389, 844),
-                builder: (BuildContext context, Widget? _) {
-                  return MaterialApp(
-                    localizationsDelegates: context.localizationDelegates,
-                    supportedLocales: context.supportedLocales,
-                    locale: context.locale,
-                    home: const Scaffold(body: VaccinationBanner()),
-                  );
-                },
-              ),
+      await tester.pumpWidget(
+        EasyLocalization(
+          supportedLocales: AppLocale.supportedLocales,
+          path: 'assets/translations',
+          fallbackLocale: const Locale('en'),
+          startLocale: Locale(code),
+          saveLocale: false,
+          useOnlyLangCode: true,
+          child: BlocProvider<TodayCubit>.value(
+            value: todayCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(389, 844),
+              builder: (BuildContext context, Widget? _) {
+                return MaterialApp(
+                  localizationsDelegates: context.localizationDelegates,
+                  supportedLocales: context.supportedLocales,
+                  locale: context.locale,
+                  home: const Scaffold(body: VaccinationBanner()),
+                );
+              },
             ),
           ),
-        );
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        });
-        todayCubit.changeProps(
-          carePartnerSnapshot: CarePartnerSnapshot(careEvents: <ChildCareEventModel>[dueStage]),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      todayCubit.changeProps(
+        carePartnerSnapshot: CarePartnerSnapshot(
+          careEvents: <ChildCareEventModel>[dueStage],
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.textContaining(tr[LocaleKeys.vaccStage6Weeks]!), findsOneWidget);
-        expect(find.textContaining('6-Week Vaccination & Check-up'), findsNothing);
-      },
-    );
+      expect(
+        find.textContaining(tr[LocaleKeys.vaccStage6Weeks]!),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('6-Week Vaccination & Check-up'),
+        findsNothing,
+      );
+    });
 
     testWidgets(
       'Sleep, Calm Heads-Up, and Register screens localize Freezed defaults in $code',
@@ -265,7 +288,10 @@ void main() {
           includeScaffold: false,
           child: const RegisterScreen(),
         );
-        expect(find.text(tr[LocaleKeys.continueWithPhoneOrEmail]!), findsOneWidget);
+        expect(
+          find.text(tr[LocaleKeys.continueWithPhoneOrEmail]!),
+          findsOneWidget,
+        );
 
         await _pumpLocalizedWidget(
           tester,
@@ -273,11 +299,15 @@ void main() {
           includeScaffold: false,
           child: const SleepLowConfidenceScreen(),
         );
-        final String expectedLow = tr[LocaleKeys.confidenceLowWord]!.toLowerCase();
+        final String expectedLow = tr[LocaleKeys.confidenceLowWord]!
+            .toLowerCase();
         final String expectedConf = tr[LocaleKeys.confidenceColonValue]!
             .replaceAll('{value}', expectedLow);
         expect(find.text(expectedConf), findsOneWidget);
-        expect(find.text(tr[LocaleKeys.wideWindowUnsettledReason]!), findsOneWidget);
+        expect(
+          find.text(tr[LocaleKeys.wideWindowUnsettledReason]!),
+          findsOneWidget,
+        );
 
         await _pumpLocalizedWidget(
           tester,
@@ -285,8 +315,14 @@ void main() {
           includeScaffold: false,
           child: const CalmHeadsUpScreen(),
         );
-        expect(find.text(tr[LocaleKeys.calmHeadsUpDefaultHeadline]!), findsOneWidget);
-        expect(find.text(tr[LocaleKeys.calmHeadsUpDefaultReason]!), findsOneWidget);
+        expect(
+          find.text(tr[LocaleKeys.calmHeadsUpDefaultHeadline]!),
+          findsOneWidget,
+        );
+        expect(
+          find.text(tr[LocaleKeys.calmHeadsUpDefaultReason]!),
+          findsOneWidget,
+        );
 
         await _pumpLocalizedWidget(
           tester,
@@ -305,7 +341,10 @@ void main() {
           includeScaffold: false,
           child: const TonightsPlanScreen(),
         );
-        expect(find.text(tr[LocaleKeys.planStepWindDownTitle]!), findsOneWidget);
+        expect(
+          find.text(tr[LocaleKeys.planStepWindDownTitle]!),
+          findsOneWidget,
+        );
 
         await _pumpLocalizedWidget(
           tester,
@@ -365,4 +404,84 @@ void main() {
       expect(preferences.getString(AppLocale.selectedLanguagePrefKey), 'ml');
     },
   );
+
+  for (final String code in <String>['hi', 'ml', 'ta']) {
+    final Map<String, String> tr = _readLocaleJson(code);
+
+    testWidgets(
+      'MilestoneContent, UIP vaccine labels, and membership defaults localize in $code',
+      (WidgetTester tester) async {
+        late BuildContext capturedContext;
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          child: Builder(
+            builder: (BuildContext context) {
+              capturedContext = context;
+              return const SizedBox.shrink();
+            },
+          ),
+        );
+
+        await tester.runAsync(() async {
+          await MilestoneContent.ensureLoaded();
+        });
+
+        final MilestoneDefinition laugher = MilestoneContent.forKey(
+          'the_laugher',
+        );
+        expect(laugher.title, tr['ms_the_laugher_title']);
+        expect(
+          laugher.storyPrompt.startsWith('Write a warm 3-paragraph story'),
+          isFalse,
+        );
+        expect(laugher.storyPrompt.contains('{childName}'), isFalse);
+
+        expect(
+          AppLocale.localizeCareStageLabel(
+            'birth',
+            'Birth Vaccination & Newborn Check',
+          ),
+          tr[LocaleKeys.vaccStageBirth],
+        );
+        expect(
+          AppLocale.localizeVaccineName(
+            'hep_b_birth',
+            'Hepatitis B birth dose',
+          ),
+          tr[LocaleKeys.vaccDoseHepBBirth],
+        );
+        expect(
+          AppLocale.localizeCohortStatus(
+            capturedContext,
+            'Schedule to be confirmed',
+          ),
+          tr[LocaleKeys.scheduleToBeConfirmed],
+        );
+        expect(
+          AppLocale.localizeReplyWindow(capturedContext, 'One working day'),
+          tr[LocaleKeys.oneWorkingDayLabel],
+        );
+        expect(
+          AppLocale.localizeReviewerNote(
+            capturedContext,
+            'Clinical review details · pending',
+          ),
+          tr[LocaleKeys.clinicalReviewDetailsPending],
+        );
+        expect(
+          AppLocale.localizeRelationship(capturedContext, 'Co-Parent'),
+          tr[LocaleKeys.roleCoParent],
+        );
+        expect(
+          AppLocale.localizeGender(capturedContext, 'Girl'),
+          tr[LocaleKeys.genderGirl],
+        );
+        expect(
+          AppLocale.localizeConcern(capturedContext, 'Sleep'),
+          tr[LocaleKeys.sleepTitle],
+        );
+      },
+    );
+  }
 }

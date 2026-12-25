@@ -35,9 +35,15 @@ class VaccinationBanner extends StatelessWidget {
           )
         : AppLocale.tr(context, LocaleKeys.vaccinationTitle, 'Vaccination');
 
+    final String localizedStageLabel = primaryEvent == null
+        ? ''
+        : AppLocale.localizeCareStageLabel(
+            primaryEvent.resolvedStageId,
+            primaryEvent.displayLabel,
+          );
     final String subtitleText = hasDueVaccine
-        ? (primaryEvent.displayLabel.trim().isNotEmpty
-              ? '${primaryEvent.displayLabel} · ${AppLocale.tr(context, LocaleKeys.vaccinationUpcomingDoseSubtitle, 'Review upcoming vaccines & mark doses')}'
+        ? (localizedStageLabel.trim().isNotEmpty
+              ? '$localizedStageLabel · ${AppLocale.tr(context, LocaleKeys.vaccinationUpcomingDoseSubtitle, 'Review upcoming vaccines & mark doses')}'
               : AppLocale.tr(
                   context,
                   LocaleKeys.vaccinationUpcomingDoseSubtitle,

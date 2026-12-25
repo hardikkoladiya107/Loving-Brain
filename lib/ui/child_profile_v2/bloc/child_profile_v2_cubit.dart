@@ -1,6 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -93,7 +92,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     if (dob == null) {
       return fallbackAge;
     }
-    final String datePart = DateFormat('d MMMM yyyy').format(dob);
+    final String datePart = AppLocale.formatDate(dob, 'd MMMM yyyy');
     final int months = AgeUtils.resolvedAgeInMonths(
       dob: dob,
       legacyAgeText: fallbackAge,
@@ -169,7 +168,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
         age: initialAge,
         childDob: initialDob,
         dob: isEdd
-            ? DateFormat('d MMMM yyyy').format(initialDob)
+            ? AppLocale.formatDate(initialDob, 'd MMMM yyyy')
             : formatDobWithAge(initialDob, initialAge),
         isExpectedDueDate: isEdd,
         conditions: (localChild.conditions ?? const <String>[]).join(', '),
@@ -237,7 +236,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             conditions: conditionsStr,
             childDob: resolvedDob,
             dob: resolvedIsEdd
-                ? DateFormat('d MMMM yyyy').format(resolvedDob)
+                ? AppLocale.formatDate(resolvedDob, 'd MMMM yyyy')
                 : formatDobWithAge(resolvedDob, resolvedAge),
             isExpectedDueDate: resolvedIsEdd,
             concerns: _extractConcernsText(childModel, data),
@@ -279,7 +278,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
       childDob: adjustedDate,
       age: ageLabel,
       dob: isEdd
-          ? DateFormat('d MMMM yyyy').format(adjustedDate)
+          ? AppLocale.formatDate(adjustedDate, 'd MMMM yyyy')
           : formatDobWithAge(adjustedDate, ageLabel),
       isEdited: true,
     );
@@ -319,7 +318,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
         : AgeUtils.resolvedAgeInMonths(dob: picked, legacyAgeText: state.age);
     final String ageLabel = isEdd ? '' : AgeUtils.ageLabelFromMonths(months);
     final String formatted = isEdd
-        ? DateFormat('d MMMM yyyy').format(picked)
+        ? AppLocale.formatDate(picked, 'd MMMM yyyy')
         : formatDobWithAge(picked, ageLabel);
     updateField(childDob: picked, age: ageLabel, dob: formatted);
   }
@@ -473,7 +472,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             age: computedAge,
             childDob: selectedDate,
             dob: isEdd && selectedDate != null
-                ? DateFormat('d MMMM yyyy').format(selectedDate)
+                ? AppLocale.formatDate(selectedDate, 'd MMMM yyyy')
                 : formatDobWithAge(selectedDate, computedAge),
             isEdited: false,
             saveStatus: ApiResultStatus.data(
@@ -523,7 +522,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             age: computedAge,
             childDob: selectedDate,
             dob: isEdd && selectedDate != null
-                ? DateFormat('d MMMM yyyy').format(selectedDate)
+                ? AppLocale.formatDate(selectedDate, 'd MMMM yyyy')
                 : formatDobWithAge(selectedDate, computedAge),
             isEdited: false,
             saveStatus: ApiResultStatus.data(

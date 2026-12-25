@@ -326,12 +326,21 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                   color: const Color(0xFFF6F4FC),
                   borderRadius: BorderRadius.circular(16.r),
                 ),
-                child: state.patternDetail.appText(
-                  fontSize: 13.5,
-                  color: greyColor6,
-                  textAlign: TextAlign.start,
-                  height: 1.4,
-                ),
+                child:
+                    (state.patternDetail ==
+                                'Four of the last five ended early, which tends to show up as harder evenings.'
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.sleepPatternFourOfFiveDefault,
+                                'Four of the last five ended early, which tends to show up as harder evenings.',
+                              )
+                            : state.patternDetail)
+                        .appText(
+                          fontSize: 13.5,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                          height: 1.4,
+                        ),
               ),
             ],
             if (state.recordedSleepLogs.isNotEmpty) ...<Widget>[
@@ -413,12 +422,20 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
               textAlign: TextAlign.start,
             ),
             10.spaceH,
-            state.patternDetail.appText(
-              fontSize: 14,
-              color: Colors.white.withValues(alpha: 0.92),
-              height: 1.45,
-              textAlign: TextAlign.start,
-            ),
+            (state.patternDetail ==
+                        'Four of the last five ended early, which tends to show up as harder evenings.'
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.sleepPatternFourOfFiveDefault,
+                        'Four of the last five ended early, which tends to show up as harder evenings.',
+                      )
+                    : state.patternDetail)
+                .appText(
+                  fontSize: 14,
+                  color: Colors.white.withValues(alpha: 0.92),
+                  height: 1.45,
+                  textAlign: TextAlign.start,
+                ),
             10.spaceH,
             AppLocale.tr(
               context,

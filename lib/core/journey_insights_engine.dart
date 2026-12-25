@@ -118,7 +118,7 @@ class JourneyInsightsEngine {
     );
 
     final String dateRangeLabel =
-        '${DateFormat('EEEE d MMM').format(sunday)} – ${DateFormat('EEEE d MMM').format(saturday)}';
+        '${AppLocale.formatDate(sunday, 'EEEE d MMM')} – ${AppLocale.formatDate(saturday, 'EEEE d MMM')}';
 
     final Set<String> activeDays = <String>{};
     void recordDay(DateTime dt) {
@@ -365,7 +365,10 @@ class JourneyInsightsEngine {
     }
 
     final DateTime reviewDate = saturday;
-    final String reviewDateLabel = DateFormat('EEEE d MMMM').format(reviewDate);
+    final String reviewDateLabel = AppLocale.formatDate(
+      reviewDate,
+      'EEEE d MMMM',
+    );
 
     final String harderHeadline = AppLocale.trStatic(
       LocaleKeys.thisWeekWasHarderTitle,

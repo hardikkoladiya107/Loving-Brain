@@ -412,11 +412,15 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                   color: Colors.white.withValues(alpha: 0.85),
                   borderRadius: BorderRadius.circular(14.r),
                 ),
-                child: program.reviewerNote.appText(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: greyColor6,
-                ),
+                child:
+                    AppLocale.localizeReviewerNote(
+                      context,
+                      program.reviewerNote,
+                    ).appText(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: greyColor6,
+                    ),
               ),
             ],
           ),
@@ -881,7 +885,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             textAlign: TextAlign.start,
           ),
           10.spaceH,
-          program.reviewerNote.appText(
+          AppLocale.localizeReviewerNote(context, program.reviewerNote).appText(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: secondaryColor,

@@ -5,6 +5,7 @@ import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/locale_refresh.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -13,11 +14,8 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
-import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
-import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_state.dart';
-import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/editable_field_card.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
@@ -61,15 +59,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                 AppLocale.optionFor(state.language).code,
               );
               if (context.mounted) {
-                try {
-                  context.read<TodayCubit>().init();
-                } catch (_) {}
-                try {
-                  context.read<BrainyHomeCubit>().init();
-                } catch (_) {}
-                try {
-                  context.read<JourneyCubit>().init();
-                } catch (_) {}
+                LocaleRefresh.refreshAll(context);
               }
             }
             if (!context.mounted) {
@@ -821,6 +811,10 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                             .read<ParentProfileV2Cubit>();
                         cubit.updateField(language: option.canonicalName);
                         Navigator.pop(sheetContext);
+                        await AppLocale.apply(context, option.code);
+                        if (context.mounted) {
+                          LocaleRefresh.refreshAll(context);
+                        }
                       },
                     );
                   },

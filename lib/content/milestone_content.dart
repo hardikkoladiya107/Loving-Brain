@@ -284,13 +284,18 @@ class MilestoneContent {
         ? ''
         : interpolate(AppLocale.trStatic('ms_${key}_prompt', rawPrompt));
 
+    final String localizedStory = AppLocale.trStatic(
+      'ms_${key}_story',
+      item['storyPrompt'] as String,
+    );
+
     return MilestoneDefinition(
       key: key,
       chapter: (item['chapter'] as int?) ?? 1,
       title: localizedTitle,
       ageRangeMonths: item['ageRangeMonths'] as String,
       whatThisMeans: localizedMeans,
-      storyPrompt: interpolate(item['storyPrompt'] as String),
+      storyPrompt: interpolate(localizedStory),
       domain: _localizeDomain(rawDomain),
       promptQuestion: localizedPrompt,
     );

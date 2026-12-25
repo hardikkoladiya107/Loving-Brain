@@ -107,7 +107,10 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                                 LocaleKeys.confidenceColonValue,
                                 'Confidence: ${state.confidence}',
                                 namedArgs: <String, String>{
-                                  'value': state.confidence,
+                                  'value': AppLocale.localizeSleepConfidence(
+                                    context,
+                                    state.confidence,
+                                  ).toLowerCase(),
                                 },
                               ).appText(
                                 fontSize: 14,
@@ -162,11 +165,20 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                                         height: 1.2,
                                       ),
                                       8.spaceH,
-                                      state.explanation.appText(
-                                        fontSize: 14,
-                                        color: const Color(0xFF64748B),
-                                        height: 1.4,
-                                      ),
+                                      (state.explanation ==
+                                                  "A wider window than usual the last few days have been unsettled, so we're less sure tonight."
+                                              ? AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys
+                                                      .wideWindowUnsettledReason,
+                                                  state.explanation,
+                                                )
+                                              : state.explanation)
+                                          .appText(
+                                            fontSize: 14,
+                                            color: const Color(0xFF64748B),
+                                            height: 1.4,
+                                          ),
                                     ],
                                   ),
                                 ),

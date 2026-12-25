@@ -219,7 +219,11 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
               )
           else ...[
             _buildTimelineItem(
-              time: "07:20 PM",
+              time: AppLocale.formatDate(
+                DateTime(2025, 1, 1, 19, 20),
+                'hh:mm a',
+                context: context,
+              ),
               title: AppLocale.tr(
                 context,
                 LocaleKeys.planStepWindDownTitle,
@@ -233,7 +237,11 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
               isFirst: true,
             ),
             _buildTimelineItem(
-              time: "07:30 PM",
+              time: AppLocale.formatDate(
+                DateTime(2025, 1, 1, 19, 30),
+                'hh:mm a',
+                context: context,
+              ),
               title: AppLocale.tr(context, LocaleKeys.bathStepTitle, 'Bath'),
               subtitle: AppLocale.tr(
                 context,
@@ -242,7 +250,11 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
               ),
             ),
             _buildTimelineItem(
-              time: "07:50 PM",
+              time: AppLocale.formatDate(
+                DateTime(2025, 1, 1, 19, 50),
+                'hh:mm a',
+                context: context,
+              ),
               title: AppLocale.tr(
                 context,
                 LocaleKeys.planStepBookTitle,

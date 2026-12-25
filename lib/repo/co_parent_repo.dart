@@ -143,6 +143,7 @@ class CoParentRepo {
             'childIds': childIds,
             if (fromParentName != null) 'fromParentName': fromParentName.trim(),
             if (permissions != null) 'permissions': permissions,
+            'language': AppLocale.activeLanguageCode(),
           });
       final dynamic data = response.data;
       if (data is Map) {
@@ -212,6 +213,7 @@ class CoParentRepo {
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
             'invitationId': invitationId.trim(),
+            'language': AppLocale.activeLanguageCode(),
           });
       final dynamic data = response.data;
       if (data is Map) {
@@ -238,6 +240,7 @@ class CoParentRepo {
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
             'invitationId': invitationId.trim(),
+            'language': AppLocale.activeLanguageCode(),
           });
       final dynamic data = response.data;
       if (data is Map && data['success'] == true) {

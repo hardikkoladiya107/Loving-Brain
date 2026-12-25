@@ -597,8 +597,13 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                 AppLocale.tr(
                   context,
                   LocaleKeys.expectedReplyValue,
-                  'Expected reply: ${q.expectedReplyWindow}',
-                  namedArgs: <String, String>{'window': q.expectedReplyWindow},
+                  'Expected reply: ${AppLocale.localizeReplyWindow(context, q.expectedReplyWindow)}',
+                  namedArgs: <String, String>{
+                    'window': AppLocale.localizeReplyWindow(
+                      context,
+                      q.expectedReplyWindow,
+                    ),
+                  },
                 ).appText(
                   fontSize: 12,
                   color: greyColor6,

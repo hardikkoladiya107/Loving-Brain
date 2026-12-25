@@ -370,7 +370,10 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                       textAlign: TextAlign.start,
                     ),
                     3.spaceH,
-                    config.cohortStatusLabel.appText(
+                    AppLocale.localizeCohortStatus(
+                      context,
+                      config.cohortStatusLabel,
+                    ).appText(
                       fontSize: 12.5,
                       color: secondaryColor,
                       fontWeight: FontWeight.w600,
@@ -483,7 +486,10 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                     LocaleKeys.groupSessionsTitle,
                     'Group sessions',
                   ),
-                  config.cohortStatusLabel,
+                  AppLocale.localizeCohortStatus(
+                    context,
+                    config.cohortStatusLabel,
+                  ),
                 ),
               ),
               10.spaceW,
@@ -494,9 +500,12 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                   AppLocale.tr(
                     context,
                     LocaleKeys.replyWindowPrefix,
-                    'Reply ${config.expectedReplyWindow.toLowerCase()}*',
+                    'Reply ${AppLocale.localizeReplyWindow(context, config.expectedReplyWindow).toLowerCase()}*',
                     namedArgs: <String, String>{
-                      'window': config.expectedReplyWindow.toLowerCase(),
+                      'window': AppLocale.localizeReplyWindow(
+                        context,
+                        config.expectedReplyWindow,
+                      ).toLowerCase(),
                     },
                   ),
                 ),
@@ -906,7 +915,10 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             textAlign: TextAlign.start,
           ),
           8.spaceH,
-          config.cohortStatusLabel.appText(
+          AppLocale.localizeCohortStatus(
+            context,
+            config.cohortStatusLabel,
+          ).appText(
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: secondaryColor,
@@ -954,9 +966,12 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
           AppLocale.tr(
             context,
             LocaleKeys.asyncMentorQaReplyNote,
-            'Expected reply: ${config.expectedReplyWindow.toLowerCase()}* · not live chat or 1:1 clinical care.',
+            'Expected reply: ${AppLocale.localizeReplyWindow(context, config.expectedReplyWindow).toLowerCase()}* · not live chat or 1:1 clinical care.',
             namedArgs: <String, String>{
-              'window': config.expectedReplyWindow.toLowerCase(),
+              'window': AppLocale.localizeReplyWindow(
+                context,
+                config.expectedReplyWindow,
+              ).toLowerCase(),
             },
           ).appText(
             fontSize: 13,
@@ -1060,7 +1075,10 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                 child: AppButton(
                   height: 48.h,
                   padding: EdgeInsets.zero,
-                  title: state.config.cohortStatusLabel,
+                  title: AppLocale.localizeCohortStatus(
+                    context,
+                    state.config.cohortStatusLabel,
+                  ),
                   onTap: () {},
                 ),
               ),

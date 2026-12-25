@@ -53,7 +53,12 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
             if (isMainFrame) {
               if (!_hasFallbackLoaded) {
                 _hasFallbackLoaded = true;
-                _controller.loadFlutterAsset('assets/html/privacy_policy.html');
+                _controller.loadFlutterAsset(
+                  AppLocale.legalHtmlAssetPath(
+                    'privacy_policy',
+                    context: context,
+                  ),
+                );
               } else {
                 if (mounted) {
                   setState(() {
@@ -84,7 +89,9 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
       _controller.loadRequest(uri);
     } else {
       _hasFallbackLoaded = true;
-      _controller.loadFlutterAsset('assets/html/privacy_policy.html');
+      _controller.loadFlutterAsset(
+        AppLocale.legalHtmlAssetPath('privacy_policy', context: context),
+      );
     }
   }
 

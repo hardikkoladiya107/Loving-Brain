@@ -64,7 +64,7 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
     try {
       context.read<BaseCubit>().changeProps(bottomNavigationIndex: 1);
     } catch (_) {}
-    context.go(RoutePaths.baseScreen);
+    context.go(RoutePaths.base);
   }
 
   @override

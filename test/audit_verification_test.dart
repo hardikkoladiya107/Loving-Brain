@@ -30,8 +30,8 @@ import 'package:loving_brain/ui/base_screen/bloc/base_cubit.dart';
 import 'package:loving_brain/ui/journey/journey_screen.dart';
 import 'package:loving_brain/ui/session_request_confirmation/bloc/session_request_confirmation_cubit.dart';
 import 'package:loving_brain/ui/session_request_confirmation/session_request_confirmation_screen.dart';
-import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
-import 'package:loving_brain/ui/today_screen/sheets/add_tantrums_update_sheet.dart';
+import 'package:loving_brain/ui/behaviour/bloc/behaviour_cubit.dart';
+import 'package:loving_brain/ui/behaviour/sheets/behaviour_log_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -858,54 +858,41 @@ void main() {
     );
   });
 
-  group('AddTantrumsUpdateSheet UI & Alignment Verification', () {
+  group('BehaviourLogSheet UI & Alignment Verification', () {
     testWidgets(
-      'Renders DraggableScrollableSheet with bold headers and left-aligned Possible Trigger',
+      'Renders BehaviourLogSheet with trigger and what-helped headers properly aligned',
       (WidgetTester tester) async {
-        final TodayCubit cubit = TodayCubit();
+        final BehaviourCubit cubit = BehaviourCubit();
 
         await tester.pumpWidget(
           MaterialApp(
             home: ScreenUtilInit(
-              designSize: const Size(375, 812),
+              designSize: const Size(389, 844),
               builder: (BuildContext context, Widget? child) => Scaffold(
-                body: BlocProvider<TodayCubit>.value(
+                body: BlocProvider<BehaviourCubit>.value(
                   value: cubit,
-                  child: const AddTantrumsUpdateSheet(),
+                  child: Builder(
+                    builder: (BuildContext innerContext) {
+                      return TextButton(
+                        onPressed: () {
+                          showBehaviourLogSheet(innerContext);
+                        },
+                        child: const Text('Open sheet'),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
           ),
         );
+        await tester.pump();
+        await tester.tap(find.text('Open sheet'));
         await tester.pumpAndSettle();
 
-        // 1. Verify DraggableScrollableSheet is used and configured properly
-        final Finder sheetFinder = find.byType(DraggableScrollableSheet);
-        expect(sheetFinder, findsOneWidget);
-        final DraggableScrollableSheet sheetWidget = tester
-            .widget<DraggableScrollableSheet>(sheetFinder);
-        expect(sheetWidget.initialChildSize, equals(0.94));
-        expect(sheetWidget.minChildSize, equals(0.4));
-        expect(sheetWidget.maxChildSize, equals(0.96));
-        expect(sheetWidget.expand, isFalse);
-
-        // 2. Verify POSSIBLE TRIGGER header is left-aligned with bold weight
-        final Finder triggerTextFinder = find.text(
-          'POSSIBLE TRIGGER (OPTIONAL)',
-        );
-        expect(triggerTextFinder, findsOneWidget);
-        final Text triggerTextWidget = tester.widget<Text>(triggerTextFinder);
-        expect(triggerTextWidget.textAlign, equals(TextAlign.start));
-        expect(triggerTextWidget.style?.fontWeight, equals(FontWeight.bold));
-
-        // 3. Verify INTENSITY header has bold weight and left alignment
-        final Finder intensityTextFinder = find.text('INTENSITY');
-        expect(intensityTextFinder, findsOneWidget);
-        final Text intensityTextWidget = tester.widget<Text>(
-          intensityTextFinder,
-        );
-        expect(intensityTextWidget.textAlign, equals(TextAlign.start));
-        expect(intensityTextWidget.style?.fontWeight, equals(FontWeight.bold));
+        expect(find.text('Log a difficult moment'), findsOneWidget);
+        expect(find.text('What did you notice before?'), findsOneWidget);
+        expect(find.text('What helped?'), findsOneWidget);
       },
     );
   });

@@ -165,6 +165,8 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
         return AppLocale.tr(context, LocaleKeys.languageHindi, 'Hindi');
       case 'tamil':
         return AppLocale.tr(context, LocaleKeys.languageTamil, 'Tamil');
+      case 'spanish':
+        return AppLocale.tr(context, LocaleKeys.languageSpanish, 'Spanish');
       default:
         return raw;
     }
@@ -180,6 +182,7 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
       );
     }
     if (guide.id == 'expert_sleep_elena' ||
+        guide.id == 'guide_elena_01' ||
         guide.title == 'Pediatric Sleep & Routine Specialist') {
       return AppLocale.tr(
         context,
@@ -192,6 +195,22 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
       return AppLocale.tr(
         context,
         LocaleKeys.specialistTitlePriya,
+        guide.title,
+      );
+    }
+    if (guide.id == 'guide_marcus_02' ||
+        guide.title == 'Toddler Behaviour & Emotional Regulation Specialist') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.specialistTitleMarcus,
+        guide.title,
+      );
+    }
+    if (guide.id == 'guide_priya_03' ||
+        guide.title == 'Family Rhythms & Co-Parenting Mentor') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.guideTitlePriyaCoParenting,
         guide.title,
       );
     }

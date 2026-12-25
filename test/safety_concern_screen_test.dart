@@ -66,7 +66,7 @@ void main() {
           },
         ),
         GoRoute(
-          path: RoutePaths.baseScreen,
+          path: RoutePaths.base,
           builder: (BuildContext context, GoRouterState state) {
             return const Scaffold(body: Text('Base Screen'));
           },

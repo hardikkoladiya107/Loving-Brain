@@ -152,7 +152,12 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
           context,
           LocaleKeys.confidenceLevelSuffix,
           '${state.confidenceLabel} confidence',
-          namedArgs: <String, String>{'level': state.confidenceLabel},
+          namedArgs: <String, String>{
+            'level': AppLocale.localizeSleepConfidence(
+              context,
+              state.confidenceLabel,
+            ),
+          },
         ).appText(
           fontSize: 14,
           fontWeight: FontWeight.w600,
@@ -275,7 +280,7 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
               Expanded(
                 child: _buildSleepInfoItem(
                   Assets.v2.icons.icTimeInSleep.path,
-                  state.timeInSleep,
+                  AppLocale.localizeDurationText(state.timeInSleep),
                   AppLocale.tr(
                     context,
                     LocaleKeys.timeInSleepLabel,
@@ -313,7 +318,7 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
               Expanded(
                 child: _buildSleepInfoItem(
                   Assets.v2.icons.icFellAsleep.path,
-                  state.fellAsleepTime,
+                  AppLocale.localizeDurationText(state.fellAsleepTime),
                   AppLocale.tr(
                     context,
                     LocaleKeys.nightWakingsLabel,

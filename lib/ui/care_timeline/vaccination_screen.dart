@@ -82,12 +82,16 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                   Row(
                     children: <Widget>[
                       Expanded(
-                        child: stage.displayLabel.appText(
-                          fontSize: 22,
-                          fraunces: true,
-                          color: darkBlue,
-                          textAlign: TextAlign.start,
-                        ),
+                        child:
+                            AppLocale.localizeCareStageLabel(
+                              stage.resolvedStageId,
+                              stage.displayLabel,
+                            ).appText(
+                              fontSize: 22,
+                              fraunces: true,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(sheetContext).pop(),
@@ -403,13 +407,19 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: <Widget>[
-                                        item.displayName.appText(
+                                        AppLocale.localizeVaccineName(
+                                          item.doseId,
+                                          item.displayName,
+                                        ).appText(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                           color: darkBlue,
                                           textAlign: TextAlign.start,
                                         ),
-                                        stage.displayLabel.appText(
+                                        AppLocale.localizeCareStageLabel(
+                                          stage.resolvedStageId,
+                                          stage.displayLabel,
+                                        ).appText(
                                           fontSize: 12.5,
                                           color: greyColor6,
                                           textAlign: TextAlign.start,
@@ -783,7 +793,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
         if (stage.doseStatusFor(item.doseId) == VaccineDoseStatus.given) {
           givenDoses.add((
             item: item,
-            stage: stage.displayLabel,
+            stage: AppLocale.localizeCareStageLabel(
+              stage.resolvedStageId,
+              stage.displayLabel,
+            ),
             date: stage.doseGivenAt[item.doseId],
           ));
         }
@@ -832,7 +845,12 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                           color: greenColor,
                           size: 20.sp,
                         ),
-                        title: Text(d.item.displayName),
+                        title: Text(
+                          AppLocale.localizeVaccineName(
+                            d.item.doseId,
+                            d.item.displayName,
+                          ),
+                        ),
                         subtitle: Text(
                           d.date != null
                               ? AppLocale.tr(
@@ -1140,7 +1158,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
         stage.effectiveConfirmedAppointment ?? stage.recommendedWindowStart;
     final String bigDateText = targetDate != null
         ? AppLocale.formatDate(targetDate, 'd MMMM', context: context)
-        : stage.displayLabel;
+        : AppLocale.localizeCareStageLabel(
+            stage.resolvedStageId,
+            stage.displayLabel,
+          );
     final String yearStatusText = targetDate != null
         ? (stage.effectiveConfirmedAppointment != null
               ? AppLocale.tr(
@@ -1264,7 +1285,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
           12.spaceH,
           const Divider(height: 1, color: Color(0xFFEBD792)),
           10.spaceH,
-          stage.displayLabel.appText(
+          AppLocale.localizeCareStageLabel(
+            stage.resolvedStageId,
+            stage.displayLabel,
+          ).appText(
             fontSize: 15.5,
             fontWeight: FontWeight.w700,
             color: darkBlue,
@@ -1519,7 +1543,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          stage.displayLabel.appText(
+                          AppLocale.localizeCareStageLabel(
+                            stage.resolvedStageId,
+                            stage.displayLabel,
+                          ).appText(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: darkBlue,
@@ -1910,12 +1937,16 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                             12.spaceH,
                             ...withDoses.map(
                               (ChildCareEventModel st) => ListTile(
-                                title: st.displayLabel.appText(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: darkBlue,
-                                  textAlign: TextAlign.start,
-                                ),
+                                title:
+                                    AppLocale.localizeCareStageLabel(
+                                      st.resolvedStageId,
+                                      st.displayLabel,
+                                    ).appText(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: darkBlue,
+                                      textAlign: TextAlign.start,
+                                    ),
                                 subtitle:
                                     AppLocale.tr(
                                       context,
@@ -2101,7 +2132,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        entry.item.displayName.appText(
+                        AppLocale.localizeVaccineName(
+                          entry.item.doseId,
+                          entry.item.displayName,
+                        ).appText(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: darkBlue,

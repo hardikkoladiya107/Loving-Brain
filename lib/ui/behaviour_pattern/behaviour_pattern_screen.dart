@@ -156,7 +156,15 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                       ),
                       Icons.stars_rounded,
                       helpedText,
-                      state.insightText,
+                      state.insightText ==
+                              'Harder moments most often follow tiredness and transition load.'
+                          ? AppLocale.tr(
+                              context,
+                              LocaleKeys
+                                  .harderMomentsTirednessTransitionDefault,
+                              state.insightText,
+                            )
+                          : state.insightText,
                     ),
                     200.spaceH,
                   ],

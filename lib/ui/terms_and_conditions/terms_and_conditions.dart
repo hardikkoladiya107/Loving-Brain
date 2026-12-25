@@ -55,7 +55,10 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen> {
               if (!_hasFallbackLoaded) {
                 _hasFallbackLoaded = true;
                 _controller.loadFlutterAsset(
-                  'assets/html/terms_and_conditions.html',
+                  AppLocale.legalHtmlAssetPath(
+                    'terms_and_conditions',
+                    context: context,
+                  ),
                 );
               } else {
                 if (mounted) {
@@ -81,7 +84,9 @@ class _TermsAndConditionsScreenState extends State<TermsAndConditionsScreen> {
         _hasFallbackLoaded = true;
       });
     }
-    _controller.loadFlutterAsset('assets/html/terms_and_conditions.html');
+    _controller.loadFlutterAsset(
+      AppLocale.legalHtmlAssetPath('terms_and_conditions', context: context),
+    );
   }
 
   @override

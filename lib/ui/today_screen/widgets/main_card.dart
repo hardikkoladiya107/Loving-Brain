@@ -130,7 +130,11 @@ class MainCard extends StatelessWidget {
                                     LocaleKeys.bedtimeEstimateLabelPrefix,
                                     'Bedtime estimate',
                                   ),
-                                )
+                                ) ||
+                                (state.bedtimeEstimate.isNotEmpty &&
+                                    state.forecastSubtitle.contains(
+                                      state.bedtimeEstimate,
+                                    ))
                             ? state.forecastSubtitle
                             : "${AppLocale.tr(context, LocaleKeys.estimatedBedtimeLabel, 'Estimated bedtime: {time}', namedArgs: <String, String>{'time': state.bedtimeEstimate})}. ${state.forecastSubtitle}")
                         .appText(

@@ -6,6 +6,7 @@ const {
   buildBrevoInvitationBody,
 } = require("../utils/emailTemplate");
 const authIdentity = require("../services/authIdentity");
+const {normalizeLanguageCode, resolveUserLocale} = require("../utils/localization");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -21,6 +22,7 @@ const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 exports.sendEmailOtp = onCall(async (request) => {
   const data = request.data || {};
   const email = authIdentity.normalizeEmail(data.email);
+  let language = normalizeLanguageCode(data.language || data.locale || "");
 
   if (!email) {
     throw new HttpsError("invalid-argument", "Email is required.");
@@ -67,6 +69,19 @@ exports.sendEmailOtp = onCall(async (request) => {
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   });
 
+  if (!data.language && !data.locale) {
+    try {
+      const existingUsers = await db
+          .collection("users")
+          .where("email", "==", email)
+          .limit(1)
+          .get();
+      if (!existingUsers.empty) {
+        language = resolveUserLocale(existingUsers.docs[0].data());
+      }
+    } catch (_) {}
+  }
+
   try {
     const response = await fetch(BREVO_API_URL, {
       method: "POST",
@@ -78,6 +93,7 @@ exports.sendEmailOtp = onCall(async (request) => {
       body: JSON.stringify(buildBrevoOtpBody({
         toEmail: email,
         otpCode,
+        language,
         sender: {name: SENDER_NAME, email: SENDER_EMAIL},
       })),
     });
@@ -321,12 +337,22 @@ exports.sendInvitationEmail = onCall(async (request) => {
   }
 
   const invitationLink = `https://www.lovingbrain.com/invite/${invitationId}`;
+  let language = normalizeLanguageCode(data.language || data.locale || "");
+  if (!data.language && !data.locale && invite.from_uid) {
+    try {
+      const inviterSnap = await db.collection("users").doc(invite.from_uid).get();
+      if (inviterSnap.exists) {
+        language = resolveUserLocale(inviterSnap.data());
+      }
+    } catch (_) {}
+  }
   const mail = buildBrevoInvitationBody({
     toEmail,
     fromParentName,
     childrenNames,
     invitationId,
     invitationLink,
+    language,
     sender: {name: SENDER_NAME, email: SENDER_EMAIL},
   });
 

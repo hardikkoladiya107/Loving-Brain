@@ -43,6 +43,7 @@ class TodayHomeSnapshot {
     required this.supportInconsistentDays,
     required this.onboardingFocusLine,
     required this.prioritiseSleepFirst,
+    this.localeCode = 'en',
   });
 
   final TodayMode mode;
@@ -81,6 +82,7 @@ class TodayHomeSnapshot {
 
   final String onboardingFocusLine;
   final bool prioritiseSleepFirst;
+  final String localeCode;
 
   Map<String, dynamic> toCacheMap() {
     return <String, dynamic>{
@@ -114,6 +116,7 @@ class TodayHomeSnapshot {
       'supportInconsistentDays': supportInconsistentDays,
       'onboardingFocusLine': onboardingFocusLine,
       'prioritiseSleepFirst': prioritiseSleepFirst,
+      'localeCode': localeCode,
     };
   }
 
@@ -163,6 +166,7 @@ class TodayHomeSnapshot {
       supportInconsistentDays: (map['supportInconsistentDays'] as int?) ?? 0,
       onboardingFocusLine: (map['onboardingFocusLine'] as String?) ?? '',
       prioritiseSleepFirst: (map['prioritiseSleepFirst'] as bool?) ?? true,
+      localeCode: (map['localeCode'] as String?) ?? '',
     );
   }
 }
@@ -314,6 +318,7 @@ class TodayHomeAssembler {
       supportInconsistentDays: support.inconsistentDays,
       onboardingFocusLine: focusLine,
       prioritiseSleepFirst: prioritiseSleepFirst,
+      localeCode: AppLocale.currentCode,
     );
   }
 

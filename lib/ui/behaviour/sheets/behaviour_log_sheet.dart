@@ -128,7 +128,11 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
       _timestamp.month,
       _timestamp.day,
     );
-    final String timeStr = DateFormat('h:mm a').format(_timestamp);
+    final String timeStr = AppLocale.formatDate(
+      _timestamp,
+      'h:mm a',
+      context: context,
+    );
     if (day == today) {
       return AppLocale.tr(
         context,
@@ -145,7 +149,7 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
         namedArgs: <String, String>{'time': timeStr},
       );
     }
-    return '${DateFormat('d MMM').format(_timestamp)} · $timeStr';
+    return '${AppLocale.formatDate(_timestamp, 'd MMM', context: context)} · $timeStr';
   }
 
   Future<void> _save() async {

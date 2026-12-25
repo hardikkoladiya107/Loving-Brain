@@ -1,5 +1,5 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -129,7 +129,7 @@ class _SuccessScreenState extends State<SuccessScreen> {
             fit: BoxFit.contain,
           ),
           16.spaceH,
-          LocaleKeys.successMessage.tr().appText(
+          AppLocale.tr(context, LocaleKeys.successMessage, 'Success!').appText(
             fontSize: 26,
             fontWeight: FontWeight.bold,
             color: darkBlue,
@@ -150,7 +150,7 @@ class _SuccessScreenState extends State<SuccessScreen> {
 
   Widget _doneButton() {
     return AppButton(
-      title: LocaleKeys.done.tr(),
+      title: AppLocale.tr(context, LocaleKeys.done, 'Done'),
       onTap: () {
         final UserModel? user = preferences.getUserModel();
         final bool isLoggedIn =

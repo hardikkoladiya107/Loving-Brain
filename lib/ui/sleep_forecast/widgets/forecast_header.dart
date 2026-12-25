@@ -74,7 +74,10 @@ class ForecastHeader extends StatelessWidget {
         'Bedtime estimate ${state.bedtimeEstimate}. ${state.confidenceLevel}\nconfidence.',
         namedArgs: <String, String>{
           'bedtime': state.bedtimeEstimate,
-          'confidence': state.confidenceLevel,
+          'confidence': AppLocale.localizeSleepConfidence(
+            context,
+            state.confidenceLevel,
+          ),
         },
       ),
       cloudImagePath: Assets.v2.images.imgNoriSleepForecaste.path,

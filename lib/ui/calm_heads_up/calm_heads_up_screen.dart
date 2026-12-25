@@ -210,7 +210,10 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
             ],
           ),
           8.spaceW,
-          state.confidenceLabel.appText(
+          AppLocale.localizeSleepConfidence(
+            context,
+            state.confidenceLabel,
+          ).appText(
             color: greyColor4,
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -257,17 +260,32 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     16.spaceH,
-                    state.headline.appText(
-                      fontSize: 28,
-                      fraunces: true,
-                      textAlign: TextAlign.start,
-                    ),
+                    (state.headline == 'A harder window may be more likely'
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.calmHeadsUpDefaultHeadline,
+                                'A harder window may be more likely',
+                              )
+                            : state.headline)
+                        .appText(
+                          fontSize: 28,
+                          fraunces: true,
+                          textAlign: TextAlign.start,
+                        ),
                     12.spaceH,
-                    state.reason.appText(
-                      fontSize: 14,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
-                    ),
+                    (state.reason ==
+                                'Between 5:30 and 7:00 PM — sensory load and transition today.'
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys.calmHeadsUpDefaultReason,
+                                'Between 5:30 and 7:00 PM — sensory load and transition today.',
+                              )
+                            : state.reason)
+                        .appText(
+                          fontSize: 14,
+                          color: greyColor6,
+                          textAlign: TextAlign.start,
+                        ),
                   ],
                 ),
               ),

@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -146,7 +145,6 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
       final SleepLogModel latest = completed.isNotEmpty
           ? completed.first
           : sleepLogs.first;
-      final DateFormat fmt = DateFormat('hh:mm a');
       if (latest.isStillSleeping) {
         calcTimeInSleep = AppLocale.trStatic(
           LocaleKeys.inProgressLabel,
@@ -156,7 +154,9 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
           LocaleKeys.stillSleepingLabel,
           'Still sleeping',
         );
-        calcWentToBed = latest.fellAsleepTime ?? fmt.format(latest.bedTime);
+        calcWentToBed =
+            latest.fellAsleepTime ??
+            AppLocale.formatDate(latest.bedTime, 'hh:mm a');
         calcQuality = latest.sleepQualityIndex >= 0
             ? '${latest.sleepQualityIndex + 1}/5'
             : AppLocale.trStatic(LocaleKeys.notRatedTitle, 'Not rated');
@@ -166,9 +166,13 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
             latest.wakeTime.difference(latest.bedTime).inMinutes.abs();
         final int hours = diffMins ~/ 60;
         final int mins = diffMins % 60;
-        calcTimeInSleep = '${hours}h ${mins}m';
-        calcWakeUpTime = latest.wokeUpTime ?? fmt.format(latest.wakeTime);
-        calcWentToBed = latest.fellAsleepTime ?? fmt.format(latest.bedTime);
+        calcTimeInSleep = AppLocale.localizeDurationHoursMinutes(hours, mins);
+        calcWakeUpTime =
+            latest.wokeUpTime ??
+            AppLocale.formatDate(latest.wakeTime, 'hh:mm a');
+        calcWentToBed =
+            latest.fellAsleepTime ??
+            AppLocale.formatDate(latest.bedTime, 'hh:mm a');
         calcQuality = latest.sleepQualityIndex >= 0
             ? '${latest.sleepQualityIndex + 1}/5'
             : AppLocale.trStatic(LocaleKeys.notRatedTitle, 'Not rated');
