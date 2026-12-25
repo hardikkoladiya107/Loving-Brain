@@ -363,6 +363,7 @@ void main() {
           existingRouter.routeInformationProvider.value.uri.path,
           equals(RoutePaths.base),
         );
+        await tester.pump(const Duration(seconds: 2));
       },
     );
   });

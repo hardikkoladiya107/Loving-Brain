@@ -267,12 +267,17 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                     color: greyColor6,
                   ),
                   6.spaceW,
-                  _formattedTimestamp().appText(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: greyColor6,
+                  Expanded(
+                    child: _formattedTimestamp().appText(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: greyColor6,
+                      textAlign: TextAlign.start,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const Spacer(),
+                  8.spaceW,
                   TextButton(
                     onPressed: _pickTimestamp,
                     child:

@@ -107,17 +107,19 @@ class BaseCubit extends Cubit<BaseState> {
 
   void _listenAuth() {
     _authSubscription?.cancel();
-    _authSubscription = FirebaseAuth.instance.authStateChanges().listen(
-      (User? user) {
-        if (user == null) {
-          _routedIncomingInvitationId = null;
+    try {
+      _authSubscription = FirebaseAuth.instance.authStateChanges().listen(
+        (User? user) {
+          if (user == null) {
+            _routedIncomingInvitationId = null;
+            cancelSubscriptions();
+          }
+        },
+        onError: (_) {
           cancelSubscriptions();
-        }
-      },
-      onError: (_) {
-        cancelSubscriptions();
-      },
-    );
+        },
+      );
+    } catch (_) {}
   }
 
   void reset() {
@@ -147,25 +149,27 @@ class BaseCubit extends Cubit<BaseState> {
     final String? uid = currentUser?.uid;
     if (uid != null && uid.isNotEmpty) {
       _profileSubscription?.cancel();
-      _profileSubscription = AuthRepo.instance.userCollection
-          .doc(uid)
-          .snapshots()
-          .listen(
-            (DocumentSnapshot<Map<String, dynamic>> event) async {
-              final Map<String, dynamic>? data = event.data();
-              if (data != null) {
-                final UserModel userModel = UserModel.fromJson(data);
-                await preferences.saveUserModel(userModel);
-                _syncSharedNotificationCount(data);
-                _listenToChild(userModel.defaultChild);
-              }
-            },
-            onError: (Object error) {
-              _profileSubscription?.cancel();
-              _profileSubscription = null;
-            },
-            cancelOnError: true,
-          );
+      try {
+        _profileSubscription = AuthRepo.instance.userCollection
+            .doc(uid)
+            .snapshots()
+            .listen(
+              (DocumentSnapshot<Map<String, dynamic>> event) async {
+                final Map<String, dynamic>? data = event.data();
+                if (data != null) {
+                  final UserModel userModel = UserModel.fromJson(data);
+                  await preferences.saveUserModel(userModel);
+                  _syncSharedNotificationCount(data);
+                  _listenToChild(userModel.defaultChild);
+                }
+              },
+              onError: (Object error) {
+                _profileSubscription?.cancel();
+                _profileSubscription = null;
+              },
+              cancelOnError: true,
+            );
+      } catch (_) {}
     }
   }
 
@@ -229,22 +233,24 @@ class BaseCubit extends Cubit<BaseState> {
 
   void _listenTokenRefresh() {
     _tokenRefreshSubscription?.cancel();
-    _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh
-        .listen(
-          (String token) async {
-            if (!FcmTokenService.sessionIsLoggedIn()) {
-              return;
-            }
-            await AuthRepo.instance.updateUserToFireStore(
-              request: <String, dynamic>{"fcm_token": token},
-            );
-          },
-          onError: (_) {
-            _tokenRefreshSubscription?.cancel();
-            _tokenRefreshSubscription = null;
-          },
-          cancelOnError: true,
-        );
+    try {
+      _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh
+          .listen(
+            (String token) async {
+              if (!FcmTokenService.sessionIsLoggedIn()) {
+                return;
+              }
+              await AuthRepo.instance.updateUserToFireStore(
+                request: <String, dynamic>{"fcm_token": token},
+              );
+            },
+            onError: (_) {
+              _tokenRefreshSubscription?.cancel();
+              _tokenRefreshSubscription = null;
+            },
+            cancelOnError: true,
+          );
+    } catch (_) {}
   }
 
   @override
