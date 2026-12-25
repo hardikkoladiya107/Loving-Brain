@@ -10,6 +10,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/help_flow/bloc/help_flow_cubit.dart';
 import 'package:loving_brain/ui/help_flow/bloc/help_flow_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
 
 class HelpGuidanceScreen extends StatefulWidget {
@@ -64,6 +65,11 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
             elevation: 0,
             backgroundColor: Colors.transparent,
             foregroundColor: const Color(0xFF2F2A44),
+            leadingWidth: 64.w,
+            leading: Padding(
+              padding: EdgeInsets.only(left: 16.w),
+              child: const Center(child: AppBackButton()),
+            ),
             title: AppLocale.tr(context, LocaleKeys.guidance, 'Guidance')
                 .appText(
                   fontWeight: FontWeight.w900,

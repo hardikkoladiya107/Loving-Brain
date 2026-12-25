@@ -20,6 +20,7 @@ import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_otp_field.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
@@ -192,13 +193,20 @@ class _OtpScreenState extends State<OtpScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            BaseButton(
-                              child: Assets.v2.icons.icBack.svg(),
-                              onTap: () {
-                                if (context.canPop()) {
-                                  context.pop();
-                                }
-                              },
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                20.w,
+                                12.h,
+                                20.w,
+                                18.h,
+                              ),
+                              child: AppBackButton(
+                                onTap: () {
+                                  if (context.canPop()) {
+                                    context.pop();
+                                  }
+                                },
+                              ),
                             ),
                             AppLocale.tr(
                                   context,

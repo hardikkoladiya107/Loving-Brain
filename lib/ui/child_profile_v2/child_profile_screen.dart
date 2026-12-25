@@ -12,6 +12,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_state.dart';
+import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/editable_field_card.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
@@ -184,6 +185,174 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     }
   }
 
+  Future<void> _onSwitchChildTap(
+    BuildContext context,
+    ChildProfileV2State state,
+  ) async {
+    FocusScope.of(context).unfocus();
+    if (state.isEdited) {
+      final String childName = state.name.trim().isNotEmpty
+          ? state.name.trim()
+          : AppLocale.tr(context, LocaleKeys.thisChildFallback, 'this child');
+      final bool? discard = await showDialog<bool>(
+        context: context,
+        barrierColor: Colors.black.withValues(alpha: 0.4),
+        builder: (BuildContext dialogContext) {
+          return Dialog(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24.r),
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 20.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 52.w,
+                    height: 52.w,
+                    decoration: BoxDecoration(
+                      color: orangeLightColor.withValues(alpha: 0.4),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.swap_horiz_rounded,
+                      color: primaryColor,
+                      size: 26.sp,
+                    ),
+                  ),
+                  16.spaceH,
+                  AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.discardUnsavedChangesTitle,
+                    'Discard unsaved changes?',
+                  ).appText(
+                    fontSize: 20,
+                    color: greyColor9,
+                    fraunces: true,
+                    textAlign: TextAlign.center,
+                  ),
+                  10.spaceH,
+                  AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.discardUnsavedChangesBody,
+                    "Switching children will discard your edits to $childName's profile.",
+                    namedArgs: <String, String>{'childName': childName},
+                  ).appText(
+                    fontSize: 14,
+                    color: greyColor,
+                    textAlign: TextAlign.center,
+                    height: 1.4,
+                  ),
+                  20.spaceH,
+                  AppButton(
+                    height: 48.h,
+                    padding: EdgeInsets.zero,
+                    title: AppLocale.tr(
+                      dialogContext,
+                      LocaleKeys.discardAndSwitchBtn,
+                      'Discard & switch',
+                    ),
+                    backgroundColor: primaryColor,
+                    borderColor: primaryColor,
+                    textColor: Colors.white,
+                    onTap: () => Navigator.pop(dialogContext, true),
+                  ),
+                  12.spaceH,
+                  AppButton(
+                    height: 48.h,
+                    padding: EdgeInsets.zero,
+                    title: AppLocale.tr(
+                      dialogContext,
+                      LocaleKeys.cancel,
+                      'Cancel',
+                    ),
+                    backgroundColor: const Color(0xFFF8F5F2),
+                    borderColor: const Color(0xFFE9E2DC),
+                    textColor: greyColor9,
+                    onTap: () => Navigator.pop(dialogContext, false),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+      if (discard != true || !context.mounted) {
+        return;
+      }
+    }
+
+    await showChildSwitcherSheet(
+      context,
+      showEditActiveProfile: false,
+      onChildUpdated: () async {
+        if (!mounted) {
+          return;
+        }
+        await context.read<ChildProfileV2Cubit>().init();
+      },
+    );
+  }
+
+  Widget _buildSwitchChildButton(
+    BuildContext context,
+    ChildProfileV2State state,
+  ) {
+    return Center(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24.r),
+            side: const BorderSide(color: Color(0xFFE9E2DC)),
+          ),
+          elevation: 0,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24.r),
+            onTap: () => _onSwitchChildTap(context, state),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 9.h),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.swap_horiz_rounded,
+                    size: 18.sp,
+                    color: primaryColor,
+                  ),
+                  8.spaceW,
+                  Flexible(
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.switchChildBtn,
+                          'Switch child',
+                        ).appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                        ),
+                  ),
+                  4.spaceW,
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 18.sp,
+                    color: greyColor6,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ChildProfileV2Cubit, ChildProfileV2State>(
@@ -315,7 +484,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                       child: ListView(
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
-                          24.spaceH,
+                          16.spaceH,
                           Center(
                             child: Container(
                               width: 80.w,
@@ -331,7 +500,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               ),
                             ),
                           ),
-                          32.spaceH,
+                          if (!widget.fromManageChildren) ...<Widget>[
+                            12.spaceH,
+                            _buildSwitchChildButton(context, state),
+                            20.spaceH,
+                          ] else
+                            32.spaceH,
                           EditableFieldCard(
                             label: AppLocale.tr(
                               context,

@@ -196,8 +196,8 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
 
     final List<DocumentReference<Object?>?>? userChildren = user?.children;
     final DocumentReference<Object?>? childRef =
-        user?.defaultChild ??
         localChild?.reference ??
+        user?.defaultChild ??
         ((userChildren != null && userChildren.isNotEmpty)
             ? userChildren.first
             : null);
@@ -245,6 +245,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
                     childModel.location!.trim().isNotEmpty)
                 ? childModel.location!
                 : (user?.location ?? _locationData?.formatted ?? ''),
+            isEdited: false,
           );
         }
       } catch (_) {}

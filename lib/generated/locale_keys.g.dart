@@ -3717,4 +3717,18 @@ abstract class LocaleKeys {
   static const concernParentingStressLabel = 'concernParentingStressLabel';
   static const supportAreaGeneralParenting = 'supportAreaGeneralParenting';
   static const supportAreaParentWellbeing = 'supportAreaParentWellbeing';
+  static const switchChildBtn = 'switchChildBtn';
+  static const discardUnsavedChangesTitle = 'discardUnsavedChangesTitle';
+  static const discardUnsavedChangesBody = 'discardUnsavedChangesBody';
+  static const discardAndSwitchBtn = 'discardAndSwitchBtn';
+  static const pilotFeedbackUpper = 'pilotFeedbackUpper';
+  static const pilotRatingPromptHint = 'pilotRatingPromptHint';
+  static const pilotRating1Label = 'pilotRating1Label';
+  static const pilotRating2Label = 'pilotRating2Label';
+  static const pilotRating3Label = 'pilotRating3Label';
+  static const pilotRating4Label = 'pilotRating4Label';
+  static const pilotRating5Label = 'pilotRating5Label';
+  static const pilotScaleLowLabel = 'pilotScaleLowLabel';
+  static const pilotScaleHighLabel = 'pilotScaleHighLabel';
+  static const pilotPrivacyNote = 'pilotPrivacyNote';
 }

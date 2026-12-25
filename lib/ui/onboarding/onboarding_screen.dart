@@ -15,6 +15,7 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_text_field.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
@@ -392,23 +393,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              BaseButton(
+              AppBackButton(
+                borderColor: const Color(0xFFEAE2DA),
                 onTap: () => _onBackTap(state),
-                child: Container(
-                  width: 40.w,
-                  height: 40.w,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFEAE2DA)),
-                  ),
-                  child: Center(
-                    child: Assets.v2.icons.icBack.svg(
-                      width: 18.w,
-                      height: 18.w,
-                    ),
-                  ),
-                ),
               ),
               const Spacer(),
               if (!widget.editConcerns && !widget.addAnotherChild)

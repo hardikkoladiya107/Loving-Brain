@@ -9,6 +9,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/sheets/add_sleep_update_sheet.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/person_card.dart';
 
@@ -46,7 +47,11 @@ class _SleepNoDataScreenState extends State<SleepNoDataScreen> {
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
-            leading: const BackButton(color: Color(0xFF1E293B)),
+            leadingWidth: 64.w,
+            leading: Padding(
+              padding: EdgeInsets.only(left: 16.w),
+              child: const Center(child: AppBackButton()),
+            ),
             title: AppLocale.tr(context, LocaleKeys.sleep, 'Sleep').appText(
               color: const Color(0xFF1E293B),
               fontSize: 28,

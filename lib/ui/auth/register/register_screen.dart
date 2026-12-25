@@ -20,8 +20,8 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
-import 'package:loving_brain/ui/widget/base_button.dart';
 
 import '../../../gen/assets.gen.dart';
 import '../../../manager/apple_sign_in/apple_signin_manager.dart';
@@ -150,16 +150,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              BaseButton(
-                                child: Assets.v2.icons.icBack.svg(),
-                                onTap: () {
-                                  context.read<RegisterCubit>().init();
-                                  if (context.canPop()) {
-                                    context.pop();
-                                  } else {
-                                    context.go(RoutePaths.welcome);
-                                  }
-                                },
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  20.w,
+                                  12.h,
+                                  20.w,
+                                  18.h,
+                                ),
+                                child: AppBackButton(
+                                  onTap: () {
+                                    context.read<RegisterCubit>().init();
+                                    if (context.canPop()) {
+                                      context.pop();
+                                    } else {
+                                      context.go(RoutePaths.welcome);
+                                    }
+                                  },
+                                ),
                               ),
                               AppLocale.tr(
                                     context,

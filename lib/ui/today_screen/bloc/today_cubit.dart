@@ -915,6 +915,16 @@ class TodayCubit extends Cubit<TodayState> {
     await preferences.saveDefaultChildModel(newChild);
 
     final UserModel? user = preferences.getUserModel();
+    if (user != null) {
+      await preferences.saveUserModel(
+        user.copyWith(
+          defaultChild: newChild.reference ?? user.defaultChild,
+          childName: newChild.childName ?? user.childName,
+          childAge: newChild.childAge ?? user.childAge,
+        ),
+      );
+    }
+
     final String? userUid = user?.uid;
     if (userUid != null && userUid.isNotEmpty && newChild.reference != null) {
       try {

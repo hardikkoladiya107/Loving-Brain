@@ -7,6 +7,7 @@ import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
 
@@ -51,7 +52,11 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
             appBar: AppBar(
               backgroundColor: Colors.transparent,
               elevation: 0,
-              leading: const BackButton(color: Color(0xFF1E293B)),
+              leadingWidth: 64.w,
+              leading: Padding(
+                padding: EdgeInsets.only(left: 16.w),
+                child: const Center(child: AppBackButton()),
+              ),
               title: AppLocale.tr(context, LocaleKeys.sleep, 'Sleep').appText(
                 color: const Color(0xFF1E293B),
                 fontSize: 28,

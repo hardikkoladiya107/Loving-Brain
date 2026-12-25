@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -19,7 +21,11 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
 
-Future<void> showChildSwitcherSheet(BuildContext context) {
+Future<void> showChildSwitcherSheet(
+  BuildContext context, {
+  bool showEditActiveProfile = true,
+  FutureOr<void> Function()? onChildUpdated,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.white,
@@ -27,12 +33,22 @@ Future<void> showChildSwitcherSheet(BuildContext context) {
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
     ),
-    builder: (BuildContext sheetContext) => const ChildSwitcherSheet(),
+    builder: (BuildContext sheetContext) => ChildSwitcherSheet(
+      showEditActiveProfile: showEditActiveProfile,
+      onChildUpdated: onChildUpdated,
+    ),
   );
 }
 
 class ChildSwitcherSheet extends StatefulWidget {
-  const ChildSwitcherSheet({super.key});
+  const ChildSwitcherSheet({
+    super.key,
+    this.showEditActiveProfile = true,
+    this.onChildUpdated,
+  });
+
+  final bool showEditActiveProfile;
+  final FutureOr<void> Function()? onChildUpdated;
 
   @override
   State<ChildSwitcherSheet> createState() => _ChildSwitcherSheetState();
@@ -41,6 +57,14 @@ class ChildSwitcherSheet extends StatefulWidget {
 class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
   bool _isLoading = true;
   List<ChildModel> _children = <ChildModel>[];
+
+  TodayCubit? _readTodayCubitOrNull(BuildContext context) {
+    try {
+      return context.read<TodayCubit>();
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   void initState() {
@@ -239,17 +263,27 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                           Navigator.pop(context);
                           return;
                         }
-                        final TodayCubit todayCubit = context
-                            .read<TodayCubit>();
+                        final TodayCubit? todayCubit = _readTodayCubitOrNull(
+                          context,
+                        );
+                        final FutureOr<void> Function()? onChildUpdated =
+                            widget.onChildUpdated;
+                        final String switchedMessage = AppLocale.tr(
+                          ctx,
+                          LocaleKeys.switchedToChildToast,
+                          'Switched to $childName',
+                          namedArgs: <String, String>{'childName': childName},
+                        );
                         Navigator.pop(context);
-                        await todayCubit.switchActiveChild(child);
+                        if (todayCubit != null) {
+                          await todayCubit.switchActiveChild(child);
+                        } else {
+                          await preferences.saveChildModel(child);
+                          await preferences.saveDefaultChildModel(child);
+                        }
+                        await onChildUpdated?.call();
                         showSnackBar(
-                          message: AppLocale.tr(
-                            ctx,
-                            LocaleKeys.switchedToChildToast,
-                            'Switched to $childName',
-                            namedArgs: <String, String>{'childName': childName},
-                          ),
+                          message: switchedMessage,
                           type: SnackBarType.SUCCESS,
                         );
                       },
@@ -379,18 +413,25 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                   ],
                 ),
                 onTap: () async {
-                  final TodayCubit todayCubit = context.read<TodayCubit>();
+                  final TodayCubit? todayCubit = _readTodayCubitOrNull(context);
+                  final GoRouter router = GoRouter.of(context);
+                  final FutureOr<void> Function()? onChildUpdated =
+                      widget.onChildUpdated;
                   Navigator.pop(context);
-                  final dynamic created = await context.push<dynamic>(
+                  final dynamic created = await router.push<dynamic>(
                     RoutePaths.addChild,
                   );
                   if (created == true) {
-                    todayCubit.init();
+                    if (todayCubit != null) {
+                      await todayCubit.init();
+                    }
+                    await onChildUpdated?.call();
                   }
                 },
               ),
 
-              if (activeChild != null) ...<Widget>[
+              if (widget.showEditActiveProfile &&
+                  activeChild != null) ...<Widget>[
                 12.spaceH,
                 // Action: Edit active child profile
                 AppButton(
@@ -431,9 +472,12 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                     ],
                   ),
                   onTap: () async {
-                    final TodayCubit todayCubit = context.read<TodayCubit>();
+                    final TodayCubit? todayCubit = _readTodayCubitOrNull(
+                      context,
+                    );
+                    final GoRouter router = GoRouter.of(context);
                     Navigator.pop(context);
-                    await context.push(
+                    await router.push(
                       RoutePaths.childProfilePath(
                         activeChild.reference?.id ??
                             preferences.getUserModel()?.uid ??
@@ -441,7 +485,9 @@ class _ChildSwitcherSheetState extends State<ChildSwitcherSheet> {
                         fromManageChildren: false,
                       ),
                     );
-                    todayCubit.init();
+                    if (todayCubit != null) {
+                      await todayCubit.init();
+                    }
                   },
                 ),
               ],

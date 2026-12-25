@@ -22,6 +22,8 @@ import 'package:loving_brain/ui/behaviour/behaviour_home_screen.dart';
 import 'package:loving_brain/ui/behaviour/bloc/behaviour_cubit.dart';
 import 'package:loving_brain/ui/calm_heads_up/bloc/calm_heads_up_cubit.dart';
 import 'package:loving_brain/ui/calm_heads_up/calm_heads_up_screen.dart';
+import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
+import 'package:loving_brain/ui/child_profile_v2/child_profile_screen.dart';
 import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
 import 'package:loving_brain/ui/feeding/feeding_home_screen.dart';
 import 'package:loving_brain/ui/health/bloc/health_cubit.dart';
@@ -32,6 +34,7 @@ import 'package:loving_brain/ui/journey/journey_screen.dart';
 import 'package:loving_brain/ui/journey/little_milestones_screen.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/parent_profile_screen.dart';
+import 'package:loving_brain/ui/parent_profile_v2/sheets/pilot_feedback_sheet.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
 import 'package:loving_brain/ui/programs/programs_screen.dart';
 import 'package:loving_brain/ui/sleep_details/bloc/sleep_details_cubit.dart';
@@ -126,6 +129,9 @@ Future<Key> _pumpLocalizedWidget(
           BlocProvider<RegisterCubit>(create: (_) => RegisterCubit()),
           BlocProvider<ParentProfileV2Cubit>(
             create: (_) => ParentProfileV2Cubit(),
+          ),
+          BlocProvider<ChildProfileV2Cubit>(
+            create: (_) => ChildProfileV2Cubit(),
           ),
           BlocProvider<SleepForecastCubit>(create: (_) => SleepForecastCubit()),
           BlocProvider<SleepDetailsCubit>(create: (_) => SleepDetailsCubit()),
@@ -388,6 +394,14 @@ void main() {
           child: const SleepPatternScreen(),
         );
         expect(find.text(tr[LocaleKeys.sleepThisWeekTitle]!), findsOneWidget);
+
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          includeScaffold: false,
+          child: const ChildProfileScreen(),
+        );
+        expect(find.text(tr[LocaleKeys.switchChildBtn]!), findsOneWidget);
       },
     );
   }
@@ -574,6 +588,28 @@ void main() {
         child: const LittleMilestonesScreen(),
       );
       expect(find.text(ml[LocaleKeys.littleMilestonesTitle]!), findsOneWidget);
+
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        child: Builder(
+          builder: (BuildContext sheetHostContext) {
+            return TextButton(
+              onPressed: () => showPilotFeedbackSheet(sheetHostContext),
+              child: const Text('Open pilot feedback'),
+            );
+          },
+        ),
+      );
+      await tester.tap(find.text('Open pilot feedback'));
+      await tester.pumpAndSettle();
+      expect(find.text(ml[LocaleKeys.pilotFeedbackUpper]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.pilotFeedbackTitle]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.pilotPrivacyNote]!), findsOneWidget);
+      await tester.tap(find.text('4'));
+      await tester.pumpAndSettle();
+      expect(find.text(ml[LocaleKeys.pilotRating4Label]!), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       // Verify detached BuildContext without EasyLocalizationProvider still
       // resolves localized copy via AppLocale.trStatic instead of English fallback.

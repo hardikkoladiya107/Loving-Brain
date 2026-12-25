@@ -12,6 +12,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
@@ -53,11 +54,14 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
             body: SafeArea(
               child: Column(
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      onPressed: () => context.pop(),
-                      icon: Icon(Icons.arrow_back, color: darkBlue),
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 20.w,
+                      vertical: 8.h,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: AppBackButton(onTap: () => context.pop()),
                     ),
                   ),
                   Expanded(
@@ -142,21 +146,7 @@ class _ParentSuccessGuideScreenState extends State<ParentSuccessGuideScreen> {
                         ),
                         child: Align(
                           alignment: Alignment.centerLeft,
-                          child: InkWell(
-                            onTap: () => context.pop(),
-                            child: Container(
-                              padding: EdgeInsets.all(8.r),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.arrow_back,
-                                color: darkBlue,
-                                size: 24.sp,
-                              ),
-                            ),
-                          ),
+                          child: AppBackButton(onTap: () => context.pop()),
                         ),
                       ),
                       Expanded(

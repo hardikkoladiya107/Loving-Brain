@@ -9,6 +9,7 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/ui/add_child/add_child_screen.dart';
 import 'package:loving_brain/ui/onboarding/bloc/onboarding_cubit.dart';
 import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -134,6 +135,11 @@ void main() {
         expect(find.text('Gender (optional)'), findsOneWidget);
         expect(find.widgetWithText(AppButton, 'Add Child'), findsOneWidget);
         expect(find.text('COMMON ROUTINES & CONCERNS'), findsNothing);
+        expect(find.byType(AppBackButton), findsOneWidget);
+        expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
+        final Size backSize = tester.getSize(find.byType(AppBackButton));
+        expect(backSize.width, closeTo(40.0, 1.0));
+        expect(backSize.height, closeTo(40.0, 1.0));
       },
     );
 

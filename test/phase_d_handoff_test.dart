@@ -431,8 +431,11 @@ void main() {
 
           await tester.tap(find.text('Open feedback'));
           await tester.pumpAndSettle();
+          expect(find.text('PILOT FEEDBACK'), findsOneWidget);
+          expect(find.text('Tap a star from 1 to 5'), findsOneWidget);
           await tester.tap(find.text('5'));
           await tester.pumpAndSettle();
+          expect(find.text('Very helpful'), findsNWidgets(2));
           await tester.tap(find.text('Submit rating'));
           await tester.pumpAndSettle();
 

@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import '../../generated/locale_keys.g.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +9,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/help_flow/bloc/help_flow_cubit.dart';
 import 'package:loving_brain/ui/help_flow/bloc/help_flow_state.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/base_button.dart';
 
 class HelpProblemSelectionScreen extends StatefulWidget {
@@ -53,7 +53,12 @@ class _HelpProblemSelectionScreenState
             elevation: 0,
             backgroundColor: Colors.transparent,
             foregroundColor: const Color(0xFF2F2A44),
-            title: LocaleKeys.help.tr().appText(
+            leadingWidth: 64.w,
+            leading: Padding(
+              padding: EdgeInsets.only(left: 16.w),
+              child: const Center(child: AppBackButton()),
+            ),
+            title: AppLocale.tr(context, LocaleKeys.help, 'Help').appText(
               fontWeight: FontWeight.w900,
               fontSize: 18,
               color: const Color(0xFF2F2A44),
@@ -65,14 +70,17 @@ class _HelpProblemSelectionScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  LocaleKeys.whatIsHappeningWithChild
-                      .tr(namedArgs: {'childName': childName})
-                      .appText(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: const Color(0xFF2F2A44),
-                        textAlign: TextAlign.start,
-                      ),
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.whatIsHappeningWithChild,
+                    'What is happening with $childName?',
+                    namedArgs: <String, String>{'childName': childName},
+                  ).appText(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: const Color(0xFF2F2A44),
+                    textAlign: TextAlign.start,
+                  ),
                   14.spaceH,
                   _problemCard(
                     icon: Icons.child_care_rounded,

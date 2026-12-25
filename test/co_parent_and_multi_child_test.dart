@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
+import 'package:loving_brain/ui/child_profile_v2/child_profile_screen.dart';
 import 'package:loving_brain/ui/family_menu/bloc/family_menu_cubit.dart';
 import 'package:loving_brain/ui/family_menu/family_menu_screen.dart';
 import 'package:loving_brain/ui/permissions/bloc/permissions_cubit.dart';
@@ -212,6 +215,151 @@ void main() {
         );
         expect(editBtnSize.width, greaterThan(340));
         expect(addBtnSize.width, greaterThan(340));
+      },
+    );
+
+    testWidgets(
+      'ChildProfileScreen renders Switch child button and opens ChildSwitcherSheet without Edit button',
+      (WidgetTester tester) async {
+        final ChildModel activeChild = ChildModel(
+          childName: 'Mia',
+          childAge: '2 years 6 months',
+          parentReferenceIds: <String>['test_uid'],
+        );
+        await preferences.saveChildModel(activeChild);
+
+        final ChildProfileV2Cubit profileCubit = ChildProfileV2Cubit();
+        final TodayCubit todayCubit = TodayCubit();
+        addTearDown(() async {
+          await profileCubit.close();
+          await todayCubit.close();
+        });
+
+        tester.view.physicalSize = const Size(389, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<ChildProfileV2Cubit>.value(value: profileCubit),
+              BlocProvider<TodayCubit>.value(value: todayCubit),
+            ],
+            child: ScreenUtilInit(
+              designSize: const Size(389, 844),
+              minTextAdapt: true,
+              splitScreenMode: true,
+              builder: (BuildContext context, Widget? _) {
+                return const MaterialApp(home: ChildProfileScreen());
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        final Finder switchBtn = find.text('Switch child');
+        expect(switchBtn, findsOneWidget);
+
+        await tester.ensureVisible(switchBtn);
+        await tester.tap(switchBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ChildSwitcherSheet), findsOneWidget);
+        expect(find.text('Switch child profile'), findsOneWidget);
+        expect(
+          find.widgetWithText(AppButton, '+ Add another child'),
+          findsOneWidget,
+        );
+        expect(find.text('Edit active child profile'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'ChildProfileScreen hides Switch child button in createNew mode and warns on unsaved edits',
+      (WidgetTester tester) async {
+        final ChildModel activeChild = ChildModel(
+          childName: 'Mia',
+          childAge: '2 years',
+          parentReferenceIds: <String>['test_uid'],
+        );
+        await preferences.saveChildModel(activeChild);
+
+        final ChildProfileV2Cubit createCubit = ChildProfileV2Cubit();
+        addTearDown(createCubit.close);
+
+        tester.view.physicalSize = const Size(389, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          BlocProvider<ChildProfileV2Cubit>.value(
+            value: createCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(389, 844),
+              minTextAdapt: true,
+              splitScreenMode: true,
+              builder: (BuildContext context, Widget? _) {
+                return const MaterialApp(
+                  home: ChildProfileScreen(fromManageChildren: true),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Switch child'), findsNothing);
+
+        final ChildProfileV2Cubit editCubit = ChildProfileV2Cubit();
+        final TodayCubit todayCubit = TodayCubit();
+        addTearDown(() async {
+          await editCubit.close();
+          await todayCubit.close();
+        });
+
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<ChildProfileV2Cubit>.value(value: editCubit),
+              BlocProvider<TodayCubit>.value(value: todayCubit),
+            ],
+            child: ScreenUtilInit(
+              designSize: const Size(389, 844),
+              minTextAdapt: true,
+              splitScreenMode: true,
+              builder: (BuildContext context, Widget? _) {
+                return const MaterialApp(home: ChildProfileScreen());
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        editCubit.updateField(name: 'Mia Updated');
+        await tester.pump();
+        expect(editCubit.state.isEdited, isTrue);
+
+        await tester.tap(find.text('Switch child'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Discard unsaved changes?'), findsOneWidget);
+        expect(find.byType(ChildSwitcherSheet), findsNothing);
+
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(editCubit.state.name, 'Mia Updated');
+        expect(editCubit.state.isEdited, isTrue);
+
+        await tester.tap(find.text('Switch child'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Discard & switch'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ChildSwitcherSheet), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
   });
