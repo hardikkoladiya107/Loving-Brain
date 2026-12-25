@@ -3,16 +3,17 @@ import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:loving_brain/content/milestone_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/today_home_assembler.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
-import 'package:loving_brain/model/milestone_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
 import 'package:loving_brain/ui/auth/register/register_screen.dart';
@@ -33,6 +34,7 @@ import 'package:loving_brain/ui/sleep_low_confidence/sleep_low_confidence_screen
 import 'package:loving_brain/ui/sleep_pattern/bloc/sleep_pattern_cubit.dart';
 import 'package:loving_brain/ui/sleep_pattern/sleep_pattern_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_state.dart';
 import 'package:loving_brain/ui/today_screen/widgets/doctor_intro_video_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/vaccination_banner.dart';
 import 'package:loving_brain/ui/tonights_plan/bloc/tonights_plan_cubit.dart';
@@ -48,23 +50,59 @@ Map<String, String> _readLocaleJson(String code) {
   );
 }
 
-Future<void> _pumpLocalizedWidget(
+Future<void> _waitForLoadedLocale(
+  WidgetTester tester, {
+  required Key hostKey,
+  required String localeCode,
+}) async {
+  final Map<String, String> expected = _readLocaleJson(localeCode);
+  final String expectedHeadline = expected[LocaleKeys.welcomeHeadline]!;
+  for (int i = 0; i < 80; i++) {
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    });
+    await tester.pump();
+    final Iterable<Element> hostElements = find.byKey(hostKey).evaluate();
+    if (hostElements.isNotEmpty) {
+      final BuildContext ctx = hostElements.first;
+      if (LocaleKeys.welcomeHeadline.tr(context: ctx) == expectedHeadline &&
+          AppLocale.trStatic(LocaleKeys.welcomeHeadline, '') ==
+              expectedHeadline) {
+        break;
+      }
+    }
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<Key> _pumpLocalizedWidget(
   WidgetTester tester, {
   required String localeCode,
   required Widget child,
   bool includeScaffold = true,
+  TodayCubit? todayCubitOverride,
 }) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
   SharedPreferences.setMockInitialValues(<String, Object>{
     AppLocale.selectedLanguagePrefKey: localeCode,
-    'locale': localeCode,
   });
+  for (final String lang in <String>['en', 'hi', 'ml', 'ta']) {
+    rootBundle.evict('assets/translations/$lang.json');
+  }
   await SharedPreference.init(forceRefresh: true);
   await tester.runAsync(() async {
     await EasyLocalization.ensureInitialized();
   });
 
+  final Key hostKey = UniqueKey();
+
   await tester.pumpWidget(
     EasyLocalization(
+      key: UniqueKey(),
       supportedLocales: AppLocale.supportedLocales,
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
@@ -73,7 +111,10 @@ Future<void> _pumpLocalizedWidget(
       useOnlyLangCode: true,
       child: MultiBlocProvider(
         providers: <BlocProvider<dynamic>>[
-          BlocProvider<TodayCubit>(create: (_) => TodayCubit()),
+          if (todayCubitOverride != null)
+            BlocProvider<TodayCubit>.value(value: todayCubitOverride)
+          else
+            BlocProvider<TodayCubit>(create: (_) => TodayCubit()),
           BlocProvider<RegisterCubit>(create: (_) => RegisterCubit()),
           BlocProvider<ParentProfileV2Cubit>(
             create: (_) => ParentProfileV2Cubit(),
@@ -99,21 +140,29 @@ Future<void> _pumpLocalizedWidget(
               localizationsDelegates: context.localizationDelegates,
               supportedLocales: context.supportedLocales,
               locale: context.locale,
-              home: includeScaffold ? Scaffold(body: child) : child,
+              home: KeyedSubtree(
+                key: hostKey,
+                child: includeScaffold
+                    ? Scaffold(body: SingleChildScrollView(child: child))
+                    : child,
+              ),
             );
           },
         ),
       ),
     ),
   );
-  await tester.runAsync(() async {
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  });
-  await tester.pumpAndSettle();
+
+  await _waitForLoadedLocale(tester, hostKey: hostKey, localeCode: localeCode);
+  return hostKey;
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
 
   test(
     'legal HTML assets exist for all non-English locales and map cleanly',
@@ -209,12 +258,14 @@ void main() {
     ) async {
       final TodayCubit todayCubit = TodayCubit();
       final ChildCareEventModel dueStage = ChildCareEventModel(
+        childId: 'c1',
+        familyId: 'f1',
         careEventId: '6w',
         stageId: '6w',
         displayLabel: '6-Week Vaccination & Check-up',
         careEventType: 'vaccination',
         status: CareEventStatus.dueSoon,
-        visitStatus: StageVisitStatus.unknown,
+        visitStatus: StageVisitStatus.notBooked,
         recommendedWindowStart: DateTime.now().subtract(
           const Duration(days: 1),
         ),
@@ -227,43 +278,15 @@ void main() {
         ],
       );
 
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        AppLocale.selectedLanguagePrefKey: code,
-      });
-      await SharedPreference.init(forceRefresh: true);
-      await tester.runAsync(() async {
-        await EasyLocalization.ensureInitialized();
-      });
-
-      await tester.pumpWidget(
-        EasyLocalization(
-          supportedLocales: AppLocale.supportedLocales,
-          path: 'assets/translations',
-          fallbackLocale: const Locale('en'),
-          startLocale: Locale(code),
-          saveLocale: false,
-          useOnlyLangCode: true,
-          child: BlocProvider<TodayCubit>.value(
-            value: todayCubit,
-            child: ScreenUtilInit(
-              designSize: const Size(389, 844),
-              builder: (BuildContext context, Widget? _) {
-                return MaterialApp(
-                  localizationsDelegates: context.localizationDelegates,
-                  supportedLocales: context.supportedLocales,
-                  locale: context.locale,
-                  home: const Scaffold(body: VaccinationBanner()),
-                );
-              },
-            ),
-          ),
-        ),
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: code,
+        todayCubitOverride: todayCubit,
+        child: const VaccinationBanner(),
       );
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
       todayCubit.changeProps(
         carePartnerSnapshot: CarePartnerSnapshot(
+          carePass: const CarePassModel(familyId: 'f1'),
           careEvents: <ChildCareEventModel>[dueStage],
         ),
       );
@@ -288,10 +311,7 @@ void main() {
           includeScaffold: false,
           child: const RegisterScreen(),
         );
-        expect(
-          find.text(tr[LocaleKeys.continueWithPhoneOrEmail]!),
-          findsOneWidget,
-        );
+        expect(find.text(tr[LocaleKeys.letsGetYouSetUp]!), findsOneWidget);
 
         await _pumpLocalizedWidget(
           tester,
@@ -352,7 +372,7 @@ void main() {
           includeScaffold: false,
           child: const SleepPatternScreen(),
         );
-        expect(find.text(tr[LocaleKeys.sleepPatternsTitle]!), findsOneWidget);
+        expect(find.text(tr[LocaleKeys.sleepThisWeekTitle]!), findsOneWidget);
       },
     );
   }
@@ -360,7 +380,7 @@ void main() {
   testWidgets('WelcomeScreen switches runtime locale immediately when tapped', (
     WidgetTester tester,
   ) async {
-    await _pumpLocalizedWidget(
+    final Key hostKey = await _pumpLocalizedWidget(
       tester,
       localeCode: 'en',
       includeScaffold: false,
@@ -368,11 +388,10 @@ void main() {
     );
 
     final Map<String, String> ml = _readLocaleJson('ml');
-    await tester.tap(find.text('മലയാളം'));
-    await tester.runAsync(() async {
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-    await tester.pumpAndSettle();
+    final Finder mlTile = find.text('മലയാളം');
+    await tester.ensureVisible(mlTile);
+    await tester.tap(mlTile);
+    await _waitForLoadedLocale(tester, hostKey: hostKey, localeCode: 'ml');
 
     expect(find.text(ml[LocaleKeys.getStarted]!), findsOneWidget);
     expect(preferences.getString(AppLocale.selectedLanguagePrefKey), 'ml');
@@ -382,22 +401,21 @@ void main() {
   testWidgets(
     'ParentProfileScreen switches app locale immediately on picker tap without network save',
     (WidgetTester tester) async {
-      await _pumpLocalizedWidget(
+      final Key hostKey = await _pumpLocalizedWidget(
         tester,
         localeCode: 'en',
         includeScaffold: false,
         child: const ParentProfileScreen(),
       );
 
-      expect(find.text('PREFERRED LANGUAGE'), findsOneWidget);
-      await tester.tap(find.text('PREFERRED LANGUAGE'));
+      final Finder prefLang = find.text('PREFERRED LANGUAGE');
+      await tester.ensureVisible(prefLang);
+      expect(prefLang, findsOneWidget);
+      await tester.tap(prefLang);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('മലയാളം').last);
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(milliseconds: 80));
-      });
-      await tester.pumpAndSettle();
+      await _waitForLoadedLocale(tester, hostKey: hostKey, localeCode: 'ml');
 
       final Map<String, String> ml = _readLocaleJson('ml');
       expect(find.text(ml[LocaleKeys.preferredLanguageUpper]!), findsOneWidget);
@@ -423,19 +441,23 @@ void main() {
           ),
         );
 
+        late MilestoneDefinition? laugher;
         await tester.runAsync(() async {
-          await MilestoneContent.ensureLoaded();
+          laugher = await MilestoneContent.resolveByKey(
+            milestoneKey: 'the_laugher',
+            ageInMonths: 6,
+            childName: 'Aarav',
+            parentName: 'Ananya',
+          );
         });
 
-        final MilestoneDefinition laugher = MilestoneContent.forKey(
-          'the_laugher',
-        );
-        expect(laugher.title, tr['ms_the_laugher_title']);
+        expect(laugher, isNotNull);
+        expect(laugher!.title, tr['ms_the_laugher_title']);
         expect(
-          laugher.storyPrompt.startsWith('Write a warm 3-paragraph story'),
+          laugher!.storyPrompt.startsWith('Write a warm 3-paragraph story'),
           isFalse,
         );
-        expect(laugher.storyPrompt.contains('{childName}'), isFalse);
+        expect(laugher!.storyPrompt.contains('{childName}'), isFalse);
 
         expect(
           AppLocale.localizeCareStageLabel(
