@@ -79,6 +79,9 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
           },
           error: (Exception exception) {
             EasyLoading.dismiss();
+            if (!context.mounted) {
+              return;
+            }
             final String errorMsg = exception.toString().replaceAll(
               'Exception: ',
               '',

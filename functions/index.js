@@ -53,6 +53,7 @@ const {
   removeChild,
   deleteMyAccount,
   resendInvitationEmail,
+  transferActiveLogger,
 } = require("./controllers/familyController");
 const {
   previewPartnerCode,
@@ -95,6 +96,7 @@ exports.leaveChild = leaveChild;
 exports.removeChild = removeChild;
 exports.deleteMyAccount = deleteMyAccount;
 exports.resendInvitationEmail = resendInvitationEmail;
+exports.transferActiveLogger = transferActiveLogger;
 exports.previewPartnerCode = previewPartnerCode;
 exports.validateAndRedeemPartnerCode = validateAndRedeemPartnerCode;
 exports.activatePersonalCarePass = activatePersonalCarePass;

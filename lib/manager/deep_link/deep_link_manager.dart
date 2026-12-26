@@ -12,6 +12,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -112,9 +113,9 @@ class DeepLinkManager {
           }
         }
         final UserModel? loggedUser = preferences.getUserModel();
-        final bool isLoggedIn =
-            (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-            (loggedUser?.uid?.trim().isNotEmpty ?? false);
+        final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+          loggedUser,
+        );
         final bool isOnboarded = loggedUser?.isOnboardingCompleted == true;
         final BuildContext? ctx = navigatorKey.currentContext;
         if (isLoggedIn && isOnboarded && ctx != null && ctx.mounted) {
@@ -204,9 +205,9 @@ class DeepLinkManager {
     }
 
     final UserModel? loggedUser = preferences.getUserModel();
-    final bool isLoggedIn =
-        (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-        (loggedUser?.uid?.trim().isNotEmpty ?? false);
+    final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+      loggedUser,
+    );
 
     if (isLoggedIn && loggedUser != null) {
       final String loggedEmail = CoParentInvitationHelpers.normalizeEmail(
@@ -316,9 +317,9 @@ class DeepLinkManager {
     if (ctx != null && ctx.mounted) {
       showSnackBar(message: message, type: SnackBarType.ERROR);
       final UserModel? loggedUser = preferences.getUserModel();
-      final bool isLoggedIn =
-          (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-          (loggedUser?.uid?.trim().isNotEmpty ?? false);
+      final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+        loggedUser,
+      );
       if (!isLoggedIn) {
         GoRouter.of(ctx).go(RoutePaths.welcome);
       }

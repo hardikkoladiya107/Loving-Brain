@@ -8,6 +8,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
@@ -83,8 +84,7 @@ class _SuccessScreenState extends State<SuccessScreen> {
           onTap: () {
             final UserModel? user = preferences.getUserModel();
             final bool isLoggedIn =
-                (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-                (user?.uid?.trim().isNotEmpty ?? false);
+                AppSessionManager.isLiveSessionAuthenticated(user);
             if (isLoggedIn) {
               context.go(RoutePaths.base);
             } else if (context.canPop()) {
@@ -153,9 +153,9 @@ class _SuccessScreenState extends State<SuccessScreen> {
       title: AppLocale.tr(context, LocaleKeys.done, 'Done'),
       onTap: () {
         final UserModel? user = preferences.getUserModel();
-        final bool isLoggedIn =
-            (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-            (user?.uid?.trim().isNotEmpty ?? false);
+        final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+          user,
+        );
         if (isLoggedIn) {
           try {
             context.read<TodayCubit>().init();

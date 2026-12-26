@@ -10,6 +10,7 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/v2_notification_scheduler.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -154,9 +155,9 @@ class NotificationUtil {
       } catch (_) {}
 
       final UserModel? userModel = preferences.getUserModel();
-      final bool isLogin =
-          (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-          (userModel?.uid?.trim().isNotEmpty ?? false);
+      final bool isLogin = AppSessionManager.isLiveSessionAuthenticated(
+        userModel,
+      );
 
       if (isLogin) {
         if (userModel?.isOnboardingCompleted != true) {

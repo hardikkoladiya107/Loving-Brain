@@ -73,6 +73,9 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
           },
           error: (Exception error) {
             EasyLoading.dismiss();
+            if (!context.mounted) {
+              return;
+            }
             showSnackBar(
               message: error.toString().replaceAll('Exception: ', ''),
               type: SnackBarType.ERROR,

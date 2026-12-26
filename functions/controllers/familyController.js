@@ -186,6 +186,14 @@ exports.deleteMyAccount = onCall(async (request) => {
   return familyAccess.deleteMyAccount(db, uid);
 });
 
+exports.transferActiveLogger = onCall(async (request) => {
+  const uid = requireAuth(request);
+  const data = request.data || {};
+  const partnerUid =
+    typeof data.partnerUid === "string" ? data.partnerUid.trim() : "";
+  return familyAccess.transferActiveLogger(db, {callerUid: uid, partnerUid});
+});
+
 /**
  * Resend invitation email for a pending invite created by the caller.
  */

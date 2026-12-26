@@ -1434,6 +1434,80 @@ async function deleteMyAccount(db, uid) {
   return {success: true};
 }
 
+/**
+ * Transfers active-logger ownership between linked co-parents via Admin SDK
+ * because partner_user_id and is_active_logger are server-protected fields.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {object} params
+ * @return {Promise<object>}
+ */
+async function transferActiveLogger(db, {callerUid, partnerUid}) {
+  const fromUid = String(callerUid || "").trim();
+  const toUid = String(partnerUid || "").trim();
+  if (!fromUid || !toUid || fromUid === toUid) {
+    throw new HttpsError(
+        "invalid-argument",
+        "A valid linked partner UID is required.",
+    );
+  }
+
+  const fromRef = db.collection(USERS_COLLECTION).doc(fromUid);
+  const toRef = db.collection(USERS_COLLECTION).doc(toUid);
+  const [fromSnap, toSnap, sharedChildrenSnap] = await Promise.all([
+    fromRef.get(),
+    toRef.get(),
+    db
+        .collection(CHILDREN_COLLECTION)
+        .where("parent_reference_ids", "array-contains", fromUid)
+        .get(),
+  ]);
+
+  if (!fromSnap.exists || !toSnap.exists) {
+    throw new HttpsError("not-found", "User profile not found.");
+  }
+
+  const fromData = fromSnap.data() || {};
+  const toData = toSnap.data() || {};
+  const fromLinked = Array.isArray(fromData.linked_user_ids) ?
+    fromData.linked_user_ids :
+    [];
+  const toLinked = Array.isArray(toData.linked_user_ids) ?
+    toData.linked_user_ids :
+    [];
+  const shareChild = sharedChildrenSnap.docs.some((doc) => {
+    const refs = (doc.data() || {}).parent_reference_ids;
+    return Array.isArray(refs) && refs.includes(toUid);
+  });
+  const isLinked =
+    fromData.partner_user_id === toUid ||
+    toData.partner_user_id === fromUid ||
+    fromLinked.includes(toUid) ||
+    toLinked.includes(fromUid) ||
+    shareChild;
+
+  if (!isLinked) {
+    throw new HttpsError(
+        "permission-denied",
+        "Partner is not linked to your family.",
+    );
+  }
+
+  const batch = db.batch();
+  batch.set(
+      fromRef,
+      {is_active_logger: false, partner_user_id: toUid},
+      {merge: true},
+  );
+  batch.set(
+      toRef,
+      {is_active_logger: true, partner_user_id: fromUid},
+      {merge: true},
+  );
+  await batch.commit();
+
+  return {success: true, activeLoggerUid: toUid};
+}
+
 module.exports = {
   normalizeInviteCode,
   isShortPartnerCode,
@@ -1462,6 +1536,7 @@ module.exports = {
   leaveChild,
   removeChild,
   deleteMyAccount,
+  transferActiveLogger,
   STATUS_REQUESTED,
   STATUS_ACCEPTED,
   STATUS_REJECTED,

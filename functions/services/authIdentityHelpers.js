@@ -23,7 +23,7 @@ function normalizeEmail(email) {
 function getAppReviewConfig() {
   const email = normalizeEmail(process.env.APP_REVIEW_EMAIL);
   const otp = String(process.env.APP_REVIEW_OTP || "").trim();
-  const enabledFlag = process.env.APP_REVIEW_AUTH_ENABLED !== "false";
+  const enabledFlag = process.env.APP_REVIEW_AUTH_ENABLED === "true";
   const enabled = enabledFlag && Boolean(email) && otp.length >= 6;
   return {enabled, email, otp};
 }

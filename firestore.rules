@@ -198,7 +198,9 @@ service cloud.firestore {
 
       match /notifications/{notificationId} {
         allow read: if isAdmin() || isSelf(userId);
-        allow update: if isSelf(userId);
+        allow update: if isSelf(userId) &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['read', 'read_at', 'is_read']);
         allow create, delete: if false;
       }
 

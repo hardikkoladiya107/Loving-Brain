@@ -30,6 +30,16 @@ test("app review otp matches only runtime env credentials when enabled", () => {
         authIdentity.isAppReviewOtp("qa.review@example.com", "918273"),
         false,
     );
+
+    delete process.env.APP_REVIEW_AUTH_ENABLED;
+    assert.equal(
+        authIdentity.isAppReviewOtp("qa.review@example.com", "918273"),
+        false,
+    );
+    assert.equal(
+        authIdentity.isAppReviewEmail("qa.review@example.com"),
+        false,
+    );
   } finally {
     if (prevEnabled === undefined) delete process.env.APP_REVIEW_AUTH_ENABLED;
     else process.env.APP_REVIEW_AUTH_ENABLED = prevEnabled;

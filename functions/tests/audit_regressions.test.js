@@ -386,7 +386,12 @@ test("6-char partner code end-to-end flow avoids invite_code composite index and
           throw new Error("FAILED_PRECONDITION: composite index invite_code+status should not be required");
         }
         const entries = Object.entries(store[colName] || {}).filter(([, data]) =>
-          filters.every(({field, val}) => data[field] === val),
+          filters.every(({field, op, val}) => {
+            if (op === "array-contains") {
+              return Array.isArray(data[field]) && data[field].includes(val);
+            }
+            return data[field] === val;
+          }),
         );
         return {
           empty: entries.length === 0,
@@ -469,6 +474,24 @@ test("6-char partner code end-to-end flow avoids invite_code composite index and
     assert.equal(accepted.status, "ACCEPTED");
     assert.ok(store.children.child_1.parent_reference_ids.includes("partner_2"));
     assert.equal(store.users.partner_2.default_child.id, "child_1");
+
+    // LB-051: transferActiveLogger succeeds for linked co-parents and rejects strangers.
+    const transferred = await familyAccessService.transferActiveLogger(mockDb, {
+      callerUid: "owner_1",
+      partnerUid: "partner_2",
+    });
+    assert.equal(transferred.activeLoggerUid, "partner_2");
+    assert.equal(store.users.owner_1.is_active_logger, false);
+    assert.equal(store.users.partner_2.is_active_logger, true);
+
+    store.users.stranger_9 = {uid: "stranger_9", linked_user_ids: []};
+    await assert.rejects(
+        () => familyAccessService.transferActiveLogger(mockDb, {
+          callerUid: "owner_1",
+          partnerUid: "stranger_9",
+        }),
+        /not linked/i,
+    );
   } finally {
     admin.firestore.FieldValue.arrayUnion = origArrayUnion;
   }

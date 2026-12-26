@@ -69,6 +69,9 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
           },
           error: (Exception error) {
             EasyLoading.dismiss();
+            if (!context.mounted) {
+              return;
+            }
             showSnackBar(
               message: error.toString().replaceAll('Exception: ', ''),
               type: SnackBarType.ERROR,

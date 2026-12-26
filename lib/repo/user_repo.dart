@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:io' as io;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -371,28 +372,34 @@ class UserRepo {
     }
   }
 
-  /// Swaps active logger between co-parents without resetting Energy Bridge.
+  /// Swaps active logger between co-parents via Admin SDK callable without
+  /// modifying protected user fields directly from the client.
   Future<ApiResultStatus> transferActiveLogger({
     required String currentUid,
     required String partnerUid,
   }) async {
     try {
-      if (currentUid.isEmpty || partnerUid.isEmpty) {
+      final String cleanCurrent = currentUid.trim();
+      final String cleanPartner = partnerUid.trim();
+      if (cleanCurrent.isEmpty ||
+          cleanPartner.isEmpty ||
+          cleanCurrent == cleanPartner ||
+          Firebase.apps.isEmpty) {
         return ApiResultStatus.error(
           error: Exception(LocaleKeys.somethingWentWrong.tr()),
         );
       }
-      final WriteBatch batch = FirebaseFirestore.instance.batch();
-      batch.update(userCollection.doc(currentUid), <String, dynamic>{
-        'is_active_logger': false,
-        'partner_user_id': partnerUid,
+      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
+        'transferActiveLogger',
+      );
+      await callable.call<dynamic>(<String, dynamic>{
+        'partnerUid': cleanPartner,
       });
-      batch.update(userCollection.doc(partnerUid), <String, dynamic>{
-        'is_active_logger': true,
-        'partner_user_id': currentUid,
-      });
-      await batch.commit();
-      return ApiResultStatus.data(data: partnerUid);
+      return ApiResultStatus.data(data: cleanPartner);
+    } on FirebaseFunctionsException catch (e) {
+      return ApiResultStatus.error(
+        error: Exception(e.message ?? LocaleKeys.somethingWentWrong.tr()),
+      );
     } on FirebaseException catch (e) {
       return onFirebaseException(e);
     } catch (e) {

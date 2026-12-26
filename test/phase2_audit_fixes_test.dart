@@ -14,11 +14,13 @@ import 'package:loving_brain/model/essential_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/provider.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
+import 'package:loving_brain/repo/user_repo.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/ask_expert/expert_answer_detail_screen.dart';
 import 'package:loving_brain/ui/base_screen/base_screen.dart';
@@ -377,4 +379,24 @@ void main() {
     expect(state.isExactAlarmDenied, isTrue);
     expect(state.isPermissionDenied, isFalse);
   });
+
+  test(
+    'LB-051 & LB-016: transferActiveLogger fails closed without Firebase and live session rejects null user',
+    () async {
+      final api.ApiResultStatus<dynamic> transferRes = await UserRepo.instance
+          .transferActiveLogger(currentUid: 'parent_a', partnerUid: 'parent_b');
+      expect(transferRes, isA<api.Error<dynamic>>());
+
+      final api.ApiResultStatus<dynamic> selfRes = await UserRepo.instance
+          .transferActiveLogger(currentUid: 'parent_a', partnerUid: 'parent_a');
+      expect(selfRes, isA<api.Error<dynamic>>());
+
+      await preferences.putBool(SharedPreference.isLogin, true);
+      expect(AppSessionManager.isLiveSessionAuthenticated(null), isFalse);
+      expect(
+        AppSessionManager.isLiveSessionAuthenticated(UserModel(uid: '')),
+        isFalse,
+      );
+    },
+  );
 }
