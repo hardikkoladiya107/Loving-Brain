@@ -13,6 +13,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/app_session_manager.dart';
+import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/pending_invitation_nav.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -57,11 +58,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
       context.read<RegisterCubit>().init();
       if (PendingInvitationManager.hasPending()) {
-        final String pendingEmail = PendingInvitationManager.getEmail();
-        if (pendingEmail.isNotEmpty) {
-          emailTextEditingController.text = pendingEmail;
+        final String pendingTarget = PendingInvitationManager.getEmail();
+        if (pendingTarget.isNotEmpty &&
+            CoParentInvitationHelpers.isEmailRecipient(pendingTarget)) {
+          emailTextEditingController.text = pendingTarget;
           context.read<RegisterCubit>().changeProps(
-            emailAddress: pendingEmail,
+            emailAddress: pendingTarget,
             emailAddressError: '',
           );
         }

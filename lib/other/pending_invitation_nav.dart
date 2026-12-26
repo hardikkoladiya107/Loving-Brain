@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/pending_invitation_manager.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
@@ -17,9 +18,13 @@ Future<bool> navigateForPendingInvitation({
   String invitationId = '';
   if (PendingInvitationManager.hasPending()) {
     invitationId = PendingInvitationManager.getId();
-    final String loggedEmail = (userModel.email ?? '').trim().toLowerCase();
-    if (!PendingInvitationManager.matchesEmail(loggedEmail) &&
-        PendingInvitationManager.getEmail().isNotEmpty) {
+    final String pendingRecipient = PendingInvitationManager.getEmail();
+    if (pendingRecipient.isNotEmpty &&
+        !CoParentInvitationHelpers.recipientsMatch(
+          invitedRecipient: pendingRecipient,
+          loggedEmail: userModel.email ?? '',
+          loggedPhone: userModel.phoneNumber ?? '',
+        )) {
       await PendingInvitationManager.clear();
       showSnackBar(
         message: AppLocale.trStatic(

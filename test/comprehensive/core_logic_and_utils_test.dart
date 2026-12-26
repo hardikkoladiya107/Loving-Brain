@@ -382,6 +382,23 @@ void main() {
             RoutePaths.inviteRespond,
           );
 
+          // 3. Phone-targeted invite also matches signed-in phone user cleanly
+          final UserModel phoneUser = UserModel(
+            uid: 'u_phone_nav',
+            phoneNumber: '+919876543210',
+            isOnboardingCompleted: false,
+          );
+          await PendingInvitationManager.save(
+            invitationId: 'inv_phone_match',
+            invitationEmail: '+919876543210',
+          );
+          final bool phoneMatched = await navigateForPendingInvitation(
+            context: ctx,
+            userModel: phoneUser,
+            router: router,
+          );
+          expect(phoneMatched, isTrue);
+
           await tester.pump(const Duration(seconds: 2));
         },
       );
