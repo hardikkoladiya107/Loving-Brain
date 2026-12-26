@@ -89,6 +89,19 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       initialDate: clampPickerDate(initial, firstDate, now),
       firstDate: firstDate,
       lastDate: now,
+      builder: (BuildContext pickerContext, Widget? child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: secondaryColor,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: darkBlue,
+            ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
     if (pickedDate == null || !mounted) {
       return;
@@ -96,6 +109,19 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     final TimeOfDay? pickedTime = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(initial),
+      builder: (BuildContext pickerContext, Widget? child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: secondaryColor,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: darkBlue,
+            ),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
     if (pickedTime == null || !mounted) {
       return;
@@ -404,44 +430,23 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
                 text: _formatDateTimeLabel(_fellAsleepAt),
                 onTap: () => _pickDateTime(isStart: true),
               ),
-              12.spaceH,
-              InkWell(
-                borderRadius: BorderRadius.circular(12.r),
-                onTap: () {
+              14.spaceH,
+              _StillSleepingCheckboxTile(
+                value: _isStillSleeping,
+                label: AppLocale.tr(
+                  context,
+                  LocaleKeys.stillSleepingLabel,
+                  'Still sleeping',
+                ),
+                onChanged: (bool value) {
                   setState(() {
-                    _isStillSleeping = !_isStillSleeping;
+                    _isStillSleeping = value;
                     _errorText = '';
                   });
                 },
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4.h),
-                  child: Row(
-                    children: <Widget>[
-                      Checkbox(
-                        value: _isStillSleeping,
-                        activeColor: secondaryColor,
-                        onChanged: (bool? val) {
-                          setState(() {
-                            _isStillSleeping = val == true;
-                            _errorText = '';
-                          });
-                        },
-                      ),
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.stillSleepingLabel,
-                        'Still sleeping',
-                      ).appText(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: darkBlue,
-                      ),
-                    ],
-                  ),
-                ),
               ),
               if (!_isStillSleeping) ...<Widget>[
-                10.spaceH,
+                14.spaceH,
                 AppLocale.tr(
                   context,
                   LocaleKeys.wokeUpAtLabel,
@@ -527,6 +532,88 @@ class _TypeTabButton extends StatelessWidget {
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: selected ? secondaryColor : greyColor6,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StillSleepingCheckboxTile extends StatelessWidget {
+  const _StillSleepingCheckboxTile({
+    required this.value,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final bool value;
+  final String label;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      checked: value,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16.r),
+          onTap: () => onChanged(!value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+            decoration: BoxDecoration(
+              color: value ? const Color(0xFFF3F1FD) : const Color(0xFFFAF8F6),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(
+                color: value
+                    ? secondaryColor.withValues(alpha: 0.45)
+                    : const Color(0xFFE6DFD8),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 20.w,
+                  height: 20.w,
+                  decoration: BoxDecoration(
+                    color: value ? secondaryColor : Colors.white,
+                    borderRadius: BorderRadius.circular(6.r),
+                    border: Border.all(
+                      color: value
+                          ? secondaryColor
+                          : secondaryColor.withValues(alpha: 0.45),
+                      width: 1.5.w,
+                    ),
+                  ),
+                  child: value
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: 14.sp,
+                          color: Colors.white,
+                        )
+                      : null,
+                ),
+                10.spaceW,
+                Expanded(
+                  child: label.appText(
+                    fontSize: 14,
+                    fontWeight: value ? FontWeight.w700 : FontWeight.w600,
+                    color: darkBlue,
+                    textAlign: TextAlign.start,
+                  ),
+                ),
+                Icon(
+                  value ? Icons.bedtime_rounded : Icons.bedtime_outlined,
+                  size: 18.sp,
+                  color: value
+                      ? secondaryColor
+                      : greyColor6.withValues(alpha: 0.7),
+                ),
+              ],
+            ),
           ),
         ),
       ),

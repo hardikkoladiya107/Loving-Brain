@@ -190,11 +190,20 @@ void main() {
         expect(find.text('Fell asleep at'), findsOneWidget);
         expect(find.text('Still sleeping'), findsOneWidget);
         expect(find.text('Woke up at'), findsOneWidget);
+        expect(find.byType(Checkbox), findsNothing);
+        expect(find.byIcon(Icons.check_rounded), findsNothing);
 
         await tester.tap(find.text('Still sleeping'));
         await tester.pumpAndSettle();
 
+        expect(find.byIcon(Icons.check_rounded), findsOneWidget);
         expect(find.text('Woke up at'), findsNothing);
+
+        await tester.tap(find.text('Still sleeping'));
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.check_rounded), findsNothing);
+        expect(find.text('Woke up at'), findsOneWidget);
       },
     );
 
