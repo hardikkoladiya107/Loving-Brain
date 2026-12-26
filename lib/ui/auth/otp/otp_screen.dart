@@ -82,11 +82,14 @@ class _OtpScreenState extends State<OtpScreen> {
         state.verifyStatus.whenOrNull(
           data: (dynamic data) async {
             EasyLoading.dismiss();
-            if (data == null) return;
-            final UserModel userModel = UserModel.fromJson(
-              data as Map<String, dynamic>,
-            );
-            await preferences.saveUserModel(userModel);
+            if (data is! Map) {
+              return;
+            }
+            try {
+              final UserModel userModel = UserModel.fromJson(
+                Map<String, dynamic>.from(data),
+              );
+              await preferences.saveUserModel(userModel);
             CarePartnerRepo.instance.clearCache();
             MentorshipRepo.instance.clearSessionCaches();
             if (!context.mounted) return;
@@ -108,11 +111,18 @@ class _OtpScreenState extends State<OtpScreen> {
             );
             if (handledInvite) return;
 
-            if (!context.mounted) return;
-            if (!userModel.isOnboardingCompleted) {
-              router.go(RoutePaths.onboarding);
-            } else {
-              router.go(RoutePaths.base);
+              if (!context.mounted) return;
+              if (!userModel.isOnboardingCompleted) {
+                router.go(RoutePaths.onboarding);
+              } else {
+                router.go(RoutePaths.base);
+              }
+            } catch (e) {
+              if (!context.mounted) return;
+              showSnackBar(
+                message: e.toString().replaceAll('Exception: ', ''),
+                type: SnackBarType.ERROR,
+              );
             }
           },
           error: (Exception error) {

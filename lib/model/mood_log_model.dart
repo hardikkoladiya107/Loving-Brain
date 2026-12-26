@@ -45,18 +45,24 @@ class MoodLogModel {
       parsedCreatedAt = rawCreatedAt.toDate().toLocal();
     } else if (rawCreatedAt is DateTime) {
       parsedCreatedAt = rawCreatedAt;
+    } else if (rawCreatedAt is String) {
+      parsedCreatedAt = DateTime.tryParse(rawCreatedAt)?.toLocal();
     }
+
+    final dynamic rawIndex = map['child_mood_index'] ?? map['childMoodIndex'];
+    final int parsedIndex = rawIndex is num
+        ? rawIndex.toInt()
+        : (int.tryParse(rawIndex?.toString() ?? '') ?? -1);
 
     return MoodLogModel(
       id: id,
       ref: ref,
-      childMood: (map['child_mood'] ?? map['childMood'] ?? '') as String,
-      childMoodIndex:
-          (map['child_mood_index'] ?? map['childMoodIndex'] ?? -1) as int,
-      parentMood: (map['parent_mood'] ?? map['parentMood'] ?? '') as String,
+      childMood: (map['child_mood'] ?? map['childMood'] ?? '').toString(),
+      childMoodIndex: parsedIndex,
+      parentMood: (map['parent_mood'] ?? map['parentMood'] ?? '').toString(),
       logTime: parsedTime,
-      userId: map['userId'] as String?,
-      childId: map['childId'] as String?,
+      userId: map['userId']?.toString(),
+      childId: map['childId']?.toString(),
       createdAt: parsedCreatedAt,
     );
   }

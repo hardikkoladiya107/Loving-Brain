@@ -758,8 +758,8 @@ async function getInvitationPreview(db, invitationId, requesterUid) {
     inviteMode: data.invite_mode || (isShareCode ? "share_code" : "targeted"),
     status: data.status || "",
     expiresAt: data.expires_at || null,
-    fromParentName: inviterName,
-    childNames,
+    fromParentName: requesterUid ? inviterName : "A parent",
+    childNames: requesterUid ? childNames : [],
     invitedEmailMasked: isShareCode && data.invite_code ?
       `Partner code ${data.invite_code}` :
       maskRecipient(data.to_parent),
@@ -1369,6 +1369,9 @@ async function deleteMyAccount(db, uid) {
     `uploads/${uid}/`,
     `profile-images/${uid}/`,
     `essential-documents/${uid}/`,
+    `ai-chat-images/${uid}/`,
+    `ai-chat-audio/${uid}/`,
+    `shared-event-documents/${uid}/`,
   ]) {
     try {
       await admin.storage().bucket().deleteFiles({prefix});

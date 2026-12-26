@@ -124,10 +124,14 @@ class ChildModel {
       );
     }
     if (jsonObject['essentials'] is List<dynamic>) {
-      _essentialList = [];
+      _essentialList = <EssentialNote>[];
       _essentialList?.addAll(
         (jsonObject['essentials'] as List<dynamic>)
-            .map((e) => EssentialNote.fromJson(e))
+            .whereType<Map>()
+            .map(
+              (Map<dynamic, dynamic> e) =>
+                  EssentialNote.fromJson(Map<String, dynamic>.from(e)),
+            )
             .toList(),
       );
     }

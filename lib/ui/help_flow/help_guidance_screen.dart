@@ -55,6 +55,9 @@ class _HelpGuidanceScreenState extends State<HelpGuidanceScreen> {
         }
         if (saveStatus is status.Error) {
           EasyLoading.dismiss();
+          if (!context.mounted) {
+            return;
+          }
           await showSnackBar(
             message: saveStatus.error.toString().replaceAll('Exception: ', ''),
             type: SnackBarType.ERROR,

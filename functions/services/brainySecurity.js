@@ -188,7 +188,10 @@ async function resolveBrainyQuotaPolicy(db, uid, now = new Date()) {
     db.collection("users").doc(uid).get().catch(() => null),
     db.collection("app_config").doc("pilot").get().catch(() => null),
     db.collection("care_passes").doc(uid).get().catch(() => null),
-    db.collection("program_entitlements").doc(`${uid}_lovingbrain_plus`).get().catch(() => null),
+    db.collection("program_entitlements")
+        .doc(`${uid}_lovingbrain_plus`)
+        .get()
+        .catch(() => null),
   ]);
 
   const userData = userSnap && userSnap.exists ? userSnap.data() || {} : {};
@@ -201,7 +204,11 @@ async function resolveBrainyQuotaPolicy(db, uid, now = new Date()) {
   );
   const carePassLimit = Math.max(
       freeLimit,
-      Number(cfgData.brainyDailyLimitCarePass || DEFAULT_PILOT_CONFIG.brainyDailyLimitCarePass || 10),
+      Number(
+          cfgData.brainyDailyLimitCarePass ||
+          DEFAULT_PILOT_CONFIG.brainyDailyLimitCarePass ||
+          10,
+      ),
   );
   const plusLimit = Math.max(
       carePassLimit,

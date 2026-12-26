@@ -24,7 +24,7 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 class ShortProgramDetailScreen extends StatefulWidget {
   const ShortProgramDetailScreen({
     super.key,
-    this.programId = 'thyroid_health',
+    this.programId = '',
   });
 
   final String programId;
@@ -216,6 +216,9 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
         );
       },
       builder: (BuildContext context, ShortProgramState state) {
+        if (state.isNotFound) {
+          return _buildNotFoundView(context);
+        }
         final ShortProgramItem? program = state.program;
         if (program == null) {
           return const Scaffold(
@@ -253,6 +256,106 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildNotFoundView(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFEF8F4),
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24.r),
+                  onTap: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else {
+                      GoRouter.maybeOf(context)?.go(RoutePaths.base);
+                    }
+                  },
+                  child: Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFF0E9E2)),
+                    ),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      color: darkBlue,
+                      size: 20.sp,
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(24.w),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24.r),
+                  border: Border.all(color: const Color(0xFFF0E9E2)),
+                ),
+                child: Column(
+                  children: <Widget>[
+                    Icon(
+                      Icons.menu_book_outlined,
+                      size: 36.sp,
+                      color: secondaryColor,
+                    ),
+                    14.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.programNotFoundTitle,
+                      'Program not available',
+                    ).appText(
+                      fontSize: 20,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.center,
+                    ),
+                    8.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.programNotFoundSubtitle,
+                      "We couldn't find that program. Browse all available programs from Journey.",
+                    ).appText(
+                      fontSize: 13.5,
+                      color: greyColor6,
+                      height: 1.45,
+                      textAlign: TextAlign.center,
+                    ),
+                    20.spaceH,
+                    AppButton(
+                      height: 48.h,
+                      padding: EdgeInsets.zero,
+                      title: AppLocale.tr(context, LocaleKeys.goBack, 'Go back'),
+                      onTap: () {
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        } else if (PilotFeatureFlags.instance.enableProgramsTab) {
+                          GoRouter.maybeOf(context)?.go(RoutePaths.programs);
+                        } else {
+                          GoRouter.maybeOf(context)?.go(RoutePaths.base);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

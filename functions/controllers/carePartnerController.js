@@ -25,7 +25,10 @@ function requireAuth(request) {
 exports.previewPartnerCode = onCall(async (request) => {
   const data = request.data || {};
   const code = typeof data.code === "string" ? data.code : "";
-  return carePartnerService.previewPartnerCode(db, {code});
+  const requesterUid = request.auth && request.auth.uid ?
+    request.auth.uid :
+    null;
+  return carePartnerService.previewPartnerCode(db, {code, requesterUid});
 });
 
 exports.validateAndRedeemPartnerCode = onCall(async (request) => {

@@ -55,15 +55,39 @@ android {
     buildTypes {
         release {
             val hasReleaseSigning = signingConfigs.findByName("release") != null
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
             }
+            // Keep R8 off until physical release-APK smoke testing with proguard-rules.pro.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             configure<CrashlyticsExtension> {
                 nativeSymbolUploadEnabled = true
             }
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val isReleasePackageTask = allTasks.any { task ->
+        task.name.contains("Release", ignoreCase = false) &&
+            (task.name.startsWith("assemble") ||
+                task.name.startsWith("bundle") ||
+                task.name.startsWith("package"))
+    }
+    if (isReleasePackageTask && !keystorePropertiesFile.exists()) {
+        throw org.gradle.api.GradleException(
+            "Missing android/key.properties. Refusing to package an unsigned or debug-signed Android release build.",
+        )
+    }
+    if (isReleasePackageTask && keystoreProperties.getProperty("storeFile").isNullOrBlank()) {
+        throw org.gradle.api.GradleException(
+            "android/key.properties is missing storeFile. Refusing to build Android release.",
+        )
     }
 }
 

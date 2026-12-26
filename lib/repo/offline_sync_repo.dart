@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -13,6 +12,7 @@ import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/extra_methods.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
@@ -556,7 +556,7 @@ class OfflineSyncRepo {
               break;
           }
         } catch (e) {
-          debugPrint('Error syncing offline item ${item.id}: $e');
+          appDebugLog('Error syncing offline item ${item.id}: $e');
           success = false;
         }
 

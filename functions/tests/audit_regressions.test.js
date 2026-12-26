@@ -190,6 +190,16 @@ test("activatePersonalCarePass extends later existing expires_at instead of shri
       doc: (id) => ({
         id,
         get: async () => {
+          if (colName === "payment_receipts" && id === "pay_ref_123") {
+            return {
+              exists: true,
+              data: () => ({
+                family_id: "parent_1",
+                status: "paid",
+                verified: true,
+              }),
+            };
+          }
           if (colName === "care_passes") {
             return {
               exists: true,
@@ -208,6 +218,15 @@ test("activatePersonalCarePass extends later existing expires_at instead of shri
       commit: async () => {},
     }),
   };
+
+  await assert.rejects(
+      () => activatePersonalCarePass(db, {
+        uid: "parent_1",
+        paymentRef: "unverified_fake_ref",
+        durationDays: 180,
+      }),
+      /not been verified/,
+  );
 
   const out = await activatePersonalCarePass(db, {
     uid: "parent_1",
@@ -423,6 +442,15 @@ test("6-char partner code end-to-end flow avoids invite_code composite index and
     });
     assert.equal(reused.inviteCode, created.inviteCode);
     assert.equal(reused.reused, true);
+
+    const unauthPreview = await familyAccessService.getInvitationPreview(
+        mockDb,
+        created.inviteCode.toLowerCase(),
+        null,
+    );
+    assert.equal(unauthPreview.inviteCode, created.inviteCode);
+    assert.deepEqual(unauthPreview.childNames, []);
+    assert.equal(unauthPreview.fromParentName, "A parent");
 
     const preview = await familyAccessService.getInvitationPreview(
         mockDb,

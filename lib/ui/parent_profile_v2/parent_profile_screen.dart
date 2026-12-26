@@ -99,16 +99,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
           loading: () => EasyLoading.show(),
           data: (_) {
             EasyLoading.dismiss();
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-            }
+            if (!context.mounted) return;
             context.go(RoutePaths.welcome);
           },
           error: (Exception exception) {
             EasyLoading.dismiss();
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-            }
+            if (!context.mounted) return;
             context.go(RoutePaths.welcome);
           },
         );
@@ -117,28 +113,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
           loading: () => EasyLoading.show(),
           data: (_) {
             EasyLoading.dismiss();
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-            }
+            if (!context.mounted) return;
             context.go(RoutePaths.welcome);
           },
           error: (Exception exception) {
             EasyLoading.dismiss();
-            bool isUserNull = false;
-            try {
-              isUserNull = FirebaseAuth.instance.currentUser == null;
-            } catch (_) {
-              isUserNull = false;
-            }
-            if (isUserNull) {
-              preferences.clearAll();
-              preferences.putBool(SharedPreference.isLogin, false);
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
-              }
-              context.go(RoutePaths.welcome);
-              return;
-            }
+            if (!context.mounted) return;
             final String errorMsg = exception.toString().replaceAll(
               'Exception: ',
               '',

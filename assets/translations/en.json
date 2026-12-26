@@ -3479,7 +3479,6 @@
   "onlyPrimaryParentCanShareCode": "Only the primary parent can share an invite code for {childName}.",
   "partnerCodeServiceUnavailableError": "Partner code service is temporarily unavailable. Check your connection and try again, or invite by email below.",
   "noActiveChildForInviteError": "Add or select a child profile first to generate a partner invite code.",
-  "retryBtn": "Retry",
   "tryAnotherCodeBtn": "Try another code",
   "inviteCodeNotValidHeading": "Unable to load invite",
   "customizeAccessCardTitle": "Customize access & direct invite",
@@ -3506,5 +3505,12 @@
   "voiceRecordingTooShort": "That recording was too brief. Hold and speak your question clearly, or type it below.",
   "voiceAudioTooLargeError": "That voice recording is too long. Please keep voice questions under 2 minutes.",
   "micPermissionDeniedSettings": "Microphone access is turned off. Enable Microphone in device Settings to talk to Brainy.",
-  "brainyVoiceTranscribeFailedRetry": "Could not transcribe your voice note right now. Please tap Try again or type your question."
+  "brainyVoiceTranscribeFailedRetry": "Could not transcribe your voice note right now. Please tap Try again or type your question.",
+  "noRecentReceiptTitle": "No recent purchase receipt",
+  "noRecentReceiptSubtitle": "Receipts appear here right after a completed LovingBrain purchase.",
+  "exactAlarmsDisabledBanner": "Exact alarm timing is off in Android settings. Tap here to enable Alarms & reminders so bedtime alerts arrive on time.",
+  "programNotFoundTitle": "Program not available",
+  "programNotFoundSubtitle": "We couldn't find that program. Browse all available programs from Journey.",
+  "answerNotFoundTitle": "Answer not found",
+  "answerNotFoundSubtitle": "This expert answer isn't available anymore. Return to Ask an Expert to browse reviewed answers."
 }

@@ -1,42 +1,43 @@
-# loving_brain
+# LovingBrain (V2)
 
-A new Flutter project.
+Parenting companion mobile app built with Flutter and Firebase (Firestore, Auth, Cloud Functions Gen-2, Cloud Tasks, Storage, Crashlytics, Analytics).
 
----
+## Prerequisites
 
-## Getting Started
+- **Flutter SDK:** `/Users/imac/Documents/flutter_versions/flutter_3_47/bin/flutter` (Flutter `3.47.x` / Dart `>=3.8.1`)
+- **Node.js:** `22` (for Cloud Functions under `functions/`)
 
-This project is a starting point for a Flutter application.
+## Local Setup
 
-A few resources to get you started if this is your first Flutter project:
+1. Install Dart/Flutter packages:
+   ```bash
+   /Users/imac/Documents/flutter_versions/flutter_3_47/bin/flutter pub get
+   ```
+2. Run code generation when editing `@freezed` models/states or assets:
+   ```bash
+   /Users/imac/Documents/flutter_versions/flutter_3_47/bin/flutter pub run build_runner build --delete-conflicting-outputs
+   ```
+3. Configure Cloud Functions secrets locally using `functions/.env` (see `functions/.env.example`):
+   - `BREVO_API_KEY`
+   - `OPENAI_API_KEY`
+   - `REQUIRE_VERIFIED_PAYMENT` (`true` in production)
+   - `APP_REVIEW_AUTH_ENABLED`, `APP_REVIEW_EMAIL`, `APP_REVIEW_OTP`
+4. Android release signing requires `android/key.properties` pointing to the production upload keystore (debug fallback is disabled for release builds).
+5. Web App Links / Universal Links deploy files sit under `web_landing/` (including `.well-known/apple-app-site-association` and `.well-known/assetlinks.json`).
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: [Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Verification
 
-For help getting started with Flutter development, view the  
-[online documentation](https://docs.flutter.dev/), which offers tutorials,  
-samples, guidance on mobile development, and a full API reference.
-
----
-
-## Development Commands
-
-for build or generate code
-# dart run build_runner build
-
-For generating local string
-# flutter pub run easy_localization:generate -S assets/translations -f keys -o locale_keys.g.dart
-
----
-
-## Firebase Deployment
-
-## Firebase firestore rules deploy ##  
-firebase deploy --only firestore:rules
-
-## Firebase function deploy ##  
-firebase deploy --only functions  
-]()
-
-
-[//]: # (export PATH="$PATH:/Users/imac/Documents/flutter_versions/flutter_3_35/flutter/bin")
+- Flutter analyzer:
+  ```bash
+  /Users/imac/Documents/flutter_versions/flutter_3_47/bin/flutter analyze --no-fatal-infos
+  ```
+- Flutter tests:
+  ```bash
+  /Users/imac/Documents/flutter_versions/flutter_3_47/bin/flutter test
+  ```
+- Cloud Functions lint & tests:
+  ```bash
+  npm --prefix functions ci
+  npm --prefix functions run lint
+  npm --prefix functions test
+  ```

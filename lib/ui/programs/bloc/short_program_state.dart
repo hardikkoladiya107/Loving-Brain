@@ -11,6 +11,7 @@ abstract class ShortProgramState with _$ShortProgramState {
     @Default(<String>[]) List<String> completedLessonIds,
     @Default(false) bool hasFullAccess,
     @Default(false) bool startedLearningView,
+    @Default(false) bool isNotFound,
     @Default(0) int activeTabIndex,
     @Default(ApiResultStatus.initial()) ApiResultStatus loadStatus,
     @Default(ApiResultStatus.initial()) ApiResultStatus lessonStatus,

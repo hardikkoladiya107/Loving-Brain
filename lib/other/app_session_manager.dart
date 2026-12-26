@@ -1,6 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/main.dart';
+import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
@@ -80,6 +83,26 @@ import 'package:loving_brain/ui/weekly_family_review/bloc/weekly_family_review_c
 class AppSessionManager {
   AppSessionManager._();
   static final AppSessionManager instance = AppSessionManager._();
+
+  /// Returns true only when local session state is active AND, when Firebase is
+  /// initialized in a live run, matches a signed-in [FirebaseAuth.currentUser].
+  static bool isLiveSessionAuthenticated(UserModel? userModel) {
+    final bool hasLocalFlag =
+        preferences.getBool(SharedPreference.isLogin) ?? false;
+    final String localUid = userModel?.uid?.trim() ?? '';
+    if (!hasLocalFlag || localUid.isEmpty) {
+      return false;
+    }
+    if (Firebase.apps.isNotEmpty) {
+      try {
+        final User? authUser = FirebaseAuth.instance.currentUser;
+        return authUser != null && authUser.uid == localUid;
+      } catch (_) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   /// Completely clears all in-memory Cubit states and cleans user preferences.
   Future<void> clearAllSessionStates({BuildContext? context}) async {

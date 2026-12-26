@@ -88,6 +88,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           data: (_) => EasyLoading.dismiss(),
           error: (Exception error) {
             EasyLoading.dismiss();
+            if (!mounted) {
+              return;
+            }
             final String clean = error.toString().replaceAll('Exception: ', '');
             setState(() => _errorMessage = clean);
             showSnackBar(message: clean, type: SnackBarType.ERROR);

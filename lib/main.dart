@@ -85,6 +85,7 @@ void notificationTapBackground(NotificationResponse? payload) {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   if (!kIsWeb) {
     try {
@@ -170,6 +171,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       NotificationUtil.cancelQuietHoursViolations();
+      NotificationUtil.tightenPendingSchedules();
       UserRepo.instance.syncDeviceNotificationClock();
     }
   }

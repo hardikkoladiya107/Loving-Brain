@@ -21,6 +21,7 @@ abstract class NotificationsState with _$NotificationsState {
     @Default('07:00') String quietHoursEnd,
     @Default(3) int maxDailyCap,
     @Default(false) bool isPermissionDenied,
+    @Default(false) bool isExactAlarmDenied,
     @Default(ApiResultStatus.initial()) ApiResultStatus saveStatus,
   }) = _NotificationsState;
 }

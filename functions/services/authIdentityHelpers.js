@@ -7,10 +7,6 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_SEND_COOLDOWN_MS = 60 * 1000;
 
-/** App Review sign-in. This inbox is not mailed a code. */
-const APP_REVIEW_EMAIL = "applereview@lovingbrain.com";
-const APP_REVIEW_OTP = "590274";
-
 /**
  * @param {string|null|undefined} email
  * @return {string}
@@ -20,22 +16,49 @@ function normalizeEmail(email) {
 }
 
 /**
+ * Resolves runtime App Review sign-in configuration from environment variables
+ * so no review credentials or static passwords are committed to source control.
+ * @return {{enabled: boolean, email: string, otp: string}}
+ */
+function getAppReviewConfig() {
+  const email = normalizeEmail(process.env.APP_REVIEW_EMAIL);
+  const otp = String(process.env.APP_REVIEW_OTP || "").trim();
+  const enabledFlag = process.env.APP_REVIEW_AUTH_ENABLED !== "false";
+  const enabled = enabledFlag && Boolean(email) && otp.length >= 6;
+  return {enabled, email, otp};
+}
+
+/**
  * @param {string|null|undefined} email
  * @return {boolean}
  */
 function isAppReviewEmail(email) {
-  return normalizeEmail(email) === APP_REVIEW_EMAIL;
+  const cfg = getAppReviewConfig();
+  if (!cfg.enabled) {
+    return false;
+  }
+  return normalizeEmail(email) === cfg.email;
 }
 
 /**
- * Fixed code for the App Review account only.
+ * Fixed code comparison for the runtime-configured App Review account only.
+ * Uses constant-time comparison.
  * @param {string|null|undefined} email
  * @param {string|null|undefined} otp
  * @return {boolean}
  */
 function isAppReviewOtp(email, otp) {
+  const cfg = getAppReviewConfig();
+  if (!cfg.enabled || normalizeEmail(email) !== cfg.email) {
+    return false;
+  }
   const code = String(otp || "").trim();
-  return isAppReviewEmail(email) && code === APP_REVIEW_OTP;
+  const expectedBuf = Buffer.from(cfg.otp, "utf8");
+  const actualBuf = Buffer.from(code, "utf8");
+  if (expectedBuf.length !== actualBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(expectedBuf, actualBuf);
 }
 
 /**
@@ -175,8 +198,7 @@ module.exports = {
   OTP_MAX_ATTEMPTS,
   OTP_TTL_MS,
   OTP_SEND_COOLDOWN_MS,
-  APP_REVIEW_EMAIL,
-  APP_REVIEW_OTP,
+  getAppReviewConfig,
   normalizeEmail,
   isAppReviewEmail,
   isAppReviewOtp,

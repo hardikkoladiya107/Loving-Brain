@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -1760,32 +1761,28 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
     required double width,
     required double height,
   }) {
-    return Image.network(
-      url,
+    return CachedNetworkImage(
+      imageUrl: url,
       width: width,
       height: height,
       fit: BoxFit.cover,
-      loadingBuilder:
-          (BuildContext _, Widget child, ImageChunkEvent? loadingProgress) {
-            if (loadingProgress == null) {
-              return child;
-            }
-            return Container(
-              width: width,
-              height: height,
-              color: const Color(0xFFF6F2EE),
-              alignment: Alignment.center,
-              child: SizedBox(
-                width: 22.w,
-                height: 22.w,
-                child: const CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: secondaryColor,
-                ),
-              ),
-            );
-          },
-      errorBuilder: (BuildContext _, Object _, StackTrace? _) {
+      placeholder: (BuildContext _, String _) {
+        return Container(
+          width: width,
+          height: height,
+          color: const Color(0xFFF6F2EE),
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: 22.w,
+            height: 22.w,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2,
+              color: secondaryColor,
+            ),
+          ),
+        );
+      },
+      errorWidget: (BuildContext _, String _, Object _) {
         return Container(
           width: width,
           height: height,

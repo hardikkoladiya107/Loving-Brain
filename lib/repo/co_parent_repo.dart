@@ -4,14 +4,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/invitation_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
+import 'package:loving_brain/other/extra_methods.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:mime/mime.dart';
 
 import '../generated/locale_keys.g.dart';
 import 'auth_repo.dart';
@@ -368,7 +370,7 @@ class CoParentRepo {
       );
       return ApiResultStatus.data(data: model);
     } catch (e) {
-      debugPrint('Exception accepting invitation: $e');
+      appDebugLog('Exception accepting invitation: $e');
       return _mapFunctionsError(e);
     }
   }
@@ -581,15 +583,29 @@ class CoParentRepo {
     required String? referenceId,
   }) async {
     try {
+      String ownerId = referenceId?.trim() ?? '';
+      if (Firebase.apps.isNotEmpty) {
+        final String authUid =
+            FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+        if (authUid.isNotEmpty) {
+          ownerId = authUid;
+        }
+      }
+      if (ownerId.isEmpty || ownerId.toUpperCase() == 'TEST') {
+        return ApiResultStatus.error(
+          error: Exception('Authentication required for document upload.'),
+        );
+      }
+      final String fileName = file.uri.pathSegments.isNotEmpty
+          ? file.uri.pathSegments.last
+          : 'document.jpg';
+      final String mimeType = lookupMimeType(file.path) ?? 'image/jpeg';
       final Reference ref = FirebaseStorage.instance
           .ref()
           .child('shared-event-documents')
-          .child(referenceId ?? 'TEST')
-          .child('/${file.path.split("/").last}');
-      final SettableMetadata metadata = SettableMetadata(
-        contentType: 'image/${file.path.split(".").last}',
-        customMetadata: <String, String>{'picked-file-path': file.path},
-      );
+          .child(ownerId)
+          .child(fileName);
+      final SettableMetadata metadata = SettableMetadata(contentType: mimeType);
       final UploadTask uploadTask = ref.putFile(io.File(file.path), metadata);
       final TaskSnapshot snapshot = await uploadTask;
       final String downloadUrl = await snapshot.ref.getDownloadURL();

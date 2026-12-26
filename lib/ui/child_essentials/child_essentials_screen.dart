@@ -45,6 +45,9 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
         final UserModel? partnerUser = await UserRepo.instance.getUserById(
           uid: user.partnerUserId!.trim(),
         );
+        if (!mounted) {
+          return;
+        }
         final String name =
             (partnerUser?.parentName != null &&
                 partnerUser!.parentName!.trim().isNotEmpty)
@@ -55,7 +58,7 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                     LocaleKeys.coParentFallbackRole,
                     'Co-parent',
                   ));
-        if (name.isNotEmpty && mounted) {
+        if (name.isNotEmpty) {
           setState(() {
             _coParentName = name;
           });

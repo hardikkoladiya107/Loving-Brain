@@ -5,8 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -199,7 +199,7 @@ class AuthRepo {
         await preferences.putString(SharedPreference.child, '');
       }
     } on FirebaseException catch (e) {
-      debugPrint('FirebaseException during syncDefaultChild: ${e.code} / $e');
+      appDebugLog('FirebaseException during syncDefaultChild: ${e.code} / $e');
       if (e.code == 'permission-denied') {
         final DocumentReference? badRef =
             userModel.defaultChild ??
@@ -217,7 +217,7 @@ class AuthRepo {
       // On network errors / offline / server glitch, retain cached child and don't wipe data
       return userModel;
     } catch (e) {
-      debugPrint('Failed to sync default child on login: $e');
+      appDebugLog('Failed to sync default child on login: $e');
       return userModel;
     }
 
@@ -342,6 +342,16 @@ class AuthRepo {
   /// Requires recent authentication (< 4.5 minutes).
   Future<ApiResultStatus> deleteAccount() async {
     try {
+      if (Firebase.apps.isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.failedToDeleteAccount,
+              'Failed to delete account.',
+            ),
+          ),
+        );
+      }
       final User? currentUser = FirebaseAuth.instance.currentUser;
       final UserModel? userModel = preferences.getUserModel();
       final String uid = currentUser?.uid ?? userModel?.uid ?? '';
@@ -413,24 +423,6 @@ class AuthRepo {
         ),
       );
     } catch (e) {
-      if (FirebaseAuth.instance.currentUser == null) {
-        try {
-          await CrashReporting.clearUser();
-        } catch (_) {}
-        try {
-          await FcmTokenService.detachFcmFromSignedInUser();
-        } catch (_) {}
-        try {
-          await GoogleSignInManager.instance.signOut();
-        } catch (_) {}
-        try {
-          await OfflineSyncRepo.instance.clearQueue();
-        } catch (_) {}
-        await preferences.clearAll();
-        await preferences.putBool(SharedPreference.isLogin, false);
-        await AppSessionManager.instance.clearAllSessionStates();
-        return const ApiResultStatus.data(data: '');
-      }
       return ApiResultStatus.error(
         error: e is Exception ? e : Exception(e.toString()),
       );
@@ -452,7 +444,7 @@ class AuthRepo {
     try {
       await _deleteUserSubcollections(userRef);
     } catch (e) {
-      debugPrint('Error deleting user subcollections: $e');
+      appDebugLog('Error deleting user subcollections: $e');
     }
 
     // 2. Discover ALL child IDs associated with this user (local + firestore + query)
@@ -498,7 +490,7 @@ class AuthRepo {
           deletedChildIds.add(childId);
         }
       } catch (e) {
-        debugPrint('Error deleting/unlinking child $childId: $e');
+        appDebugLog('Error deleting/unlinking child $childId: $e');
       }
     }
 
@@ -514,21 +506,21 @@ class AuthRepo {
         });
       }
     } catch (e) {
-      debugPrint('Error unlinking partner: $e');
+      appDebugLog('Error unlinking partner: $e');
     }
 
     // 5. Delete co-parent invitations
     try {
       await _deleteCoParentInvitations(email: email, childIds: deletedChildIds);
     } catch (e) {
-      debugPrint('Error deleting co-parent invitations: $e');
+      appDebugLog('Error deleting co-parent invitations: $e');
     }
 
     // 6. Delete shared events
     try {
       await _deleteSharedEvents(uid: uid, childIds: deletedChildIds);
     } catch (e) {
-      debugPrint('Error deleting shared events: $e');
+      appDebugLog('Error deleting shared events: $e');
     }
 
     // 7. Delete mentorship requests
@@ -543,14 +535,14 @@ class AuthRepo {
         await d.reference.delete();
       }
     } catch (e) {
-      debugPrint('Error deleting mentorship requests: $e');
+      appDebugLog('Error deleting mentorship requests: $e');
     }
 
     // 8. Delete user document
     try {
       await userRef.delete();
     } catch (e) {
-      debugPrint('Error deleting user document: $e');
+      appDebugLog('Error deleting user document: $e');
     }
   }
 
@@ -805,9 +797,7 @@ class AuthRepo {
           googleSignInAccount.authentication;
       final String? idToken = googleAuthentication.idToken;
       if (idToken == null) {
-        debugPrint(
-          'Google Sign-In token error: idToken is null for email=${googleSignInAccount.email}',
-        );
+        appDebugLog('Google Sign-In token error: idToken is null');
         return ApiResultStatus.error(
           error: Exception(
             'Google Sign-In failed: idToken is null. Check Firebase OAuth and SHA configuration.',
@@ -869,15 +859,15 @@ class AuthRepo {
     } on FirebaseAuthException catch (e) {
       final String message =
           'FirebaseAuth Google Sign-In failed. code=${e.code}, message=${e.message ?? "no_message"}';
-      debugPrint(message);
+      appDebugLog(message);
       return ApiResultStatus.error(error: Exception(message));
     } on FirebaseException catch (e) {
       final String message =
           'Firebase Google Sign-In failed. code=${e.code}, message=${e.message ?? "no_message"}';
-      debugPrint(message);
+      appDebugLog(message);
       return ApiResultStatus.error(error: Exception(message));
     } catch (e) {
-      debugPrint('Google Sign-In exception in AuthRepo: $e');
+      appDebugLog('Google Sign-In exception in AuthRepo: $e');
       return ApiResultStatus.error(
         error: e is Exception ? e : Exception(e.toString()),
       );
@@ -897,7 +887,7 @@ class AuthRepo {
           });
       return res.data is Map && (res.data as Map)['merged'] == true;
     } catch (e) {
-      debugPrint('resolveAuthIdentity skipped: $e');
+      appDebugLog('resolveAuthIdentity skipped: $e');
       return false;
     }
   }
@@ -1042,7 +1032,7 @@ class AuthRepo {
           e.code == 'user-cancelled') {
         return ApiResultStatus.error(error: Exception(appleCancelledMessage));
       }
-      debugPrint(
+      appDebugLog(
         'FirebaseAuth Apple Sign-In failed. code=${e.code}, message=${e.message ?? "no_message"}',
       );
       return ApiResultStatus.error(
@@ -1051,7 +1041,7 @@ class AuthRepo {
     } on FirebaseException catch (e) {
       return onFirebaseException(e);
     } catch (e) {
-      debugPrint('Apple Sign-In exception in AuthRepo: $e');
+      appDebugLog('Apple Sign-In exception in AuthRepo: $e');
       return ApiResultStatus.error(
         error: e is Exception ? e : Exception(e.toString()),
       );
@@ -1472,7 +1462,7 @@ class AuthRepo {
       }
       return null;
     } catch (e) {
-      debugPrint('Error searching user by phone or email: $e');
+      appDebugLog('Error searching user by phone or email: $e');
       return null;
     }
   }
@@ -1676,12 +1666,6 @@ class AuthRepo {
         codeAutoRetrievalTimeout: (String verificationId) {},
       );
     } on FirebaseException catch (e) {
-      if (e.code == 'no-app' ||
-          e.toString().contains('no-app') ||
-          e.toString().contains('No Firebase App')) {
-        onCodeSent('mock_phone_verification_id', 123456);
-        return;
-      }
       onError(
         Exception(
           e.message ??
@@ -1692,12 +1676,7 @@ class AuthRepo {
         ),
       );
     } catch (e) {
-      if (e.toString().contains('no-app') ||
-          e.toString().contains('No Firebase App')) {
-        onCodeSent('mock_phone_verification_id', 123456);
-        return;
-      }
-      onError(Exception(e.toString()));
+      onError(e is Exception ? e : Exception(e.toString()));
     }
   }
 

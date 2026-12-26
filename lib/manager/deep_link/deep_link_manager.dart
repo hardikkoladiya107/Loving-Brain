@@ -65,11 +65,8 @@ class DeepLinkManager {
       (Uri uri) async {
         await _handleUri(uri);
       },
-      onError: (_) {
-        _appLinkStreamSubscription?.cancel();
-        _appLinkStreamSubscription = null;
-      },
-      cancelOnError: true,
+      onError: (_) {},
+      cancelOnError: false,
     );
   }
 

@@ -8,14 +8,23 @@ class EssentialModel {
   }
 
   EssentialModel.fromJson(Map<String, dynamic> json) {
-    if (json['notes'] != null) {
-      _notes = (json['notes'] as List)
-          .map((e) => EssentialNote.fromJson(Map<String, dynamic>.from(e)))
+    final dynamic rawNotes = json['notes'];
+    if (rawNotes is List) {
+      _notes = rawNotes
+          .whereType<Map>()
+          .map(
+            (Map<dynamic, dynamic> e) =>
+                EssentialNote.fromJson(Map<String, dynamic>.from(e)),
+          )
           .toList();
     }
 
-    if (json['attachments'] != null) {
-      _attachments = List<String>.from(json['attachments']);
+    final dynamic rawAttachments = json['attachments'];
+    if (rawAttachments is List) {
+      _attachments = rawAttachments
+          .map((dynamic e) => e?.toString() ?? '')
+          .where((String s) => s.isNotEmpty)
+          .toList();
     }
   }
 
@@ -54,8 +63,8 @@ class EssentialNote {
   EssentialNote({this.title, this.description});
 
   EssentialNote.fromJson(Map<String, dynamic> json)
-    : title = json['title'],
-      description = json['description'];
+    : title = json['title']?.toString(),
+      description = json['description']?.toString();
 
   Map<String, dynamic> toJson() => {'title': title, 'description': description};
 }

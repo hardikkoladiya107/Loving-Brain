@@ -92,7 +92,7 @@ async function assertLinkedChild(db, uid, childId) {
  * @param {object} params
  * @return {Promise<object>}
  */
-async function previewPartnerCode(db, {code}) {
+async function previewPartnerCode(db, {code, requesterUid = null}) {
   const normalizedCode = normalizePartnerCode(code);
   if (!normalizedCode) {
     return {
@@ -127,19 +127,23 @@ async function previewPartnerCode(db, {code}) {
   const durationDays = Number(codeDoc.sponsored_duration_days || 180);
   const previewExpiresAt = new Date(now.getTime() + durationDays * DAY_MS);
 
+  const clinicPartner = {
+    clinic_partner_id: clinicPartnerId,
+    name: String(clinicDoc.name || "Partner Clinic"),
+    location: String(clinicDoc.location || ""),
+    badge_url: String(clinicDoc.badge_url || ""),
+    photo_url: String(clinicDoc.photo_url || ""),
+  };
+  if (requesterUid) {
+    clinicPartner.doctor_name = String(clinicDoc.doctor_name || "");
+  }
+
   return {
     ok: true,
     code: normalizedCode,
     sponsoredDurationDays: durationDays,
     previewExpiresAt: previewExpiresAt.toISOString(),
-    clinicPartner: {
-      clinic_partner_id: clinicPartnerId,
-      name: String(clinicDoc.name || "Partner Clinic"),
-      doctor_name: String(clinicDoc.doctor_name || ""),
-      location: String(clinicDoc.location || ""),
-      badge_url: String(clinicDoc.badge_url || ""),
-      photo_url: String(clinicDoc.photo_url || ""),
-    },
+    clinicPartner,
   };
 }
 
@@ -372,7 +376,7 @@ async function activatePersonalCarePass(
       paymentVerified = true;
     }
   }
-  if (process.env.REQUIRE_VERIFIED_PAYMENT === "true" && !paymentVerified) {
+  if (process.env.REQUIRE_VERIFIED_PAYMENT !== "false" && !paymentVerified) {
     throw new HttpsError(
         "failed-precondition",
         "Payment has not been verified by the server.",
@@ -1299,7 +1303,7 @@ async function createExpertBooking(db, params) {
     "external_checkout";
   const effectiveStatus =
     normalizedPaymentStatus === "paid" &&
-    process.env.REQUIRE_VERIFIED_PAYMENT !== "true" ?
+    process.env.REQUIRE_VERIFIED_PAYMENT === "false" ?
       "confirmed" :
       "requested";
 

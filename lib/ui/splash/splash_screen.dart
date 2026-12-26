@@ -10,6 +10,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 
 import 'package:loving_brain/manager/deep_link/deep_link_manager.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/fcm_token_service.dart';
 import 'package:loving_brain/other/notification_util.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
@@ -63,9 +64,11 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
     final UserModel? userModel = preferences.getUserModel();
-    final bool isLogin =
-        (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-        (userModel?.uid?.trim().isNotEmpty ?? false);
+    final bool hadLocalFlag =
+        preferences.getBool(SharedPreference.isLogin) ?? false;
+    final bool isLogin = AppSessionManager.isLiveSessionAuthenticated(
+      userModel,
+    );
 
     if (isLogin) {
       AppLocale.syncFromUserIfUnset(context, userModel?.preferredLanguage);
@@ -82,10 +85,17 @@ class _SplashScreenState extends State<SplashScreen> {
       context.go(RoutePaths.base);
       return;
     }
-    _openWelcomeAfterTokenRelease();
+    _openWelcomeAfterTokenRelease(clearStaleSession: hadLocalFlag);
   }
 
-  Future<void> _openWelcomeAfterTokenRelease() async {
+  Future<void> _openWelcomeAfterTokenRelease({
+    bool clearStaleSession = false,
+  }) async {
+    if (clearStaleSession) {
+      await AppSessionManager.instance.clearAllSessionStates(
+        context: mounted ? context : null,
+      );
+    }
     await FcmTokenService.releaseFcmTokenIfSessionClosed();
     if (!mounted) {
       return;

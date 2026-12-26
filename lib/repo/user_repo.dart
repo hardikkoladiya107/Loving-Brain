@@ -3,10 +3,12 @@ import 'dart:io' as io;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:mime/mime.dart';
 
 import '../generated/locale_keys.g.dart';
 import '../model/api_result_status.dart';
@@ -39,10 +41,10 @@ class UserRepo {
         return null;
       }
     } on FirebaseException catch (e) {
-      debugPrint('FirebaseException: ${e.message}');
+      appDebugLog('FirebaseException: ${e.message}');
       return null;
     } catch (e) {
-      debugPrint('Error getting user by email: $e');
+      appDebugLog('Error getting user by email: $e');
       return null;
     }
   }
@@ -58,7 +60,7 @@ class UserRepo {
       }
       return null;
     } catch (e) {
-      debugPrint('Error getting user by id: $e');
+      appDebugLog('Error getting user by id: $e');
       return null;
     }
   }
@@ -70,7 +72,7 @@ class UserRepo {
     // Get user from local preferences
     final UserModel? localUser = preferences.getUserModel();
     if (localUser == null) {
-      debugPrint("⚠️ No local user found");
+      appDebugLog("No local user found");
       return;
     }
 
@@ -87,7 +89,7 @@ class UserRepo {
       final int diff = today.difference(last).inDays;
 
       if (diff == 0) {
-        debugPrint("Streak already updated today (local)");
+        appDebugLog("Streak already updated today (local)");
         return;
       } else if (diff == 1) {
         newStreak = currentStreak + 1;
@@ -96,24 +98,24 @@ class UserRepo {
       }
     }
 
-    // ✅ Update locally first
+    // Update locally first
     final UserModel updatedUser = localUser.copyWith(
       streak: newStreak,
       lastStreakUpdate: today,
     );
     await preferences.saveUserModel(updatedUser);
 
-    debugPrint("🟢 Streak updated locally: $newStreak days");
+    appDebugLog("Streak updated locally: $newStreak days");
 
-    // ✅ Then upsert to Firestore (safe for new documents too)
+    // Then upsert to Firestore (safe for new documents too)
     try {
       await userCollection.doc(localUser.uid).set({
         'streak': newStreak,
         'last_streak_update': today,
       }, SetOptions(merge: true));
-      debugPrint("☁️ Synced streak with Firestore successfully");
+      appDebugLog("Synced streak with Firestore successfully");
     } catch (e) {
-      debugPrint("⚠️ Failed to sync streak to Firestore: $e");
+      appDebugLog("Failed to sync streak to Firestore: $e");
     }
   }
 
@@ -121,23 +123,23 @@ class UserRepo {
     // Get user from local preferences
     final UserModel? localUser = preferences.getUserModel();
     if (localUser == null) {
-      debugPrint("⚠️ No local user found");
+      appDebugLog("No local user found");
       return;
     }
 
-    // ✅ Toggle & save locally first (default is ON unless explicitly disabled)
+    // Toggle & save locally first (default is ON unless explicitly disabled)
     final UserModel updatedUser = localUser.copyWith(
       isNotification: !(localUser.isNotification ?? true),
     );
     await preferences.saveUserModel(updatedUser);
 
-    // ✅ Upsert to Firestore (set with merge = create if not exists, update if exists)
+    // Upsert to Firestore (set with merge = create if not exists, update if exists)
     try {
       await userCollection.doc(localUser.uid).set({
         'is_notification': updatedUser.isNotification,
       }, SetOptions(merge: true));
     } catch (e) {
-      debugPrint("⚠️ Failed to update to Firestore: $e");
+      appDebugLog("Failed to update to Firestore: $e");
     }
   }
 
@@ -207,15 +209,29 @@ class UserRepo {
     required String? referenceId,
   }) async {
     try {
+      String ownerId = referenceId?.trim() ?? '';
+      if (Firebase.apps.isNotEmpty) {
+        final String authUid =
+            FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+        if (authUid.isNotEmpty) {
+          ownerId = authUid;
+        }
+      }
+      if (ownerId.isEmpty || ownerId.toUpperCase() == 'TEST') {
+        return ApiResultStatus.error(
+          error: Exception('Authentication required for profile image upload.'),
+        );
+      }
+      final String fileName = file.uri.pathSegments.isNotEmpty
+          ? file.uri.pathSegments.last
+          : 'upload.jpg';
+      final String mimeType = lookupMimeType(file.path) ?? 'image/jpeg';
       final Reference ref = FirebaseStorage.instance
           .ref()
           .child('profile-images')
-          .child(referenceId ?? "TEST")
-          .child('/${file.path.split("/").last}');
-      final SettableMetadata metadata = SettableMetadata(
-        contentType: 'image/${file.path.split(".").last}',
-        customMetadata: {'picked-file-path': file.path},
-      );
+          .child(ownerId)
+          .child(fileName);
+      final SettableMetadata metadata = SettableMetadata(contentType: mimeType);
       final UploadTask uploadTask = ref.putFile(io.File(file.path), metadata);
       final TaskSnapshot snapshot = await uploadTask;
       final String downloadUrl = await snapshot.ref.getDownloadURL();
@@ -253,7 +269,7 @@ class UserRepo {
       }
       return null;
     } catch (e) {
-      debugPrint('Error reading notification_preferences: $e');
+      appDebugLog('Error reading notification_preferences: $e');
       return null;
     }
   }

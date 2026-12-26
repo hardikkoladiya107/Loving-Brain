@@ -110,23 +110,43 @@ class SleepLogModel {
         : FieldValue.serverTimestamp(),
   };
 
+  static DateTime? _parseDateTime(dynamic raw) {
+    if (raw is Timestamp) return raw.toDate().toLocal();
+    if (raw is DateTime) return raw.toLocal();
+    if (raw is String) return DateTime.tryParse(raw)?.toLocal();
+    return null;
+  }
+
+  static int? _parseInt(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw.trim());
+    return null;
+  }
+
+  static bool _parseBool(dynamic raw) {
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final String normalized = raw.trim().toLowerCase();
+      return normalized == 'true' || normalized == '1';
+    }
+    return false;
+  }
+
   factory SleepLogModel.fromDoc(DocumentSnapshot doc) {
     final Map<String, dynamic> data =
-        (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{};
-    final Timestamp? dateTs = data['date'] as Timestamp?;
-    final Timestamp? bedTs = data['bedTime'] as Timestamp?;
-    final Timestamp? wakeTs = data['wakeTime'] as Timestamp?;
-    final Timestamp? createdTs = data['createdAt'] as Timestamp?;
+        (doc.data() is Map<String, dynamic>)
+        ? doc.data() as Map<String, dynamic>
+        : (doc.data() is Map
+              ? Map<String, dynamic>.from(doc.data() as Map)
+              : <String, dynamic>{});
 
-    final DateTime parsedDate = dateTs != null
-        ? dateTs.toDate().toLocal()
-        : DateTime.now();
-    final DateTime parsedBed = bedTs != null
-        ? bedTs.toDate().toLocal()
-        : DateTime.now();
-    final DateTime parsedWake = wakeTs != null
-        ? wakeTs.toDate().toLocal()
-        : DateTime.now();
+    final DateTime parsedDate = _parseDateTime(data['date']) ?? DateTime.now();
+    final DateTime parsedBed =
+        _parseDateTime(data['bedTime']) ?? DateTime.now();
+    final DateTime parsedWake =
+        _parseDateTime(data['wakeTime']) ?? DateTime.now();
 
     return SleepLogModel(
       id: doc.id,
@@ -134,18 +154,18 @@ class SleepLogModel {
       date: parsedDate,
       bedTime: parsedBed,
       wakeTime: parsedWake,
-      notes: data['notes'] as String?,
-      fellAsleepTime: data['fellAsleepTime'] as String?,
-      wokeUpTime: data['wokeUpTime'] as String?,
-      isNightWaking: (data['isNightWaking'] as bool?) ?? false,
-      isStillSleeping: (data['isStillSleeping'] as bool?) ?? false,
-      isExplicitNap: (data['isExplicitNap'] as bool?) ?? false,
-      sleepQualityIndex: (data['sleepQualityIndex'] as int?) ?? -1,
-      durationMinutes: data['durationMinutes'] as int?,
-      userId: data['userId'] as String?,
-      caregiverName: (data['caregiverName'] as String?) ?? '',
-      childId: data['childId'] as String?,
-      createdAt: createdTs?.toDate().toLocal(),
+      notes: data['notes']?.toString(),
+      fellAsleepTime: data['fellAsleepTime']?.toString(),
+      wokeUpTime: data['wokeUpTime']?.toString(),
+      isNightWaking: _parseBool(data['isNightWaking']),
+      isStillSleeping: _parseBool(data['isStillSleeping']),
+      isExplicitNap: _parseBool(data['isExplicitNap']),
+      sleepQualityIndex: _parseInt(data['sleepQualityIndex']) ?? -1,
+      durationMinutes: _parseInt(data['durationMinutes']),
+      userId: data['userId']?.toString(),
+      caregiverName: data['caregiverName']?.toString() ?? '',
+      childId: data['childId']?.toString(),
+      createdAt: _parseDateTime(data['createdAt']),
     );
   }
 }

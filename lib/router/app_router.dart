@@ -6,6 +6,7 @@ import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/ui/add_child/add_child_screen.dart';
@@ -114,9 +115,9 @@ class AppRouter {
       overridePlatformDefaultLocation: true,
       redirect: (BuildContext context, GoRouterState state) {
         final UserModel? userModel = preferences.getUserModel();
-        final bool isLoggedIn =
-            (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-            (userModel?.uid?.trim().isNotEmpty ?? false);
+        final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+          userModel,
+        );
         final bool isOnboarded = userModel?.isOnboardingCompleted ?? false;
 
         final String location = state.uri.path;
@@ -904,9 +905,7 @@ class AppRouter {
             } else if (extra is Map<String, dynamic>) {
               programId = extra['programId']?.toString() ?? programId;
             }
-            return ShortProgramDetailScreen(
-              programId: programId.isEmpty ? 'thyroid_health' : programId,
-            );
+            return ShortProgramDetailScreen(programId: programId.trim());
           },
         ),
         GoRoute(
@@ -917,9 +916,20 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.askExpertDetail,
           builder: (BuildContext context, GoRouterState state) {
-            final ExpertAnswerItem? item = state.extra is ExpertAnswerItem
+            ExpertAnswerItem? item = state.extra is ExpertAnswerItem
                 ? state.extra as ExpertAnswerItem
                 : null;
+            final String answerId =
+                state.uri.queryParameters['answerId']?.trim() ?? '';
+            if (item == null && answerId.isNotEmpty) {
+              for (final ExpertAnswerItem candidate
+                  in ProgramsAndExpertContent.reviewedLibraryAnswers) {
+                if (candidate.answerId == answerId) {
+                  item = candidate;
+                  break;
+                }
+              }
+            }
             return ExpertAnswerDetailScreen(answer: item);
           },
         ),
@@ -939,6 +949,22 @@ class AppRouter {
         ),
         GoRoute(
           path: RoutePaths.paymentSuccess,
+          redirect: (BuildContext context, GoRouterState state) {
+            final MembershipStateData membership = MembershipRepo.instance
+                .loadState();
+            if (state.extra is! CheckoutItemKind) {
+              return RoutePaths.membership;
+            }
+            final CheckoutItemKind kind = state.extra as CheckoutItemKind;
+            final bool hasReceipt =
+                kind == CheckoutItemKind.restTogetherProgram
+                ? membership.restTogetherReceiptId.trim().isNotEmpty
+                : membership.lastReceiptId.trim().isNotEmpty;
+            if (!hasReceipt) {
+              return RoutePaths.membership;
+            }
+            return null;
+          },
           builder: (BuildContext context, GoRouterState state) {
             final CheckoutItemKind kind = state.extra is CheckoutItemKind
                 ? state.extra as CheckoutItemKind
@@ -952,9 +978,9 @@ class AppRouter {
           return const FaqScreen();
         }
         final UserModel? userModel = preferences.getUserModel();
-        final bool isLoggedIn =
-            (preferences.getBool(SharedPreference.isLogin) ?? false) &&
-            (userModel?.uid?.trim().isNotEmpty ?? false);
+        final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+          userModel,
+        );
         if (!isLoggedIn) {
           return const WelcomeScreen();
         }

@@ -3,11 +3,18 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:loving_brain/core/app_locale.dart';
 
 import '../generated/locale_keys.g.dart';
 import '../model/api_result_status.dart';
+
+void appDebugLog(String message) {
+  if (kDebugMode) {
+    debugPrint(message);
+  }
+}
 
 Future<String> getUniqueDeviceId() async {
   final DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();

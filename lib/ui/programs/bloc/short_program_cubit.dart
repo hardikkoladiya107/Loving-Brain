@@ -21,9 +21,30 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
   }
 
   void init(String programId) {
-    final ShortProgramItem resolved =
-        ProgramsAndExpertContent.shortProgramById(programId) ??
-        ProgramsAndExpertContent.shortPrograms.first;
+    final String normalizedId = programId.trim();
+    final ShortProgramItem? resolved = normalizedId.isEmpty
+        ? null
+        : ProgramsAndExpertContent.shortProgramById(normalizedId);
+    if (resolved == null) {
+      if (isClosed) {
+        return;
+      }
+      emit(
+        ShortProgramState(
+          program: null,
+          isNotFound: true,
+          loadStatus: ApiResultStatus.error(
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.programNotFoundTitle,
+                'Program not available',
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final List<String> completed = MembershipRepo.instance.loadCompletedLessons(
       resolved.programId,
     );
@@ -35,6 +56,7 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
       completedLessonIds: completed,
       hasFullAccess: hasAccess,
       startedLearningView: completed.isNotEmpty,
+      isNotFound: false,
       loadStatus: const ApiResultStatus.data(data: true),
     );
   }
@@ -44,6 +66,7 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
     List<String>? completedLessonIds,
     bool? hasFullAccess,
     bool? startedLearningView,
+    bool? isNotFound,
     int? activeTabIndex,
     ApiResultStatus? loadStatus,
     ApiResultStatus? lessonStatus,
@@ -57,6 +80,7 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
         completedLessonIds: completedLessonIds ?? state.completedLessonIds,
         hasFullAccess: hasFullAccess ?? state.hasFullAccess,
         startedLearningView: startedLearningView ?? state.startedLearningView,
+        isNotFound: isNotFound ?? state.isNotFound,
         activeTabIndex: activeTabIndex ?? state.activeTabIndex,
         loadStatus: loadStatus ?? const ApiResultStatus.initial(),
         lessonStatus: lessonStatus ?? const ApiResultStatus.initial(),

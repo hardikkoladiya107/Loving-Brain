@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
 import 'package:loving_brain/model/location_data_model.dart';
+import 'package:loving_brain/other/extra_methods.dart';
 
 class UserModel {
   UserModel({
@@ -73,28 +73,48 @@ class UserModel {
     _carePassExpiresAt = carePassExpiresAt;
   }
 
+  static int? _parseInt(dynamic raw) {
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    if (raw is String) return int.tryParse(raw.trim());
+    return null;
+  }
+
+  static bool? _parseBool(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final String normalized = raw.trim().toLowerCase();
+      if (normalized == 'true' || normalized == '1') return true;
+      if (normalized == 'false' || normalized == '0') return false;
+    }
+    return null;
+  }
+
   UserModel.fromJson(
     Map<String, dynamic> jsonObject, {
     bool fromConvert = false,
   }) {
-    _uid = jsonObject['uid'];
-    _email = jsonObject['email'];
-    _displayName = jsonObject['display_name'];
-    _phoneNumber = jsonObject['phone_number'] ?? jsonObject['phoneNumber'];
-    _parentName = jsonObject['parent_name'];
-    _parentGender = jsonObject['parent_gender'];
-    _childName = jsonObject['child_name'];
-    _childAge = jsonObject['child_age'];
-    _relationshipToChild = jsonObject['relationship_to_child'];
-    _parentEmail = jsonObject['parent_email'];
-    _streak = jsonObject['streak'];
-    _isNotification = jsonObject['is_notification'];
-    _dailyEmotionCheck = jsonObject['daily_emotion_check'];
-    _todaysPlayIdea = jsonObject['todays_play_idea'];
-    _scheduleReminder = jsonObject['schedule_reminder'];
-    _profileImage = jsonObject['profile_image'];
-    _isActiveLogger = jsonObject['is_active_logger'] as bool?;
-    _partnerUserId = jsonObject['partner_user_id'] as String?;
+    _uid = jsonObject['uid']?.toString();
+    _email = jsonObject['email']?.toString();
+    _displayName = jsonObject['display_name']?.toString();
+    _phoneNumber =
+        (jsonObject['phone_number'] ?? jsonObject['phoneNumber'])?.toString();
+    _parentName = jsonObject['parent_name']?.toString();
+    _parentGender = jsonObject['parent_gender']?.toString();
+    _childName = jsonObject['child_name']?.toString();
+    _childAge = jsonObject['child_age']?.toString();
+    _relationshipToChild = jsonObject['relationship_to_child']?.toString();
+    _parentEmail = jsonObject['parent_email']?.toString();
+    _streak = _parseInt(jsonObject['streak']);
+    _isNotification = _parseBool(jsonObject['is_notification']);
+    _dailyEmotionCheck = _parseBool(jsonObject['daily_emotion_check']);
+    _todaysPlayIdea = _parseBool(jsonObject['todays_play_idea']);
+    _scheduleReminder = _parseBool(jsonObject['schedule_reminder']);
+    _profileImage = jsonObject['profile_image']?.toString();
+    _isActiveLogger = _parseBool(jsonObject['is_active_logger']);
+    _partnerUserId = jsonObject['partner_user_id']?.toString();
     final dynamic rawLinked = jsonObject['linked_user_ids'];
     if (rawLinked is List) {
       _linkedUserIds = rawLinked
@@ -106,14 +126,13 @@ class UserModel {
     final dynamic rawLocation =
         jsonObject['location_data'] ?? jsonObject['location'];
     _locationData = LocationDataModel.tryParse(rawLocation);
-    if (jsonObject['location'] is String &&
-        (jsonObject['location'] as String).trim().isNotEmpty &&
-        !(jsonObject['location'] as String).trim().startsWith('{')) {
-      _location = (jsonObject['location'] as String).trim();
+    final String rawLocStr = jsonObject['location']?.toString().trim() ?? '';
+    if (rawLocStr.isNotEmpty && !rawLocStr.startsWith('{')) {
+      _location = rawLocStr;
     } else {
       _location = _locationData?.formatted;
     }
-    _isOnboardingCompleted = jsonObject['is_onboarding_completed'] as bool?;
+    _isOnboardingCompleted = _parseBool(jsonObject['is_onboarding_completed']);
     _clinicPartnerId = jsonObject['clinic_partner_id']?.toString();
     _carePassStatus = jsonObject['care_pass_status']?.toString();
     _carePassType = jsonObject['care_pass_type']?.toString();
@@ -185,7 +204,7 @@ class UserModel {
         }
       }
     } catch (e) {
-      debugPrint('Error parsing children refs in UserModel: $e');
+      appDebugLog('Error parsing children refs in UserModel: $e');
     }
 
     try {

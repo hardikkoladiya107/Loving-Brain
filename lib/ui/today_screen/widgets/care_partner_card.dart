@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -291,12 +292,12 @@ class _ClinicAvatar extends StatelessWidget {
     if (imgUrl.isNotEmpty) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(14.r),
-        child: Image.network(
-          imgUrl,
+        child: CachedNetworkImage(
+          imageUrl: imgUrl,
           width: 44.w,
           height: 44.w,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _fallbackAvatar(),
+          errorWidget: (_, _, _) => _fallbackAvatar(),
         ),
       );
     }

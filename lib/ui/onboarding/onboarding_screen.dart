@@ -247,7 +247,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       },
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       final String formatted = AppLocale.formatDate(
         picked,
         'dd / MM / yyyy',

@@ -34,8 +34,11 @@ service cloud.firestore {
     }
 
     function isFamilyOrChildLinked(data) {
-      return fieldEq(data, 'family_id', request.auth.uid) ||
-        isChildLinkedField(data, 'child_id');
+      return ('child_id' in data &&
+        data.child_id is string &&
+        data.child_id.size() > 0)
+          ? isLinkedParent(data.child_id)
+          : fieldEq(data, 'family_id', request.auth.uid);
     }
 
     function canAccessMilestone(data) {
@@ -171,14 +174,25 @@ service cloud.firestore {
     // User profiles & user subcollections
     match /users/{userId} {
       allow read: if isAdmin() || isSelf(userId) || isLinkedUserDoc(userId);
-      allow create: if isSelf(userId);
+      allow create: if isSelf(userId) &&
+        !request.resource.data.keys().hasAny([
+          'care_pass_status',
+          'care_pass_type',
+          'care_pass_expires_at',
+          'clinic_partner_id',
+          'linked_user_ids',
+          'partner_user_id',
+          'is_active_logger'
+        ]);
       allow update: if isSelf(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'care_pass_status',
           'care_pass_type',
           'care_pass_expires_at',
           'clinic_partner_id',
-          'linked_user_ids'
+          'linked_user_ids',
+          'partner_user_id',
+          'is_active_logger'
         ]);
       allow delete: if isAdmin() || isSelf(userId);
 
@@ -188,7 +202,32 @@ service cloud.firestore {
         allow create, delete: if false;
       }
 
-      match /{allChildren=**} {
+      match /conversations/{conversationId} {
+        allow read: if isAdmin() || isSelf(userId);
+        allow write: if isSelf(userId);
+
+        match /chats/{chatId} {
+          allow read: if isAdmin() || isSelf(userId);
+          allow write: if isSelf(userId);
+        }
+      }
+
+      match /saved_guidance/{docId} {
+        allow read: if isAdmin() || isSelf(userId);
+        allow write: if isSelf(userId);
+      }
+
+      match /mood/{docId} {
+        allow read: if isAdmin() || isSelf(userId);
+        allow write: if isSelf(userId);
+      }
+
+      match /journals/{docId} {
+        allow read: if isAdmin() || isSelf(userId);
+        allow write: if isSelf(userId);
+      }
+
+      match /connect_prompt_history/{docId} {
         allow read: if isAdmin() || isSelf(userId);
         allow write: if isSelf(userId);
       }
@@ -314,12 +353,12 @@ service cloud.firestore {
     }
 
     match /dailyParentingTips/{id} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
     match /learn_and_play_prompts/{id} {
-      allow read: if true;
+      allow read: if isSignedIn();
       allow write: if isAdmin();
     }
 
@@ -392,7 +431,8 @@ service cloud.firestore {
 
     // Clinic Care Partner ARR Layer collections
     match /clinic_partners/{partnerId} {
-      allow read: if isSignedIn();
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
       allow write: if isAdmin();
     }
 
@@ -426,44 +466,59 @@ service cloud.firestore {
     match /clinic_visits/{visitId} {
       allow read, delete: if isAdmin() ||
         (isSignedIn() && resource != null && isFamilyOrChildLinked(resource.data));
-      allow create, update: if isAdmin() ||
+      allow create: if isAdmin() ||
         (isSignedIn() &&
+         isFamilyOrChildLinked(request.resource.data) &&
+         (!('visit_source' in request.resource.data) ||
+          request.resource.data.visit_source != 'clinic_confirmed'));
+      allow update: if isAdmin() ||
+        (isSignedIn() &&
+         resource != null &&
+         isFamilyOrChildLinked(resource.data) &&
          isFamilyOrChildLinked(request.resource.data) &&
          (!('visit_source' in request.resource.data) ||
           request.resource.data.visit_source != 'clinic_confirmed'));
     }
 
     match /vaccination_schedules/{scheduleId} {
-      allow read: if isSignedIn();
+      allow read: if isAdmin();
       allow write: if isAdmin();
     }
 
     match /child_care_events/{eventId} {
-      allow read, update, delete: if isAdmin() ||
+      allow read: if isAdmin() ||
         (isSignedIn() && resource != null && isFamilyOrChildLinked(resource.data));
-      allow create: if isAdmin() ||
-        (isSignedIn() && isFamilyOrChildLinked(request.resource.data));
+      allow create, update, delete: if isAdmin();
     }
 
     match /pre_opd_briefs/{briefId} {
-      allow read, update, delete: if isAdmin() ||
+      allow read, delete: if isAdmin() ||
         (isSignedIn() && resource != null && isFamilyOrChildLinked(resource.data));
       allow create: if isAdmin() ||
         (isSignedIn() && isFamilyOrChildLinked(request.resource.data));
+      allow update: if isAdmin() ||
+        (isSignedIn() &&
+         resource != null &&
+         isFamilyOrChildLinked(resource.data) &&
+         isFamilyOrChildLinked(request.resource.data));
     }
 
     match /expert_bookings/{bookingId} {
-      allow read, update, delete: if isAdmin() ||
+      allow read: if isAdmin() ||
         (isSignedIn() && resource != null && fieldEq(resource.data, 'family_id', request.auth.uid));
-      allow create: if isAdmin() ||
-        (isSignedIn() && fieldEq(request.resource.data, 'family_id', request.auth.uid));
+      allow create, update, delete: if isAdmin();
     }
 
     match /optional_child_vaccines/{docId} {
-      allow read, update, delete: if isAdmin() ||
+      allow read, delete: if isAdmin() ||
         (isSignedIn() && resource != null && isFamilyOrChildLinked(resource.data));
       allow create: if isAdmin() ||
         (isSignedIn() && isFamilyOrChildLinked(request.resource.data));
+      allow update: if isAdmin() ||
+        (isSignedIn() &&
+         resource != null &&
+         isFamilyOrChildLinked(resource.data) &&
+         isFamilyOrChildLinked(request.resource.data));
     }
 
     match /notification_events/{eventId} {

@@ -596,6 +596,38 @@ class NotificationUtil {
   }
 
   /// Opens the OS page where the parent can enable notifications for this app.
+  static Future<bool> isExactAlarmAllowed() async {
+    try {
+      if (kIsWeb || !Platform.isAndroid) {
+        return true;
+      }
+      final AndroidFlutterLocalNotificationsPlugin? android = _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final bool? allowed = await android?.canScheduleExactNotifications();
+      return allowed ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> openExactAlarmSettings() async {
+    try {
+      if (kIsWeb || !Platform.isAndroid) {
+        return;
+      }
+      final AndroidFlutterLocalNotificationsPlugin? android = _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final bool? granted = await android?.requestExactAlarmsPermission();
+      if (granted == true) {
+        await tightenPendingSchedules();
+      }
+    } catch (_) {}
+  }
+
   static Future<void> openSystemNotificationSettings() async {
     try {
       if (kIsWeb) {

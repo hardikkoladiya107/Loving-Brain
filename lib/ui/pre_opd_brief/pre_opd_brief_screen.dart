@@ -271,6 +271,16 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
     BuildContext context,
     PreOpdBriefCubit cubit,
   ) async {
+    final String shareSubject = AppLocale.tr(
+      context,
+      LocaleKeys.visitSummaryTitle,
+      'Visit summary',
+    );
+    final String savedCopiedToast = AppLocale.tr(
+      context,
+      LocaleKeys.visitSummarySavedAndCopiedToast,
+      'Visit summary saved and copied to clipboard.',
+    );
     final PreOpdBriefModel? saved = await cubit.generateAndSaveBrief();
     final String text = saved?.summaryText ?? cubit.buildShareableSummaryText();
     await Clipboard.setData(ClipboardData(text: text));
@@ -278,21 +288,13 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
       await SharePlus.instance.share(
         ShareParams(
           text: text,
-          subject: AppLocale.tr(
-            context,
-            LocaleKeys.visitSummaryTitle,
-            'Visit summary',
-          ),
+          subject: shareSubject,
         ),
       );
     } catch (_) {
-      if (context.mounted) {
+      if (mounted) {
         showSnackBar(
-          message: AppLocale.tr(
-            context,
-            LocaleKeys.visitSummarySavedAndCopiedToast,
-            'Visit summary saved and copied to clipboard.',
-          ),
+          message: savedCopiedToast,
           type: SnackBarType.SUCCESS,
         );
       }

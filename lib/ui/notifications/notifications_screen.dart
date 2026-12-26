@@ -289,6 +289,57 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                 ),
                               ),
                             ),
+                          ] else if (state.isExactAlarmDenied &&
+                              state.pushNotificationsEnabled &&
+                              (state.sleepEnabled || state.checkInEnabled)) ...[
+                            16.spaceH,
+                            GestureDetector(
+                              onTap: () async {
+                                await NotificationUtil.openExactAlarmSettings();
+                                if (mounted) {
+                                  await cubit.refreshPermissionStatus();
+                                }
+                              },
+                              child: Container(
+                                padding: EdgeInsets.all(14.r),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF3CD),
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(
+                                    color: const Color(0xFFFFEEBA),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.alarm_off_rounded,
+                                      color: const Color(0xFF856404),
+                                      size: 22.sp,
+                                    ),
+                                    10.spaceW,
+                                    Expanded(
+                                      child:
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.exactAlarmsDisabledBanner,
+                                            "Exact alarm timing is off in Android settings. Tap here to enable Alarms & reminders so bedtime alerts arrive on time.",
+                                          ).appText(
+                                            fontSize: 13,
+                                            color: const Color(0xFF856404),
+                                            fontWeight: FontWeight.w500,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                    ),
+                                    8.spaceW,
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: const Color(0xFF856404),
+                                      size: 20.sp,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ],
                           24.spaceH,
                           _buildToggleCard(

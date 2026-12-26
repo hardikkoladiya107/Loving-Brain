@@ -110,7 +110,11 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
   Future<void> refreshPermissionStatus() async {
     final bool isGranted = await NotificationUtil.isPermissionGranted();
-    changeProps(isPermissionDenied: !isGranted);
+    final bool exactAllowed = await NotificationUtil.isExactAlarmAllowed();
+    changeProps(
+      isPermissionDenied: !isGranted,
+      isExactAlarmDenied: !exactAllowed,
+    );
   }
 
   void changeProps({
@@ -127,6 +131,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     String? quietHoursEnd,
     int? maxDailyCap,
     bool? isPermissionDenied,
+    bool? isExactAlarmDenied,
     ApiResultStatus? saveStatus,
   }) {
     if (isClosed) return;
@@ -147,6 +152,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         quietHoursEnd: quietHoursEnd ?? state.quietHoursEnd,
         maxDailyCap: maxDailyCap ?? state.maxDailyCap,
         isPermissionDenied: isPermissionDenied ?? state.isPermissionDenied,
+        isExactAlarmDenied: isExactAlarmDenied ?? state.isExactAlarmDenied,
         saveStatus: saveStatus ?? ApiResultStatus.initial(),
       ),
     );

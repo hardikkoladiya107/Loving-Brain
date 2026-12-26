@@ -10,6 +10,10 @@ const {
   isOlderThanRetentionDays,
   CONVERSATION_RETENTION_DAYS,
 } = require("../services/brainyRetention");
+const {
+  buildServerBrainySystemPrompt,
+  enforceAndConsumeBrainyQuota,
+} = require("../services/brainySecurity");
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -54,7 +58,7 @@ exports.brainyChat = onCall(
       memory: "512MiB",
     },
     async (request) => {
-      requireAuth(request);
+      const uid = requireAuth(request);
       const apiKey = requireOpenAiKey();
       const data = request.data || {};
       const messageText =
@@ -63,10 +67,14 @@ exports.brainyChat = onCall(
         throw new HttpsError("invalid-argument", "messageText is required.");
       }
 
-      const systemPrompt =
-      typeof data.systemPrompt === "string" && data.systemPrompt.trim() ?
-        data.systemPrompt.trim() :
-        "You are a helpful parenting assistant for LovingBrain.";
+      const isToolContinuation =
+        Array.isArray(data.toolTail) && data.toolTail.length > 0;
+      await enforceAndConsumeBrainyQuota(db, uid, {
+        kind: "chat",
+        skipIncrement: isToolContinuation,
+      });
+
+      const systemPrompt = buildServerBrainySystemPrompt(data);
 
       const messages = [
         {role: "system", content: systemPrompt},
@@ -279,7 +287,7 @@ exports.transcribeAudio = onCall(
       memory: "512MiB",
     },
     async (request) => {
-      requireAuth(request);
+      const uid = requireAuth(request);
       const apiKey = requireOpenAiKey();
       const data = request.data || {};
       const base64 =
@@ -287,6 +295,8 @@ exports.transcribeAudio = onCall(
       if (!base64) {
         throw new HttpsError("invalid-argument", "audioBase64 is required.");
       }
+
+      await enforceAndConsumeBrainyQuota(db, uid, {kind: "transcribe"});
 
       const mimeType =
       typeof data.mimeType === "string" && data.mimeType.trim() ?
@@ -393,9 +403,10 @@ exports.brainySpeak = onCall(
       memory: "512MiB",
     },
     async (request) => {
-      requireAuth(request);
+      const uid = requireAuth(request);
       const apiKey = requireOpenAiKey();
       const {text, voice} = buildSpeechRequestPayload(request.data || {});
+      await enforceAndConsumeBrainyQuota(db, uid, {kind: "speak"});
 
       let response;
       const controller = new AbortController();

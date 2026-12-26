@@ -145,19 +145,11 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
       builder: (BuildContext context, MembershipState state) {
         final MembershipStateData membership = state.membership;
         final String receiptId = isRestTogether
-            ? (membership.restTogetherReceiptId.isNotEmpty
-                  ? membership.restTogetherReceiptId
-                  : 'RT-RECEIPT')
-            : (membership.lastReceiptId.isNotEmpty
-                  ? membership.lastReceiptId
-                  : 'LB-RECEIPT');
+            ? membership.restTogetherReceiptId.trim()
+            : membership.lastReceiptId.trim();
         final int paidAmount = isRestTogether
-            ? (membership.restTogetherPaidAmountInr > 0
-                  ? membership.restTogetherPaidAmountInr
-                  : state.config.restTogetherPriceInr)
-            : (membership.plusPaidAmountInr > 0
-                  ? membership.plusPaidAmountInr
-                  : state.config.plusMonthlyPriceInr);
+            ? membership.restTogetherPaidAmountInr
+            : membership.plusPaidAmountInr;
         final String renewalText = membership.nextRenewalAt != null
             ? AppLocale.formatDate(
                 membership.nextRenewalAt!,
@@ -182,6 +174,58 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                 'Renews monthly · $renewalText',
                 namedArgs: <String, String>{'date': renewalText},
               );
+
+        if (receiptId.isEmpty) {
+          return Scaffold(
+            backgroundColor: const Color(0xFFFEF8F4),
+            body: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.all(24.w),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Icon(
+                      Icons.receipt_long_outlined,
+                      size: 48.sp,
+                      color: greyColor6,
+                    ),
+                    14.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.noRecentReceiptTitle,
+                      'No verified receipt found',
+                    ).appText(
+                      fontSize: 22,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.center,
+                    ),
+                    8.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.noRecentReceiptSubtitle,
+                      'Complete checkout first to view your confirmation and receipt.',
+                    ).appText(
+                      fontSize: 13.5,
+                      color: greyColor6,
+                      textAlign: TextAlign.center,
+                    ),
+                    22.spaceH,
+                    AppButton(
+                      padding: EdgeInsets.zero,
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.goToTodayButton,
+                        'Go to Today',
+                      ),
+                      onTap: () => context.go(RoutePaths.base),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),

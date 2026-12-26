@@ -2,6 +2,8 @@ import 'dart:io' as io;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -226,19 +228,31 @@ class ChildRepo {
     required String? referenceId,
   }) async {
     try {
-      final String fileName = file.path.split("/").last;
+      String ownerId = referenceId?.trim() ?? '';
+      if (Firebase.apps.isNotEmpty) {
+        final String authUid =
+            FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+        if (authUid.isNotEmpty) {
+          ownerId = authUid;
+        }
+      }
+      if (ownerId.isEmpty || ownerId.toUpperCase() == 'TEST') {
+        return ApiResultStatus.error(
+          error: Exception('Authentication required for document upload.'),
+        );
+      }
+      final String fileName = file.uri.pathSegments.isNotEmpty
+          ? file.uri.pathSegments.last
+          : 'document.bin';
       final String mimeType =
           lookupMimeType(file.path) ?? 'application/octet-stream';
       final Reference ref = FirebaseStorage.instance
           .ref()
           .child('essential-documents')
-          .child(referenceId ?? "TEST")
+          .child(ownerId)
           .child(fileName);
 
-      final SettableMetadata metadata = SettableMetadata(
-        contentType: mimeType,
-        customMetadata: {'picked-file-path': file.path},
-      );
+      final SettableMetadata metadata = SettableMetadata(contentType: mimeType);
 
       final UploadTask uploadTask = ref.putFile(file, metadata);
       final TaskSnapshot snapshot = await uploadTask;

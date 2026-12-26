@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/other/app_color.dart';
+import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/router/route_paths.dart';
 
@@ -38,8 +39,9 @@ class AppBackButton extends StatelessWidget {
         navigator.pop(result);
         return;
       }
-      final bool isLoggedIn =
-          preferences.getBool(SharedPreference.isLogin) ?? false;
+      final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+        preferences.getUserModel(),
+      );
       final String target = isLoggedIn ? RoutePaths.base : RoutePaths.welcome;
       final RouteMatchList matches = router.configuration.findMatch(
         Uri.parse(target),

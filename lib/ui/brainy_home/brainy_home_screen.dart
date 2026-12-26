@@ -89,6 +89,9 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
               Duration recordedDuration,
               bool autoSpeakReply,
             ) async {
+              if (!mounted) {
+                return;
+              }
               setState(() => _voiceRepliesEnabled = autoSpeakReply);
               await preferences.putBool(
                 SharedPreference.brainyVoiceOutputAutoSpeak,

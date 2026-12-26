@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/other/extra_methods.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 /// Parent-facing copy for a Firebase Auth failure during Sign in with Apple.
@@ -130,7 +130,7 @@ class AppleSignInManager {
       if (e.code == AuthorizationErrorCode.canceled) {
         throw Exception(appleCancelledMessage);
       }
-      debugPrint(
+      appDebugLog(
         'Apple Sign-In error. code=${e.code.name}, message=${e.message}',
       );
       if (e.code == AuthorizationErrorCode.unknown ||

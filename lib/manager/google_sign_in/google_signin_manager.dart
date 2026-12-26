@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugPrint, defaultTargetPlatform, kIsWeb;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/other/extra_methods.dart';
 
 class GoogleSignInManager {
   GoogleSignInManager._internal();
@@ -76,18 +77,18 @@ class GoogleSignInManager {
             '"com.app.loving_brain" → add SHA-1 and SHA-256 for the keystore you use to run '
             'this build (debug and/or release), then download a fresh google-services.json. '
             'SDK detail: ${e.description ?? "no_description"}';
-        debugPrint(message);
+        appDebugLog(message);
         throw Exception(message);
       }
       final String message =
           'Google Sign-In failed. code=${e.code.name}, description=${e.description ?? "no_description"}';
-      debugPrint(message);
+      appDebugLog(message);
       throw Exception(message);
     } on Exception catch (e) {
-      debugPrint('Google Sign-In exception: $e');
+      appDebugLog('Google Sign-In exception: $e');
       rethrow;
     } catch (e) {
-      debugPrint('Google Sign-In unexpected error: $e');
+      appDebugLog('Google Sign-In unexpected error: $e');
       throw Exception('Google Sign-In unexpected error: $e');
     }
   }

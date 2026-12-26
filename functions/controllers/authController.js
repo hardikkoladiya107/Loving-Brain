@@ -29,6 +29,33 @@ exports.sendEmailOtp = onCall(async (request) => {
   }
 
   if (authIdentity.isAppReviewEmail(email)) {
+    const otpDocRef = db.collection("otps").doc(email);
+    const existing = await otpDocRef.get();
+    if (existing.exists) {
+      const existingData = existing.data() || {};
+      const lockedUntil = existingData.lockedUntil;
+      if (lockedUntil && typeof lockedUntil.toMillis === "function" &&
+          lockedUntil.toMillis() > Date.now()) {
+        throw new HttpsError(
+            "resource-exhausted",
+            "Too many invalid attempts. Please wait before trying again.",
+        );
+      }
+      const createdAt = existingData.createdAt;
+      if (createdAt && typeof createdAt.toMillis === "function") {
+        const age = Date.now() - createdAt.toMillis();
+        if (age < authIdentity.OTP_SEND_COOLDOWN_MS) {
+          throw new HttpsError(
+              "resource-exhausted",
+              "Please wait before requesting another code.",
+          );
+        }
+      }
+    }
+    await otpDocRef.set(
+        {createdAt: admin.firestore.FieldValue.serverTimestamp()},
+        {merge: true},
+    );
     return {success: true, message: "OTP sent successfully."};
   }
 
@@ -135,8 +162,53 @@ exports.verifyEmailOtp = onCall(async (request) => {
   }
 
   if (authIdentity.isAppReviewEmail(email)) {
-    if (!authIdentity.isAppReviewOtp(email, otpCode)) {
-      throw new HttpsError("permission-denied", "Invalid OTP.");
+    const reviewOtpDocRef = db.collection("otps").doc(email);
+    const reviewAttemptOutcome = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(reviewOtpDocRef);
+      const existing = snap.exists ? snap.data() || {} : {};
+      const nowMs = Date.now();
+      const lockedUntilMs = existing.lockedUntil &&
+        typeof existing.lockedUntil.toMillis === "function" ?
+        existing.lockedUntil.toMillis() :
+        0;
+      if (lockedUntilMs > nowMs) {
+        return {
+          ok: false,
+          code: "resource-exhausted",
+          message: "Too many invalid attempts. Request a new code.",
+        };
+      }
+      if (authIdentity.isAppReviewOtp(email, otpCode)) {
+        if (snap.exists) {
+          tx.delete(reviewOtpDocRef);
+        }
+        return {ok: true};
+      }
+      const prevAttempts = lockedUntilMs > 0 && lockedUntilMs <= nowMs ?
+        0 :
+        Number(existing.attempts || 0);
+      const nextAttempts = prevAttempts + 1;
+      if (nextAttempts >= authIdentity.OTP_MAX_ATTEMPTS) {
+        tx.set(reviewOtpDocRef, {
+          attempts: nextAttempts,
+          lockedUntil: admin.firestore.Timestamp.fromMillis(
+              nowMs + authIdentity.OTP_TTL_MS,
+          ),
+        }, {merge: true});
+        return {
+          ok: false,
+          code: "resource-exhausted",
+          message: "Too many invalid attempts. Request a new code.",
+        };
+      }
+      tx.set(reviewOtpDocRef, {attempts: nextAttempts}, {merge: true});
+      return {ok: false, code: "permission-denied", message: "Invalid OTP."};
+    });
+    if (!reviewAttemptOutcome.ok) {
+      throw new HttpsError(
+          reviewAttemptOutcome.code,
+          reviewAttemptOutcome.message,
+      );
     }
     const reviewUid = await authIdentity.resolveUidForEmail(db, email);
     await authIdentity.ensureAppReviewProfile(db, reviewUid);

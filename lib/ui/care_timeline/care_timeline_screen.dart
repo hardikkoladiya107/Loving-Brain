@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/core/vaccination_reminder_copy.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -1182,14 +1184,14 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
               if (clinic.photoUrl.trim().isNotEmpty ||
                   clinic.badgeUrl.trim().isNotEmpty) ...<Widget>[
                 ClipOval(
-                  child: Image.network(
-                    clinic.photoUrl.trim().isNotEmpty
+                  child: CachedNetworkImage(
+                    imageUrl: clinic.photoUrl.trim().isNotEmpty
                         ? clinic.photoUrl.trim()
                         : clinic.badgeUrl.trim(),
                     width: 44.w,
                     height: 44.w,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => CircleAvatar(
+                    errorWidget: (_, _, _) => CircleAvatar(
                       radius: 22.r,
                       backgroundColor: const Color(0xFFFFF0E5),
                       child: Icon(
@@ -1327,22 +1329,24 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                           },
                         ),
                       ),
-                      8.spaceW,
-                      Expanded(
-                        child: AppButton(
-                          padding: EdgeInsets.zero,
-                          height: 42.h,
-                          fontSize: 13,
-                          title: AppLocale.tr(
-                            context,
-                            LocaleKeys.personalPassBtn,
-                            'Personal Pass',
+                      if (PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+                        8.spaceW,
+                        Expanded(
+                          child: AppButton(
+                            padding: EdgeInsets.zero,
+                            height: 42.h,
+                            fontSize: 13,
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.personalPassBtn,
+                              'Personal Pass',
+                            ),
+                            backgroundColor: secondaryColor,
+                            borderColor: secondaryColor,
+                            onTap: cubit.renewWithPersonalPass,
                           ),
-                          backgroundColor: secondaryColor,
-                          borderColor: secondaryColor,
-                          onTap: cubit.renewWithPersonalPass,
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ],

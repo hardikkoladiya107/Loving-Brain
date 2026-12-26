@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
@@ -11,6 +10,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_state.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
 
 /// Phase C Expert Answer Detail screen matching Mockup 16 (right):
 /// `Understanding the concern`, `What you can try`,
@@ -39,8 +39,10 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ExpertAnswerItem item =
-        widget.answer ?? ProgramsAndExpertContent.reviewedLibraryAnswers.first;
+    final ExpertAnswerItem? item = widget.answer;
+    if (item == null) {
+      return _buildNotFoundView(context);
+    }
 
     return BlocConsumer<AskExpertCubit, AskExpertState>(
       listener: (BuildContext context, AskExpertState state) {},
@@ -327,6 +329,104 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildNotFoundView(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFEF8F4),
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(24.r),
+                  onTap: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else {
+                      GoRouter.maybeOf(context)?.go(RoutePaths.base);
+                    }
+                  },
+                  child: Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFF0E9E2)),
+                    ),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      color: darkBlue,
+                      size: 20.sp,
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(24.w),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24.r),
+                  border: Border.all(color: const Color(0xFFF0E9E2)),
+                ),
+                child: Column(
+                  children: <Widget>[
+                    Icon(
+                      Icons.forum_outlined,
+                      size: 36.sp,
+                      color: secondaryColor,
+                    ),
+                    14.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.answerNotFoundTitle,
+                      'Answer not found',
+                    ).appText(
+                      fontSize: 20,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.center,
+                    ),
+                    8.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.answerNotFoundSubtitle,
+                      "This expert answer isn't available anymore. Return to Ask an Expert to browse reviewed answers.",
+                    ).appText(
+                      fontSize: 13.5,
+                      color: greyColor6,
+                      height: 1.45,
+                      textAlign: TextAlign.center,
+                    ),
+                    20.spaceH,
+                    AppButton(
+                      height: 48.h,
+                      padding: EdgeInsets.zero,
+                      title: AppLocale.tr(context, LocaleKeys.goBack, 'Go back'),
+                      onTap: () {
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        } else {
+                          GoRouter.maybeOf(context)?.go(RoutePaths.askExpert);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

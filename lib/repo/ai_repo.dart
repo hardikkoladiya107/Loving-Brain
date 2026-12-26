@@ -3,12 +3,15 @@ import 'dart:io' as io;
 import 'dart:io';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:loving_brain/core/ai_data_tools.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:mime/mime.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../model/transcribe_model.dart';
@@ -327,13 +330,19 @@ class AiRepo {
         effectiveImages.add(imageFile);
       }
 
+      final String? ownerUid = Firebase.apps.isNotEmpty
+          ? (FirebaseAuth.instance.currentUser?.uid ??
+                preferences.getUserModel()?.uid)
+          : preferences.getUserModel()?.uid;
       final List<String> imageUrls = <String>[];
       for (final File img in effectiveImages) {
         if (!await img.exists()) continue;
         try {
           final ApiResultStatus uploaded = await uploadFileToFirebaseStorage(
             file: img,
-            referenceId: conversationId,
+            referenceId: (ownerUid != null && ownerUid.trim().isNotEmpty)
+                ? ownerUid.trim()
+                : conversationId,
           );
           if (uploaded is Data) {
             final dynamic data = uploaded.data;
@@ -492,20 +501,42 @@ class AiRepo {
     }
   }
 
+  String _resolveUploadOwnerId(String? referenceId) {
+    if (Firebase.apps.isNotEmpty) {
+      final String authUid =
+          FirebaseAuth.instance.currentUser?.uid.trim() ?? '';
+      if (authUid.isNotEmpty) {
+        return authUid;
+      }
+    }
+    final String candidate = referenceId?.trim() ?? '';
+    if (candidate.isEmpty || candidate.toUpperCase() == 'TEST') {
+      return '';
+    }
+    return candidate;
+  }
+
   Future<ApiResultStatus> uploadFileToFirebaseStorage({
     required File file,
     required String? referenceId,
   }) async {
     try {
+      final String ownerId = _resolveUploadOwnerId(referenceId);
+      if (ownerId.isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception('Authentication required for photo upload.'),
+        );
+      }
+      final String fileName = file.uri.pathSegments.isNotEmpty
+          ? file.uri.pathSegments.last
+          : 'chat_image.jpg';
+      final String mimeType = lookupMimeType(file.path) ?? 'image/jpeg';
       final Reference ref = FirebaseStorage.instance
           .ref()
           .child('ai-chat-images')
-          .child(referenceId ?? 'TEST')
-          .child('/${file.path.split('/').last}');
-      final SettableMetadata metadata = SettableMetadata(
-        contentType: 'image/${file.path.split('.').last}',
-        customMetadata: <String, String>{'picked-file-path': file.path},
-      );
+          .child(ownerId)
+          .child(fileName);
+      final SettableMetadata metadata = SettableMetadata(contentType: mimeType);
       final UploadTask uploadTask = ref.putFile(io.File(file.path), metadata);
       final TaskSnapshot snapshot = await uploadTask;
       final String downloadUrl = await snapshot.ref.getDownloadURL();
@@ -524,15 +555,22 @@ class AiRepo {
     required String? referenceId,
   }) async {
     try {
+      final String ownerId = _resolveUploadOwnerId(referenceId);
+      if (ownerId.isEmpty) {
+        return ApiResultStatus.error(
+          error: Exception('Authentication required for audio upload.'),
+        );
+      }
+      final String fileName = file.uri.pathSegments.isNotEmpty
+          ? file.uri.pathSegments.last
+          : 'chat_audio.m4a';
+      final String mimeType = lookupMimeType(file.path) ?? 'audio/mp4';
       final Reference ref = FirebaseStorage.instance
           .ref()
           .child('ai-chat-audio')
-          .child(referenceId ?? 'TEST')
-          .child('/${file.path.split('/').last}');
-      final SettableMetadata metadata = SettableMetadata(
-        contentType: 'audio/${file.path.split('.').last}',
-        customMetadata: <String, String>{'picked-file-path': file.path},
-      );
+          .child(ownerId)
+          .child(fileName);
+      final SettableMetadata metadata = SettableMetadata(contentType: mimeType);
       final UploadTask uploadTask = ref.putFile(io.File(file.path), metadata);
       final TaskSnapshot snapshot = await uploadTask;
       final String downloadUrl = await snapshot.ref.getDownloadURL();

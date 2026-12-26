@@ -3479,7 +3479,6 @@
   "onlyPrimaryParentCanShareCode": "{childName} के लिए केवल मुख्य माता-पिता ही पार्टनर कोड साझा कर सकते हैं।",
   "partnerCodeServiceUnavailableError": "पार्टनर कोड सेवा अभी उपलब्ध नहीं है। इंटरनेट जांचें और फिर प्रयास करें, या नीचे ईमेल/फ़ोन से आमंत्रित करें।",
   "noActiveChildForInviteError": "पार्टनर कोड बनाने के लिए पहले बच्चे की प्रोफ़ाइल चुनें या जोड़ें।",
-  "retryBtn": "पुनः प्रयास करें",
   "tryAnotherCodeBtn": "दूसरा कोड आज़माएँ",
   "inviteCodeNotValidHeading": "आमंत्रण लोड नहीं हो सका",
   "customizeAccessCardTitle": "एक्सेस और डायरेक्ट आमंत्रण सेट करें",
@@ -3506,5 +3505,12 @@
   "voiceRecordingTooShort": "यह रिकॉर्डिंग बहुत छोटी थी। कृपया अपना सवाल स्पष्ट बोलें या नीचे टाइप करें।",
   "voiceAudioTooLargeError": "यह वॉइस रिकॉर्डिंग बहुत लंबी है। कृपया वॉइस प्रश्न 2 मिनट से कम रखें।",
   "micPermissionDeniedSettings": "माइक्रोफ़ोन की अनुमति बंद है। Brainy से बात करने के लिए डिवाइस सेटिंग्स में माइक्रोफ़ोन चालू करें।",
-  "brainyVoiceTranscribeFailedRetry": "अभी आपका वॉइस नोट ट्रांसक्राइब नहीं हो सका। कृपया फिर प्रयास करें या अपना सवाल टाइप करें।"
+  "brainyVoiceTranscribeFailedRetry": "अभी आपका वॉइस नोट ट्रांसक्राइब नहीं हो सका। कृपया फिर प्रयास करें या अपना सवाल टाइप करें।",
+  "noRecentReceiptTitle": "कोई हालिया खरीदारी रसीद नहीं मिली",
+  "noRecentReceiptSubtitle": "LovingBrain की किसी भी पूर्ण खरीदारी के तुरंत बाद रसीदें यहाँ दिखाई देती हैं।",
+  "exactAlarmsDisabledBanner": "Android सेटिंग्स में सटीक अलार्म समय बंद है। सोने के समय के अलर्ट समय पर पाने के लिए Alarms & reminders चालू करने हेतु यहाँ टैप करें।",
+  "programNotFoundTitle": "प्रोग्राम उपलब्ध नहीं है",
+  "programNotFoundSubtitle": "हमें वह प्रोग्राम नहीं मिला। Journey से सभी उपलब्ध प्रोग्राम देखें।",
+  "answerNotFoundTitle": "उत्तर नहीं मिला",
+  "answerNotFoundSubtitle": "यह विशेषज्ञ उत्तर अब उपलब्ध नहीं है। समीक्षित उत्तर देखने के लिए Ask an Expert पर लौटें।"
 }
