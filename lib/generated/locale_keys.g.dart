@@ -3786,4 +3786,5 @@ abstract class LocaleKeys {
   static const directInviteCardTitle = 'directInviteCardTitle';
   static const directInviteCardSubtitle = 'directInviteCardSubtitle';
   static const switchToEmailInviteAction = 'switchToEmailInviteAction';
+  static const onlyPrimaryParentCanInvite = 'onlyPrimaryParentCanInvite';
 }

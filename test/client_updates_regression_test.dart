@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -19,6 +21,7 @@ import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/brainy_ai/bloc/brainy_voice_cubit.dart';
 import 'package:loving_brain/ui/brainy_ai/sheets/brainy_voice_sheet.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
@@ -26,6 +29,10 @@ import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_sta
 import 'package:loving_brain/ui/brainy_conversation/brainy_conversation_screen.dart';
 import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
 import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
+import 'package:loving_brain/ui/family_menu/bloc/family_menu_cubit.dart';
+import 'package:loving_brain/ui/family_menu/family_menu_screen.dart';
+import 'package:loving_brain/ui/family_sharing_consent/bloc/family_sharing_consent_cubit.dart';
+import 'package:loving_brain/ui/family_sharing_consent/family_sharing_consent_screen.dart';
 import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dart';
 import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
 import 'package:loving_brain/ui/invite_caregiver/sheets/invite_method_chooser_sheet.dart';
@@ -303,6 +310,172 @@ void main() {
           ),
           findsOneWidget,
         );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'FamilyMenuScreen Invite a caregiver flow opens bottom sheet chooser (after consent if needed) and routes to dedicated screens cleanly',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          SharedPreference.isLogin: true,
+          SharedPreference.isFamilyConsentGranted: true,
+          SharedPreference.user: json.encode(
+            UserModel(
+              uid: 'parent_1',
+              email: 'parent@example.com',
+            ).toJson(forConvert: true),
+          ),
+        });
+        await SharedPreference.init(forceRefresh: true);
+
+        final _StubInviteCaregiverCubit stubInviteCubit =
+            _StubInviteCaregiverCubit();
+        addTearDown(stubInviteCubit.close);
+
+        final GoRouter router = GoRouter(
+          initialLocation: RoutePaths.familyMenu,
+          routes: <RouteBase>[
+            GoRoute(
+              path: RoutePaths.familyMenu,
+              builder: (_, _) => const FamilyMenuScreen(),
+            ),
+            GoRoute(
+              path: RoutePaths.familySharingConsent,
+              builder: (_, GoRouterState state) {
+                final dynamic extra = state.extra;
+                final bool returnResult =
+                    extra is Map<String, dynamic> &&
+                    extra['returnResultOnContinue'] == true;
+                return FamilySharingConsentScreen(
+                  returnResultOnContinue: returnResult,
+                );
+              },
+            ),
+            GoRoute(
+              path: RoutePaths.inviteCaregiverCode,
+              builder: (_, _) =>
+                  const InviteCaregiverScreen(mode: InviteCaregiverMode.code),
+            ),
+            GoRoute(
+              path: RoutePaths.inviteCaregiverDirect,
+              builder: (_, _) =>
+                  const InviteCaregiverScreen(mode: InviteCaregiverMode.direct),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<FamilyMenuCubit>(create: (_) => FamilyMenuCubit()),
+              BlocProvider<FamilySharingConsentCubit>(
+                create: (_) => FamilySharingConsentCubit(),
+              ),
+              BlocProvider<InviteCaregiverCubit>.value(value: stubInviteCubit),
+            ],
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp.router(
+                routerConfig: router,
+                builder: EasyLoading.init(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Scenario 1: Consent already granted -> directly shows Bottom Sheet on Manage family
+        expect(find.text('Manage family'), findsOneWidget);
+        await tester.tap(find.text('Invite a caregiver'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('How would you like to invite?'), findsOneWidget);
+        expect(find.text('Share a 6-character code'), findsOneWidget);
+        expect(find.text('Invite by email or phone'), findsOneWidget);
+        expect(
+          find.text("Already have a partner's code? Enter code"),
+          findsNothing,
+        );
+
+        await tester.tap(find.text('Share a 6-character code'));
+        await tester.pumpAndSettle();
+        expect(find.text('Invite by code'), findsOneWidget);
+        expect(find.text('What can they access?'), findsOneWidget);
+
+        // Scenario 2: Fresh consent false -> Continue pops to Manage family -> shows Chooser -> Direct Invite
+        await preferences.putBool(
+          SharedPreference.isFamilyConsentGranted,
+          false,
+        );
+        router.go(RoutePaths.familyMenu);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Invite a caregiver'));
+        await tester.pumpAndSettle();
+        expect(find.text('Before you invite someone'), findsOneWidget);
+
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+        expect(find.text('How would you like to invite?'), findsOneWidget);
+
+        await tester.tap(find.text('Invite by email or phone'));
+        await tester.pumpAndSettle();
+        expect(find.text('Invite by email or phone'), findsOneWidget);
+        expect(find.text('Send a personal invite'), findsOneWidget);
+        expect(find.text('What can they access?'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'InviteCaregiverScreen Direct mode blocks non-primary parent with direct invite message',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final _StubInviteCaregiverCubit cubit = _StubInviteCaregiverCubit()
+          ..changeProps(
+            childName: 'Mia',
+            isPrimaryParent: false,
+            codeError:
+                'Only the primary parent can share an invite code for Mia.',
+          );
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<InviteCaregiverCubit>.value(
+            value: cubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const InviteCaregiverScreen(
+                  mode: InviteCaregiverMode.direct,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Only the primary parent can invite caregivers for Mia.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text(
+            'Only the primary parent can share an invite code for Mia.',
+          ),
+          findsNothing,
+        );
+        expect(await cubit.sendInvite(), isFalse);
         expect(tester.takeException(), isNull);
       },
     );

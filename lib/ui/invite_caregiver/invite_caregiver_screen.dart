@@ -1048,6 +1048,21 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
     BuildContext context,
     InviteCaregiverState state,
   ) {
+    final String message = widget.mode == InviteCaregiverMode.code
+        ? (state.codeError.trim().isNotEmpty
+              ? state.codeError.trim()
+              : AppLocale.tr(
+                  context,
+                  LocaleKeys.onlyPrimaryParentCanShareCode,
+                  'Only the primary parent can share an invite code for ${state.childName}.',
+                  namedArgs: <String, String>{'childName': state.childName},
+                ))
+        : AppLocale.tr(
+            context,
+            LocaleKeys.onlyPrimaryParentCanInvite,
+            'Only the primary parent can invite caregivers for ${state.childName}.',
+            namedArgs: <String, String>{'childName': state.childName},
+          );
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(14.w),
@@ -1059,30 +1074,15 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(
-            Icons.info_outline_rounded,
-            size: 18.sp,
-            color: secondaryColor,
-          ),
+          Icon(Icons.info_outline_rounded, size: 18.sp, color: secondaryColor),
           10.spaceW,
           Expanded(
-            child:
-                (state.codeError.trim().isNotEmpty
-                        ? state.codeError.trim()
-                        : AppLocale.tr(
-                            context,
-                            LocaleKeys.onlyPrimaryParentCanShareCode,
-                            'Only the primary parent can share an invite code for ${state.childName}.',
-                            namedArgs: <String, String>{
-                              'childName': state.childName,
-                            },
-                          ))
-                    .appText(
-                      fontSize: 13,
-                      color: greyColor,
-                      textAlign: TextAlign.start,
-                      height: 1.4,
-                    ),
+            child: message.appText(
+              fontSize: 13,
+              color: greyColor,
+              textAlign: TextAlign.start,
+              height: 1.4,
+            ),
           ),
         ],
       ),

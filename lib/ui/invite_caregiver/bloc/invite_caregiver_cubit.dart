@@ -230,8 +230,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
           .where('status', isEqualTo: 'REQUESTED')
           .get();
 
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-          in snap.docs) {
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
         final Map<String, dynamic> data = doc.data();
         if (data['invite_mode']?.toString() != 'share_code') {
           continue;
@@ -754,6 +753,19 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   }
 
   Future<bool> sendInvite() async {
+    if (!state.isPrimaryParent) {
+      final String errorMsg = AppLocale.trStatic(
+        LocaleKeys.onlyPrimaryParentCanInvite,
+        'Only the primary parent can invite caregivers for ${state.childName}.',
+        namedArgs: <String, String>{'childName': state.childName},
+      );
+      changeProps(
+        emailError: errorMsg,
+        sendStatus: ApiResultStatus.error(error: Exception(errorMsg)),
+      );
+      return false;
+    }
+
     final String rawInput = state.email.trim();
     if (rawInput.isEmpty) {
       final String errorMsg = AppLocale.trStatic(
