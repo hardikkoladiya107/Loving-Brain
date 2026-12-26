@@ -58,12 +58,14 @@ class AppButton extends StatelessWidget {
           ),
           child: isLoading
               ? Center(
+                  heightFactor: 1.0,
                   child: SpinKitThreeBounce(
                     color: loaderColor ?? textColor ?? Colors.white,
                     size: loaderSize ?? 24.r,
                   ),
                 )
               : Center(
+                  heightFactor: 1.0,
                   child:
                       widget ??
                       Padding(
