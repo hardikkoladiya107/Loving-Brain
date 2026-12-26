@@ -27,6 +27,81 @@ class $AssetsContentGen {
   List<String> get values => [milestones, part4HelpGuidance];
 }
 
+class $AssetsGoogleFontsGen {
+  const $AssetsGoogleFontsGen();
+
+  /// File path: assets/google_fonts/Fraunces-Black.ttf
+  String get frauncesBlack => 'assets/google_fonts/Fraunces-Black.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-Bold.ttf
+  String get frauncesBold => 'assets/google_fonts/Fraunces-Bold.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-BoldItalic.ttf
+  String get frauncesBoldItalic =>
+      'assets/google_fonts/Fraunces-BoldItalic.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-ExtraBold.ttf
+  String get frauncesExtraBold => 'assets/google_fonts/Fraunces-ExtraBold.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-Italic.ttf
+  String get frauncesItalic => 'assets/google_fonts/Fraunces-Italic.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-Light.ttf
+  String get frauncesLight => 'assets/google_fonts/Fraunces-Light.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-Medium.ttf
+  String get frauncesMedium => 'assets/google_fonts/Fraunces-Medium.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-MediumItalic.ttf
+  String get frauncesMediumItalic =>
+      'assets/google_fonts/Fraunces-MediumItalic.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-Regular.ttf
+  String get frauncesRegular => 'assets/google_fonts/Fraunces-Regular.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-SemiBold.ttf
+  String get frauncesSemiBold => 'assets/google_fonts/Fraunces-SemiBold.ttf';
+
+  /// File path: assets/google_fonts/Fraunces-SemiBoldItalic.ttf
+  String get frauncesSemiBoldItalic =>
+      'assets/google_fonts/Fraunces-SemiBoldItalic.ttf';
+
+  /// File path: assets/google_fonts/Quicksand-Bold.ttf
+  String get quicksandBold => 'assets/google_fonts/Quicksand-Bold.ttf';
+
+  /// File path: assets/google_fonts/Quicksand-Light.ttf
+  String get quicksandLight => 'assets/google_fonts/Quicksand-Light.ttf';
+
+  /// File path: assets/google_fonts/Quicksand-Medium.ttf
+  String get quicksandMedium => 'assets/google_fonts/Quicksand-Medium.ttf';
+
+  /// File path: assets/google_fonts/Quicksand-Regular.ttf
+  String get quicksandRegular => 'assets/google_fonts/Quicksand-Regular.ttf';
+
+  /// File path: assets/google_fonts/Quicksand-SemiBold.ttf
+  String get quicksandSemiBold => 'assets/google_fonts/Quicksand-SemiBold.ttf';
+
+  /// List of all assets
+  List<String> get values => [
+    frauncesBlack,
+    frauncesBold,
+    frauncesBoldItalic,
+    frauncesExtraBold,
+    frauncesItalic,
+    frauncesLight,
+    frauncesMedium,
+    frauncesMediumItalic,
+    frauncesRegular,
+    frauncesSemiBold,
+    frauncesSemiBoldItalic,
+    quicksandBold,
+    quicksandLight,
+    quicksandMedium,
+    quicksandRegular,
+    quicksandSemiBold,
+  ];
+}
+
 class $AssetsHtmlGen {
   const $AssetsHtmlGen();
 
@@ -499,6 +574,7 @@ class $AssetsV2ImagesGen {
 
 abstract final class Assets {
   static const $AssetsContentGen content = $AssetsContentGen();
+  static const $AssetsGoogleFontsGen googleFonts = $AssetsGoogleFontsGen();
   static const $AssetsHtmlGen html = $AssetsHtmlGen();
   static const $AssetsIconsGen icons = $AssetsIconsGen();
   static const $AssetsImagesGen images = $AssetsImagesGen();

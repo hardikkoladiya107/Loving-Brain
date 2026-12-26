@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ShortProgramState {
 
- ShortProgramItem? get program; List<String> get completedLessonIds; bool get hasFullAccess; bool get startedLearningView; int get activeTabIndex; ApiResultStatus<dynamic> get loadStatus; ApiResultStatus<dynamic> get lessonStatus;
+ ShortProgramItem? get program; List<String> get completedLessonIds; bool get hasFullAccess; bool get startedLearningView; bool get isNotFound; int get activeTabIndex; ApiResultStatus<dynamic> get loadStatus; ApiResultStatus<dynamic> get lessonStatus;
 /// Create a copy of ShortProgramState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $ShortProgramStateCopyWith<ShortProgramState> get copyWith => _$ShortProgramStat
 @override
 bool operator ==(Object other) {
   final _this = this as ShortProgramState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShortProgramState&&(identical(other.program, _this.program) || other.program == _this.program)&&const DeepCollectionEquality().equals(other.completedLessonIds, _this.completedLessonIds)&&(identical(other.hasFullAccess, _this.hasFullAccess) || other.hasFullAccess == _this.hasFullAccess)&&(identical(other.startedLearningView, _this.startedLearningView) || other.startedLearningView == _this.startedLearningView)&&(identical(other.activeTabIndex, _this.activeTabIndex) || other.activeTabIndex == _this.activeTabIndex)&&(identical(other.loadStatus, _this.loadStatus) || other.loadStatus == _this.loadStatus)&&(identical(other.lessonStatus, _this.lessonStatus) || other.lessonStatus == _this.lessonStatus));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ShortProgramState&&(identical(other.program, _this.program) || other.program == _this.program)&&const DeepCollectionEquality().equals(other.completedLessonIds, _this.completedLessonIds)&&(identical(other.hasFullAccess, _this.hasFullAccess) || other.hasFullAccess == _this.hasFullAccess)&&(identical(other.startedLearningView, _this.startedLearningView) || other.startedLearningView == _this.startedLearningView)&&(identical(other.isNotFound, _this.isNotFound) || other.isNotFound == _this.isNotFound)&&(identical(other.activeTabIndex, _this.activeTabIndex) || other.activeTabIndex == _this.activeTabIndex)&&(identical(other.loadStatus, _this.loadStatus) || other.loadStatus == _this.loadStatus)&&(identical(other.lessonStatus, _this.lessonStatus) || other.lessonStatus == _this.lessonStatus));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ShortProgramState;
-  return Object.hash(runtimeType,_this.program,const DeepCollectionEquality().hash(_this.completedLessonIds),_this.hasFullAccess,_this.startedLearningView,_this.activeTabIndex,_this.loadStatus,_this.lessonStatus);
+  return Object.hash(runtimeType,_this.program,const DeepCollectionEquality().hash(_this.completedLessonIds),_this.hasFullAccess,_this.startedLearningView,_this.isNotFound,_this.activeTabIndex,_this.loadStatus,_this.lessonStatus);
 }
 
 @override
 String toString() {
   final _this = this as ShortProgramState;
-  return 'ShortProgramState(program: ${_this.program}, completedLessonIds: ${_this.completedLessonIds}, hasFullAccess: ${_this.hasFullAccess}, startedLearningView: ${_this.startedLearningView}, activeTabIndex: ${_this.activeTabIndex}, loadStatus: ${_this.loadStatus}, lessonStatus: ${_this.lessonStatus})';
+  return 'ShortProgramState(program: ${_this.program}, completedLessonIds: ${_this.completedLessonIds}, hasFullAccess: ${_this.hasFullAccess}, startedLearningView: ${_this.startedLearningView}, isNotFound: ${_this.isNotFound}, activeTabIndex: ${_this.activeTabIndex}, loadStatus: ${_this.loadStatus}, lessonStatus: ${_this.lessonStatus})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $ShortProgramStateCopyWith<$Res>  {
   factory $ShortProgramStateCopyWith(ShortProgramState value, $Res Function(ShortProgramState) _then) = _$ShortProgramStateCopyWithImpl;
 @useResult
 $Res call({
- ShortProgramItem? program, List<String> completedLessonIds, bool hasFullAccess, bool startedLearningView, int activeTabIndex, ApiResultStatus<dynamic> loadStatus, ApiResultStatus<dynamic> lessonStatus
+ ShortProgramItem? program, List<String> completedLessonIds, bool hasFullAccess, bool startedLearningView, bool isNotFound, int activeTabIndex, ApiResultStatus<dynamic> loadStatus, ApiResultStatus<dynamic> lessonStatus
 });
 
 
@@ -68,12 +68,13 @@ class _$ShortProgramStateCopyWithImpl<$Res>
 
 /// Create a copy of ShortProgramState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? program = freezed,Object? completedLessonIds = null,Object? hasFullAccess = null,Object? startedLearningView = null,Object? activeTabIndex = null,Object? loadStatus = null,Object? lessonStatus = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? program = freezed,Object? completedLessonIds = null,Object? hasFullAccess = null,Object? startedLearningView = null,Object? isNotFound = null,Object? activeTabIndex = null,Object? loadStatus = null,Object? lessonStatus = null,}) {
   return _then(ShortProgramState(
 program: freezed == program ? _self.program : program // ignore: cast_nullable_to_non_nullable
 as ShortProgramItem?,completedLessonIds: null == completedLessonIds ? _self.completedLessonIds : completedLessonIds // ignore: cast_nullable_to_non_nullable
 as List<String>,hasFullAccess: null == hasFullAccess ? _self.hasFullAccess : hasFullAccess // ignore: cast_nullable_to_non_nullable
 as bool,startedLearningView: null == startedLearningView ? _self.startedLearningView : startedLearningView // ignore: cast_nullable_to_non_nullable
+as bool,isNotFound: null == isNotFound ? _self.isNotFound : isNotFound // ignore: cast_nullable_to_non_nullable
 as bool,activeTabIndex: null == activeTabIndex ? _self.activeTabIndex : activeTabIndex // ignore: cast_nullable_to_non_nullable
 as int,loadStatus: null == loadStatus ? _self.loadStatus : loadStatus // ignore: cast_nullable_to_non_nullable
 as ApiResultStatus<dynamic>,lessonStatus: null == lessonStatus ? _self.lessonStatus : lessonStatus // ignore: cast_nullable_to_non_nullable
@@ -180,10 +181,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ShortProgramItem? program,  List<String> completedLessonIds,  bool hasFullAccess,  bool startedLearningView,  int activeTabIndex,  ApiResultStatus<dynamic> loadStatus,  ApiResultStatus<dynamic> lessonStatus)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ShortProgramItem? program,  List<String> completedLessonIds,  bool hasFullAccess,  bool startedLearningView,  bool isNotFound,  int activeTabIndex,  ApiResultStatus<dynamic> loadStatus,  ApiResultStatus<dynamic> lessonStatus)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ShortProgramState() when $default != null:
-return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that.startedLearningView,_that.activeTabIndex,_that.loadStatus,_that.lessonStatus);case _:
+return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that.startedLearningView,_that.isNotFound,_that.activeTabIndex,_that.loadStatus,_that.lessonStatus);case _:
   return orElse();
 
 }
@@ -201,10 +202,10 @@ return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ShortProgramItem? program,  List<String> completedLessonIds,  bool hasFullAccess,  bool startedLearningView,  int activeTabIndex,  ApiResultStatus<dynamic> loadStatus,  ApiResultStatus<dynamic> lessonStatus)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ShortProgramItem? program,  List<String> completedLessonIds,  bool hasFullAccess,  bool startedLearningView,  bool isNotFound,  int activeTabIndex,  ApiResultStatus<dynamic> loadStatus,  ApiResultStatus<dynamic> lessonStatus)  $default,) {final _that = this;
 switch (_that) {
 case _ShortProgramState():
-return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that.startedLearningView,_that.activeTabIndex,_that.loadStatus,_that.lessonStatus);case _:
+return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that.startedLearningView,_that.isNotFound,_that.activeTabIndex,_that.loadStatus,_that.lessonStatus);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -221,10 +222,10 @@ return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ShortProgramItem? program,  List<String> completedLessonIds,  bool hasFullAccess,  bool startedLearningView,  int activeTabIndex,  ApiResultStatus<dynamic> loadStatus,  ApiResultStatus<dynamic> lessonStatus)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ShortProgramItem? program,  List<String> completedLessonIds,  bool hasFullAccess,  bool startedLearningView,  bool isNotFound,  int activeTabIndex,  ApiResultStatus<dynamic> loadStatus,  ApiResultStatus<dynamic> lessonStatus)?  $default,) {final _that = this;
 switch (_that) {
 case _ShortProgramState() when $default != null:
-return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that.startedLearningView,_that.activeTabIndex,_that.loadStatus,_that.lessonStatus);case _:
+return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that.startedLearningView,_that.isNotFound,_that.activeTabIndex,_that.loadStatus,_that.lessonStatus);case _:
   return null;
 
 }
@@ -236,7 +237,7 @@ return $default(_that.program,_that.completedLessonIds,_that.hasFullAccess,_that
 
 
 class _ShortProgramState implements ShortProgramState {
-  const _ShortProgramState({this.program,  List<String> completedLessonIds = const <String>[], this.hasFullAccess = false, this.startedLearningView = false, this.activeTabIndex = 0, this.loadStatus = const ApiResultStatus.initial(), this.lessonStatus = const ApiResultStatus.initial()}): _completedLessonIds = completedLessonIds;
+  const _ShortProgramState({this.program,  List<String> completedLessonIds = const <String>[], this.hasFullAccess = false, this.startedLearningView = false, this.isNotFound = false, this.activeTabIndex = 0, this.loadStatus = const ApiResultStatus.initial(), this.lessonStatus = const ApiResultStatus.initial()}): _completedLessonIds = completedLessonIds;
   
 
 @override final  ShortProgramItem? program;
@@ -249,6 +250,7 @@ class _ShortProgramState implements ShortProgramState {
 
 @override@JsonKey() final  bool hasFullAccess;
 @override@JsonKey() final  bool startedLearningView;
+@override@JsonKey() final  bool isNotFound;
 @override@JsonKey() final  int activeTabIndex;
 @override@JsonKey() final  ApiResultStatus<dynamic> loadStatus;
 @override@JsonKey() final  ApiResultStatus<dynamic> lessonStatus;
@@ -263,18 +265,18 @@ _$ShortProgramStateCopyWith<_ShortProgramState> get copyWith => __$ShortProgramS
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShortProgramState&&(identical(other.program, program) || other.program == program)&&const DeepCollectionEquality().equals(other.completedLessonIds, _completedLessonIds)&&(identical(other.hasFullAccess, hasFullAccess) || other.hasFullAccess == hasFullAccess)&&(identical(other.startedLearningView, startedLearningView) || other.startedLearningView == startedLearningView)&&(identical(other.activeTabIndex, activeTabIndex) || other.activeTabIndex == activeTabIndex)&&(identical(other.loadStatus, loadStatus) || other.loadStatus == loadStatus)&&(identical(other.lessonStatus, lessonStatus) || other.lessonStatus == lessonStatus));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ShortProgramState&&(identical(other.program, program) || other.program == program)&&const DeepCollectionEquality().equals(other.completedLessonIds, _completedLessonIds)&&(identical(other.hasFullAccess, hasFullAccess) || other.hasFullAccess == hasFullAccess)&&(identical(other.startedLearningView, startedLearningView) || other.startedLearningView == startedLearningView)&&(identical(other.isNotFound, isNotFound) || other.isNotFound == isNotFound)&&(identical(other.activeTabIndex, activeTabIndex) || other.activeTabIndex == activeTabIndex)&&(identical(other.loadStatus, loadStatus) || other.loadStatus == loadStatus)&&(identical(other.lessonStatus, lessonStatus) || other.lessonStatus == lessonStatus));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,program,const DeepCollectionEquality().hash(_completedLessonIds),hasFullAccess,startedLearningView,activeTabIndex,loadStatus,lessonStatus);
+    return Object.hash(runtimeType,program,const DeepCollectionEquality().hash(_completedLessonIds),hasFullAccess,startedLearningView,isNotFound,activeTabIndex,loadStatus,lessonStatus);
 }
 
 @override
 String toString() {
-    return 'ShortProgramState(program: $program, completedLessonIds: $completedLessonIds, hasFullAccess: $hasFullAccess, startedLearningView: $startedLearningView, activeTabIndex: $activeTabIndex, loadStatus: $loadStatus, lessonStatus: $lessonStatus)';
+    return 'ShortProgramState(program: $program, completedLessonIds: $completedLessonIds, hasFullAccess: $hasFullAccess, startedLearningView: $startedLearningView, isNotFound: $isNotFound, activeTabIndex: $activeTabIndex, loadStatus: $loadStatus, lessonStatus: $lessonStatus)';
 }
 
 
@@ -285,7 +287,7 @@ abstract mixin class _$ShortProgramStateCopyWith<$Res> implements $ShortProgramS
   factory _$ShortProgramStateCopyWith(_ShortProgramState value, $Res Function(_ShortProgramState) _then) = __$ShortProgramStateCopyWithImpl;
 @override @useResult
 $Res call({
- ShortProgramItem? program, List<String> completedLessonIds, bool hasFullAccess, bool startedLearningView, int activeTabIndex, ApiResultStatus<dynamic> loadStatus, ApiResultStatus<dynamic> lessonStatus
+ ShortProgramItem? program, List<String> completedLessonIds, bool hasFullAccess, bool startedLearningView, bool isNotFound, int activeTabIndex, ApiResultStatus<dynamic> loadStatus, ApiResultStatus<dynamic> lessonStatus
 });
 
 
@@ -302,12 +304,13 @@ class __$ShortProgramStateCopyWithImpl<$Res>
 
 /// Create a copy of ShortProgramState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? program = freezed,Object? completedLessonIds = null,Object? hasFullAccess = null,Object? startedLearningView = null,Object? activeTabIndex = null,Object? loadStatus = null,Object? lessonStatus = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? program = freezed,Object? completedLessonIds = null,Object? hasFullAccess = null,Object? startedLearningView = null,Object? isNotFound = null,Object? activeTabIndex = null,Object? loadStatus = null,Object? lessonStatus = null,}) {
   return _then(_ShortProgramState(
 program: freezed == program ? _self.program : program // ignore: cast_nullable_to_non_nullable
 as ShortProgramItem?,completedLessonIds: null == completedLessonIds ? _self._completedLessonIds : completedLessonIds // ignore: cast_nullable_to_non_nullable
 as List<String>,hasFullAccess: null == hasFullAccess ? _self.hasFullAccess : hasFullAccess // ignore: cast_nullable_to_non_nullable
 as bool,startedLearningView: null == startedLearningView ? _self.startedLearningView : startedLearningView // ignore: cast_nullable_to_non_nullable
+as bool,isNotFound: null == isNotFound ? _self.isNotFound : isNotFound // ignore: cast_nullable_to_non_nullable
 as bool,activeTabIndex: null == activeTabIndex ? _self.activeTabIndex : activeTabIndex // ignore: cast_nullable_to_non_nullable
 as int,loadStatus: null == loadStatus ? _self.loadStatus : loadStatus // ignore: cast_nullable_to_non_nullable
 as ApiResultStatus<dynamic>,lessonStatus: null == lessonStatus ? _self.lessonStatus : lessonStatus // ignore: cast_nullable_to_non_nullable
