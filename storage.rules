@@ -1,0 +1,56 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() &&
+        userId is string &&
+        userId.size() > 0 &&
+        request.auth.uid == userId;
+    }
+
+    function isWithinSizeLimit(maxBytes) {
+      return request.resource == null || request.resource.size <= maxBytes;
+    }
+
+    // User-scoped uploads
+    match /profile-images/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isWithinSizeLimit(15 * 1024 * 1024);
+    }
+
+    match /essential-documents/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isWithinSizeLimit(20 * 1024 * 1024);
+    }
+
+    match /ai-chat-images/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isWithinSizeLimit(15 * 1024 * 1024);
+    }
+
+    match /ai-chat-audio/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isWithinSizeLimit(15 * 1024 * 1024);
+    }
+
+    match /shared-event-documents/{userId}/{allPaths=**} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId) && isWithinSizeLimit(20 * 1024 * 1024);
+    }
+
+    // Static app assets managed out-of-band / Admin SDK only
+    match /app_assets/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Deny all other paths by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
