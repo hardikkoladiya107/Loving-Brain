@@ -135,6 +135,13 @@ Future<void> showEnterPartnerCodeDialog(
                                 invitationId: normalized,
                                 invitationEmail: user?.email ?? '',
                               );
+                              if (dialogContext.mounted) {
+                                Navigator.of(dialogContext).pop();
+                              }
+                              if (context.mounted) {
+                                context.go(RoutePaths.register);
+                              }
+                              return;
                             }
                             if (dialogContext.mounted) {
                               Navigator.of(dialogContext).pop();

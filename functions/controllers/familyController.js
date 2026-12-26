@@ -43,8 +43,23 @@ async function resolveCallerIdentity(request, uid) {
     const userSnap = await db.collection("users").doc(uid).get();
     if (userSnap.exists) {
       const data = userSnap.data() || {};
-      if (!userEmail) userEmail = normalizeEmail(data.email);
+      if (!userEmail) {
+        userEmail = normalizeEmail(data.email || data.parent_email);
+      }
       if (!userPhone) userPhone = normalizePhone(data.phone_number);
+    }
+  }
+  if (!userEmail || !userPhone) {
+    try {
+      const authRecord = await admin.auth().getUser(uid);
+      if (!userEmail && authRecord.email) {
+        userEmail = normalizeEmail(authRecord.email);
+      }
+      if (!userPhone && authRecord.phoneNumber) {
+        userPhone = normalizePhone(authRecord.phoneNumber);
+      }
+    } catch (_) {
+      // Ignore auth user lookup misses in unit/mock environments.
     }
   }
   return {userEmail, userPhone};

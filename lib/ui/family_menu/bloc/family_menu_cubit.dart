@@ -329,15 +329,32 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
             : AppLocale.trStatic(LocaleKeys.roleCoParent, 'Co-Parent');
       }
       final bool isPartnerOwner = pid == ownerUid;
+      final Map<String, dynamic>? savedPerms =
+          (childId.isNotEmpty
+              ? preferences.getCaregiverPermissions('${childId}_$pid')
+              : null) ??
+          preferences.getCaregiverPermissions(pid) ??
+          (childId.isNotEmpty && contact.isNotEmpty
+              ? preferences.getCaregiverPermissions('${childId}_$contact')
+              : null);
+      final String savedPermRole =
+          savedPerms?['role']?.toString().trim() ?? '';
+      final String resolvedRole = isPartnerOwner
+          ? (partnerUser?.relationshipToChild?.trim().isNotEmpty == true
+                ? partnerUser!.relationshipToChild!.trim()
+                : 'Primary Parent')
+          : (savedPermRole.isNotEmpty
+                ? savedPermRole
+                : (partnerUser?.relationshipToChild?.trim().isNotEmpty == true
+                      ? partnerUser!.relationshipToChild!.trim()
+                      : 'Co-Parent'));
 
       linked.add(
         CaregiverItem(
           id: pid,
           name: name,
           email: contact,
-          role:
-              partnerUser?.relationshipToChild ??
-              (isPartnerOwner ? 'Primary Parent' : 'Co-Parent'),
+          role: resolvedRole,
           status: isPartnerOwner ? 'Primary Parent' : 'Linked',
           isOwner: isPartnerOwner,
         ),

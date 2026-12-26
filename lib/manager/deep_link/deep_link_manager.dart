@@ -241,7 +241,14 @@ class DeepLinkManager {
       );
       final BuildContext? ctx = navigatorKey.currentContext;
       if (ctx != null && ctx.mounted) {
-        GoRouter.of(ctx).push(
+        final GoRouter router = GoRouter.of(ctx);
+        if (router.state.uri.path == RoutePaths.splash) {
+          final String homeRoute = loggedUser.isOnboardingCompleted == true
+              ? RoutePaths.base
+              : RoutePaths.onboarding;
+          router.go(homeRoute);
+        }
+        router.push(
           RoutePaths.inviteRespond,
           extra: <String, dynamic>{'invitationId': invitationId},
         );

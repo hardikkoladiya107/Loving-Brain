@@ -517,6 +517,14 @@ class CoParentRepo {
 
   Future<String?> checkPendingInvitationForUser(String identifier) async {
     try {
+      final List<Map<String, dynamic>> incoming =
+          await getIncomingPendingInvitations();
+      if (incoming.isNotEmpty) {
+        final String byUid = incoming.first['id']?.toString().trim() ?? '';
+        if (byUid.isNotEmpty) {
+          return byUid;
+        }
+      }
       final String cleanTarget = CoParentInvitationHelpers.normalizeRecipient(
         identifier,
       );

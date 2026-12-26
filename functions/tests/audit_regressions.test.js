@@ -432,18 +432,41 @@ test("6-char partner code end-to-end flow avoids invite_code composite index and
 
     const created = await familyAccessService.createOrReusePartnerInviteCode(mockDb, {
       fromUid: "owner_1",
-      role: "Partner",
+      role: "Grandparent",
       childIds: ["child_1"],
       fromParentName: "Aswin",
+      permissions: {
+        can_view_sleep: true,
+        can_view_feeding: false,
+        can_view_behaviour: false,
+        can_view_health_notes: true,
+        can_view_plans: true,
+      },
     });
     assert.equal(created.inviteCode.length, 6);
     assert.equal(created.reused, false);
+    assert.equal(created.role, "Grandparent");
+
+    const declined = await familyAccessService.rejectInvitation(mockDb, {
+      invitationId: created.inviteCode,
+      uid: "stranger_9",
+      userEmail: "stranger@example.com",
+      userPhone: "",
+    });
+    assert.equal(declined.status, "DECLINED");
 
     const reused = await familyAccessService.createOrReusePartnerInviteCode(mockDb, {
       fromUid: "owner_1",
-      role: "Partner",
+      role: "Grandparent",
       childIds: ["child_1"],
       fromParentName: "Aswin",
+      permissions: {
+        can_view_sleep: true,
+        can_view_feeding: false,
+        can_view_behaviour: false,
+        can_view_health_notes: true,
+        can_view_plans: true,
+      },
     });
     assert.equal(reused.inviteCode, created.inviteCode);
     assert.equal(reused.reused, true);
@@ -464,6 +487,7 @@ test("6-char partner code end-to-end flow avoids invite_code composite index and
     );
     assert.equal(preview.inviteCode, created.inviteCode);
     assert.deepEqual(preview.childNames, ["Mia"]);
+    assert.equal(preview.role, "Grandparent");
 
     const accepted = await familyAccessService.acceptInvitation(mockDb, {
       invitationId: created.inviteCode,
@@ -474,6 +498,18 @@ test("6-char partner code end-to-end flow avoids invite_code composite index and
     assert.equal(accepted.status, "ACCEPTED");
     assert.ok(store.children.child_1.parent_reference_ids.includes("partner_2"));
     assert.equal(store.users.partner_2.default_child.id, "child_1");
+    assert.equal(
+        store["children/child_1/caregiver_permissions"]?.partner_2?.role,
+        "Grandparent",
+    );
+    assert.equal(
+        store["children/child_1/caregiver_permissions"]?.partner_2?.can_view_feeding,
+        false,
+    );
+    assert.equal(
+        store["children/child_1/caregiver_permissions"]?.partner_2?.can_view_health_notes,
+        true,
+    );
 
     // LB-051: transferActiveLogger succeeds for linked co-parents and rejects strangers.
     const transferred = await familyAccessService.transferActiveLogger(mockDb, {

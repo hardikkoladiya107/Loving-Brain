@@ -140,9 +140,16 @@ class _InviteRespondScreenState extends State<InviteRespondScreen> {
       context.pop();
       return;
     }
+    final UserModel? user = preferences.getUserModel();
     final bool isLoggedIn =
-        preferences.getBool(SharedPreference.isLogin) ?? false;
-    context.go(isLoggedIn ? RoutePaths.base : RoutePaths.welcome);
+        (preferences.getBool(SharedPreference.isLogin) ?? false) &&
+        (user?.uid?.trim().isNotEmpty ?? false);
+    if (!isLoggedIn) {
+      context.go(RoutePaths.welcome);
+      return;
+    }
+    final bool isOnboarded = user?.isOnboardingCompleted ?? false;
+    context.go(isOnboarded ? RoutePaths.base : RoutePaths.onboarding);
   }
 
   Widget _buildErrorRecoveryCard(
