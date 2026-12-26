@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
@@ -37,6 +38,9 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
   /// Id used by delete. Falls back to the signed-in parent's linked child
   /// when the loaded profile has no document reference yet.
   String? get managedChildId {
+    if (state.isCreateMode) {
+      return null;
+    }
     final String modelId = state.childModel?.reference?.id.trim() ?? '';
     if (modelId.isNotEmpty) return modelId;
     final UserModel? user = preferences.getUserModel();
@@ -57,6 +61,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
 
   void changeProps({
     ChildModel? childModel,
+    bool clearChildModel = false,
     String? name,
     String? age,
     String? conditions,
@@ -66,6 +71,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     String? concerns,
     String? location,
     bool? isEdited,
+    bool? isCreateMode,
     ApiResultStatus? saveStatus,
   }) {
     if (isClosed) {
@@ -73,7 +79,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     }
     emit(
       state.copyWith(
-        childModel: childModel ?? state.childModel,
+        childModel: clearChildModel ? null : (childModel ?? state.childModel),
         name: name ?? state.name,
         age: age ?? state.age,
         conditions: conditions ?? state.conditions,
@@ -83,6 +89,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
         concerns: concerns ?? state.concerns,
         location: location ?? state.location,
         isEdited: isEdited ?? state.isEdited,
+        isCreateMode: isCreateMode ?? state.isCreateMode,
         saveStatus: saveStatus ?? ApiResultStatus.initial(),
       ),
     );
@@ -135,13 +142,92 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     emit(const ChildProfileV2State());
   }
 
-  Future<void> init({bool createNew = false}) async {
+  bool _isParentAuthorizedForChild({
+    required UserModel? user,
+    required ChildModel child,
+  }) {
+    final String uid = (user?.uid ?? '').trim();
+    if (uid.isEmpty) {
+      return false;
+    }
+    final String owner = (child.primaryParentUid ?? '').trim();
+    if (owner == uid) {
+      return true;
+    }
+    final List<String> refs = child.parentReferenceIds ?? const <String>[];
+    if (refs.contains(uid)) {
+      return true;
+    }
+    final String docId = child.reference?.id.trim() ?? '';
+    if (docId.isNotEmpty) {
+      if (user?.defaultChild?.id.trim() == docId) {
+        return true;
+      }
+      final bool listed = (user?.children ?? const <DocumentReference>[])
+          .any((DocumentReference<Object?> r) => r.id.trim() == docId);
+      if (listed) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _applyLoadedChild({
+    required ChildModel childModel,
+    required UserModel? user,
+    required DateTime today,
+    Map<String, dynamic>? rawData,
+  }) {
+    final String resolvedAge = childModel.childAge ?? user?.childAge ?? '';
+    final DateTime resolvedDob = childModel.effectiveDobOrEdd ?? today;
+    final bool resolvedIsEdd = childModel.isExpectedDueDateOnly;
+    final String conditionsStr = rawData != null && rawData['conditions'] is List
+        ? (rawData['conditions'] as List)
+              .map((dynamic e) => e?.toString() ?? '')
+              .where((String s) => s.isNotEmpty)
+              .join(', ')
+        : ((rawData?['conditions']?.toString()) ??
+              (childModel.conditions ?? const <String>[]).join(', '));
+    _locationData =
+        childModel.locationData ??
+        user?.locationData ??
+        LocationDataModel.tryParse(childModel.location ?? user?.location);
+
+    changeProps(
+      childModel: childModel,
+      isCreateMode: false,
+      name: childModel.childName ?? user?.childName ?? '',
+      age: resolvedAge,
+      conditions: conditionsStr,
+      childDob: resolvedDob,
+      dob: resolvedIsEdd
+          ? AppLocale.formatDate(resolvedDob, 'd MMMM yyyy')
+          : formatDobWithAge(resolvedDob, resolvedAge),
+      isExpectedDueDate: resolvedIsEdd,
+      concerns: _extractConcernsText(childModel, rawData),
+      location:
+          (childModel.location != null &&
+                  childModel.location!.trim().isNotEmpty)
+          ? childModel.location!
+          : (_locationData?.formatted ?? user?.location ?? ''),
+      isEdited: false,
+    );
+  }
+
+  Future<void> init({bool createNew = false, String? targetId}) async {
     final DateTime today = DateTime.now();
+    reset();
     if (createNew) {
       final UserModel? user = preferences.getUserModel();
       _locationData =
           user?.locationData ?? LocationDataModel.tryParse(user?.location);
       changeProps(
+        clearChildModel: true,
+        isCreateMode: true,
+        name: '',
+        age: '',
+        conditions: '',
+        concerns: '',
         childDob: today,
         dob: formatDobWithAge(today, ''),
         isExpectedDueDate: false,
@@ -153,102 +239,137 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
 
     final UserModel? user = preferences.getUserModel();
     final ChildModel? localChild = preferences.getChildModel();
+    final String normalizedTarget = (targetId ?? '').trim();
+    final String parentUid = (user?.uid ?? '').trim();
+    final bool isSpecificChildId =
+        normalizedTarget.isNotEmpty && normalizedTarget != parentUid;
 
-    if (localChild != null) {
-      final String initialAge = localChild.childAge ?? user?.childAge ?? '';
-      final DateTime initialDob = localChild.effectiveDobOrEdd ?? today;
-      final bool isEdd = localChild.isExpectedDueDateOnly;
-      _locationData =
-          localChild.locationData ??
-          user?.locationData ??
-          LocationDataModel.tryParse(localChild.location ?? user?.location);
-      changeProps(
-        childModel: localChild,
-        name: localChild.childName ?? user?.childName ?? '',
-        age: initialAge,
-        childDob: initialDob,
-        dob: isEdd
-            ? AppLocale.formatDate(initialDob, 'd MMMM yyyy')
-            : formatDobWithAge(initialDob, initialAge),
-        isExpectedDueDate: isEdd,
-        conditions: (localChild.conditions ?? const <String>[]).join(', '),
-        concerns: _extractConcernsText(localChild, null),
-        location:
-            _locationData?.formatted ??
-            localChild.location ??
-            user?.location ??
-            '',
-        isEdited: false,
-      );
-    } else if (user != null) {
-      _locationData =
-          user.locationData ?? LocationDataModel.tryParse(user.location);
-      changeProps(
-        name: user.childName ?? '',
-        age: user.childAge ?? '',
-        childDob: today,
-        dob: formatDobWithAge(today, user.childAge ?? ''),
-        isExpectedDueDate: false,
-        location: _locationData?.formatted ?? user.location ?? '',
-        isEdited: false,
-      );
+    if (!isSpecificChildId) {
+      if (localChild != null) {
+        _applyLoadedChild(childModel: localChild, user: user, today: today);
+      } else if (user != null) {
+        _locationData =
+            user.locationData ?? LocationDataModel.tryParse(user.location);
+        changeProps(
+          clearChildModel: true,
+          isCreateMode: false,
+          name: user.childName ?? '',
+          age: user.childAge ?? '',
+          childDob: today,
+          dob: formatDobWithAge(today, user.childAge ?? ''),
+          isExpectedDueDate: false,
+          location: _locationData?.formatted ?? user.location ?? '',
+          isEdited: false,
+        );
+      }
+
+      final List<DocumentReference<Object?>?>? userChildren = user?.children;
+      final DocumentReference<Object?>? childRef =
+          localChild?.reference ??
+          user?.defaultChild ??
+          ((userChildren != null && userChildren.isNotEmpty)
+              ? userChildren.first
+              : null);
+
+      if (childRef != null) {
+        try {
+          final DocumentSnapshot<Object?> doc = await childRef.get();
+          final Object? docData = doc.data();
+          if (doc.exists && docData is Map<String, dynamic>) {
+            final ChildModel childModel = ChildModel.fromJson(
+              docData,
+              doc.reference,
+            );
+            await preferences.saveDefaultChildModel(childModel);
+            _applyLoadedChild(
+              childModel: childModel,
+              user: user,
+              today: today,
+              rawData: docData,
+            );
+          }
+        } catch (_) {}
+      }
+      return;
     }
 
-    final List<DocumentReference<Object?>?>? userChildren = user?.children;
-    final DocumentReference<Object?>? childRef =
-        localChild?.reference ??
-        user?.defaultChild ??
-        ((userChildren != null && userChildren.isNotEmpty)
-            ? userChildren.first
-            : null);
+    // Specific childId requested via URL path `/child-profile/:childId`.
+    if (localChild != null && localChild.reference?.id == normalizedTarget) {
+      _applyLoadedChild(childModel: localChild, user: user, today: today);
+    }
 
-    if (childRef != null) {
+    DocumentReference<Object?>? matchedRef;
+    for (final DocumentReference<Object?> ref
+        in user?.children ?? const <DocumentReference>[]) {
+      if (ref.id == normalizedTarget) {
+        matchedRef = ref;
+        break;
+      }
+    }
+    if (matchedRef == null &&
+        user?.defaultChild?.id.trim() == normalizedTarget) {
+      matchedRef = user?.defaultChild;
+    }
+    if (matchedRef == null &&
+        localChild?.reference?.id.trim() == normalizedTarget) {
+      matchedRef = localChild?.reference;
+    }
+    if (matchedRef == null && Firebase.apps.isNotEmpty) {
+      matchedRef = FirebaseFirestore.instance
+          .collection('children')
+          .doc(normalizedTarget);
+    }
+
+    if (matchedRef != null) {
       try {
-        final DocumentSnapshot<Object?> doc = await childRef.get();
+        final DocumentSnapshot<Object?> doc = await matchedRef.get();
         final Object? docData = doc.data();
         if (doc.exists && docData is Map<String, dynamic>) {
-          final Map<String, dynamic> data = docData;
-          final ChildModel childModel = ChildModel.fromJson(
-            data,
-            doc.reference,
+          final ChildModel loaded = ChildModel.fromJson(docData, doc.reference);
+          if (!_isParentAuthorizedForChild(user: user, child: loaded)) {
+            changeProps(
+              clearChildModel: true,
+              isCreateMode: false,
+              saveStatus: ApiResultStatus.error(
+                error: Exception(
+                  AppLocale.trStatic(
+                    LocaleKeys.somethingWentWrong,
+                    'Unable to access this child profile.',
+                  ),
+                ),
+              ),
+            );
+            return;
+          }
+          if (user?.defaultChild == null ||
+              user?.defaultChild?.id.trim() == doc.reference.id) {
+            await preferences.saveDefaultChildModel(loaded);
+          }
+          _applyLoadedChild(
+            childModel: loaded,
+            user: user,
+            today: today,
+            rawData: docData,
           );
-          await preferences.saveDefaultChildModel(childModel);
-
-          final String resolvedAge =
-              childModel.childAge ?? user?.childAge ?? '';
-          final DateTime resolvedDob = childModel.effectiveDobOrEdd ?? today;
-          final bool resolvedIsEdd = childModel.isExpectedDueDateOnly;
-          final String conditionsStr = data['conditions'] is List
-              ? (data['conditions'] as List)
-                    .map((e) => e?.toString() ?? '')
-                    .where((s) => s.isNotEmpty)
-                    .join(', ')
-              : (data['conditions']?.toString() ?? '');
-          _locationData =
-              childModel.locationData ??
-              user?.locationData ??
-              LocationDataModel.tryParse(childModel.location ?? user?.location);
-
-          changeProps(
-            childModel: childModel,
-            name: childModel.childName ?? user?.childName ?? '',
-            age: resolvedAge,
-            conditions: conditionsStr,
-            childDob: resolvedDob,
-            dob: resolvedIsEdd
-                ? AppLocale.formatDate(resolvedDob, 'd MMMM yyyy')
-                : formatDobWithAge(resolvedDob, resolvedAge),
-            isExpectedDueDate: resolvedIsEdd,
-            concerns: _extractConcernsText(childModel, data),
-            location:
-                (childModel.location != null &&
-                    childModel.location!.trim().isNotEmpty)
-                ? childModel.location!
-                : (user?.location ?? _locationData?.formatted ?? ''),
-            isEdited: false,
-          );
+          return;
         }
       } catch (_) {}
+    }
+
+    if (localChild == null ||
+        localChild.reference?.id.trim() != normalizedTarget) {
+      changeProps(
+        clearChildModel: true,
+        isCreateMode: false,
+        saveStatus: ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.somethingWentWrong,
+              'Child profile could not be found.',
+            ),
+          ),
+        ),
+      );
     }
   }
 
@@ -409,8 +530,9 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
           .where((String e) => e.isNotEmpty)
           .toList();
 
-      final DocumentReference<Object?>? childRef =
-          child?.reference ?? user?.defaultChild;
+      final DocumentReference<Object?>? childRef = state.isCreateMode
+          ? null
+          : (child?.reference ?? user?.defaultChild);
 
       if (childRef != null) {
         final Map<String, dynamic> updatePayload = <String, dynamic>{
@@ -461,7 +583,10 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
             docData,
             doc!.reference,
           );
-          await preferences.saveDefaultChildModel(newChild);
+          if (user?.defaultChild == null ||
+              user?.defaultChild?.id.trim() == doc!.reference.id) {
+            await preferences.saveDefaultChildModel(newChild);
+          }
           await CarePartnerRepo.instance.loadSnapshot(
             childId: childRef.id,
             syncCareSchedule: true,

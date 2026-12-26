@@ -42,10 +42,16 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<RequestSessionCubit, RequestSessionState>(
       listener: (BuildContext context, RequestSessionState state) {
+        if (!context.mounted) {
+          return;
+        }
         state.saveStatus.whenOrNull(
           loading: () => EasyLoading.show(),
           data: (_) {
             EasyLoading.dismiss();
+            if (!context.mounted) {
+              return;
+            }
             showSnackBar(
               message: AppLocale.tr(
                 context,

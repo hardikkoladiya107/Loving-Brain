@@ -48,10 +48,16 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
   Widget build(BuildContext context) {
     return BlocConsumer<AfterReflectionCubit, AfterReflectionState>(
       listener: (BuildContext context, AfterReflectionState state) {
+        if (!context.mounted) {
+          return;
+        }
         state.saveStatus.whenOrNull(
           loading: () => EasyLoading.show(),
           data: (_) {
             EasyLoading.dismiss();
+            if (!context.mounted) {
+              return;
+            }
             context.go(
               RoutePaths.successScreen,
               extra: AppLocale.tr(

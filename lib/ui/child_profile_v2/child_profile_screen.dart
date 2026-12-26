@@ -39,6 +39,7 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ChildProfileV2Cubit>().init(
         createNew: widget.fromManageChildren,
+        targetId: widget.userId,
       );
     });
   }

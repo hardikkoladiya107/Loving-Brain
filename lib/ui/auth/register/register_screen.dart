@@ -494,6 +494,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               final String linkedEmail = state.linkedEmail;
               final String linkedPhone = state.linkedPhone;
 
+              if (!context.mounted) {
+                return;
+              }
               context.read<RegisterCubit>().changeProps(
                 apiResultStatus: const ApiResultStatus.initial(),
               );
@@ -511,6 +514,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             }
           },
           error: (error) {
+            if (!context.mounted) {
+              return;
+            }
             final String message = error.toString().replaceAll(
               "Exception: ",
               "",
