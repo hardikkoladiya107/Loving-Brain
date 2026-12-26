@@ -26,9 +26,15 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   InviteCaregiverCubit() : super(const InviteCaregiverState());
 
   bool _loadingCodeInFlight = false;
+  bool _pendingCodeSync = false;
+  bool _pendingForceNew = false;
+  Future<String>? _inFlightCodeFuture;
 
   void reset() {
     _loadingCodeInFlight = false;
+    _pendingCodeSync = false;
+    _pendingForceNew = false;
+    _inFlightCodeFuture = null;
     if (isClosed) {
       return;
     }
@@ -67,6 +73,19 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     return '';
   }
 
+  DocumentReference<Object?>? _parseChildRef(dynamic raw) {
+    if (raw is DocumentReference<Object?>) {
+      return raw;
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      final String clean = raw.trim();
+      return clean.contains('/')
+          ? FirebaseFirestore.instance.doc(clean)
+          : FirebaseFirestore.instance.collection('children').doc(clean);
+    }
+    return null;
+  }
+
   Future<ChildModel?> _hydrateChildIfNeeded({
     ChildModel? child,
     UserModel? user,
@@ -77,11 +96,64 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     if (Firebase.apps.isEmpty) {
       return child;
     }
-    final DocumentReference<Object?>? fallbackRef =
+    DocumentReference<Object?>? fallbackRef =
         user?.defaultChild ??
         ((user?.children != null && user!.children!.isNotEmpty)
             ? user.children!.first
             : null);
+
+    if (fallbackRef == null) {
+      final String uid = _resolveCurrentUid(user);
+      if (uid.isNotEmpty) {
+        try {
+          final DocumentSnapshot<Map<String, dynamic>> userSnap =
+              await FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(uid)
+                  .get();
+          final Map<String, dynamic>? userData = userSnap.data();
+          if (userSnap.exists && userData != null) {
+            fallbackRef = _parseChildRef(
+              userData['default_child'] ?? userData['defaultChild'],
+            );
+            if (fallbackRef == null && userData['children'] is List) {
+              for (final dynamic item
+                  in userData['children'] as List<dynamic>) {
+                fallbackRef = _parseChildRef(item);
+                if (fallbackRef != null) {
+                  break;
+                }
+              }
+            }
+          }
+        } catch (_) {}
+
+        if (fallbackRef == null) {
+          try {
+            final QuerySnapshot<Map<String, dynamic>> byMember =
+                await FirebaseFirestore.instance
+                    .collection('children')
+                    .where('parent_reference_ids', arrayContains: uid)
+                    .limit(1)
+                    .get();
+            if (byMember.docs.isNotEmpty) {
+              fallbackRef = byMember.docs.first.reference;
+            } else {
+              final QuerySnapshot<Map<String, dynamic>> byLegacyOwner =
+                  await FirebaseFirestore.instance
+                      .collection('children')
+                      .where('parent_reference_id', isEqualTo: uid)
+                      .limit(1)
+                      .get();
+              if (byLegacyOwner.docs.isNotEmpty) {
+                fallbackRef = byLegacyOwner.docs.first.reference;
+              }
+            }
+          } catch (_) {}
+        }
+      }
+    }
+
     if (fallbackRef == null) {
       return child;
     }
@@ -119,7 +191,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     return ownerUid.isEmpty || ownerUid == currentUid;
   }
 
-  void init() {
+  void init({bool loadPartnerCode = true}) {
     final UserModel? user = preferences.getUserModel();
     final ChildModel? cachedChild = preferences.getChildModel();
     final String cName = _resolveChildName(child: cachedChild, user: user);
@@ -161,6 +233,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
           cachedChild: cachedChild,
           user: user,
           cachedIsPrimary: isPrimary,
+          loadPartnerCode: loadPartnerCode,
         ),
       );
     }
@@ -170,6 +243,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     required ChildModel? cachedChild,
     required UserModel? user,
     required bool cachedIsPrimary,
+    required bool loadPartnerCode,
   }) async {
     final ChildModel? hydratedChild = await _hydrateChildIfNeeded(
       child: cachedChild,
@@ -179,7 +253,9 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       return;
     }
     bool isPrimary = cachedIsPrimary;
-    if (cachedChild == null && hydratedChild != null) {
+    final bool hadCachedChildId =
+        cachedChild?.reference?.id.trim().isNotEmpty ?? false;
+    if (!hadCachedChildId && hydratedChild != null) {
       final String hydratedName = _resolveChildName(
         child: hydratedChild,
         user: user,
@@ -197,7 +273,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
             : null,
       );
     }
-    if (isPrimary) {
+    if (loadPartnerCode && isPrimary) {
       await loadOrCreatePartnerCode();
     }
   }
@@ -265,38 +341,77 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     return AppLocale.trStatic(LocaleKeys.yourCoParent, 'Your co-parent');
   }
 
+  Future<String> ensurePartnerCodeSynced() async {
+    if (_inFlightCodeFuture != null) {
+      return _inFlightCodeFuture!;
+    }
+    if (state.partnerInviteCode.trim().isNotEmpty) {
+      return state.partnerInviteCode.trim();
+    }
+    return loadOrCreatePartnerCode();
+  }
+
   Future<String> loadOrCreatePartnerCode({
     bool forceNew = false,
     bool silentSync = false,
   }) async {
     if (_loadingCodeInFlight) {
+      _pendingCodeSync = true;
+      _pendingForceNew = _pendingForceNew || forceNew;
+      if (_inFlightCodeFuture != null) {
+        return _inFlightCodeFuture!;
+      }
       return state.partnerInviteCode;
     }
     if (Firebase.apps.isEmpty) {
       return state.partnerInviteCode;
     }
-    final UserModel? user = preferences.getUserModel();
-    final ChildModel? child = preferences.getChildModel();
-    final String childId = _resolveActiveChildId(child: child, user: user);
-    if (childId.isEmpty) {
-      changeProps(
-        isLoadingCode: false,
-        codeError: AppLocale.trStatic(
-          LocaleKeys.noActiveChildForInviteError,
-          'Add or select a child profile first to generate a partner invite code.',
-        ),
-      );
-      return state.partnerInviteCode;
-    }
-    if (!state.isPrimaryParent) {
-      return '';
-    }
+    final Future<String> task = _runLoadOrCreatePartnerCode(
+      forceNew: forceNew,
+      silentSync: silentSync,
+    );
+    _inFlightCodeFuture = task;
+    return task;
+  }
 
+  Future<String> _runLoadOrCreatePartnerCode({
+    required bool forceNew,
+    required bool silentSync,
+  }) async {
     _loadingCodeInFlight = true;
-    if (!silentSync) {
-      changeProps(isLoadingCode: true, codeError: '');
-    }
     try {
+      final UserModel? user = preferences.getUserModel();
+      ChildModel? child = preferences.getChildModel();
+      String childId = _resolveActiveChildId(child: child, user: user);
+      if (childId.isEmpty) {
+        child = await _hydrateChildIfNeeded(child: child, user: user);
+        childId = _resolveActiveChildId(child: child, user: user);
+        if (child != null && childId.isNotEmpty) {
+          final String hydratedName = _resolveChildName(
+            child: child,
+            user: user,
+          );
+          final bool primary = _computeIsPrimary(child: child, user: user);
+          changeProps(childName: hydratedName, isPrimaryParent: primary);
+        }
+      }
+      if (childId.isEmpty) {
+        changeProps(
+          isLoadingCode: false,
+          codeError: AppLocale.trStatic(
+            LocaleKeys.noActiveChildForInviteError,
+            'Add or select a child profile first to generate a partner invite code.',
+          ),
+        );
+        return state.partnerInviteCode;
+      }
+      if (!state.isPrimaryParent) {
+        return '';
+      }
+
+      if (!silentSync) {
+        changeProps(isLoadingCode: true, codeError: '');
+      }
       final CaregiverPermissionsModel preInvitePerms = buildSelectedPermissions(
         '',
       );
@@ -327,7 +442,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       if (generatedCode.isEmpty && nextError.isEmpty) {
         nextError = AppLocale.trStatic(
           LocaleKeys.unableGeneratePartnerCode,
-          'Unable to generate a partner code right now. Please try again or use email below.',
+          'Unable to generate a partner code right now. Please try again or invite by email or phone.',
         );
       }
       changeProps(
@@ -341,6 +456,16 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       return generatedCode;
     } finally {
       _loadingCodeInFlight = false;
+      _inFlightCodeFuture = null;
+      if (_pendingCodeSync && !isClosed) {
+        final bool queuedForceNew = _pendingForceNew;
+        _pendingCodeSync = false;
+        _pendingForceNew = false;
+        await loadOrCreatePartnerCode(
+          forceNew: queuedForceNew,
+          silentSync: true,
+        );
+      }
     }
   }
 
@@ -543,11 +668,17 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       return false;
     }
 
-    final String childId = preferences.getChildModel()?.reference?.id ?? '';
+    final UserModel? user = preferences.getUserModel();
+    ChildModel? child = preferences.getChildModel();
+    String childId = _resolveActiveChildId(child: child, user: user);
+    if (childId.isEmpty && Firebase.apps.isNotEmpty) {
+      child = await _hydrateChildIfNeeded(child: child, user: user);
+      childId = _resolveActiveChildId(child: child, user: user);
+    }
     if (childId.isEmpty) {
       final String errorMsg = AppLocale.trStatic(
-        LocaleKeys.somethingWentWrong,
-        'Something went wrong',
+        LocaleKeys.noActiveChildForInviteError,
+        'Add or select a child profile first to generate a partner invite code.',
       );
       changeProps(
         emailError: errorMsg,

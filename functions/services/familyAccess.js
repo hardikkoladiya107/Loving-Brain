@@ -1401,6 +1401,7 @@ async function deleteMyAccount(db, uid) {
     "mood",
     "connect_prompt_history",
     "notifications",
+    "brainy_quota",
   ]) {
     try {
       const snap = await userRef.collection(name).get();

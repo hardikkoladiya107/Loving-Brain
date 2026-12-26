@@ -646,8 +646,23 @@ class AppRouter {
         ),
         GoRoute(
           path: RoutePaths.inviteCaregiver,
+          builder: (BuildContext context, GoRouterState state) {
+            final String? modeParam = state.uri.queryParameters['mode'];
+            final InviteCaregiverMode mode = modeParam == 'direct'
+                ? InviteCaregiverMode.direct
+                : InviteCaregiverMode.code;
+            return InviteCaregiverScreen(mode: mode);
+          },
+        ),
+        GoRoute(
+          path: RoutePaths.inviteCaregiverCode,
           builder: (BuildContext context, GoRouterState state) =>
-              const InviteCaregiverScreen(),
+              const InviteCaregiverScreen(mode: InviteCaregiverMode.code),
+        ),
+        GoRoute(
+          path: RoutePaths.inviteCaregiverDirect,
+          builder: (BuildContext context, GoRouterState state) =>
+              const InviteCaregiverScreen(mode: InviteCaregiverMode.direct),
         ),
         GoRoute(
           path: RoutePaths.invitePending,
@@ -714,8 +729,16 @@ class AppRouter {
         ),
         GoRoute(
           path: RoutePaths.familySharingConsent,
-          builder: (BuildContext context, GoRouterState state) =>
-              const FamilySharingConsentScreen(),
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            bool returnResultOnContinue = false;
+            if (extra is Map<String, dynamic>) {
+              returnResultOnContinue = extra['returnResultOnContinue'] == true;
+            }
+            return FamilySharingConsentScreen(
+              returnResultOnContinue: returnResultOnContinue,
+            );
+          },
         ),
         GoRoute(
           path: RoutePaths.sharedChildSummary,

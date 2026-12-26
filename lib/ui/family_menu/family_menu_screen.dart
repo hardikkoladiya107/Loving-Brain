@@ -15,6 +15,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/invite_caregiver/sheets/enter_partner_code_dialog.dart';
+import 'package:loving_brain/ui/invite_caregiver/sheets/invite_method_chooser_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/info_box.dart';
 import 'package:loving_brain/ui/widget/person_card.dart';
@@ -737,15 +738,10 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                         'Invite a caregiver',
                       ),
                       onTap: () async {
-                        final bool hasConsented =
-                            preferences.getBool(
-                              SharedPreference.isFamilyConsentGranted,
-                            ) ??
-                            false;
-                        final String destination = hasConsented
-                            ? RoutePaths.inviteCaregiver
-                            : RoutePaths.familySharingConsent;
-                        await context.push(destination);
+                        await openInviteCaregiverFlow(
+                          context,
+                          showEnterPartnerCodeLink: false,
+                        );
                         if (context.mounted) {
                           context.read<FamilyMenuCubit>().init();
                         }

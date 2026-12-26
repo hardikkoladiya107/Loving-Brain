@@ -179,6 +179,8 @@ void main() {
     RoutePaths.familyMenu,
     RoutePaths.permissions,
     RoutePaths.inviteCaregiver,
+    RoutePaths.inviteCaregiverCode,
+    RoutePaths.inviteCaregiverDirect,
     RoutePaths.invitePending,
     RoutePaths.inviteAccepted,
     RoutePaths.inviteRespond,
@@ -225,7 +227,7 @@ void main() {
       final GlobalKey<NavigatorState> key = GlobalKey<NavigatorState>();
       final GoRouter router = AppRouter.createRouter(key);
 
-      expect(allDeclaredRouteLocations.length, equals(92));
+      expect(allDeclaredRouteLocations.length, equals(94));
       for (final String loc in allDeclaredRouteLocations) {
         final RouteMatchList matches = router.configuration.findMatch(
           Uri.parse(loc),

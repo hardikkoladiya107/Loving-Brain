@@ -352,10 +352,26 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
 
-        await tester.pumpWidget(buildApp(const InviteCaregiverScreen()));
+        await tester.pumpWidget(
+          buildApp(const InviteCaregiverScreen(mode: InviteCaregiverMode.code)),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Parenting is a team sport'), findsOneWidget);
+        expect(find.text('What can they access?'), findsOneWidget);
+        expect(find.text('Phone number or email'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+
+        await tester.pumpWidget(
+          buildApp(
+            const InviteCaregiverScreen(mode: InviteCaregiverMode.direct),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Phone number or email'), findsOneWidget);
         expect(find.text('What can they access?'), findsOneWidget);
+        expect(find.text('Parenting is a team sport'), findsNothing);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();

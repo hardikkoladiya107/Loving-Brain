@@ -15,7 +15,12 @@ import 'bloc/family_sharing_consent_state.dart';
 /// Screen 74: Family Sharing Consent Explainer.
 /// Conforms to AGENTS.md §5.1 and v2-doc/04_DATABASE_SCHEMA_AND_OFFLINE_RULES.md.
 class FamilySharingConsentScreen extends StatefulWidget {
-  const FamilySharingConsentScreen({super.key});
+  const FamilySharingConsentScreen({
+    super.key,
+    this.returnResultOnContinue = false,
+  });
+
+  final bool returnResultOnContinue;
 
   @override
   State<FamilySharingConsentScreen> createState() =>
@@ -85,7 +90,11 @@ class _FamilySharingConsentScreenState
           ),
           onPrimaryAction: () {
             context.read<FamilySharingConsentCubit>().grantConsent();
-            context.pushReplacement(RoutePaths.inviteCaregiver);
+            if (widget.returnResultOnContinue) {
+              Navigator.of(context).pop(true);
+            } else {
+              context.pushReplacement(RoutePaths.inviteCaregiver);
+            }
           },
           secondaryButtonText: AppLocale.tr(
             context,

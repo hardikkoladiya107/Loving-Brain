@@ -675,22 +675,40 @@ void main() {
         includeScaffold: false,
         child: BlocProvider<InviteCaregiverCubit>.value(
           value: inviteErrorCubit,
-          child: const InviteCaregiverScreen(),
+          child: const InviteCaregiverScreen(mode: InviteCaregiverMode.code),
         ),
       );
-      expect(find.text(ml[LocaleKeys.invitePartnerNavTitle]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.inviteByCodeNavTitle]!), findsOneWidget);
       expect(find.text(ml[LocaleKeys.parentingIsATeamSport]!), findsOneWidget);
       expect(
         find.text(ml[LocaleKeys.partnerCodeServiceUnavailableError]!),
         findsOneWidget,
       );
       expect(find.text(ml[LocaleKeys.retryBtn]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.whatCanTheyAccessTitle]!), findsOneWidget);
       expect(
-        find.text(ml[LocaleKeys.customizeAccessCardTitle]!),
+        find.text(ml[LocaleKeys.codePermissionsSubtitle]!),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+
+      final _StubInviteCaregiverCubit directInviteCubit =
+          _StubInviteCaregiverCubit();
+      addTearDown(directInviteCubit.close);
+      directInviteCubit.changeProps(childName: 'Mia', isPrimaryParent: true);
+      await _pumpLocalizedWidget(
+        tester,
+        localeCode: 'ml',
+        includeScaffold: false,
+        child: BlocProvider<InviteCaregiverCubit>.value(
+          value: directInviteCubit,
+          child: const InviteCaregiverScreen(mode: InviteCaregiverMode.direct),
+        ),
+      );
+      expect(find.text(ml[LocaleKeys.inviteByDirectNavTitle]!), findsOneWidget);
+      expect(find.text(ml[LocaleKeys.directInviteCardTitle]!), findsOneWidget);
       expect(
-        find.text(ml[LocaleKeys.customizeAccessCardSubtitle]!),
+        find.text(ml[LocaleKeys.directInviteCardSubtitle]!),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -709,7 +727,7 @@ void main() {
         includeScaffold: false,
         child: BlocProvider<InviteCaregiverCubit>.value(
           value: secondaryParentCubit,
-          child: const InviteCaregiverScreen(),
+          child: const InviteCaregiverScreen(mode: InviteCaregiverMode.code),
         ),
       );
       expect(
@@ -781,7 +799,7 @@ void main() {
 
 class _StubInviteCaregiverCubit extends InviteCaregiverCubit {
   @override
-  void init() {}
+  void init({bool loadPartnerCode = true}) {}
 
   @override
   Future<String> loadOrCreatePartnerCode({

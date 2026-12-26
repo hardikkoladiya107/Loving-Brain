@@ -14,6 +14,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/invite_caregiver/sheets/invite_method_chooser_sheet.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_state.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
@@ -491,7 +492,7 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                               "Share your 6-character code or join theirs",
                             ),
                             onTap: () {
-                              context.push(RoutePaths.inviteCaregiver);
+                              openInviteCaregiverFlow(context);
                             },
                           ),
                           12.spaceH,

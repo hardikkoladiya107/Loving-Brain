@@ -28,6 +28,8 @@ import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
 import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
 import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dart';
 import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
+import 'package:loving_brain/ui/invite_caregiver/sheets/invite_method_chooser_sheet.dart';
+import 'package:loving_brain/ui/widget/app_check_tile.dart';
 import 'package:loving_brain/ui/invite_respond/bloc/invite_respond_cubit.dart';
 import 'package:loving_brain/ui/invite_respond/invite_respond_screen.dart';
 import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
@@ -100,31 +102,138 @@ void main() {
     });
 
     testWidgets(
-      'InviteCaregiverScreen shows 6-char partner code flow and permissions without overflow',
+      'InviteMethodChooserSheet presents 6-char code and email/phone options and returns user selection',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
+        InviteMethodSelection? selected;
         await tester.pumpWidget(
-          BlocProvider<InviteCaregiverCubit>(
-            create: (_) => InviteCaregiverCubit(),
-            child: ScreenUtilInit(
-              designSize: const Size(390, 844),
-              builder: (_, _) => MaterialApp(
-                builder: EasyLoading.init(),
-                home: const InviteCaregiverScreen(),
+          ScreenUtilInit(
+            designSize: const Size(390, 844),
+            builder: (_, _) => MaterialApp(
+              builder: EasyLoading.init(),
+              home: Builder(
+                builder: (BuildContext context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        selected = await showInviteMethodChooserSheet(
+                          context,
+                          showEnterPartnerCodeLink: true,
+                        );
+                      },
+                      child: const Text('Open chooser'),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
+        await tester.tap(find.text('Open chooser'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('How would you like to invite?'), findsOneWidget);
+        expect(find.text('Share a 6-character code'), findsOneWidget);
+        expect(find.text('Invite by email or phone'), findsOneWidget);
+        expect(
+          find.text("Already have a partner's code? Enter code"),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Share a 6-character code'));
+        await tester.pumpAndSettle();
+        expect(selected, equals(InviteMethodSelection.code));
+
+        await tester.tap(find.text('Open chooser'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Invite by email or phone'));
+        await tester.pumpAndSettle();
+        expect(selected, equals(InviteMethodSelection.direct));
+      },
+    );
+
+    testWidgets(
+      'Dedicated Code & Direct invite screens both render Role and What can they access AppCheckTiles without overflow',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final _StubInviteCaregiverCubit codeCubit = _StubInviteCaregiverCubit()
+          ..selectRole('Partner');
+        addTearDown(codeCubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<InviteCaregiverCubit>.value(
+            value: codeCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const InviteCaregiverScreen(
+                  mode: InviteCaregiverMode.code,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Invite by code'), findsOneWidget);
         expect(find.text('Parenting is a team sport'), findsOneWidget);
         expect(find.text('Share invite'), findsOneWidget);
-        expect(find.text("I have my partner's code"), findsOneWidget);
+        expect(find.text('What can they access?'), findsOneWidget);
+        expect(find.byType(AppCheckTile), findsNWidgets(8));
+        expect(find.text("I have my partner's code"), findsNothing);
+        expect(find.text('Phone number or email'), findsNothing);
+        // Health updates is OFF by default for Partner (never full access).
+        expect(codeCubit.state.allowHealth, isFalse);
+        expect(codeCubit.state.allowSleep, isTrue);
+
+        // Switching to Grandparent applies restricted defaults right on Code Invite screen.
+        await tester.ensureVisible(find.text('Grandparent'));
+        await tester.tap(find.text('Grandparent'));
+        await tester.pumpAndSettle();
+        expect(codeCubit.state.selectedRole, equals('Grandparent'));
+        expect(codeCubit.state.allowSleep, isTrue);
+        expect(codeCubit.state.allowFeeding, isFalse);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+
+        final _StubInviteCaregiverCubit directCubit =
+            _StubInviteCaregiverCubit()..selectRole('Partner');
+        addTearDown(directCubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<InviteCaregiverCubit>.value(
+            value: directCubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                builder: EasyLoading.init(),
+                home: const InviteCaregiverScreen(
+                  mode: InviteCaregiverMode.direct,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Invite by email or phone'), findsOneWidget);
+        expect(find.text('Send a personal invite'), findsOneWidget);
         expect(find.text('Phone number or email'), findsOneWidget);
         expect(find.text('What can they access?'), findsOneWidget);
+        expect(find.byType(AppCheckTile), findsNWidgets(8));
+        expect(find.text('Parenting is a team sport'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -151,7 +260,9 @@ void main() {
               designSize: const Size(390, 844),
               builder: (_, _) => MaterialApp(
                 builder: EasyLoading.init(),
-                home: const InviteCaregiverScreen(),
+                home: const InviteCaregiverScreen(
+                  mode: InviteCaregiverMode.code,
+                ),
               ),
             ),
           ),
@@ -178,6 +289,7 @@ void main() {
           find.text('Partner code service is temporarily unavailable.'),
           findsOneWidget,
         );
+        expect(find.text('Invite by email or phone instead'), findsOneWidget);
 
         cubit.changeProps(
           isPrimaryParent: false,
@@ -887,7 +999,7 @@ class _StubTodayCubit extends TodayCubit {
 
 class _StubInviteCaregiverCubit extends InviteCaregiverCubit {
   @override
-  void init() {}
+  void init({bool loadPartnerCode = true}) {}
 
   @override
   Future<String> loadOrCreatePartnerCode({

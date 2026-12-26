@@ -59,6 +59,8 @@ class RoutePaths {
   static const String familyMenu = '/family-menu';
   static const String permissions = '/permissions';
   static const String inviteCaregiver = '/invite-caregiver';
+  static const String inviteCaregiverCode = '/invite-caregiver-code';
+  static const String inviteCaregiverDirect = '/invite-caregiver-direct';
   static const String invitePending = '/invite-pending';
   static const String inviteAccepted = '/invite-accepted';
   static const String inviteRespond = '/invite-respond';

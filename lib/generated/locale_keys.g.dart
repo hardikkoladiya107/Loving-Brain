@@ -3772,4 +3772,18 @@ abstract class LocaleKeys {
   static const programNotFoundSubtitle = 'programNotFoundSubtitle';
   static const answerNotFoundTitle = 'answerNotFoundTitle';
   static const answerNotFoundSubtitle = 'answerNotFoundSubtitle';
+  static const inviteMethodSheetTitle = 'inviteMethodSheetTitle';
+  static const inviteMethodSheetSubtitle = 'inviteMethodSheetSubtitle';
+  static const inviteViaCodeOptionTitle = 'inviteViaCodeOptionTitle';
+  static const inviteViaCodeOptionSubtitle = 'inviteViaCodeOptionSubtitle';
+  static const inviteViaDirectOptionTitle = 'inviteViaDirectOptionTitle';
+  static const inviteViaDirectOptionSubtitle = 'inviteViaDirectOptionSubtitle';
+  static const alreadyHavePartnerCodePrompt = 'alreadyHavePartnerCodePrompt';
+  static const fastestBadgeLabel = 'fastestBadgeLabel';
+  static const inviteByCodeNavTitle = 'inviteByCodeNavTitle';
+  static const inviteByDirectNavTitle = 'inviteByDirectNavTitle';
+  static const codePermissionsSubtitle = 'codePermissionsSubtitle';
+  static const directInviteCardTitle = 'directInviteCardTitle';
+  static const directInviteCardSubtitle = 'directInviteCardSubtitle';
+  static const switchToEmailInviteAction = 'switchToEmailInviteAction';
 }
