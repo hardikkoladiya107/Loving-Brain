@@ -239,6 +239,12 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                               onChanged: cubit.toggleShareSummary,
                               activeThumbColor: Colors.white,
                               activeTrackColor: primaryColor,
+                              inactiveThumbColor: Colors.white,
+                              inactiveTrackColor: const Color(0xFFE6DDD5),
+                              trackOutlineColor:
+                                  const WidgetStatePropertyAll<Color>(
+                                    Colors.transparent,
+                                  ),
                             ),
                           ],
                         ),

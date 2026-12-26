@@ -13,6 +13,7 @@ import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_check_tile.dart';
 
 /// Single-popup Add / Edit Sleep sheet matching Mockup 5 Screen 3:
 /// - Toggle between `Nap` and `Night sleep`
@@ -431,13 +432,15 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
                 onTap: () => _pickDateTime(isStart: true),
               ),
               14.spaceH,
-              _StillSleepingCheckboxTile(
+              AppCheckTile(
                 value: _isStillSleeping,
                 label: AppLocale.tr(
                   context,
                   LocaleKeys.stillSleepingLabel,
                   'Still sleeping',
                 ),
+                trailingIcon: Icons.bedtime_outlined,
+                trailingSelectedIcon: Icons.bedtime_rounded,
                 onChanged: (bool value) {
                   setState(() {
                     _isStillSleeping = value;
@@ -532,88 +535,6 @@ class _TypeTabButton extends StatelessWidget {
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: selected ? secondaryColor : greyColor6,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _StillSleepingCheckboxTile extends StatelessWidget {
-  const _StillSleepingCheckboxTile({
-    required this.value,
-    required this.label,
-    required this.onChanged,
-  });
-
-  final bool value;
-  final String label;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      checked: value,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16.r),
-          onTap: () => onChanged(!value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
-            decoration: BoxDecoration(
-              color: value ? const Color(0xFFF3F1FD) : const Color(0xFFFAF8F6),
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: value
-                    ? secondaryColor.withValues(alpha: 0.45)
-                    : const Color(0xFFE6DFD8),
-              ),
-            ),
-            child: Row(
-              children: <Widget>[
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 20.w,
-                  height: 20.w,
-                  decoration: BoxDecoration(
-                    color: value ? secondaryColor : Colors.white,
-                    borderRadius: BorderRadius.circular(6.r),
-                    border: Border.all(
-                      color: value
-                          ? secondaryColor
-                          : secondaryColor.withValues(alpha: 0.45),
-                      width: 1.5.w,
-                    ),
-                  ),
-                  child: value
-                      ? Icon(
-                          Icons.check_rounded,
-                          size: 14.sp,
-                          color: Colors.white,
-                        )
-                      : null,
-                ),
-                10.spaceW,
-                Expanded(
-                  child: label.appText(
-                    fontSize: 14,
-                    fontWeight: value ? FontWeight.w700 : FontWeight.w600,
-                    color: darkBlue,
-                    textAlign: TextAlign.start,
-                  ),
-                ),
-                Icon(
-                  value ? Icons.bedtime_rounded : Icons.bedtime_outlined,
-                  size: 18.sp,
-                  color: value
-                      ? secondaryColor
-                      : greyColor6.withValues(alpha: 0.7),
-                ),
-              ],
-            ),
           ),
         ),
       ),

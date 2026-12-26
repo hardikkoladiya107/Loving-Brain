@@ -607,6 +607,12 @@ void main() {
         await tester.tap(find.text('Ask a question'));
         await tester.pumpAndSettle();
 
+        expect(find.byType(CheckboxListTile), findsNothing);
+        expect(find.byType(Checkbox), findsNothing);
+        expect(find.text('Include child age context'), findsOneWidget);
+        await tester.tap(find.text('Include child age context'));
+        await tester.pumpAndSettle();
+
         await tester.enterText(
           find.byType(TextField).last,
           'Child turning blue around lips',

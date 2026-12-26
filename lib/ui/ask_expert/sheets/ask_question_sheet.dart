@@ -11,6 +11,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_check_tile.dart';
 
 /// Opens the asynchronous private Ask an Expert question sheet matching Mockup 17:
 /// - Text-only 600-character submission (no photo attachment, no live chat, no AI)
@@ -190,21 +191,39 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
             14.spaceH,
             DropdownButtonFormField<String>(
               initialValue: _selectedTopic,
+              dropdownColor: Colors.white,
               decoration: InputDecoration(
+                filled: true,
+                fillColor: const Color(0xFFFAF8F6),
                 labelText: AppLocale.tr(
                   context,
                   LocaleKeys.topicLabel,
                   'Topic',
                 ),
+                labelStyle: getTextStyle(fontSize: 13, color: greyColor6),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: Color(0xFFE6DFD8)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: Color(0xFFE6DFD8)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                  borderSide: const BorderSide(color: secondaryColor),
                 ),
               ),
               items: _topics
                   .map(
                     (String topic) => DropdownMenuItem<String>(
                       value: topic,
-                      child: Text(_localizedTopic(context, topic)),
+                      child: _localizedTopic(context, topic).appText(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: darkBlue,
+                        textAlign: TextAlign.start,
+                      ),
                     ),
                   )
                   .toList(),
@@ -220,14 +239,27 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               maxLength: 600,
               maxLines: 4,
               onChanged: _onQuestionChanged,
+              style: getTextStyle(fontSize: 14, color: darkBlue),
               decoration: InputDecoration(
+                filled: true,
+                fillColor: const Color(0xFFFAF8F6),
                 hintText: AppLocale.tr(
                   context,
                   LocaleKeys.describeQuestionHintPrivacy,
                   'Describe your parenting question clearly (no phone numbers, emails, or urgent medical emergencies).',
                 ),
+                hintStyle: getTextStyle(fontSize: 13.5, color: greyColor6),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16.r),
+                  borderSide: const BorderSide(color: Color(0xFFE6DFD8)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: const BorderSide(color: Color(0xFFE6DFD8)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: const BorderSide(color: secondaryColor),
                 ),
               ),
             ),
@@ -238,57 +270,40 @@ class _AskQuestionSheetBodyState extends State<AskQuestionSheetBody> {
               10.spaceH,
               _buildContactWarningBanner(),
             ],
-            8.spaceH,
-            CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
+            10.spaceH,
+            AppCheckTile(
               value: _includeChildAge,
-              onChanged: (bool? v) =>
-                  setState(() => _includeChildAge = v ?? false),
-              title:
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.includeChildAgeContext,
-                    'Include child age context',
-                  ).appText(
-                    fontSize: 13,
-                    color: darkBlue,
-                    textAlign: TextAlign.start,
-                  ),
+              fontSize: 13,
+              label: AppLocale.tr(
+                context,
+                LocaleKeys.includeChildAgeContext,
+                'Include child age context',
+              ),
+              onChanged: (bool v) => setState(() => _includeChildAge = v),
             ),
-            CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
+            8.spaceH,
+            AppCheckTile(
               value: _includeRoutineContext,
-              onChanged: (bool? v) =>
-                  setState(() => _includeRoutineContext = v ?? false),
-              title:
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.includeRoutineSummary,
-                    'Include routine summary',
-                  ).appText(
-                    fontSize: 13,
-                    color: darkBlue,
-                    textAlign: TextAlign.start,
-                  ),
+              fontSize: 13,
+              label: AppLocale.tr(
+                context,
+                LocaleKeys.includeRoutineSummary,
+                'Include routine summary',
+              ),
+              onChanged: (bool v) => setState(() => _includeRoutineContext = v),
             ),
-            CheckboxListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
+            8.spaceH,
+            AppCheckTile(
               value: _allowAnonymisedLibrary,
-              onChanged: (bool? v) =>
-                  setState(() => _allowAnonymisedLibrary = v ?? false),
-              title:
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.allowAnonymisedQaOptIn,
-                    'Allow anonymised version in Q&A library (optional · off by default)',
-                  ).appText(
-                    fontSize: 12.5,
-                    color: greyColor6,
-                    textAlign: TextAlign.start,
-                  ),
+              fontSize: 12.5,
+              labelColor: greyColor6,
+              label: AppLocale.tr(
+                context,
+                LocaleKeys.allowAnonymisedQaOptIn,
+                'Allow anonymised version in Q&A library (optional · off by default)',
+              ),
+              onChanged: (bool v) =>
+                  setState(() => _allowAnonymisedLibrary = v),
             ),
             10.spaceH,
             GestureDetector(

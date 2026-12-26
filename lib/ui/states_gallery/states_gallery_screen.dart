@@ -51,7 +51,13 @@ class _StatesGalleryScreenState extends State<StatesGalleryScreen> {
                   ),
                   value: _isOffline,
                   onChanged: (bool val) => setState(() => _isOffline = val),
-                  activeThumbColor: const Color(0xFF5C6BC0),
+                  activeThumbColor: Colors.white,
+                  activeTrackColor: const Color(0xFF665FCE),
+                  inactiveThumbColor: Colors.white,
+                  inactiveTrackColor: const Color(0xFFE6DDD5),
+                  trackOutlineColor: const WidgetStatePropertyAll<Color>(
+                    Colors.transparent,
+                  ),
                 ),
                 const Divider(),
                 _buildSection(
