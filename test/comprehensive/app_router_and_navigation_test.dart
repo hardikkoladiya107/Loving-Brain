@@ -600,7 +600,10 @@ void main() {
           RoutePaths.askExpertDetail,
         );
 
-        // 6. paymentSuccess with CheckoutItemKind
+        // 6. paymentSuccess with verified Rest Together purchase + CheckoutItemKind
+        await MembershipRepo.instance.completePurchase(
+          kind: CheckoutItemKind.restTogetherProgram,
+        );
         router.go(
           RoutePaths.paymentSuccess,
           extra: CheckoutItemKind.restTogetherProgram,

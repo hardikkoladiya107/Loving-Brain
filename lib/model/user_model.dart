@@ -99,8 +99,8 @@ class UserModel {
     _uid = jsonObject['uid']?.toString();
     _email = jsonObject['email']?.toString();
     _displayName = jsonObject['display_name']?.toString();
-    _phoneNumber =
-        (jsonObject['phone_number'] ?? jsonObject['phoneNumber'])?.toString();
+    _phoneNumber = (jsonObject['phone_number'] ?? jsonObject['phoneNumber'])
+        ?.toString();
     _parentName = jsonObject['parent_name']?.toString();
     _parentGender = jsonObject['parent_gender']?.toString();
     _childName = jsonObject['child_name']?.toString();

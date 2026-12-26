@@ -163,8 +163,9 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
       if (user?.defaultChild?.id.trim() == docId) {
         return true;
       }
-      final bool listed = (user?.children ?? const <DocumentReference>[])
-          .any((DocumentReference<Object?> r) => r.id.trim() == docId);
+      final bool listed = (user?.children ?? const <DocumentReference>[]).any(
+        (DocumentReference<Object?> r) => r.id.trim() == docId,
+      );
       if (listed) {
         return true;
       }
@@ -181,7 +182,8 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
     final String resolvedAge = childModel.childAge ?? user?.childAge ?? '';
     final DateTime resolvedDob = childModel.effectiveDobOrEdd ?? today;
     final bool resolvedIsEdd = childModel.isExpectedDueDateOnly;
-    final String conditionsStr = rawData != null && rawData['conditions'] is List
+    final String conditionsStr =
+        rawData != null && rawData['conditions'] is List
         ? (rawData['conditions'] as List)
               .map((dynamic e) => e?.toString() ?? '')
               .where((String s) => s.isNotEmpty)
@@ -207,7 +209,7 @@ class ChildProfileV2Cubit extends Cubit<ChildProfileV2State> {
       concerns: _extractConcernsText(childModel, rawData),
       location:
           (childModel.location != null &&
-                  childModel.location!.trim().isNotEmpty)
+              childModel.location!.trim().isNotEmpty)
           ? childModel.location!
           : (_locationData?.formatted ?? user?.location ?? ''),
       isEdited: false,

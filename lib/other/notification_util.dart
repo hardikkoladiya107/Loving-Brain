@@ -601,10 +601,11 @@ class NotificationUtil {
       if (kIsWeb || !Platform.isAndroid) {
         return true;
       }
-      final AndroidFlutterLocalNotificationsPlugin? android = _localNotifications
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
+      final AndroidFlutterLocalNotificationsPlugin? android =
+          _localNotifications
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
       final bool? allowed = await android?.canScheduleExactNotifications();
       return allowed ?? true;
     } catch (_) {
@@ -617,10 +618,11 @@ class NotificationUtil {
       if (kIsWeb || !Platform.isAndroid) {
         return;
       }
-      final AndroidFlutterLocalNotificationsPlugin? android = _localNotifications
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
+      final AndroidFlutterLocalNotificationsPlugin? android =
+          _localNotifications
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
       final bool? granted = await android?.requestExactAlarmsPermission();
       if (granted == true) {
         await tightenPendingSchedules();

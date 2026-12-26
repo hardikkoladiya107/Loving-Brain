@@ -1329,7 +1329,9 @@ class _CareTimelineScreenState extends State<CareTimelineScreen> {
                           },
                         ),
                       ),
-                      if (PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+                      if (PilotFeatureFlags
+                          .instance
+                          .enablePaidSubscriptions) ...<Widget>[
                         8.spaceW,
                         Expanded(
                           child: AppButton(

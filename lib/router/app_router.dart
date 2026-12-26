@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/energy_bridge_behaviour_calculator.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
@@ -956,8 +957,7 @@ class AppRouter {
               return RoutePaths.membership;
             }
             final CheckoutItemKind kind = state.extra as CheckoutItemKind;
-            final bool hasReceipt =
-                kind == CheckoutItemKind.restTogetherProgram
+            final bool hasReceipt = kind == CheckoutItemKind.restTogetherProgram
                 ? membership.restTogetherReceiptId.trim().isNotEmpty
                 : membership.lastReceiptId.trim().isNotEmpty;
             if (!hasReceipt) {

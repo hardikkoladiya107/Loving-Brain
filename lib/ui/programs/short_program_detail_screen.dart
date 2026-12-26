@@ -22,10 +22,7 @@ import 'package:loving_brain/ui/widget/app_button.dart';
 /// - Learning player (`Continue lesson`, progress bar, `Lessons | Resources |
 ///   Action plan` tabs, and readable lesson sheet with completion persistence).
 class ShortProgramDetailScreen extends StatefulWidget {
-  const ShortProgramDetailScreen({
-    super.key,
-    this.programId = '',
-  });
+  const ShortProgramDetailScreen({super.key, this.programId = ''});
 
   final String programId;
 
@@ -337,11 +334,17 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                     AppButton(
                       height: 48.h,
                       padding: EdgeInsets.zero,
-                      title: AppLocale.tr(context, LocaleKeys.goBack, 'Go back'),
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.goBackAction,
+                        'Go back',
+                      ),
                       onTap: () {
                         if (Navigator.of(context).canPop()) {
                           Navigator.of(context).pop();
-                        } else if (PilotFeatureFlags.instance.enableProgramsTab) {
+                        } else if (PilotFeatureFlags
+                            .instance
+                            .enableProgramsTab) {
                           GoRouter.maybeOf(context)?.go(RoutePaths.programs);
                         } else {
                           GoRouter.maybeOf(context)?.go(RoutePaths.base);

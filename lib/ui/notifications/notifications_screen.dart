@@ -321,7 +321,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                                       child:
                                           AppLocale.tr(
                                             context,
-                                            LocaleKeys.exactAlarmsDisabledBanner,
+                                            LocaleKeys
+                                                .exactAlarmsDisabledBanner,
                                             "Exact alarm timing is off in Android settings. Tap here to enable Alarms & reminders so bedtime alerts arrive on time.",
                                           ).appText(
                                             fontSize: 13,

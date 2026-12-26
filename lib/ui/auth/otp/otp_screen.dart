@@ -90,26 +90,26 @@ class _OtpScreenState extends State<OtpScreen> {
                 Map<String, dynamic>.from(data),
               );
               await preferences.saveUserModel(userModel);
-            CarePartnerRepo.instance.clearCache();
-            MentorshipRepo.instance.clearSessionCaches();
-            if (!context.mounted) return;
-            await AppLocale.syncFromUserIfUnset(
-              context,
-              userModel.preferredLanguage,
-            );
-            if (!context.mounted) return;
-            final GoRouter router = GoRouter.of(context);
-            AppSessionManager.instance.resetAllCubits(context);
-            context.read<RegisterCubit>().clearFields();
+              CarePartnerRepo.instance.clearCache();
+              MentorshipRepo.instance.clearSessionCaches();
+              if (!context.mounted) return;
+              await AppLocale.syncFromUserIfUnset(
+                context,
+                userModel.preferredLanguage,
+              );
+              if (!context.mounted) return;
+              final GoRouter router = GoRouter.of(context);
+              AppSessionManager.instance.resetAllCubits(context);
+              context.read<RegisterCubit>().clearFields();
 
-            await preferences.putBool(SharedPreference.isLogin, true);
-            if (!context.mounted) return;
-            final bool handledInvite = await navigateForPendingInvitation(
-              context: context,
-              userModel: userModel,
-              router: router,
-            );
-            if (handledInvite) return;
+              await preferences.putBool(SharedPreference.isLogin, true);
+              if (!context.mounted) return;
+              final bool handledInvite = await navigateForPendingInvitation(
+                context: context,
+                userModel: userModel,
+                router: router,
+              );
+              if (handledInvite) return;
 
               if (!context.mounted) return;
               if (!userModel.isOnboardingCompleted) {

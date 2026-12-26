@@ -286,17 +286,11 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
     await Clipboard.setData(ClipboardData(text: text));
     try {
       await SharePlus.instance.share(
-        ShareParams(
-          text: text,
-          subject: shareSubject,
-        ),
+        ShareParams(text: text, subject: shareSubject),
       );
     } catch (_) {
       if (mounted) {
-        showSnackBar(
-          message: savedCopiedToast,
-          type: SnackBarType.SUCCESS,
-        );
+        showSnackBar(message: savedCopiedToast, type: SnackBarType.SUCCESS);
       }
     }
   }

@@ -193,7 +193,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     AppLocale.tr(
                       context,
                       LocaleKeys.noRecentReceiptTitle,
-                      'No verified receipt found',
+                      'No recent purchase receipt',
                     ).appText(
                       fontSize: 22,
                       fraunces: true,
@@ -204,7 +204,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     AppLocale.tr(
                       context,
                       LocaleKeys.noRecentReceiptSubtitle,
-                      'Complete checkout first to view your confirmation and receipt.',
+                      'Receipts appear here right after a completed LovingBrain purchase.',
                     ).appText(
                       fontSize: 13.5,
                       color: greyColor6,
@@ -215,7 +215,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       padding: EdgeInsets.zero,
                       title: AppLocale.tr(
                         context,
-                        LocaleKeys.goToTodayButton,
+                        LocaleKeys.goToToday,
                         'Go to Today',
                       ),
                       onTap: () => context.go(RoutePaths.base),

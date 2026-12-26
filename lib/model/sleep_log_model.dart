@@ -134,14 +134,11 @@ class SleepLogModel {
     return false;
   }
 
-  factory SleepLogModel.fromDoc(DocumentSnapshot doc) {
-    final Map<String, dynamic> data =
-        (doc.data() is Map<String, dynamic>)
-        ? doc.data() as Map<String, dynamic>
-        : (doc.data() is Map
-              ? Map<String, dynamic>.from(doc.data() as Map)
-              : <String, dynamic>{});
-
+  factory SleepLogModel.fromMap(
+    Map<String, dynamic> data, {
+    String? id,
+    DocumentReference? ref,
+  }) {
     final DateTime parsedDate = _parseDateTime(data['date']) ?? DateTime.now();
     final DateTime parsedBed =
         _parseDateTime(data['bedTime']) ?? DateTime.now();
@@ -149,8 +146,8 @@ class SleepLogModel {
         _parseDateTime(data['wakeTime']) ?? DateTime.now();
 
     return SleepLogModel(
-      id: doc.id,
-      ref: doc.reference,
+      id: id,
+      ref: ref,
       date: parsedDate,
       bedTime: parsedBed,
       wakeTime: parsedWake,
@@ -167,5 +164,14 @@ class SleepLogModel {
       childId: data['childId']?.toString(),
       createdAt: _parseDateTime(data['createdAt']),
     );
+  }
+
+  factory SleepLogModel.fromDoc(DocumentSnapshot doc) {
+    final Map<String, dynamic> data = (doc.data() is Map<String, dynamic>)
+        ? doc.data() as Map<String, dynamic>
+        : (doc.data() is Map
+              ? Map<String, dynamic>.from(doc.data() as Map)
+              : <String, dynamic>{});
+    return SleepLogModel.fromMap(data, id: doc.id, ref: doc.reference);
   }
 }

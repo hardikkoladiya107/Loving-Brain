@@ -410,7 +410,11 @@ class _ExpertAnswerDetailScreenState extends State<ExpertAnswerDetailScreen> {
                     AppButton(
                       height: 48.h,
                       padding: EdgeInsets.zero,
-                      title: AppLocale.tr(context, LocaleKeys.goBack, 'Go back'),
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.goBackAction,
+                        'Go back',
+                      ),
                       onTap: () {
                         if (Navigator.of(context).canPop()) {
                           Navigator.of(context).pop();
