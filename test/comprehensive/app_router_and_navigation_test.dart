@@ -19,6 +19,7 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/provider.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/router/app_router.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -430,7 +431,6 @@ void main() {
           RoutePaths.askExpert,
           RoutePaths.membership,
           RoutePaths.subscriptionCheckout,
-          RoutePaths.paymentSuccess,
         ]) {
           router.go(enabledRoute);
           await tester.pump();
@@ -441,6 +441,29 @@ void main() {
             reason: 'Expected $enabledRoute to open when flag is enabled',
           );
         }
+
+        // /payment-success without verified session receipt redirects to /membership (LB-014)
+        router.go(RoutePaths.paymentSuccess);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          RoutePaths.membership,
+        );
+
+        await MembershipRepo.instance.completePurchase(
+          kind: CheckoutItemKind.plusSubscription,
+        );
+        router.go(
+          RoutePaths.paymentSuccess,
+          extra: CheckoutItemKind.plusSubscription,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          RoutePaths.paymentSuccess,
+        );
 
         await tester.pump(const Duration(seconds: 2));
       },
