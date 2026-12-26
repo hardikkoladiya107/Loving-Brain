@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/health_log_model.dart';
+import 'package:loving_brain/model/mood_log_model.dart';
+import 'package:loving_brain/model/tantrum_log_model.dart';
 
 /// Normalized timeline row from `children/{id}/events` and state updates.
 class TimelineEventModel {
@@ -90,11 +93,100 @@ class TimelineEventModel {
     );
   }
 
+  static String _localizeHelpProblem(String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'crying':
+        return AppLocale.trStatic(LocaleKeys.problemCryingTitle, 'Crying');
+      case 'wont_sleep':
+        return AppLocale.trStatic(
+          LocaleKeys.problemWontSleepTitle,
+          "Won't sleep",
+        );
+      case 'feeding_issue':
+        return AppLocale.trStatic(
+          LocaleKeys.problemFeedingIssueTitle,
+          'Feeding issue',
+        );
+      case 'too_fussy':
+        return AppLocale.trStatic(LocaleKeys.problemTooFussyTitle, 'Too fussy');
+      default:
+        return raw.trim();
+    }
+  }
+
   static String _cleanSubtitle(String sub) {
-    return sub.replaceAllMapped(RegExp(r'(\d+)\s*min sleep'), (Match m) {
+    String result = sub.replaceAllMapped(RegExp(r'(\d+)\s*min sleep'), (
+      Match m,
+    ) {
       final int mins = int.tryParse(m.group(1) ?? '') ?? 0;
       return formatSleepDuration(mins);
     });
+    final RegExp sleepPattern = RegExp(
+      r'^(.+?)\s*•\s*Quality:\s*([^•]+?)(\s*•\s*Night waking)?$',
+    );
+    final Match? sleepMatch = sleepPattern.firstMatch(result.trim());
+    if (sleepMatch != null) {
+      final String durationPart = (sleepMatch.group(1) ?? '').trim();
+      final String rawQuality = (sleepMatch.group(2) ?? '').trim();
+      final String qualityPart = rawQuality.toLowerCase() == 'not rated'
+          ? AppLocale.trStatic(LocaleKeys.qualityNotRatedLower, 'not rated')
+          : rawQuality;
+      final String wakingPart = sleepMatch.group(3) != null
+          ? AppLocale.trStatic(LocaleKeys.nightWakingSuffix, ' • Night waking')
+          : '';
+      return AppLocale.trStatic(
+        LocaleKeys.sleepLogSummaryLine,
+        '$durationPart • Quality: $qualityPart$wakingPart',
+        namedArgs: <String, String>{
+          'duration': durationPart,
+          'quality': qualityPart,
+          'nightWaking': wakingPart,
+        },
+      );
+    }
+    final RegExp childMoodPattern = RegExp(r'^Child:\s*(.+)$');
+    final Match? moodMatch = childMoodPattern.firstMatch(result.trim());
+    if (moodMatch != null) {
+      final String localizedMood = MoodLogModel.localizeMood(
+        moodMatch.group(1) ?? '',
+      );
+      return AppLocale.trStatic(
+        LocaleKeys.childMoodPrefix,
+        'Child: $localizedMood',
+        namedArgs: <String, String>{'mood': localizedMood},
+      );
+    }
+    result = result.replaceAllMapped(RegExp(r' • Helped:\s*(.+)$'), (Match m) {
+      final String rawHelped = (m.group(1) ?? '').trim();
+      final String localizedHelped = TantrumLogModel.localizeWhatHelped(
+        rawHelped,
+      );
+      return AppLocale.trStatic(
+        LocaleKeys.offlineHelpedSuffix,
+        ' • Helped: $localizedHelped',
+        namedArgs: <String, String>{'helped': localizedHelped},
+      );
+    });
+    return result;
+  }
+
+  static String _cleanHealthSubtitle(String sub) {
+    final List<String> parts = sub.split(' • ');
+    final List<String> rawIssues = parts.first
+        .split(',')
+        .map((String e) => e.trim())
+        .where((String e) => e.isNotEmpty)
+        .toList();
+    if (rawIssues.isEmpty) {
+      return sub;
+    }
+    final String localizedIssues = rawIssues
+        .map(HealthLogModel.localizeIssue)
+        .join(', ');
+    if (parts.length <= 1) {
+      return localizedIssues;
+    }
+    return '$localizedIssues • ${parts.sublist(1).join(' • ')}';
   }
 
   static String _cleanTitle(String? raw, String fallback) {
@@ -243,13 +335,15 @@ class TimelineEventModel {
                 LocaleKeys.timelineConnectionCompleted,
                 'Connection activity completed',
               )
-            : state;
+            : MoodLogModel.localizeMood(state);
       case 'help_flow':
-        return (data['problem_type'] as String?) ??
-            AppLocale.trStatic(
-              LocaleKeys.timelineGuidanceUsed,
-              'Guidance used',
-            );
+        final String rawProblem = (data['problem_type'] as String?) ?? '';
+        return rawProblem.isNotEmpty
+            ? _localizeHelpProblem(rawProblem)
+            : AppLocale.trStatic(
+                LocaleKeys.timelineGuidanceUsed,
+                'Guidance used',
+              );
       case 'feed':
         return AppLocale.trStatic(
           LocaleKeys.timelineFeedRecorded,
@@ -270,7 +364,8 @@ class TimelineEventModel {
           'Sleep session ended',
         );
       case 'state_update':
-        return (data['state_id'] as String?) ?? '';
+        final String rawState = (data['state_id'] as String?) ?? '';
+        return rawState.isNotEmpty ? MoodLogModel.localizeMood(rawState) : '';
       case 'milestone':
         final int? chapter = data['chapter'] as int?;
         if (chapter != null) {
@@ -284,10 +379,12 @@ class TimelineEventModel {
           LocaleKeys.timelineMemorySaved,
           'Memory saved',
         );
+      case 'health_log':
+        final String sub = (data['subtitle'] as String?) ?? '';
+        return _cleanHealthSubtitle(sub);
       case 'sleep_log':
       case 'tantrum_log':
       case 'mood_log':
-      case 'health_log':
       case 'quick_note':
         final String sub = (data['subtitle'] as String?) ?? '';
         return _cleanSubtitle(sub);

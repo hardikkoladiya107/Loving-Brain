@@ -3527,5 +3527,19 @@
   "directInviteCardTitle": "നേരിട്ടുള്ള ക്ഷണം അയയ്ക്കുക",
   "directInviteCardSubtitle": "അവരുടെ ഫോൺ നമ്പർ അല്ലെങ്കിൽ ഇമെയിൽ നൽകുക, ബന്ധം തിരഞ്ഞെടുക്കുക, കാണാവുന്നവ തിരഞ്ഞെടുക്കുക.",
   "switchToEmailInviteAction": "പകരം ഇമെയിൽ അല്ലെങ്കിൽ ഫോൺ വഴി ക്ഷണിക്കുക",
-  "onlyPrimaryParentCanInvite": "പ്രാഥമിക രക്ഷിതാവിന് മാത്രമേ {childName}-നായി പരിചാരകരെ ക്ഷണിക്കാൻ കഴിയൂ."
+  "onlyPrimaryParentCanInvite": "പ്രാഥമിക രക്ഷിതാവിന് മാത്രമേ {childName}-നായി പരിചാരകരെ ക്ഷണിക്കാൻ കഴിയൂ.",
+  "dayShortMon": "തി",
+  "dayShortTue": "ചൊ",
+  "dayShortWed": "ബു",
+  "dayShortThu": "വ്യാ",
+  "dayShortFri": "വെ",
+  "dayShortSat": "ശ",
+  "dayShortSun": "ഞാ",
+  "guideBioElenaDefault": "കുട്ടിയുടെ വളർച്ചയ്ക്കനുസരിച്ചുള്ള ശാന്തമായ ഉറക്ക ശീലങ്ങളിലും കടുത്ത രീതികളില്ലാതെ ഇടയ്ക്കിടെയുള്ള ഉറക്ക തടസ്സങ്ങൾ പരിഹരിക്കുന്നതിലും വിദഗ്ധ.",
+  "enrolledModule1Default": "മൊഡ്യൂൾ 1: വൈകുന്നേരത്തെ താളം ശാന്തമാക്കൽ",
+  "enrolledProgramFocusWeekDesc": "ഈ പ്രോഗ്രാം ആഴ്ചയിൽ ഉറക്കസമയത്തിനുള്ള ഒരു ചെറിയ ലക്ഷ്യം. സെഷൻ, മൊഡ്യൂൾ പുരോഗതി പ്രോഗ്രാം നിയമങ്ങൾ അനുസരിച്ച് മുന്നേറുന്നു.",
+  "mentorLookingForwardQuote": "{guideName}: \"ഈ ആഴ്ച നിങ്ങളോടൊപ്പം പ്രവർത്തിക്കാൻ ഞാൻ ആഗ്രഹിക്കുന്നു.\"",
+  "thursdayDayLabel": "വ്യാഴാഴ്ച",
+  "nextSessionWeekdayTime": "{weekday}, {time}",
+  "harderWeekContextSummary": "പ്രയാസമേറിയ ആഴ്ചയുടെ വിവരം\n- കുട്ടി/കുടുംബം: {childName}\n- തടസ്സം: {reason}"
 }

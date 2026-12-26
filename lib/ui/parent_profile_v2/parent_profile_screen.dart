@@ -259,15 +259,18 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                           ),
                                         ),
                                         12.spaceW,
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys.logOutAction,
-                                          "Log out",
-                                        ).appText(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: greyColor9,
-                                          textAlign: TextAlign.start,
+                                        Flexible(
+                                          child:
+                                              AppLocale.tr(
+                                                context,
+                                                LocaleKeys.logOutAction,
+                                                "Log out",
+                                              ).appText(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                                color: greyColor9,
+                                                textAlign: TextAlign.start,
+                                              ),
                                         ),
                                       ],
                                     ),
@@ -297,15 +300,18 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                                           ),
                                         ),
                                         12.spaceW,
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys.deleteAccountTitle,
-                                          "Delete account",
-                                        ).appText(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: const Color(0xFFD84315),
-                                          textAlign: TextAlign.start,
+                                        Flexible(
+                                          child:
+                                              AppLocale.tr(
+                                                context,
+                                                LocaleKeys.deleteAccountTitle,
+                                                "Delete account",
+                                              ).appText(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                                color: const Color(0xFFD84315),
+                                                textAlign: TextAlign.start,
+                                              ),
                                         ),
                                       ],
                                     ),

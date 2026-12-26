@@ -214,13 +214,19 @@ class _GuideCard extends StatelessWidget {
               ],
             ),
             8.spaceH,
-            guide.title.appText(fontSize: 13, color: greyColor),
+            AppLocale.localizeGuideTitleText(
+              guide.id,
+              guide.title,
+            ).appText(fontSize: 13, color: greyColor),
             12.spaceH,
             Wrap(
               spacing: 8.w,
               runSpacing: 8.h,
               children: <Widget>[
-                ...guide.languages.map((String lang) => _chip(lang)),
+                ...guide.languages.map(
+                  (String lang) =>
+                      _chip(AppLocale.localizeLanguageName(context, lang)),
+                ),
                 ...guide.supportAreas.map(
                   (String area) => _chip(_localizedSupportArea(context, area)),
                 ),

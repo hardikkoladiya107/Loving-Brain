@@ -635,25 +635,35 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                   LocaleKeys.saveToFileManagerBtn,
                   "Save to File Manager",
                 ),
-                widget: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.folder_open_rounded,
-                      size: 20.sp,
-                      color: Colors.white,
-                    ),
-                    8.spaceW,
-                    AppLocale.tr(
-                      sheetContext,
-                      LocaleKeys.saveToFileManagerBtn,
-                      "Save to File Manager",
-                    ).appText(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ],
+                widget: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 6.h,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.folder_open_rounded,
+                        size: 20.sp,
+                        color: Colors.white,
+                      ),
+                      8.spaceW,
+                      Flexible(
+                        child:
+                            AppLocale.tr(
+                              sheetContext,
+                              LocaleKeys.saveToFileManagerBtn,
+                              "Save to File Manager",
+                            ).appText(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              textAlign: TextAlign.center,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -669,21 +679,35 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                 ),
                 backgroundColor: Colors.white,
                 borderColor: greyColor.withValues(alpha: 0.25),
-                widget: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.share_outlined, size: 20.sp, color: greyColor9),
-                    8.spaceW,
-                    AppLocale.tr(
-                      sheetContext,
-                      LocaleKeys.shareSendFileBtn,
-                      "Share / Send File",
-                    ).appText(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: greyColor9,
-                    ),
-                  ],
+                widget: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 6.h,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.share_outlined,
+                        size: 20.sp,
+                        color: greyColor9,
+                      ),
+                      8.spaceW,
+                      Flexible(
+                        child:
+                            AppLocale.tr(
+                              sheetContext,
+                              LocaleKeys.shareSendFileBtn,
+                              "Share / Send File",
+                            ).appText(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: greyColor9,
+                              textAlign: TextAlign.center,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -844,25 +868,35 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                   "Select Backup from Files",
                 ),
                 backgroundColor: const Color(0xFF665FCE),
-                widget: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.folder_open_rounded,
-                      size: 20.sp,
-                      color: Colors.white,
-                    ),
-                    8.spaceW,
-                    AppLocale.tr(
-                      sheetContext,
-                      LocaleKeys.selectBackupFileDialogTitle,
-                      "Select Backup File",
-                    ).appText(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ],
+                widget: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 6.h,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.folder_open_rounded,
+                        size: 20.sp,
+                        color: Colors.white,
+                      ),
+                      8.spaceW,
+                      Flexible(
+                        child:
+                            AppLocale.tr(
+                              sheetContext,
+                              LocaleKeys.selectBackupFileDialogTitle,
+                              "Select Backup File",
+                            ).appText(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              textAlign: TextAlign.center,
+                            ),
+                      ),
+                    ],
+                  ),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -1324,25 +1358,35 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                             backgroundColor: Colors.white,
                             textColor: greyColor9,
                             borderColor: greyColor.withValues(alpha: 0.2),
-                            widget: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.file_download_outlined,
-                                  size: 20.sp,
-                                  color: greyColor9,
-                                ),
-                                8.spaceW,
-                                AppLocale.tr(
-                                  context,
-                                  LocaleKeys.exportMyDataBtn,
-                                  "Export my data",
-                                ).appText(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: greyColor9,
-                                ),
-                              ],
+                            widget: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 6.h,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.file_download_outlined,
+                                    size: 20.sp,
+                                    color: greyColor9,
+                                  ),
+                                  8.spaceW,
+                                  Flexible(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.exportMyDataBtn,
+                                          "Export my data",
+                                        ).appText(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: greyColor9,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                             onTap: () => _showExportConfirmationSheet(context),
                           ),
@@ -1356,25 +1400,35 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
                             backgroundColor: Colors.white,
                             textColor: greyColor9,
                             borderColor: greyColor.withValues(alpha: 0.2),
-                            widget: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.file_upload_outlined,
-                                  size: 20.sp,
-                                  color: greyColor9,
-                                ),
-                                8.spaceW,
-                                AppLocale.tr(
-                                  context,
-                                  LocaleKeys.importDataBtn,
-                                  "Import data",
-                                ).appText(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: greyColor9,
-                                ),
-                              ],
+                            widget: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 6.h,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.file_upload_outlined,
+                                    size: 20.sp,
+                                    color: greyColor9,
+                                  ),
+                                  8.spaceW,
+                                  Flexible(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.importDataBtn,
+                                          "Import data",
+                                        ).appText(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: greyColor9,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                             onTap: () => _showImportConfirmationSheet(context),
                           ),

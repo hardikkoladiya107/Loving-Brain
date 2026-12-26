@@ -3527,5 +3527,19 @@
   "directInviteCardTitle": "நேரடி அழைப்பை அனுப்புங்கள்",
   "directInviteCardSubtitle": "அவர்களின் தொலைபேசி எண் அல்லது மின்னஞ்சலை உள்ளிட்டு, உறவு மற்றும் அணுகலைத் தேர்ந்தெடுக்கவும்.",
   "switchToEmailInviteAction": "பதிலாக மின்னஞ்சல் அல்லது தொலைபேசி மூலம் அழைக்கவும்",
-  "onlyPrimaryParentCanInvite": "முதன்மைப் பெற்றோர் மட்டுமே {childName}-க்காகப் பராமரிப்பாளர்களை அழைக்க முடியும்."
+  "onlyPrimaryParentCanInvite": "முதன்மைப் பெற்றோர் மட்டுமே {childName}-க்காகப் பராமரிப்பாளர்களை அழைக்க முடியும்.",
+  "dayShortMon": "தி",
+  "dayShortTue": "செ",
+  "dayShortWed": "பு",
+  "dayShortThu": "வி",
+  "dayShortFri": "வெ",
+  "dayShortSat": "ச",
+  "dayShortSun": "ஞா",
+  "guideBioElenaDefault": "மென்மையான, குழந்தை வளர்ச்சிக்கு ஏற்ற தூக்கப் பழக்கங்களையும் கடுமையான முறைகளின்றிக் குடும்பங்களின் தூக்கச் சிதைவைச் சீராக்கவும் உதவும் நிபுணர்.",
+  "enrolledModule1Default": "தொகுதி 1: மாலை நேரத் தாளத்தை அமைதிப்படுத்தல்",
+  "enrolledProgramFocusWeekDesc": "இந்த வாரத் திட்டத்திற்கான ஒரு சிறிய தூக்க நேரக் கவனம். அமர்வு மற்றும் தொகுதி முன்னேற்றம் திட்ட விதிகளின்படி தொடரும்.",
+  "mentorLookingForwardQuote": "{guideName}: \"இந்த வாரம் உங்களுடன் இணைந்து பயணிக்க ஆவலாக உள்ளேன்.\"",
+  "thursdayDayLabel": "வியாழக்கிழமை",
+  "nextSessionWeekdayTime": "{weekday}, {time}",
+  "harderWeekContextSummary": "கடினமான வாரத்தின் விவரம்\n- குழந்தை/குடும்பம்: {childName}\n- இடையூறு: {reason}"
 }

@@ -221,14 +221,94 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
           for (int i = 0; i < state.actions.length; i++) ...[
             _buildStepItem(
               state.actions[i].stepNumber,
-              state.actions[i].title,
-              state.actions[i].description,
+              _localizedActionTitle(context, state.actions[i].title),
+              _localizedActionDesc(
+                context,
+                state.actions[i].description,
+                state.childName,
+              ),
             ),
             if (i < state.actions.length - 1) 16.spaceH,
           ],
         ],
       ),
     );
+  }
+
+  String _localizedActionTitle(BuildContext context, String raw) {
+    switch (raw) {
+      case 'Lower stimulation now':
+        return AppLocale.tr(context, LocaleKeys.calmActionLowerStimTitle, raw);
+      case 'Offer a quiet, familiar activity':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.calmActionQuietActivityTitle,
+          raw,
+        );
+      case 'Stay close and steady':
+        return AppLocale.tr(context, LocaleKeys.calmActionStayCloseTitle, raw);
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedActionDesc(
+    BuildContext context,
+    String raw,
+    String childName,
+  ) {
+    final String safeChild =
+        childName.trim().isNotEmpty && childName != 'your child'
+        ? childName.trim()
+        : AppLocale.tr(context, LocaleKeys.yourChild, 'your child');
+    switch (raw) {
+      case 'Dim the room, turn off background noise, and pause high-energy play.':
+        return AppLocale.tr(context, LocaleKeys.calmActionLowerStimDesc, raw);
+      case 'Choose something familiar without demands.':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.calmActionQuietActivityDesc,
+          raw,
+          namedArgs: <String, String>{'childName': safeChild},
+        );
+      case 'Your calm physical presence is the clearest safety signal.':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.calmActionStayCloseDesc,
+          raw,
+          namedArgs: <String, String>{'childName': safeChild},
+        );
+      default:
+        return raw;
+    }
+  }
+
+  String _localizedAvoidTitle(BuildContext context, String raw) {
+    if (raw == "Don't introduce a new demand right now") {
+      return AppLocale.tr(context, LocaleKeys.calmActionNoDemandTitle, raw);
+    }
+    return raw;
+  }
+
+  String _localizedAvoidSubtitle(
+    BuildContext context,
+    String raw,
+    String childName,
+  ) {
+    final String safeChild =
+        childName.trim().isNotEmpty && childName != 'your child'
+        ? childName.trim()
+        : AppLocale.tr(context, LocaleKeys.yourChild, 'your child');
+    if (raw ==
+        'Requests, transitions, and boundary debates can wait until your child has settled.') {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.calmActionNoDemandDesc,
+        raw,
+        namedArgs: <String, String>{'childName': safeChild},
+      );
+    }
+    return raw;
   }
 
   Widget _buildStepItem(String number, String title, String subtitle) {
@@ -296,14 +376,18 @@ class _CalmPlanScreenState extends State<CalmPlanScreen> {
             bgColor: orangeLightColor,
           ),
           16.spaceH,
-          state.avoidInstructionTitle.appText(
+          _localizedAvoidTitle(context, state.avoidInstructionTitle).appText(
             fontSize: 24,
             fraunces: true,
             textAlign: TextAlign.start,
             height: 1.2,
           ),
           12.spaceH,
-          state.avoidInstructionSubtitle.appText(
+          _localizedAvoidSubtitle(
+            context,
+            state.avoidInstructionSubtitle,
+            state.childName,
+          ).appText(
             fontSize: 14,
             color: greyColor,
             height: 1.5,

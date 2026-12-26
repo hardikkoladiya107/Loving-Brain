@@ -171,10 +171,13 @@ class CarePartnerCard extends StatelessWidget {
                         size: 14.sp,
                       ),
                       5.spaceW,
-                      statusText.appText(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: statusColor,
+                      Flexible(
+                        child: statusText.appText(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: statusColor,
+                          textAlign: TextAlign.start,
+                        ),
                       ),
                     ],
                   ),

@@ -233,25 +233,35 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                             padding: EdgeInsets.zero,
                             backgroundColor: Colors.transparent,
                             borderColor: greyColor.withValues(alpha: 0.3),
-                            widget: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.add,
-                                  color: greyColor14,
-                                  size: 20.sp,
-                                ),
-                                8.spaceW,
-                                AppLocale.tr(
-                                  context,
-                                  LocaleKeys.addAnotherItemBtn,
-                                  'Add another item',
-                                ).appText(
-                                  fontSize: 18,
-                                  color: greyColor14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ],
+                            widget: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 6.h,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.add,
+                                    color: greyColor14,
+                                    size: 20.sp,
+                                  ),
+                                  8.spaceW,
+                                  Flexible(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.addAnotherItemBtn,
+                                          'Add another item',
+                                        ).appText(
+                                          fontSize: 18,
+                                          color: greyColor14,
+                                          fontWeight: FontWeight.w500,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           24.spaceH,
@@ -272,14 +282,18 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                                       size: 20.sp,
                                     ),
                                     8.spaceW,
-                                    AppLocale.tr(
-                                      context,
-                                      LocaleKeys.whoCanSeeThisHeading,
-                                      'Who can see this',
-                                    ).appText(
-                                      fontSize: 14,
-                                      color: greyColor9,
-                                      fontWeight: FontWeight.w600,
+                                    Expanded(
+                                      child:
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.whoCanSeeThisHeading,
+                                            'Who can see this',
+                                          ).appText(
+                                            fontSize: 14,
+                                            color: greyColor9,
+                                            fontWeight: FontWeight.w600,
+                                            textAlign: TextAlign.start,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -447,7 +461,9 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
               textAlign: TextAlign.start,
             ),
             8.spaceH,
-            Row(
+            Wrap(
+              spacing: 8.w,
+              runSpacing: 8.h,
               children: [
                 ChoiceChip(
                   label: Text(
@@ -464,7 +480,6 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
                     setState(() => _selectedCategory = "Allergies");
                   },
                 ),
-                8.spaceW,
                 ChoiceChip(
                   label: Text(
                     AppLocale.tr(

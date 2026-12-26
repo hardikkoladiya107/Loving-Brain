@@ -320,7 +320,10 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
     final bool hasAudio =
         event.audioLocalPath != null && event.audioLocalPath!.isNotEmpty;
     final bool hasCustomText =
-        event.subtitle.isNotEmpty && event.subtitle != 'Voice note';
+        event.subtitle.isNotEmpty &&
+        event.subtitle != 'Voice note' &&
+        event.subtitle !=
+            AppLocale.tr(context, LocaleKeys.chipVoiceNote, 'Voice note');
 
     return GestureDetector(
       onTap: () => _openRelatedDetail(context, event),

@@ -778,14 +778,18 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            AppLocale.tr(
-              context,
-              LocaleKeys.amountTakenOptional,
-              'Amount taken (optional)',
-            ).appText(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-              color: darkBlue,
+            Expanded(
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.amountTakenOptional,
+                    'Amount taken (optional)',
+                  ).appText(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: darkBlue,
+                    textAlign: TextAlign.start,
+                  ),
             ),
             TextButton(
               onPressed: () => setState(() => _bottleAmountMl = null),

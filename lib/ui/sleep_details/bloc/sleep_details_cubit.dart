@@ -128,9 +128,15 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
       todayHealthLog: todayHealthLog,
     );
 
-    String calcTimeInSleep = '6h 52m';
-    String calcWakeUpTime = '07:12 AM';
-    String calcWentToBed = '08:00 PM';
+    String calcTimeInSleep = AppLocale.localizeDurationHoursMinutes(6, 52);
+    String calcWakeUpTime = AppLocale.formatDate(
+      DateTime(2000, 1, 1, 7, 12),
+      'hh:mm a',
+    );
+    String calcWentToBed = AppLocale.formatDate(
+      DateTime(2000, 1, 1, 20, 0),
+      'hh:mm a',
+    );
     String calcFellAsleepTime = AppLocale.trStatic(
       LocaleKeys.noneValue,
       'None',

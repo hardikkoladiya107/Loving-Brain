@@ -319,11 +319,85 @@ class EnrolledProgramModel {
            recordedModuleTitle ?? 'Module 2: Managing Evening Cortisol Surges';
 
   String get id => programId;
-  String get currentFocus => thisWeekFocus;
+  String get localizedTitle {
+    if (title.trim() == '6-Week Sleep Reset Journey') {
+      return AppLocale.trStatic(LocaleKeys.sleepReset6wTitleDefault, title);
+    }
+    return title;
+  }
+
+  String get currentFocus {
+    final String clean = thisWeekFocus.trim();
+    if (clean == 'Anchor bedtime 15m earlier' ||
+        clean == 'Anchor bedtime 15 minutes earlier') {
+      return AppLocale.trStatic(
+        LocaleKeys.enrolledAnchorBedtimeDefault,
+        thisWeekFocus,
+      );
+    }
+    return thisWeekFocus;
+  }
+
+  String get localizedFocusDescription {
+    final String clean = focusDescription.trim();
+    if (clean ==
+        'Start quiet bedtime cues at 7:15 PM and hold consistent for 4 nights.') {
+      return AppLocale.trStatic(
+        LocaleKeys.enrolledFocusDescDefault,
+        focusDescription,
+      );
+    }
+    if (clean ==
+        'One small bedtime focus for this program week. Session and module progress advance by program rules.') {
+      return AppLocale.trStatic(
+        LocaleKeys.enrolledProgramFocusWeekDesc,
+        focusDescription,
+      );
+    }
+    return focusDescription;
+  }
+
+  String get localizedRecordedModuleTitle {
+    final String clean = recordedModuleTitle.trim();
+    if (clean == 'Module 2: Managing Evening Cortisol Surges') {
+      return AppLocale.trStatic(
+        LocaleKeys.enrolledModule2Default,
+        recordedModuleTitle,
+      );
+    }
+    if (clean == 'Module 1: Settling the evening rhythm') {
+      return AppLocale.trStatic(
+        LocaleKeys.enrolledModule1Default,
+        recordedModuleTitle,
+      );
+    }
+    return recordedModuleTitle;
+  }
+
   String get guideName => mentorNote.contains(':')
       ? mentorNote.split(':').first.replaceAll('"', '').trim()
       : 'Priya S.';
-  String get recentQuote => mentorNote;
+
+  String get recentQuote {
+    final String clean = mentorNote.trim();
+    if (clean == 'Priya S.: "Great first week keep the nap timing steady."') {
+      return AppLocale.trStatic(
+        LocaleKeys.enrolledMentorNoteDefault,
+        mentorNote,
+      );
+    }
+    if (clean.endsWith(
+      '"Looking forward to walking through this week with you."',
+    )) {
+      return AppLocale.trStatic(
+        LocaleKeys.mentorLookingForwardQuote,
+        mentorNote,
+        namedArgs: <String, String>{'guideName': guideName},
+      );
+    }
+    return mentorNote;
+  }
+
   String get quoteAuthorAndTime => AppLocale.trStatic(
     LocaleKeys.enrolledQuoteAgoDefault,
     '$guideName · 2 days ago',

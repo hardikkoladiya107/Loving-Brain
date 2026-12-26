@@ -642,27 +642,57 @@ class MentorshipRepo {
       final String focus =
           (thisWeekFocus != null && thisWeekFocus.trim().isNotEmpty)
           ? thisWeekFocus.trim()
-          : 'Anchor bedtime 15 minutes earlier';
+          : AppLocale.trStatic(
+              LocaleKeys.enrolledAnchorBedtimeDefault,
+              'Anchor bedtime 15 minutes earlier',
+            );
       final String nextLabel = nextSessionDate != null
-          ? '${nextSessionDate.weekday == DateTime.thursday ? 'Thursday' : 'Next session'}, '
-                '${nextSessionDate.hour.toString().padLeft(2, '0')}:'
-                '${nextSessionDate.minute.toString().padLeft(2, '0')}'
+          ? AppLocale.trStatic(
+              LocaleKeys.nextSessionWeekdayTime,
+              'Thursday, 10:00',
+              namedArgs: <String, String>{
+                'weekday': nextSessionDate.weekday == DateTime.thursday
+                    ? AppLocale.trStatic(
+                        LocaleKeys.thursdayDayLabel,
+                        'Thursday',
+                      )
+                    : AppLocale.trStatic(
+                        LocaleKeys.nextSessionTitle,
+                        'Next session',
+                      ),
+                'time':
+                    '${nextSessionDate.hour.toString().padLeft(2, '0')}:'
+                    '${nextSessionDate.minute.toString().padLeft(2, '0')}',
+              },
+            )
           : '';
       final String note = guideName != null && guideName.trim().isNotEmpty
-          ? '$guideName: "Looking forward to walking through this week with you."'
+          ? AppLocale.trStatic(
+              LocaleKeys.mentorLookingForwardQuote,
+              '$guideName: "Looking forward to walking through this week with you."',
+              namedArgs: <String, String>{'guideName': guideName.trim()},
+            )
           : '';
 
       EnrolledProgramModel program = EnrolledProgramModel(
         programId: 'sleep_reset_6w',
-        title: '6-Week Sleep Reset Journey',
+        title: AppLocale.trStatic(
+          LocaleKeys.sleepReset6wTitleDefault,
+          '6-Week Sleep Reset Journey',
+        ),
         currentWeek: 1,
         totalWeeks: 6,
         thisWeekFocus: focus,
-        focusDescription:
-            'One small bedtime focus for this program week. Session and module progress advance by program rules.',
+        focusDescription: AppLocale.trStatic(
+          LocaleKeys.enrolledProgramFocusWeekDesc,
+          'One small bedtime focus for this program week. Session and module progress advance by program rules.',
+        ),
         nextSessionDate: nextLabel,
         mentorNote: note,
-        recordedModuleTitle: 'Module 1: Settling the evening rhythm',
+        recordedModuleTitle: AppLocale.trStatic(
+          LocaleKeys.enrolledModule1Default,
+          'Module 1: Settling the evening rhythm',
+        ),
         isModuleCompleted: false,
       );
 

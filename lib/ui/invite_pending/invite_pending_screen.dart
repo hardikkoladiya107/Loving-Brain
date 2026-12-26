@@ -261,14 +261,18 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                                           color: primaryColor,
                                         ),
                                         6.spaceW,
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys.copyInviteLinkBtn,
-                                          "Copy invite link",
-                                        ).appText(
-                                          fontSize: 13,
-                                          color: primaryColor,
-                                          fontWeight: FontWeight.w600,
+                                        Flexible(
+                                          child:
+                                              AppLocale.tr(
+                                                context,
+                                                LocaleKeys.copyInviteLinkBtn,
+                                                "Copy invite link",
+                                              ).appText(
+                                                fontSize: 13,
+                                                color: primaryColor,
+                                                fontWeight: FontWeight.w600,
+                                                textAlign: TextAlign.start,
+                                              ),
                                         ),
                                       ],
                                     ),

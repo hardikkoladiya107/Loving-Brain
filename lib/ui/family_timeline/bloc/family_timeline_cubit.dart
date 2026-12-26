@@ -5,6 +5,8 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/health_log_model.dart';
+import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
@@ -176,7 +178,7 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
             LocaleKeys.feedingUpdateEventType,
             'Feeding update',
           ),
-          'mood' =>
+          'mood' => MoodLogModel.localizeMood(
             (p.payload['childMood'] ??
                     p.payload['child_mood'] ??
                     AppLocale.trStatic(
@@ -184,12 +186,23 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
                       'Mood check-in',
                     ))
                 .toString(),
+          ),
           _ => AppLocale.trStatic(LocaleKeys.genericUpdateEventType, 'Update'),
         };
+        String? healthIssuesSubtitle;
+        if (pType == 'health' &&
+            p.payload['subtitle'] == null &&
+            p.payload['issues'] is List &&
+            (p.payload['issues'] as List<dynamic>).isNotEmpty) {
+          healthIssuesSubtitle = (p.payload['issues'] as List<dynamic>)
+              .map((dynamic e) => HealthLogModel.localizeIssue(e.toString()))
+              .join(', ');
+        }
         final String subtitle =
             (p.payload['note'] ??
                     p.payload['whatHappened'] ??
                     p.payload['subtitle'] ??
+                    healthIssuesSubtitle ??
                     AppLocale.trStatic(
                       LocaleKeys.savedOfflinePendingSyncNote,
                       'Saved offline (pending sync)',

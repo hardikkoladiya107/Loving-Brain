@@ -574,25 +574,35 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                     height: 50.h,
                     backgroundColor: const Color(0xFFE06547),
                     borderColor: const Color(0xFFE06547),
-                    widget: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Icon(
-                          Icons.ios_share_rounded,
-                          color: Colors.white,
-                          size: 18.sp,
-                        ),
-                        8.spaceW,
-                        AppLocale.tr(
-                          context,
-                          LocaleKeys.shareSummaryBtn,
-                          'Share summary',
-                        ).appText(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ],
+                    widget: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 6.h,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            Icons.ios_share_rounded,
+                            color: Colors.white,
+                            size: 18.sp,
+                          ),
+                          8.spaceW,
+                          Flexible(
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.shareSummaryBtn,
+                                  'Share summary',
+                                ).appText(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  textAlign: TextAlign.center,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                     onTap: () => _shareSummary(context, cubit),
                   ),

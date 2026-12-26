@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 
 class MoodLogModel {
   final String? id;
@@ -71,6 +72,49 @@ class MoodLogModel {
     final Map<String, dynamic> data =
         (doc.data() as Map<String, dynamic>?) ?? <String, dynamic>{};
     return MoodLogModel.fromMap(data, id: doc.id, ref: doc.reference);
+  }
+
+  /// Translates canonical child and parent mood labels into the active locale.
+  static String localizeMood(String raw) {
+    final String clean = raw.trim();
+    switch (clean.toLowerCase()) {
+      case 'very happy':
+        return AppLocale.trStatic(LocaleKeys.moodVeryHappy, 'Very happy');
+      case 'content':
+        return AppLocale.trStatic(LocaleKeys.moodContent, 'Content');
+      case 'neutral':
+        return AppLocale.trStatic(LocaleKeys.moodNeutral, 'Neutral');
+      case 'unsettled':
+        return AppLocale.trStatic(LocaleKeys.moodUnsettled, 'Unsettled');
+      case 'upset':
+        return AppLocale.trStatic(LocaleKeys.moodUpset, 'Upset');
+      case 'calm':
+        return AppLocale.trStatic(LocaleKeys.calm, 'Calm');
+      case 'tired':
+        return AppLocale.trStatic(LocaleKeys.parentStateTired, 'Tired');
+      case 'overwhelmed':
+        return AppLocale.trStatic(
+          LocaleKeys.parentStateOverwhelmed,
+          'Overwhelmed',
+        );
+      case 'okay':
+        return AppLocale.trStatic(LocaleKeys.parentStateOkay, 'Okay');
+      case 'high energy':
+      case 'high_energy':
+        return AppLocale.trStatic(
+          LocaleKeys.childStateHighEnergy,
+          'High Energy',
+        );
+      case 'fussy':
+        return AppLocale.trStatic(LocaleKeys.childStateFussy, 'Fussy');
+      case 'frustrated':
+        return AppLocale.trStatic(
+          LocaleKeys.parentStateFrustrated,
+          'Frustrated',
+        );
+      default:
+        return clean;
+    }
   }
 
   Map<String, dynamic> toMap() {

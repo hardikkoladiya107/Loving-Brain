@@ -611,109 +611,138 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                         child: Row(
                           children: <Widget>[
                             AppBackButton(onTap: _onBack),
-                            const Spacer(),
-                            if (state.isSynthesizingSpeech ||
-                                state.isSpeakingResponse) ...<Widget>[
-                              GestureDetector(
-                                onTap: () => context
-                                    .read<BrainyConversationCubit>()
-                                    .stopSpeaking(),
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 12.w,
-                                    vertical: 8.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: primaryColor,
-                                    borderRadius: BorderRadius.circular(20.r),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      Icon(
-                                        Icons.stop_rounded,
-                                        color: Colors.white,
-                                        size: 17.sp,
-                                      ),
-                                      4.spaceW,
-                                      (state.isSynthesizingSpeech
-                                              ? AppLocale.tr(
-                                                  context,
-                                                  LocaleKeys.preparingVoice,
-                                                  'Preparing voice...',
-                                                )
-                                              : AppLocale.tr(
-                                                  context,
-                                                  LocaleKeys.stopSpeaking,
-                                                  'Stop speaking',
-                                                ))
-                                          .appText(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              8.spaceW,
-                            ],
-                            GestureDetector(
-                              onTap: () => context
-                                  .read<BrainyConversationCubit>()
-                                  .toggleVoiceOutput(),
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12.w,
-                                  vertical: 8.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: state.voiceOutputEnabled
-                                      ? secondaryColor
-                                      : Colors.white,
-                                  borderRadius: BorderRadius.circular(20.r),
-                                  border: Border.all(
-                                    color: state.voiceOutputEnabled
-                                        ? secondaryColor
-                                        : const Color(0xFFE9E2DC),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                            8.spaceW,
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Wrap(
+                                  spacing: 8.w,
+                                  runSpacing: 6.h,
+                                  alignment: WrapAlignment.end,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: <Widget>[
-                                    Icon(
-                                      state.voiceOutputEnabled
-                                          ? Icons.volume_up_rounded
-                                          : Icons.volume_off_rounded,
-                                      color: state.voiceOutputEnabled
-                                          ? Colors.white
-                                          : greyColor6,
-                                      size: 17.sp,
-                                    ),
-                                    6.spaceW,
-                                    AppLocale.tr(
-                                      context,
-                                      LocaleKeys.voiceOnOffStatus,
-                                      'Voice: ${state.voiceOutputEnabled ? 'On' : 'Off'}',
-                                      namedArgs: <String, String>{
-                                        'status': state.voiceOutputEnabled
-                                            ? AppLocale.tr(
-                                                context,
-                                                LocaleKeys.voiceToggleOn,
-                                                'On',
-                                              )
-                                            : AppLocale.tr(
-                                                context,
-                                                LocaleKeys.voiceToggleOff,
-                                                'Off',
+                                    if (state.isSynthesizingSpeech ||
+                                        state.isSpeakingResponse)
+                                      GestureDetector(
+                                        onTap: () => context
+                                            .read<BrainyConversationCubit>()
+                                            .stopSpeaking(),
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 12.w,
+                                            vertical: 8.h,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: primaryColor,
+                                            borderRadius: BorderRadius.circular(
+                                              20.r,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              Icon(
+                                                Icons.stop_rounded,
+                                                color: Colors.white,
+                                                size: 17.sp,
                                               ),
-                                      },
-                                    ).appText(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: state.voiceOutputEnabled
-                                          ? Colors.white
-                                          : darkBlue,
+                                              4.spaceW,
+                                              Flexible(
+                                                child:
+                                                    (state.isSynthesizingSpeech
+                                                            ? AppLocale.tr(
+                                                                context,
+                                                                LocaleKeys
+                                                                    .preparingVoice,
+                                                                'Preparing voice...',
+                                                              )
+                                                            : AppLocale.tr(
+                                                                context,
+                                                                LocaleKeys
+                                                                    .stopSpeaking,
+                                                                'Stop speaking',
+                                                              ))
+                                                        .appText(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: Colors.white,
+                                                        ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    GestureDetector(
+                                      onTap: () => context
+                                          .read<BrainyConversationCubit>()
+                                          .toggleVoiceOutput(),
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 12.w,
+                                          vertical: 8.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: state.voiceOutputEnabled
+                                              ? secondaryColor
+                                              : Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            20.r,
+                                          ),
+                                          border: Border.all(
+                                            color: state.voiceOutputEnabled
+                                                ? secondaryColor
+                                                : const Color(0xFFE9E2DC),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: <Widget>[
+                                            Icon(
+                                              state.voiceOutputEnabled
+                                                  ? Icons.volume_up_rounded
+                                                  : Icons.volume_off_rounded,
+                                              color: state.voiceOutputEnabled
+                                                  ? Colors.white
+                                                  : greyColor6,
+                                              size: 17.sp,
+                                            ),
+                                            6.spaceW,
+                                            Flexible(
+                                              child:
+                                                  AppLocale.tr(
+                                                    context,
+                                                    LocaleKeys.voiceOnOffStatus,
+                                                    'Voice: ${state.voiceOutputEnabled ? 'On' : 'Off'}',
+                                                    namedArgs: <String, String>{
+                                                      'status':
+                                                          state
+                                                              .voiceOutputEnabled
+                                                          ? AppLocale.tr(
+                                                              context,
+                                                              LocaleKeys
+                                                                  .voiceToggleOn,
+                                                              'On',
+                                                            )
+                                                          : AppLocale.tr(
+                                                              context,
+                                                              LocaleKeys
+                                                                  .voiceToggleOff,
+                                                              'Off',
+                                                            ),
+                                                    },
+                                                  ).appText(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w700,
+                                                    color:
+                                                        state.voiceOutputEnabled
+                                                        ? Colors.white
+                                                        : darkBlue,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1608,9 +1637,13 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             20.spaceH,
             SizedBox(
               width: double.infinity,
-              height: 48.h,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 48.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 10.h,
+                  ),
                   backgroundColor: const Color(0xFFD32F2F),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
@@ -1631,6 +1664,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
+                      textAlign: TextAlign.center,
                     ),
                 onPressed: () async {
                   final Uri uri = Uri.parse(
@@ -1645,9 +1679,13 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             10.spaceH,
             SizedBox(
               width: double.infinity,
-              height: 44.h,
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 44.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 10.h,
+                  ),
                   side: const BorderSide(color: Color(0xFFD32F2F), width: 1.5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16.r),
@@ -1662,6 +1700,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFFD32F2F),
+                      textAlign: TextAlign.center,
                     ),
                 onPressed: () {
                   context.push(RoutePaths.helpSafety);
@@ -1691,9 +1730,13 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             20.spaceH,
             SizedBox(
               width: double.infinity,
-              height: 44.h,
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
+                  minimumSize: Size(double.infinity, 44.h),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 10.h,
+                  ),
                   side: const BorderSide(color: Color(0xFFB45309), width: 1.5),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16.r),
@@ -1708,6 +1751,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: const Color(0xFFB45309),
+                      textAlign: TextAlign.center,
                     ),
                 onPressed: () {
                   context.push(RoutePaths.helpSafety);

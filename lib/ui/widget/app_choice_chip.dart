@@ -94,13 +94,16 @@ class AppChoiceChip extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
               if (leading != null) ...<Widget>[leading!, 6.spaceW],
-              label.appText(
-                fontSize: effectiveFontSize,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected
-                    ? effectiveActiveColor
-                    : effectiveUnselectedText,
-                letterSpacing: 0.15,
+              Flexible(
+                child: label.appText(
+                  fontSize: effectiveFontSize,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  color: isSelected
+                      ? effectiveActiveColor
+                      : effectiveUnselectedText,
+                  letterSpacing: 0.15,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ],
           ),

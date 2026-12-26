@@ -198,6 +198,62 @@ class AppLocale {
     }
   }
 
+  /// Localizes canonical guide role titles using active locale keys.
+  static String localizeGuideTitleText(String guideId, String rawTitle) {
+    final String cleanTitle = rawTitle.trim();
+    if (guideId == 'expert_lactation_ananya' ||
+        cleanTitle == 'Certified Lactation & Newborn Feeding Specialist') {
+      return trStatic(LocaleKeys.specialistTitleAnanya, rawTitle);
+    }
+    if (guideId == 'expert_sleep_elena' ||
+        guideId == 'guide_elena_01' ||
+        cleanTitle == 'Pediatric Sleep & Routine Specialist') {
+      return trStatic(LocaleKeys.specialistTitleElena, rawTitle);
+    }
+    if (guideId == 'expert_coach_priya' ||
+        cleanTitle == 'Certified Parent Coach & Co-Regulation Mentor') {
+      return trStatic(LocaleKeys.specialistTitlePriya, rawTitle);
+    }
+    if (guideId == 'guide_marcus_02' ||
+        cleanTitle == 'Toddler Behaviour & Emotional Regulation Specialist') {
+      return trStatic(LocaleKeys.specialistTitleMarcus, rawTitle);
+    }
+    if (guideId == 'guide_priya_03' ||
+        cleanTitle == 'Family Rhythms & Co-Parenting Mentor') {
+      return trStatic(LocaleKeys.guideTitlePriyaCoParenting, rawTitle);
+    }
+    if (cleanTitle == 'Parenting Guide') {
+      return trStatic(LocaleKeys.parentingGuideRole, rawTitle);
+    }
+    return rawTitle;
+  }
+
+  /// Localizes canonical guide biography text using active locale keys.
+  static String localizeGuideBioText(String guideId, String rawBio) {
+    final String cleanBio = rawBio.trim();
+    if (guideId == 'expert_lactation_ananya') {
+      return trStatic(LocaleKeys.specialistBioAnanya, rawBio);
+    }
+    if (guideId == 'expert_sleep_elena') {
+      return trStatic(LocaleKeys.specialistBioElena, rawBio);
+    }
+    if (guideId == 'expert_coach_priya') {
+      return trStatic(LocaleKeys.specialistBioPriya, rawBio);
+    }
+    if (cleanBio.contains('chronic sleep fragmentation')) {
+      return trStatic(LocaleKeys.guideBioElenaDefault, rawBio);
+    }
+    if (guideId == 'guide_marcus_02' ||
+        cleanBio.contains('root triggers behind big emotional meltdowns')) {
+      return trStatic(LocaleKeys.specialistBioMarcus, rawBio);
+    }
+    if (guideId == 'guide_priya_03' ||
+        cleanBio.contains('unified rhythm alignment')) {
+      return trStatic(LocaleKeys.guideBioPriyaCoParenting, rawBio);
+    }
+    return rawBio;
+  }
+
   static String localizeRelationship(BuildContext context, String raw) {
     switch (raw.trim().toLowerCase()) {
       case 'mother':

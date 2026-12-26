@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,20 +15,40 @@ import 'package:loving_brain/core/today_home_assembler.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
+import 'package:loving_brain/model/mentorship_models.dart';
+import 'package:loving_brain/model/mood_log_model.dart';
+import 'package:loving_brain/model/timeline_event_model.dart';
+import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/mentorship_repo.dart';
+import 'package:loving_brain/ui/ask_expert/ask_expert_screen.dart';
+import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
 import 'package:loving_brain/ui/auth/register/register_screen.dart';
 import 'package:loving_brain/ui/auth/welcome/welcome_screen.dart';
 import 'package:loving_brain/ui/behaviour/behaviour_home_screen.dart';
+import 'package:loving_brain/ui/behaviour/behaviour_still_struggling_screen.dart';
 import 'package:loving_brain/ui/behaviour/bloc/behaviour_cubit.dart';
 import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
 import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
 import 'package:loving_brain/ui/calm_heads_up/bloc/calm_heads_up_cubit.dart';
 import 'package:loving_brain/ui/calm_heads_up/calm_heads_up_screen.dart';
+import 'package:loving_brain/ui/calm_plan/bloc/calm_plan_cubit.dart';
+import 'package:loving_brain/ui/calm_plan/calm_plan_screen.dart';
+import 'package:loving_brain/ui/child_essentials/allergies_screen.dart';
+import 'package:loving_brain/ui/child_essentials/bloc/child_essentials_cubit.dart';
+import 'package:loving_brain/ui/child_essentials/child_essentials_screen.dart';
+import 'package:loving_brain/ui/child_essentials/medications_screen.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/child_profile_v2/child_profile_screen.dart';
+import 'package:loving_brain/ui/enrolled_journey_home/bloc/enrolled_journey_home_cubit.dart';
+import 'package:loving_brain/ui/enrolled_journey_home/enrolled_journey_home_screen.dart';
 import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
 import 'package:loving_brain/ui/feeding/feeding_home_screen.dart';
+import 'package:loving_brain/ui/guide_list/bloc/guide_list_cubit.dart';
+import 'package:loving_brain/ui/guide_list/guide_list_screen.dart';
+import 'package:loving_brain/ui/guide_profile/bloc/guide_profile_cubit.dart';
+import 'package:loving_brain/ui/guide_profile/guide_profile_screen.dart';
 import 'package:loving_brain/ui/health/bloc/health_cubit.dart';
 import 'package:loving_brain/ui/health/health_home_screen.dart';
 import 'package:loving_brain/ui/invite_caregiver/bloc/invite_caregiver_cubit.dart';
@@ -41,22 +62,30 @@ import 'package:loving_brain/ui/journey/little_milestones_screen.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/parent_profile_screen.dart';
 import 'package:loving_brain/ui/parent_profile_v2/sheets/pilot_feedback_sheet.dart';
+import 'package:loving_brain/ui/privacy_data/bloc/privacy_data_cubit.dart';
+import 'package:loving_brain/ui/privacy_data/privacy_data_screen.dart';
 import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
 import 'package:loving_brain/ui/programs/programs_screen.dart';
 import 'package:loving_brain/ui/sleep_details/bloc/sleep_details_cubit.dart';
 import 'package:loving_brain/ui/sleep_details/sleep_details_screen.dart';
 import 'package:loving_brain/ui/sleep_forecast/bloc/sleep_forecast_cubit.dart';
+import 'package:loving_brain/ui/sleep_forecast/sleep_forecast_screen.dart';
+import 'package:loving_brain/ui/sleep_forecast/widgets/forecast_days_row.dart';
 import 'package:loving_brain/ui/sleep_low_confidence/bloc/sleep_low_confidence_cubit.dart';
 import 'package:loving_brain/ui/sleep_low_confidence/sleep_low_confidence_screen.dart';
 import 'package:loving_brain/ui/sleep_pattern/bloc/sleep_pattern_cubit.dart';
 import 'package:loving_brain/ui/sleep_pattern/sleep_pattern_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_state.dart';
+import 'package:loving_brain/ui/today_screen/widgets/action_grid.dart';
+import 'package:loving_brain/ui/today_screen/widgets/care_partner_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/doctor_intro_video_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/rest_together_card.dart';
 import 'package:loving_brain/ui/today_screen/widgets/vaccination_banner.dart';
 import 'package:loving_brain/ui/tonights_plan/bloc/tonights_plan_cubit.dart';
 import 'package:loving_brain/ui/tonights_plan/tonights_plan_screen.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_choice_chip.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, String> _readLocaleJson(String code) {
@@ -99,8 +128,10 @@ Future<Key> _pumpLocalizedWidget(
   required Widget child,
   bool includeScaffold = true,
   TodayCubit? todayCubitOverride,
+  Size viewportSize = const Size(390, 844),
+  double textScale = 1.0,
 }) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = viewportSize;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -148,6 +179,17 @@ Future<Key> _pumpLocalizedWidget(
           BlocProvider<SleepPatternCubit>(create: (_) => SleepPatternCubit()),
           BlocProvider<TonightsPlanCubit>(create: (_) => TonightsPlanCubit()),
           BlocProvider<CalmHeadsUpCubit>(create: (_) => CalmHeadsUpCubit()),
+          BlocProvider<CalmPlanCubit>(create: (_) => CalmPlanCubit()),
+          BlocProvider<GuideListCubit>(create: (_) => GuideListCubit()),
+          BlocProvider<GuideProfileCubit>(create: (_) => GuideProfileCubit()),
+          BlocProvider<EnrolledJourneyHomeCubit>(
+            create: (_) => EnrolledJourneyHomeCubit(),
+          ),
+          BlocProvider<AskExpertCubit>(create: (_) => AskExpertCubit()),
+          BlocProvider<ChildEssentialsCubit>(
+            create: (_) => ChildEssentialsCubit(),
+          ),
+          BlocProvider<PrivacyDataCubit>(create: (_) => PrivacyDataCubit()),
           BlocProvider<ProgramsCubit>(create: (_) => ProgramsCubit()),
           BlocProvider<JourneyCubit>(create: (_) => JourneyCubit()),
           BlocProvider<LittleMilestonesCubit>(
@@ -165,6 +207,14 @@ Future<Key> _pumpLocalizedWidget(
               localizationsDelegates: context.localizationDelegates,
               supportedLocales: context.supportedLocales,
               locale: context.locale,
+              builder: (BuildContext ctx, Widget? appChild) {
+                final Widget loadingChild = EasyLoading.init()(ctx, appChild);
+                final MediaQueryData mq = MediaQuery.of(ctx);
+                return MediaQuery(
+                  data: mq.copyWith(textScaler: TextScaler.linear(textScale)),
+                  child: loadingChild,
+                );
+              },
               home: KeyedSubtree(
                 key: hostKey,
                 child: includeScaffold
@@ -795,6 +845,425 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final String code in <String>['hi', 'ml', 'ta']) {
+    final Map<String, String> tr = _readLocaleJson(code);
+
+    testWidgets(
+      'Mood, Timeline, Weekday initials, Guide, CalmPlan, and SleepDetails localize cleanly in $code',
+      (WidgetTester tester) async {
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          child: const ForecastDaysRow(),
+        );
+
+        expect(find.text(tr[LocaleKeys.dayShortMon]!), findsOneWidget);
+        expect(find.text(tr[LocaleKeys.dayShortWed]!), findsOneWidget);
+        expect(find.text(tr[LocaleKeys.dayShortThu]!), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        expect(
+          MoodLogModel.localizeMood('Very happy'),
+          tr[LocaleKeys.moodVeryHappy],
+        );
+        expect(MoodLogModel.localizeMood('Calm'), tr[LocaleKeys.calm]);
+        expect(
+          MoodLogModel.localizeMood('high_energy'),
+          tr[LocaleKeys.childStateHighEnergy],
+        );
+
+        expect(
+          AppLocale.localizeGuideTitleText(
+            'guide_elena_01',
+            'Pediatric Sleep & Routine Specialist',
+          ),
+          tr[LocaleKeys.specialistTitleElena],
+        );
+        expect(
+          AppLocale.localizeGuideBioText(
+            'guide_elena_01',
+            MentorshipRepo.defaultGuides.first.bio,
+          ),
+          tr[LocaleKeys.guideBioElenaDefault],
+        );
+
+        final TimelineEventModel helpEvent = TimelineEventModel.fromMap(
+          <String, dynamic>{'type': 'help_flow', 'problem_type': 'wont_sleep'},
+        );
+        expect(helpEvent.title, tr[LocaleKeys.timelineCalmGuidance]);
+        expect(helpEvent.subtitle, tr[LocaleKeys.problemWontSleepTitle]);
+
+        final TimelineEventModel moodEvent = TimelineEventModel.fromMap(
+          <String, dynamic>{'type': 'mood_log', 'subtitle': 'Child: Unsettled'},
+        );
+        expect(moodEvent.title, tr[LocaleKeys.timelineMoodCheckIn]);
+        expect(
+          moodEvent.subtitle,
+          tr[LocaleKeys.childMoodPrefix]!.replaceAll(
+            '{mood}',
+            tr[LocaleKeys.moodUnsettled]!,
+          ),
+        );
+
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          includeScaffold: false,
+          child: const GuideListScreen(
+            supportArea: 'Sleep',
+            guides: MentorshipRepo.defaultGuides,
+          ),
+        );
+        expect(find.text(tr[LocaleKeys.specialistTitleElena]!), findsOneWidget);
+        expect(find.text(tr[LocaleKeys.languageSpanish]!), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          includeScaffold: false,
+          child: const CalmPlanScreen(),
+        );
+        expect(
+          find.text(tr[LocaleKeys.calmActionLowerStimTitle]!),
+          findsOneWidget,
+        );
+        expect(
+          find.text(tr[LocaleKeys.calmActionNoDemandTitle]!),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        final _StubGuideProfileCubit guideProfileCubit =
+            _StubGuideProfileCubit();
+        addTearDown(guideProfileCubit.close);
+        guideProfileCubit.changeProps(
+          isLoading: false,
+          guide: MentorshipRepo.defaultGuides.first,
+          updateGuide: true,
+        );
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          includeScaffold: false,
+          child: BlocProvider<GuideProfileCubit>.value(
+            value: guideProfileCubit,
+            child: const GuideProfileScreen(guideId: 'guide_elena_01'),
+          ),
+        );
+        expect(find.text(tr[LocaleKeys.guideBioElenaDefault]!), findsOneWidget);
+        expect(find.text(tr[LocaleKeys.languageSpanish]!), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        final _StubEnrolledJourneyHomeCubit enrolledCubit =
+            _StubEnrolledJourneyHomeCubit();
+        addTearDown(enrolledCubit.close);
+        enrolledCubit.changeProps(
+          isEnrolled: true,
+          program: const EnrolledProgramModel(
+            title: '6-Week Sleep Reset Journey',
+            currentWeek: 1,
+          ),
+        );
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          includeScaffold: false,
+          child: BlocProvider<EnrolledJourneyHomeCubit>.value(
+            value: enrolledCubit,
+            child: const EnrolledJourneyHomeScreen(),
+          ),
+        );
+        expect(
+          find.text(tr[LocaleKeys.sleepReset6wTitleDefault]!),
+          findsOneWidget,
+        );
+        expect(
+          find.text(tr[LocaleKeys.enrolledAnchorBedtimeDefault]!),
+          findsOneWidget,
+        );
+        expect(
+          find.text(tr[LocaleKeys.enrolledModule2Default]!),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          includeScaffold: false,
+          child: const SleepDetailsScreen(),
+        );
+        expect(find.text(tr[LocaleKeys.sleepDetailsTitle]!), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final String code in <String>['ml', 'ta']) {
+    final Map<String, String> tr = _readLocaleJson(code);
+
+    testWidgets(
+      'Narrow 360x780 viewport with textScaler 1.15 renders screens and wide buttons without overflow in $code',
+      (WidgetTester tester) async {
+        const Size narrowSize = Size(360, 780);
+
+        final List<({String label, Widget widget, bool includeScaffold})>
+        targets = <({String label, Widget widget, bool includeScaffold})>[
+          (
+            label: 'WelcomeScreen',
+            widget: const WelcomeScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'RegisterScreen',
+            widget: const RegisterScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'FeedingHomeScreen',
+            widget: const FeedingHomeScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'HealthHomeScreen',
+            widget: const HealthHomeScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'BehaviourHomeScreen',
+            widget: const BehaviourHomeScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'BehaviourStillStrugglingScreen',
+            widget: const BehaviourStillStrugglingScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'ProgramsScreen',
+            widget: const ProgramsScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'JourneyScreen',
+            widget: const JourneyScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'LittleMilestonesScreen',
+            widget: const LittleMilestonesScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'SleepForecastScreen',
+            widget: const SleepForecastScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'SleepLowConfidenceScreen',
+            widget: const SleepLowConfidenceScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'SleepPatternScreen',
+            widget: const SleepPatternScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'TonightsPlanScreen',
+            widget: const TonightsPlanScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'CalmHeadsUpScreen',
+            widget: const CalmHeadsUpScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'CalmPlanScreen',
+            widget: const CalmPlanScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'AskExpertScreen',
+            widget: const AskExpertScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'ChildEssentialsScreen',
+            widget: const ChildEssentialsScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'AllergiesScreen',
+            widget: const AllergiesScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'MedicationsScreen',
+            widget: const MedicationsScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'PrivacyDataScreen',
+            widget: const PrivacyDataScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'ParentProfileScreen',
+            widget: const ParentProfileScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'ChildProfileScreen',
+            widget: const ChildProfileScreen(),
+            includeScaffold: false,
+          ),
+          (
+            label: 'GuideListScreen',
+            widget: const GuideListScreen(
+              supportArea: 'Sleep',
+              guides: MentorshipRepo.defaultGuides,
+            ),
+            includeScaffold: false,
+          ),
+          (
+            label: 'ActionGrid + ForecastDaysRow + Controls',
+            widget: Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const ActionGrid(),
+                  16.spaceH,
+                  const ForecastDaysRow(),
+                  16.spaceH,
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: AppButton(
+                          title: tr[LocaleKeys.scanQrBtn],
+                          onTap: () {},
+                        ),
+                      ),
+                      8.spaceW,
+                      Expanded(
+                        child: AppButton(
+                          title: tr[LocaleKeys.activateCarePassBtn],
+                          onTap: () {},
+                        ),
+                      ),
+                    ],
+                  ),
+                  12.spaceH,
+                  AppButton(
+                    title: tr[LocaleKeys.pleaseAddOrSelectChildFirst],
+                    onTap: () {},
+                  ),
+                  12.spaceH,
+                  Wrap(
+                    spacing: 8.w,
+                    runSpacing: 8.h,
+                    children: <Widget>[
+                      AppChoiceChip(
+                        label: tr[LocaleKeys.tapOrHoldToRecordVoice]!,
+                        isSelected: true,
+                        onTap: () {},
+                      ),
+                      AppChoiceChip(
+                        label: tr[LocaleKeys.napMustEndAfterStart]!,
+                        isSelected: false,
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            includeScaffold: true,
+          ),
+        ];
+
+        for (final ({String label, Widget widget, bool includeScaffold}) target
+            in targets) {
+          await _pumpLocalizedWidget(
+            tester,
+            localeCode: code,
+            viewportSize: narrowSize,
+            textScale: 1.15,
+            includeScaffold: target.includeScaffold,
+            child: target.widget,
+          );
+          final Object? exception = tester.takeException();
+          expect(
+            exception,
+            isNull,
+            reason:
+                'Unexpected render/overflow exception on ${target.label} ($code, 360x780, 1.15x): $exception',
+          );
+        }
+
+        final BrainyHomeCubit brainyHomeCubit = BrainyHomeCubit();
+        addTearDown(brainyHomeCubit.close);
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          viewportSize: narrowSize,
+          textScale: 1.15,
+          includeScaffold: false,
+          child: BlocProvider<BrainyHomeCubit>.value(
+            value: brainyHomeCubit,
+            child: const BrainyHomeScreen(),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+
+        final TodayCubit partnerTodayCubit = TodayCubit();
+        addTearDown(partnerTodayCubit.close);
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          viewportSize: narrowSize,
+          textScale: 1.15,
+          todayCubitOverride: partnerTodayCubit,
+          child: Padding(
+            padding: EdgeInsets.all(16.w),
+            child: const CarePartnerCard(),
+          ),
+        );
+        partnerTodayCubit.changeProps(
+          carePartnerSnapshot: CarePartnerSnapshot(
+            carePass: CarePassModel(
+              familyId: 'fam1',
+              clinicPartnerId: 'c1',
+              status: CarePassStatus.active,
+              expiresAt: DateTime.now().add(const Duration(days: 60)),
+            ),
+            clinicPartner: const ClinicPartnerModel(
+              clinicPartnerId: 'c1',
+              name: 'Sunrise Pediatric & Child Care Specialty Clinic',
+              location: 'Kochi, Kerala',
+              doctorName: 'Dr. Meera Nair',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}
+
+class _StubGuideProfileCubit extends GuideProfileCubit {
+  @override
+  Future<void> init({String? guideId, String? supportArea}) async {}
+}
+
+class _StubEnrolledJourneyHomeCubit extends EnrolledJourneyHomeCubit {
+  @override
+  Future<void> init({String? childId}) async {}
 }
 
 class _StubInviteCaregiverCubit extends InviteCaregiverCubit {

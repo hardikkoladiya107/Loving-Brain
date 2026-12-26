@@ -365,12 +365,14 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
           ),
         ),
         alignment: Alignment.center,
-        child: label.appText(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          color: selected ? Colors.white : greyColor,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: label.appText(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: selected ? Colors.white : greyColor,
+            maxLines: 1,
+          ),
         ),
       ),
     );

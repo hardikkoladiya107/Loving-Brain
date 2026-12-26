@@ -191,7 +191,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
                         children: [
                           16.spaceH,
-                          program.title.appText(
+                          program.localizedTitle.appText(
                             fontSize: 32,
                             color: greyColor9,
                             fraunces: true,
@@ -248,7 +248,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                             iconData: Icons.play_arrow_rounded,
                             iconBgColor: const Color(0xFFFCE4EC),
                             iconColor: const Color(0xFFE91E63),
-                            title: program.recordedModuleTitle,
+                            title: program.localizedRecordedModuleTitle,
                             subtitle: AppLocale.tr(
                               context,
                               LocaleKeys.recordedModuleDuration,

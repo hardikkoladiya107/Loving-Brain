@@ -256,14 +256,18 @@ class _BehaviourStillStrugglingScreenState
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: <Widget>[
-                            AppLocale.tr(
-                              context,
-                              LocaleKeys.getUrgentHelpBtn,
-                              'Get urgent help',
-                            ).appText(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFFB54224),
+                            Expanded(
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.getUrgentHelpBtn,
+                                    'Get urgent help',
+                                  ).appText(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFFB54224),
+                                    textAlign: TextAlign.start,
+                                  ),
                             ),
                             Icon(
                               Icons.chevron_right_rounded,
@@ -290,14 +294,18 @@ class _BehaviourStillStrugglingScreenState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.backToBehaviourLink,
-                        'Back to Behaviour',
-                      ).appText(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF4F467A),
+                      Expanded(
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.backToBehaviourLink,
+                              'Back to Behaviour',
+                            ).appText(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF4F467A),
+                              textAlign: TextAlign.start,
+                            ),
                       ),
                       Icon(
                         Icons.chevron_right_rounded,

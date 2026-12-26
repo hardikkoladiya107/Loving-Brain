@@ -3527,5 +3527,19 @@
   "directInviteCardTitle": "Send a personal invite",
   "directInviteCardSubtitle": "Enter their phone number or email, choose their role, and pick what they can access.",
   "switchToEmailInviteAction": "Invite by email or phone instead",
-  "onlyPrimaryParentCanInvite": "Only the primary parent can invite caregivers for {childName}."
+  "onlyPrimaryParentCanInvite": "Only the primary parent can invite caregivers for {childName}.",
+  "dayShortMon": "M",
+  "dayShortTue": "T",
+  "dayShortWed": "W",
+  "dayShortThu": "T",
+  "dayShortFri": "F",
+  "dayShortSat": "S",
+  "dayShortSun": "S",
+  "guideBioElenaDefault": "Specializes in gentle, developmentally-attuned settling routines and helping families recover from chronic sleep fragmentation without harsh methods.",
+  "enrolledModule1Default": "Module 1: Settling the evening rhythm",
+  "enrolledProgramFocusWeekDesc": "One small bedtime focus for this program week. Session and module progress advance by program rules.",
+  "mentorLookingForwardQuote": "{guideName}: \"Looking forward to walking through this week with you.\"",
+  "thursdayDayLabel": "Thursday",
+  "nextSessionWeekdayTime": "{weekday}, {time}",
+  "harderWeekContextSummary": "Harder week context\n- Child/family: {childName}\n- Disruption: {reason}"
 }

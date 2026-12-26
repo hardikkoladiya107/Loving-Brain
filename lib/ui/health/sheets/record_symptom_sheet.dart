@@ -500,15 +500,20 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
-                    AppLocale.tr(
-                      context,
-                      LocaleKeys.temperatureLabel,
-                      'Temperature',
-                    ).appText(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: darkBlue,
+                    Expanded(
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.temperatureLabel,
+                            'Temperature',
+                          ).appText(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
+                    8.spaceW,
                     AppLocale.tr(
                       context,
                       LocaleKeys.optionalLabel,

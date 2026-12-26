@@ -502,6 +502,7 @@ class TodayLogRepo {
       }
 
       // Write to unified events timeline (parent mood stays strictly private)
+      final String localizedMood = MoodLogModel.localizeMood(log.childMood);
       await _childrenCollection
           .doc(childId)
           .collection('events')
@@ -514,8 +515,8 @@ class TodayLogRepo {
             ),
             'subtitle': AppLocale.trStatic(
               LocaleKeys.childMoodPrefix,
-              'Child: ${log.childMood}',
-              namedArgs: <String, String>{'mood': log.childMood},
+              'Child: $localizedMood',
+              namedArgs: <String, String>{'mood': localizedMood},
             ),
             'createdAt': FieldValue.serverTimestamp(),
             'userId': uid,

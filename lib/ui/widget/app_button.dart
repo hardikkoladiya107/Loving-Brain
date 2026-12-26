@@ -50,7 +50,7 @@ class AppButton extends StatelessWidget {
         onTap: isLoading ? null : onTap,
         child: Container(
           width: width ?? double.infinity,
-          height: height ?? 56,
+          constraints: BoxConstraints(minHeight: height ?? 56),
           decoration: BoxDecoration(
             color: backgroundColor,
             borderRadius: borderRadius ?? BorderRadius.circular(50),
@@ -69,13 +69,15 @@ class AppButton extends StatelessWidget {
                       Padding(
                         padding:
                             contentPadding ??
-                            const EdgeInsets.symmetric(horizontal: 16),
+                            EdgeInsets.symmetric(horizontal: 16, vertical: 6.h),
                         child: (title ?? "").appText(
                           color: textColor ?? Colors.white,
                           fontSize: fontSize ?? 16,
                           fontWeight: FontWeight.w700,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          height: 1.2,
                         ),
                       ),
                 ),

@@ -202,53 +202,62 @@ class _JourneyScreenState extends State<JourneyScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: <Widget>[
-                            GestureDetector(
-                              onTap: () async {
-                                await showChildSwitcherSheet(context);
-                                if (context.mounted) {
-                                  await cubit.refresh();
-                                }
-                              },
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 12.w,
-                                  vertical: 7.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(24.r),
-                                  border: Border.all(
-                                    color: const Color(0xFFF0E9E2),
+                            Flexible(
+                              child: GestureDetector(
+                                onTap: () async {
+                                  await showChildSwitcherSheet(context);
+                                  if (context.mounted) {
+                                    await cubit.refresh();
+                                  }
+                                },
+                                child: Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12.w,
+                                    vertical: 7.h,
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    CircleAvatar(
-                                      radius: 12.r,
-                                      backgroundColor: const Color(0xFFF6C65B),
-                                      child: Icon(
-                                        Icons.person,
-                                        size: 14.sp,
-                                        color: Colors.white,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(24.r),
+                                    border: Border.all(
+                                      color: const Color(0xFFF0E9E2),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      CircleAvatar(
+                                        radius: 12.r,
+                                        backgroundColor: const Color(
+                                          0xFFF6C65B,
+                                        ),
+                                        child: Icon(
+                                          Icons.person,
+                                          size: 14.sp,
+                                          color: Colors.white,
+                                        ),
                                       ),
-                                    ),
-                                    8.spaceW,
-                                    childName.appText(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: darkBlue,
-                                    ),
-                                    4.spaceW,
-                                    Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      size: 16.sp,
-                                      color: greyColor6,
-                                    ),
-                                  ],
+                                      8.spaceW,
+                                      Flexible(
+                                        child: childName.appText(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: darkBlue,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      4.spaceW,
+                                      Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        size: 16.sp,
+                                        color: greyColor6,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
+                            10.spaceW,
                             InkWell(
                               borderRadius: BorderRadius.circular(22.r),
                               onTap: () =>

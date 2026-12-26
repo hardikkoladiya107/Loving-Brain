@@ -9,7 +9,10 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
+import 'package:loving_brain/model/health_log_model.dart';
+import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
+import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/extra_methods.dart';
@@ -340,15 +343,18 @@ class OfflineSyncRepo {
               final List<dynamic> triggers =
                   (item.payload['triggers'] as List<dynamic>?) ?? <dynamic>[];
               final String triggersStr = triggers.isNotEmpty
-                  ? ' (${triggers.join(", ")})'
+                  ? ' (${triggers.map((dynamic t) => TantrumLogModel.localizeTrigger(t.toString())).join(", ")})'
                   : '';
               final String whatHelped =
                   (item.payload['whatHelped'] as String?)?.trim() ?? '';
-              final String helpedStr = whatHelped.isNotEmpty
+              final String localizedHelped = whatHelped.isNotEmpty
+                  ? TantrumLogModel.localizeWhatHelped(whatHelped)
+                  : '';
+              final String helpedStr = localizedHelped.isNotEmpty
                   ? AppLocale.trStatic(
                       LocaleKeys.offlineHelpedSuffix,
-                      ' • Helped: $whatHelped',
-                      namedArgs: <String, String>{'helped': whatHelped},
+                      ' • Helped: $localizedHelped',
+                      namedArgs: <String, String>{'helped': localizedHelped},
                     )
                   : '';
 
@@ -394,6 +400,11 @@ class OfflineSyncRepo {
 
               final List<dynamic> issues =
                   (item.payload['issues'] as List<dynamic>?) ?? <dynamic>[];
+              final String localizedIssues = issues
+                  .map(
+                    (dynamic e) => HealthLogModel.localizeIssue(e.toString()),
+                  )
+                  .join(', ');
               final String notes =
                   (item.payload['notes'] as String?)?.trim() ?? '';
               final String notesPart = notes.isNotEmpty ? ' • $notes' : '';
@@ -408,7 +419,7 @@ class OfflineSyncRepo {
                       LocaleKeys.healthUpdateSheetTitle,
                       'Health update',
                     ),
-                    'subtitle': '${issues.join(", ")}$notesPart',
+                    'subtitle': '$localizedIssues$notesPart',
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,
                     'childId': childId,
@@ -524,8 +535,11 @@ class OfflineSyncRepo {
                       .add(firestorePayload)
                       .timeout(const Duration(seconds: 6));
 
-              final String childMood =
+              final String rawChildMood =
                   (item.payload['childMood'] as String?) ?? 'Calm';
+              final String localizedChildMood = MoodLogModel.localizeMood(
+                rawChildMood,
+              );
 
               await childrenCollection
                   .doc(childId)
@@ -539,8 +553,8 @@ class OfflineSyncRepo {
                     ),
                     'subtitle': AppLocale.trStatic(
                       LocaleKeys.childColonMood,
-                      'Child: $childMood',
-                      namedArgs: <String, String>{'mood': childMood},
+                      'Child: $localizedChildMood',
+                      namedArgs: <String, String>{'mood': localizedChildMood},
                     ),
                     'createdAt': FieldValue.serverTimestamp(),
                     'userId': currentUid,

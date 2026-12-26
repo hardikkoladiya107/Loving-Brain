@@ -283,7 +283,7 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
         "How $firstName works",
         namedArgs: <String, String>{'name': firstName},
       ),
-      subtitle: guide.bio,
+      subtitle: AppLocale.localizeGuideBioText(guide.id, guide.bio),
       chipColor: primaryColor,
       chipBgColor: orangeLightColor,
     );
@@ -312,13 +312,11 @@ class _GuideProfileScreenState extends State<GuideProfileScreen> {
   String _localizedGuideTag(BuildContext context, String raw) {
     switch (raw.trim().toLowerCase()) {
       case 'english':
-        return AppLocale.tr(context, LocaleKeys.languageEnglish, raw);
       case 'malayalam':
-        return AppLocale.tr(context, LocaleKeys.languageMalayalam, raw);
       case 'hindi':
-        return AppLocale.tr(context, LocaleKeys.languageHindi, raw);
       case 'tamil':
-        return AppLocale.tr(context, LocaleKeys.languageTamil, raw);
+      case 'spanish':
+        return AppLocale.localizeLanguageName(context, raw);
       case 'sleep':
       case 'sleep & routine':
       case 'sleep guidance':

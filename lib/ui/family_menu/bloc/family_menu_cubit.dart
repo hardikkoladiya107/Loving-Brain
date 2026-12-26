@@ -337,8 +337,7 @@ class FamilyMenuCubit extends Cubit<FamilyMenuState> {
           (childId.isNotEmpty && contact.isNotEmpty
               ? preferences.getCaregiverPermissions('${childId}_$contact')
               : null);
-      final String savedPermRole =
-          savedPerms?['role']?.toString().trim() ?? '';
+      final String savedPermRole = savedPerms?['role']?.toString().trim() ?? '';
       final String resolvedRole = isPartnerOwner
           ? (partnerUser?.relationshipToChild?.trim().isNotEmpty == true
                 ? partnerUser!.relationshipToChild!.trim()

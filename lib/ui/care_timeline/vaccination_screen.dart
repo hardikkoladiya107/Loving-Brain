@@ -238,7 +238,10 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    item.displayName.appText(
+                                    AppLocale.localizeVaccineName(
+                                      item.doseId,
+                                      item.displayName,
+                                    ).appText(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                       color: darkBlue,
@@ -746,7 +749,15 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                   LocaleKeys.doseReceivedBulletSuffix,
                   ' · Dose received',
                 );
-          lines.add('• ${item.displayName} (${stage.displayLabel})$dtLabel');
+          final String localizedVaccine = AppLocale.localizeVaccineName(
+            item.doseId,
+            item.displayName,
+          );
+          final String localizedStage = AppLocale.localizeCareStageLabel(
+            stage.resolvedStageId,
+            stage.displayLabel,
+          );
+          lines.add('• $localizedVaccine ($localizedStage)$dtLabel');
         }
       }
     }
@@ -1053,18 +1064,26 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                             ),
                           ),
                           8.spaceW,
-                          childName.appText(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: darkBlue,
+                          Flexible(
+                            child: childName.appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                           if (ageSubtitle.isNotEmpty) ...<Widget>[
                             6.spaceW,
                             '|'.appText(fontSize: 13, color: greyColor4),
                             6.spaceW,
-                            ageSubtitle.appText(
-                              fontSize: 13,
-                              color: greyColor6,
+                            Flexible(
+                              child: ageSubtitle.appText(
+                                fontSize: 13,
+                                color: greyColor6,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ],
                           4.spaceW,

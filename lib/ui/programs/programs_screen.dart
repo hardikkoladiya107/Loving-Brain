@@ -542,35 +542,44 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
             ),
           ),
         ),
-        const Spacer(),
-        GestureDetector(
-          onTap: () => _showMyLearningSheet(snapshot),
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22.r),
-              border: Border.all(color: const Color(0xFFE7DFD7)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.auto_stories_outlined,
-                  size: 15.sp,
-                  color: secondaryColor,
-                ),
-                6.spaceW,
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.myLearningTitle,
-                  'My learning',
-                ).appText(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                ),
-              ],
+        8.spaceW,
+        Flexible(
+          child: GestureDetector(
+            onTap: () => _showMyLearningSheet(snapshot),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22.r),
+                border: Border.all(color: const Color(0xFFE7DFD7)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.auto_stories_outlined,
+                    size: 15.sp,
+                    color: secondaryColor,
+                  ),
+                  6.spaceW,
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.myLearningTitle,
+                            'My learning',
+                          ).appText(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: darkBlue,
+                            maxLines: 1,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

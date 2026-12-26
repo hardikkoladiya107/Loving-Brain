@@ -190,44 +190,49 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                                 6.spaceH,
                                 Row(
                                   children: <Widget>[
-                                    OutlinedButton.icon(
-                                      onPressed: () async {
-                                        final DateTime lastDate = now.add(
-                                          const Duration(days: 365),
-                                        );
-                                        final DateTime? picked =
-                                            await showDatePicker(
-                                              context: sbContext,
-                                              initialDate: clampPickerDate(
-                                                suggestedNextDate ??
-                                                    now.add(
-                                                      const Duration(days: 14),
-                                                    ),
-                                                now,
-                                                lastDate,
-                                              ),
-                                              firstDate: now,
-                                              lastDate: lastDate,
-                                            );
-                                        if (picked != null) {
-                                          setModalState(
-                                            () => suggestedNextDate = picked,
+                                    Flexible(
+                                      child: OutlinedButton.icon(
+                                        onPressed: () async {
+                                          final DateTime lastDate = now.add(
+                                            const Duration(days: 365),
                                           );
-                                        }
-                                      },
-                                      icon: const Icon(Icons.event_rounded),
-                                      label: Text(
-                                        suggestedNextDate != null
-                                            ? AppLocale.formatDate(
-                                                suggestedNextDate!,
-                                                'd MMM yyyy',
-                                                context: context,
-                                              )
-                                            : AppLocale.tr(
-                                                context,
-                                                LocaleKeys.addSuggestedDateBtn,
-                                                'Add suggested date',
-                                              ),
+                                          final DateTime? picked =
+                                              await showDatePicker(
+                                                context: sbContext,
+                                                initialDate: clampPickerDate(
+                                                  suggestedNextDate ??
+                                                      now.add(
+                                                        const Duration(
+                                                          days: 14,
+                                                        ),
+                                                      ),
+                                                  now,
+                                                  lastDate,
+                                                ),
+                                                firstDate: now,
+                                                lastDate: lastDate,
+                                              );
+                                          if (picked != null) {
+                                            setModalState(
+                                              () => suggestedNextDate = picked,
+                                            );
+                                          }
+                                        },
+                                        icon: const Icon(Icons.event_rounded),
+                                        label: Text(
+                                          suggestedNextDate != null
+                                              ? AppLocale.formatDate(
+                                                  suggestedNextDate!,
+                                                  'd MMM yyyy',
+                                                  context: context,
+                                                )
+                                              : AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys
+                                                      .addSuggestedDateBtn,
+                                                  'Add suggested date',
+                                                ),
+                                        ),
                                       ),
                                     ),
                                     if (suggestedNextDate != null)
@@ -446,25 +451,35 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
                     backgroundColor: Colors.white,
                     borderColor: const Color(0xFFE6DFD8),
                     textColor: darkBlue,
-                    widget: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: <Widget>[
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          color: const Color(0xFFD96443),
-                          size: 18.sp,
-                        ),
-                        8.spaceW,
-                        AppLocale.tr(
-                          context,
-                          LocaleKeys.addPastVisitBtn,
-                          'Add a past visit',
-                        ).appText(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: darkBlue,
-                        ),
-                      ],
+                    widget: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 6.h,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            color: const Color(0xFFD96443),
+                            size: 18.sp,
+                          ),
+                          8.spaceW,
+                          Flexible(
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.addPastVisitBtn,
+                                  'Add a past visit',
+                                ).appText(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: darkBlue,
+                                  textAlign: TextAlign.center,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
                     onTap: () => _openVisitEditor(context, cubit),
                   ),

@@ -56,15 +56,20 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  AppLocale.tr(
-                                    context,
-                                    LocaleKeys.addAllergyTitle,
-                                    'Add allergy',
-                                  ).appText(
-                                    fontSize: 20,
-                                    fraunces: true,
-                                    color: greyColor9,
+                                  Expanded(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.addAllergyTitle,
+                                          'Add allergy',
+                                        ).appText(
+                                          fontSize: 20,
+                                          fraunces: true,
+                                          color: greyColor9,
+                                          textAlign: TextAlign.start,
+                                        ),
                                   ),
+                                  8.spaceW,
                                   GestureDetector(
                                     onTap: () => Navigator.pop(dialogContext),
                                     child: Icon(
@@ -226,15 +231,20 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  AppLocale.tr(
-                                    context,
-                                    LocaleKeys.editAllergyTitle,
-                                    'Edit allergy',
-                                  ).appText(
-                                    fontSize: 20,
-                                    fraunces: true,
-                                    color: greyColor9,
+                                  Expanded(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.editAllergyTitle,
+                                          'Edit allergy',
+                                        ).appText(
+                                          fontSize: 20,
+                                          fraunces: true,
+                                          color: greyColor9,
+                                          textAlign: TextAlign.start,
+                                        ),
                                   ),
+                                  8.spaceW,
                                   GestureDetector(
                                     onTap: () => Navigator.pop(dialogContext),
                                     child: Icon(
@@ -708,25 +718,35 @@ class _AllergiesScreenState extends State<AllergiesScreen> {
                             padding: EdgeInsets.zero,
                             backgroundColor: Colors.transparent,
                             borderColor: greyColor.withValues(alpha: 0.3),
-                            widget: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.add,
-                                  color: greyColor14,
-                                  size: 20.sp,
-                                ),
-                                8.spaceW,
-                                AppLocale.tr(
-                                  context,
-                                  LocaleKeys.addAllergyTitle,
-                                  'Add allergy',
-                                ).appText(
-                                  fontSize: 16,
-                                  color: greyColor14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ],
+                            widget: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 6.h,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.add,
+                                    color: greyColor14,
+                                    size: 20.sp,
+                                  ),
+                                  8.spaceW,
+                                  Flexible(
+                                    child:
+                                        AppLocale.tr(
+                                          context,
+                                          LocaleKeys.addAllergyTitle,
+                                          'Add allergy',
+                                        ).appText(
+                                          fontSize: 16,
+                                          color: greyColor14,
+                                          fontWeight: FontWeight.w500,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           100.spaceH,

@@ -116,25 +116,35 @@ class VaccinationBanner extends StatelessWidget {
               ),
             ),
             8.spaceW,
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.vaccinationViewScheduleAction,
-                  'View schedule',
-                ).appText(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFA85F00),
-                ),
-                2.spaceW,
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18.sp,
-                  color: const Color(0xFFA85F00),
-                ),
-              ],
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 108.w),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Flexible(
+                    child:
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.vaccinationViewScheduleAction,
+                          'View schedule',
+                        ).appText(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFA85F00),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          height: 1.2,
+                        ),
+                  ),
+                  2.spaceW,
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18.sp,
+                    color: const Color(0xFFA85F00),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

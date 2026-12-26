@@ -3787,4 +3787,18 @@ abstract class LocaleKeys {
   static const directInviteCardSubtitle = 'directInviteCardSubtitle';
   static const switchToEmailInviteAction = 'switchToEmailInviteAction';
   static const onlyPrimaryParentCanInvite = 'onlyPrimaryParentCanInvite';
+  static const dayShortMon = 'dayShortMon';
+  static const dayShortTue = 'dayShortTue';
+  static const dayShortWed = 'dayShortWed';
+  static const dayShortThu = 'dayShortThu';
+  static const dayShortFri = 'dayShortFri';
+  static const dayShortSat = 'dayShortSat';
+  static const dayShortSun = 'dayShortSun';
+  static const guideBioElenaDefault = 'guideBioElenaDefault';
+  static const enrolledModule1Default = 'enrolledModule1Default';
+  static const enrolledProgramFocusWeekDesc = 'enrolledProgramFocusWeekDesc';
+  static const mentorLookingForwardQuote = 'mentorLookingForwardQuote';
+  static const thursdayDayLabel = 'thursdayDayLabel';
+  static const nextSessionWeekdayTime = 'nextSessionWeekdayTime';
+  static const harderWeekContextSummary = 'harderWeekContextSummary';
 }

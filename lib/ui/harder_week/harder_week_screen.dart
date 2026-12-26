@@ -327,15 +327,31 @@ class _HarderWeekScreenState extends State<HarderWeekScreen> {
                   final String prompt = cubit.buildBrainyDisruptionPrompt();
                   final String reason =
                       cubit.state.insights?.harderExplanation ??
-                      'Travel or illness disrupted our usual routine';
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.travelIllnessDisruptedDefault,
+                        'Travel or illness disrupted our usual routine',
+                      );
                   final String name =
-                      cubit.state.child?.childName ?? 'our family';
+                      cubit.state.child?.childName ??
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.ourFamilyLabel,
+                        'our family',
+                      );
                   context.push(
                     RoutePaths.brainyConversation,
                     extra: BrainyEntryContext.fromHarderWeek(
                       prompt: prompt,
-                      attachedSummary:
-                          'Harder week context\n- Child/family: $name\n- Disruption: $reason',
+                      attachedSummary: AppLocale.tr(
+                        context,
+                        LocaleKeys.harderWeekContextSummary,
+                        'Harder week context\n- Child/family: $name\n- Disruption: $reason',
+                        namedArgs: <String, String>{
+                          'childName': name,
+                          'reason': reason,
+                        },
+                      ),
                     ),
                   );
                 },

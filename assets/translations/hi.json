@@ -3527,5 +3527,19 @@
   "directInviteCardTitle": "व्यक्तिगत निमंत्रण भेजें",
   "directInviteCardSubtitle": "उनका फ़ोन नंबर या ईमेल दर्ज करें, रिश्ता चुनें, और तय करें कि वे क्या देख सकते हैं।",
   "switchToEmailInviteAction": "इसके बजाय ईमेल या फ़ोन से आमंत्रित करें",
-  "onlyPrimaryParentCanInvite": "केवल प्राथमिक अभिभावक ही {childName} के लिए देखभाल करने वालों को आमंत्रित कर सकते हैं।"
+  "onlyPrimaryParentCanInvite": "केवल प्राथमिक अभिभावक ही {childName} के लिए देखभाल करने वालों को आमंत्रित कर सकते हैं।",
+  "dayShortMon": "सो",
+  "dayShortTue": "मं",
+  "dayShortWed": "बु",
+  "dayShortThu": "गु",
+  "dayShortFri": "शु",
+  "dayShortSat": "श",
+  "dayShortSun": "र",
+  "guideBioElenaDefault": "कोमल, उम्र के अनुरूप सोने की आदतों और बिना किसी कठोर तरीके के परिवारों को बार-बार नींद टूटने से उबरने में मदद करने की विशेषज्ञ।",
+  "enrolledModule1Default": "मॉड्यूल 1: शाम की लय को शांत करना",
+  "enrolledProgramFocusWeekDesc": "इस कार्यक्रम सप्ताह के लिए सोने के समय का एक छोटा सा लक्ष्य। सत्र और मॉड्यूल की प्रगति कार्यक्रम के नियमों के अनुसार आगे बढ़ती है।",
+  "mentorLookingForwardQuote": "{guideName}: \"इस सप्ताह आपके साथ काम करने की प्रतीक्षा कर रही हूँ।\"",
+  "thursdayDayLabel": "गुरुवार",
+  "nextSessionWeekdayTime": "{weekday}, {time}",
+  "harderWeekContextSummary": "कठिन सप्ताह का संदर्भ\n- बच्चा/परिवार: {childName}\n- व्यवधान: {reason}"
 }
