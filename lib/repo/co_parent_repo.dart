@@ -128,7 +128,7 @@ class CoParentRepo {
           error: Exception(
             AppLocale.trStatic(
               LocaleKeys.partnerCodeServiceUnavailableError,
-              'Partner code service is temporarily unavailable. Check your connection and try again, or invite by email below.',
+              'Partner code service is temporarily unavailable. Check your connection and try again, or invite by email or phone.',
             ),
           ),
         );
@@ -220,6 +220,7 @@ class CoParentRepo {
             'invitationId': data['invitationId']?.toString() ?? '',
             'inviteCode': data['inviteCode']?.toString() ?? '',
             'role': data['role']?.toString() ?? role.trim(),
+            'permissions': data['permissions'],
             'expiresAt': data['expiresAt']?.toString() ?? '',
             'reused': data['reused'] == true,
           },

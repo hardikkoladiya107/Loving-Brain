@@ -6,6 +6,9 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/invite_caregiver/invite_caregiver_screen.dart';
+import 'package:loving_brain/ui/invite_caregiver/sheets/enter_partner_code_dialog.dart';
+import 'package:loving_brain/ui/invite_caregiver/sheets/invite_method_chooser_sheet.dart';
 import 'package:loving_brain/ui/widget/action_consent_screen.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 
@@ -88,12 +91,53 @@ class _FamilySharingConsentScreenState
             LocaleKeys.continueBtn,
             'Continue',
           ),
-          onPrimaryAction: () {
+          onPrimaryAction: () async {
             context.read<FamilySharingConsentCubit>().grantConsent();
             if (widget.returnResultOnContinue) {
-              Navigator.of(context).pop(true);
-            } else {
-              context.pushReplacement(RoutePaths.inviteCaregiver);
+              final GoRouter? router = GoRouter.maybeOf(context);
+              if (router != null) {
+                router.pop(true);
+              } else {
+                Navigator.of(context).pop(true);
+              }
+              return;
+            }
+            final InviteMethodSelection? choice =
+                await showInviteMethodChooserSheet(context);
+            if (!context.mounted || choice == null) {
+              return;
+            }
+            final GoRouter? router = GoRouter.maybeOf(context);
+            switch (choice) {
+              case InviteMethodSelection.code:
+                if (router != null) {
+                  router.pushReplacement(RoutePaths.inviteCaregiverCode);
+                } else {
+                  await Navigator.of(context).pushReplacement<void, void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const InviteCaregiverScreen(
+                        mode: InviteCaregiverMode.code,
+                      ),
+                    ),
+                  );
+                }
+              case InviteMethodSelection.direct:
+                if (router != null) {
+                  router.pushReplacement(RoutePaths.inviteCaregiverDirect);
+                } else {
+                  await Navigator.of(context).pushReplacement<void, void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const InviteCaregiverScreen(
+                        mode: InviteCaregiverMode.direct,
+                      ),
+                    ),
+                  );
+                }
+              case InviteMethodSelection.enterPartnerCode:
+                await showEnterPartnerCodeDialog(
+                  context,
+                  replaceCurrentRoute: true,
+                );
             }
           },
           secondaryButtonText: AppLocale.tr(

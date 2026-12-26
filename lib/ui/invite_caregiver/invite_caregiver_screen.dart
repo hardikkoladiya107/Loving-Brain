@@ -14,6 +14,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/invite_pending/invite_pending_screen.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_check_tile.dart';
@@ -258,15 +259,27 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
               ),
               type: SnackBarType.SUCCESS,
             );
-            context.pushReplacement(
-              RoutePaths.invitePending,
-              extra: <String, dynamic>{
-                'invitationId': state.createdInvitationId,
-                'recipientEmail': state.email.trim(),
-                'role': state.selectedRole,
-                'childName': state.childName,
-              },
-            );
+            final GoRouter? router = GoRouter.maybeOf(context);
+            final Map<String, dynamic> extra = <String, dynamic>{
+              'invitationId': state.createdInvitationId,
+              'recipientEmail': state.email.trim(),
+              'role': state.selectedRole,
+              'childName': state.childName,
+            };
+            if (router != null) {
+              router.pushReplacement(RoutePaths.invitePending, extra: extra);
+            } else {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute<void>(
+                  builder: (_) => InvitePendingScreen(
+                    invitationId: state.createdInvitationId,
+                    recipientEmail: state.email.trim(),
+                    role: state.selectedRole,
+                    childName: state.childName,
+                  ),
+                ),
+              );
+            }
           },
           error: (Exception error) {
             EasyLoading.dismiss();
@@ -446,65 +459,90 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
             height: 1.4,
           ),
           18.spaceH,
-          AppLocale.tr(
-            context,
-            LocaleKeys.phoneOrEmailLabel,
-            'Phone number or email',
-          ).appText(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: darkBlue,
-            textAlign: TextAlign.start,
-          ),
-          8.spaceH,
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFCF9F6),
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: state.emailError.isNotEmpty
-                    ? redColor
-                    : const Color(0xFFE6DFD8),
-              ),
-            ),
-            child: TextField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              onChanged: cubit.updateEmailOrPhone,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: AppLocale.tr(
-                  context,
-                  LocaleKeys.enterPhoneOrEmailHint,
-                  'Enter phone number or email',
-                ),
-              ),
-            ),
-          ),
-          if (state.emailError.isNotEmpty) ...<Widget>[
-            6.spaceH,
-            state.emailError.appText(
-              fontSize: 12,
-              color: redColor,
-              textAlign: TextAlign.start,
-            ),
+          if (!state.isPrimaryParent) ...<Widget>[
+            _buildNonPrimaryBanner(context, state),
+            18.spaceH,
           ],
+          IgnorePointer(
+            ignoring: !state.isPrimaryParent,
+            child: Opacity(
+              opacity: state.isPrimaryParent ? 1.0 : 0.55,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.phoneOrEmailLabel,
+                    'Phone number or email',
+                  ).appText(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: darkBlue,
+                    textAlign: TextAlign.start,
+                  ),
+                  8.spaceH,
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 14.w,
+                      vertical: 4.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFCF9F6),
+                      borderRadius: BorderRadius.circular(16.r),
+                      border: Border.all(
+                        color: state.emailError.isNotEmpty
+                            ? redColor
+                            : const Color(0xFFE6DFD8),
+                      ),
+                    ),
+                    child: TextField(
+                      controller: _emailController,
+                      enabled: state.isPrimaryParent,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      onChanged: cubit.updateEmailOrPhone,
+                      onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        hintText: AppLocale.tr(
+                          context,
+                          LocaleKeys.enterPhoneOrEmailHint,
+                          'Enter phone number or email',
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (state.emailError.isNotEmpty) ...<Widget>[
+                    6.spaceH,
+                    state.emailError.appText(
+                      fontSize: 12,
+                      color: redColor,
+                      textAlign: TextAlign.start,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
           18.spaceH,
           _buildRoleAndPermissionsContent(
             context,
             cubit,
             state,
-            enabled: true,
+            enabled: state.isPrimaryParent,
             showPermissionsHeading: true,
           ),
           16.spaceH,
           AppButton(
             padding: EdgeInsets.zero,
             height: 50.h,
-            backgroundColor: const Color(0xFF4F467A),
-            borderColor: const Color(0xFF4F467A),
+            backgroundColor: state.isPrimaryParent
+                ? const Color(0xFF4F467A)
+                : const Color(0xFF4F467A).withValues(alpha: 0.38),
+            borderColor: state.isPrimaryParent
+                ? const Color(0xFF4F467A)
+                : Colors.transparent,
             title: state.isSending
                 ? AppLocale.tr(context, LocaleKeys.sendingAction, 'Sending...')
                 : AppLocale.tr(
@@ -512,7 +550,9 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                     LocaleKeys.sendInviteAction,
                     'Send invite',
                   ),
-            onTap: state.isSending ? () {} : cubit.sendInvite,
+            onTap: (!state.isPrimaryParent || state.isSending)
+                ? () {}
+                : cubit.sendInvite,
           ),
         ],
       ),
@@ -740,45 +780,7 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
           ),
           16.spaceH,
           if (!state.isPrimaryParent)
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(14.w),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF9F7FE),
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: const Color(0xFFE4E0F4)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 18.sp,
-                    color: secondaryColor,
-                  ),
-                  10.spaceW,
-                  Expanded(
-                    child:
-                        (state.codeError.trim().isNotEmpty
-                                ? state.codeError.trim()
-                                : AppLocale.tr(
-                                    context,
-                                    LocaleKeys.onlyPrimaryParentCanShareCode,
-                                    'Only the primary parent can share an invite code for ${state.childName}.',
-                                    namedArgs: <String, String>{
-                                      'childName': state.childName,
-                                    },
-                                  ))
-                            .appText(
-                              fontSize: 13,
-                              color: greyColor,
-                              textAlign: TextAlign.start,
-                              height: 1.4,
-                            ),
-                  ),
-                ],
-              ),
-            )
+            _buildNonPrimaryBanner(context, state)
           else
             CustomPaint(
               painter: _DashedRRectPainter(
@@ -1036,6 +1038,51 @@ class _InviteCaregiverScreenState extends State<InviteCaregiverScreen> {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNonPrimaryBanner(
+    BuildContext context,
+    InviteCaregiverState state,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(14.w),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9F7FE),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: const Color(0xFFE4E0F4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(
+            Icons.info_outline_rounded,
+            size: 18.sp,
+            color: secondaryColor,
+          ),
+          10.spaceW,
+          Expanded(
+            child:
+                (state.codeError.trim().isNotEmpty
+                        ? state.codeError.trim()
+                        : AppLocale.tr(
+                            context,
+                            LocaleKeys.onlyPrimaryParentCanShareCode,
+                            'Only the primary parent can share an invite code for ${state.childName}.',
+                            namedArgs: <String, String>{
+                              'childName': state.childName,
+                            },
+                          ))
+                    .appText(
+                      fontSize: 13,
+                      color: greyColor,
+                      textAlign: TextAlign.start,
+                      height: 1.4,
+                    ),
           ),
         ],
       ),

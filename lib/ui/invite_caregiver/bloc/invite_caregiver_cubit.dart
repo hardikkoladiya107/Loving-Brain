@@ -28,12 +28,16 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   bool _loadingCodeInFlight = false;
   bool _pendingCodeSync = false;
   bool _pendingForceNew = false;
+  bool _syncCodeOnPermissionChange = true;
+  int _userEditGeneration = 0;
   Future<String>? _inFlightCodeFuture;
 
   void reset() {
     _loadingCodeInFlight = false;
     _pendingCodeSync = false;
     _pendingForceNew = false;
+    _syncCodeOnPermissionChange = true;
+    _userEditGeneration++;
     _inFlightCodeFuture = null;
     if (isClosed) {
       return;
@@ -191,7 +195,119 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     return ownerUid.isEmpty || ownerUid == currentUid;
   }
 
+  String _canonicalRoleName(String? rawRole) {
+    switch ((rawRole ?? '').trim().toLowerCase()) {
+      case 'partner':
+      case 'co-parent':
+        return 'Partner';
+      case 'parent':
+        return 'Parent';
+      case 'grandparent':
+        return 'Grandparent';
+      case 'nanny':
+      case 'babysitter':
+        return 'Nanny';
+      case 'other':
+        return 'Other';
+      default:
+        return 'Partner';
+    }
+  }
+
+  Future<bool> _hydrateExistingShareCodeFromFirestore({
+    required String childId,
+    required String uid,
+    required int startGeneration,
+  }) async {
+    if (Firebase.apps.isEmpty || childId.isEmpty || uid.isEmpty) {
+      return false;
+    }
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snap = await FirebaseFirestore
+          .instance
+          .collection('co-parent-invitation')
+          .where('from_uid', isEqualTo: uid)
+          .where('status', isEqualTo: 'REQUESTED')
+          .get();
+
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in snap.docs) {
+        final Map<String, dynamic> data = doc.data();
+        if (data['invite_mode']?.toString() != 'share_code') {
+          continue;
+        }
+        final String code = data['invite_code']?.toString().trim() ?? '';
+        if (code.isEmpty) {
+          continue;
+        }
+        final List<String> docChildIds = data['child_ids'] is List
+            ? (data['child_ids'] as List<dynamic>)
+                  .map((dynamic e) => e.toString().trim())
+                  .where((String s) => s.isNotEmpty)
+                  .toList()
+            : <String>[];
+        final bool matchesChild =
+            docChildIds.contains(childId) ||
+            (docChildIds.isEmpty &&
+                (data['children']?.toString().contains(childId) ?? false));
+        if (!matchesChild) {
+          continue;
+        }
+        final String status = data['status']?.toString() ?? '';
+        final String expiresAtRaw = data['expires_at']?.toString() ?? '';
+        if (CoParentInvitationHelpers.isInvitationClosed(
+          status: status,
+          expiresAt: expiresAtRaw,
+        )) {
+          continue;
+        }
+        if (isClosed || _userEditGeneration != startGeneration) {
+          return true;
+        }
+
+        final String savedRole = _canonicalRoleName(data['role']?.toString());
+        final dynamic rawPerms = data['permissions'];
+        final CaregiverPermissionsModel resolvedPerms = rawPerms is Map
+            ? CaregiverPermissionsModel.fromMap(
+                Map<String, dynamic>.from(rawPerms),
+              )
+            : CaregiverPermissionsModel.defaultForRole(
+                email: '',
+                role: savedRole,
+              );
+
+        changeProps(
+          selectedRole: savedRole,
+          partnerInviteCode: code,
+          createdInvitationId: doc.id,
+          codeError: '',
+          isLoadingCode: false,
+          allowSleep: resolvedPerms.canViewSleep,
+          allowFeeding: resolvedPerms.canViewFeeding,
+          allowBehaviour: resolvedPerms.canViewBehaviour,
+          allowHealth: resolvedPerms.canViewHealthNotes,
+          allowVaccination: resolvedPerms.canViewVaccination,
+          allowPlans: resolvedPerms.canViewPlans,
+          allowChildEssentials: resolvedPerms.canViewChildEssentials,
+          allowFamilyNotes: resolvedPerms.canViewFamilyNotes,
+        );
+
+        final DateTime? expiresAt = DateTime.tryParse(expiresAtRaw);
+        final bool needsExpiryRefresh =
+            expiresAt == null ||
+            expiresAt.difference(DateTime.now()) <= const Duration(hours: 24);
+        if (needsExpiryRefresh) {
+          await loadOrCreatePartnerCode(silentSync: true);
+        }
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   void init({bool loadPartnerCode = true}) {
+    _syncCodeOnPermissionChange = loadPartnerCode;
+    final int initGeneration = ++_userEditGeneration;
     final UserModel? user = preferences.getUserModel();
     final ChildModel? cachedChild = preferences.getChildModel();
     final String cName = _resolveChildName(child: cachedChild, user: user);
@@ -222,7 +338,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       allowChildEssentials: partnerDefaults.canViewChildEssentials,
       allowFamilyNotes: partnerDefaults.canViewFamilyNotes,
       isSending: false,
-      isLoadingCode: false,
+      isLoadingCode: loadPartnerCode && isPrimary && Firebase.apps.isNotEmpty,
       isJoiningWithCode: false,
       sendStatus: const ApiResultStatus.initial(),
     );
@@ -234,6 +350,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
           user: user,
           cachedIsPrimary: isPrimary,
           loadPartnerCode: loadPartnerCode,
+          initGeneration: initGeneration,
         ),
       );
     }
@@ -244,6 +361,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
     required UserModel? user,
     required bool cachedIsPrimary,
     required bool loadPartnerCode,
+    required int initGeneration,
   }) async {
     final ChildModel? hydratedChild = await _hydrateChildIfNeeded(
       child: cachedChild,
@@ -264,6 +382,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       changeProps(
         childName: hydratedName,
         isPrimaryParent: isPrimary,
+        isLoadingCode: isPrimary ? state.isLoadingCode : false,
         codeError: !isPrimary
             ? AppLocale.trStatic(
                 LocaleKeys.onlyPrimaryParentCanShareCode,
@@ -274,7 +393,22 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       );
     }
     if (loadPartnerCode && isPrimary) {
-      await loadOrCreatePartnerCode();
+      final String resolvedChildId = _resolveActiveChildId(
+        child: hydratedChild ?? cachedChild,
+        user: user,
+      );
+      final String resolvedUid = _resolveCurrentUid(user);
+      final bool hydratedExisting =
+          await _hydrateExistingShareCodeFromFirestore(
+            childId: resolvedChildId,
+            uid: resolvedUid,
+            startGeneration: initGeneration,
+          );
+      if (!hydratedExisting && !isClosed) {
+        await loadOrCreatePartnerCode();
+      }
+    } else if (state.isLoadingCode) {
+      changeProps(isLoadingCode: false);
     }
   }
 
@@ -487,6 +621,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   }
 
   void selectRole(String role) {
+    _userEditGeneration++;
     final CaregiverPermissionsModel defaults =
         CaregiverPermissionsModel.defaultForRole(email: '', role: role);
     changeProps(
@@ -500,7 +635,8 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       allowChildEssentials: defaults.canViewChildEssentials,
       allowFamilyNotes: defaults.canViewFamilyNotes,
     );
-    if (state.partnerInviteCode.trim().isNotEmpty &&
+    if (_syncCodeOnPermissionChange &&
+        state.partnerInviteCode.trim().isNotEmpty &&
         state.isPrimaryParent &&
         Firebase.apps.isNotEmpty) {
       unawaited(loadOrCreatePartnerCode(silentSync: true));
@@ -508,6 +644,7 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
   }
 
   void togglePermission(String key) {
+    _userEditGeneration++;
     switch (key) {
       case 'sleep':
         changeProps(allowSleep: !state.allowSleep);
@@ -526,7 +663,8 @@ class InviteCaregiverCubit extends Cubit<InviteCaregiverState> {
       case 'notes':
         changeProps(allowFamilyNotes: !state.allowFamilyNotes);
     }
-    if (state.partnerInviteCode.trim().isNotEmpty &&
+    if (_syncCodeOnPermissionChange &&
+        state.partnerInviteCode.trim().isNotEmpty &&
         state.isPrimaryParent &&
         Firebase.apps.isNotEmpty) {
       unawaited(loadOrCreatePartnerCode(silentSync: true));

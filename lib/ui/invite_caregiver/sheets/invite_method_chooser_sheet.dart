@@ -41,6 +41,7 @@ Future<void> openInviteCaregiverFlow(
     }
   }
 
+  FocusManager.instance.primaryFocus?.unfocus();
   final InviteMethodSelection? choice = await showInviteMethodChooserSheet(
     context,
     showEnterPartnerCodeLink: showEnterPartnerCodeLink,
