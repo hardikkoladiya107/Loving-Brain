@@ -3526,5 +3526,6 @@
   "codePermissionsSubtitle": "Choose their relationship and customize exactly what this 6-character code shares once accepted.",
   "directInviteCardTitle": "Send a personal invite",
   "directInviteCardSubtitle": "Enter their phone number or email, choose their role, and pick what they can access.",
-  "switchToEmailInviteAction": "Invite by email or phone instead"
+  "switchToEmailInviteAction": "Invite by email or phone instead",
+  "onlyPrimaryParentCanInvite": "Only the primary parent can invite caregivers for {childName}."
 }
