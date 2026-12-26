@@ -11,7 +11,7 @@ const {
   OTP_MAX_ATTEMPTS,
   OTP_TTL_MS,
   OTP_SEND_COOLDOWN_MS,
-  APP_REVIEW_EMAIL,
+  getAppReviewConfig,
   normalizeEmail,
   isAppReviewEmail,
   isAppReviewOtp,
@@ -449,9 +449,10 @@ async function ensureAppReviewProfile(db, uid) {
     possible_triggers: ["Tired"],
   });
 
+  const reviewCfg = getAppReviewConfig();
   await userRef.set({
     uid,
-    email: APP_REVIEW_EMAIL,
+    email: reviewCfg.email,
     display_name: "Apple Review",
     parent_name: "Apple Review",
     relationship_to_child: "Mother",
@@ -470,7 +471,7 @@ module.exports = {
   OTP_MAX_ATTEMPTS,
   OTP_TTL_MS,
   OTP_SEND_COOLDOWN_MS,
-  APP_REVIEW_EMAIL,
+  getAppReviewConfig,
   normalizeEmail,
   isAppReviewEmail,
   isAppReviewOtp,
