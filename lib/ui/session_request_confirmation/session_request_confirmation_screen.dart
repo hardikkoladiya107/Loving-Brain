@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -237,7 +238,11 @@ class _SessionRequestConfirmationScreenState
                 "Back to Journey",
               ),
               onTap: () {
-                context.read<BaseCubit>().changeProps(bottomNavigationIndex: 2);
+                final int journeyIndex =
+                    PilotFeatureFlags.instance.enableProgramsTab ? 3 : 2;
+                context.read<BaseCubit>().changeProps(
+                  bottomNavigationIndex: journeyIndex,
+                );
                 if (Navigator.of(context).canPop()) {
                   Navigator.of(
                     context,

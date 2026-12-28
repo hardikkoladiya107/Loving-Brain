@@ -173,6 +173,19 @@ void main() {
       },
     );
 
+    test(
+      'PilotConfigRepo ignores stale v1 cached enableProgramsTab=false',
+      () async {
+        await preferences.putString(
+          'lb_pilot_remote_config_v1',
+          '{"enableProgramsTab": false}',
+        );
+        PilotFeatureFlags.instance.resetToPilotDefaults();
+        PilotConfigRepo.instance.loadCached();
+        expect(PilotFeatureFlags.instance.enableProgramsTab, isTrue);
+      },
+    );
+
     testWidgets(
       'ShortProgramDetailScreen requires Plus (not Care Pass alone) for full lessons',
       (WidgetTester tester) async {

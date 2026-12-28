@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
@@ -943,8 +944,9 @@ void main() {
     );
 
     testWidgets(
-      'SessionRequestConfirmationScreen Back to Journey button switches to tab index 2 and pops',
+      'SessionRequestConfirmationScreen Back to Journey button switches to Journey tab and pops',
       (WidgetTester tester) async {
+        PilotFeatureFlags.instance.resetToPilotDefaults();
         final BaseCubit baseCubit = BaseCubit();
 
         await tester.pumpWidget(
@@ -1000,8 +1002,8 @@ void main() {
         await tester.tap(find.text('Back to Journey'));
         await tester.pumpAndSettle();
 
-        // Verify base cubit switched bottom navigation index to 2 (Journey)
-        expect(baseCubit.state.bottomNavigationIndex, equals(2));
+        // Verify base cubit switched bottom navigation index to 3 (Journey when Programs tab is shown)
+        expect(baseCubit.state.bottomNavigationIndex, equals(3));
         // Verify it popped back to the root
         expect(find.text('Open Confirmation'), findsOneWidget);
       },

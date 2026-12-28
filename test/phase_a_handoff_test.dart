@@ -526,13 +526,26 @@ void main() {
         );
         addTearDown(todayCubit.close);
 
+        final GoRouter router = GoRouter(
+          initialLocation: '/',
+          routes: <RouteBase>[
+            GoRoute(path: '/', builder: (_, _) => const TodayScreen()),
+            GoRoute(
+              path: RoutePaths.restTogether,
+              builder: (_, _) =>
+                  const Scaffold(body: Center(child: Text('RestTogetherDest'))),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
         await tester.pumpWidget(
           BlocProvider<TodayCubit>.value(
             value: todayCubit,
             child: ScreenUtilInit(
               designSize: const Size(390, 844),
-              builder: (_, _) => MaterialApp(
-                home: const TodayScreen(),
+              builder: (_, _) => MaterialApp.router(
+                routerConfig: router,
                 builder: EasyLoading.init(),
               ),
             ),
@@ -547,6 +560,11 @@ void main() {
         expect(find.text('View sleep plan'), findsOneWidget);
         expect(find.text('Rest Together'), findsOneWidget);
         expect(find.text('Explore program'), findsOneWidget);
+
+        await tester.scrollUntilVisible(find.text('Explore program'), 200);
+        await tester.tap(find.text('Explore program'));
+        await tester.pumpAndSettle();
+        expect(find.text('RestTogetherDest'), findsOneWidget);
       },
     );
   });

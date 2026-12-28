@@ -18,7 +18,7 @@ class PilotConfigRepo {
   factory PilotConfigRepo() => _instance;
   static PilotConfigRepo get instance => _instance;
 
-  static const String _cacheKey = 'lb_pilot_remote_config_v1';
+  static const String _cacheKey = 'lb_pilot_remote_config_v2';
 
   MembershipConfig _activeConfig = ProgramsAndExpertContent.defaultConfig;
 

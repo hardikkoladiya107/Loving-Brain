@@ -629,52 +629,60 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
           ),
           8.spaceW,
         ],
-        Flexible(
-          child: GestureDetector(
-            onTap: () async {
-              await showChildSwitcherSheet(context);
-              if (mounted) {
-                _refreshHub();
-              }
-            },
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24.r),
-                border: Border.all(color: const Color(0xFFF0E9E2)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 11.r,
-                    backgroundColor: const Color(0xFFF6C65B),
-                    child: Icon(Icons.person, size: 13.sp, color: Colors.white),
-                  ),
-                  6.spaceW,
-                  Flexible(
-                    child: childName.appText(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: darkBlue,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: GestureDetector(
+              onTap: () async {
+                await showChildSwitcherSheet(context);
+                if (mounted) {
+                  _refreshHub();
+                }
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24.r),
+                  border: Border.all(color: const Color(0xFFF0E9E2)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    CircleAvatar(
+                      radius: 11.r,
+                      backgroundColor: const Color(0xFFF6C65B),
+                      child: Icon(
+                        Icons.person,
+                        size: 13.sp,
+                        color: Colors.white,
+                      ),
                     ),
-                  ),
-                  4.spaceW,
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16.sp,
-                    color: greyColor6,
-                  ),
-                ],
+                    6.spaceW,
+                    Flexible(
+                      child: childName.appText(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: darkBlue,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    4.spaceW,
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 16.sp,
+                      color: greyColor6,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
         8.spaceW,
         Flexible(
+          fit: FlexFit.loose,
           child: GestureDetector(
             onTap: () => _showMyLearningSheet(snapshot),
             child: Container(
@@ -1230,43 +1238,48 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                         color: Colors.white.withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child:
-                          (!isEnabled
-                                  ? AppLocale.tr(
-                                      context,
-                                      LocaleKeys.comingSoonBadge,
-                                      'Coming soon',
-                                    )
-                                  : doneCount > 0
-                                  ? AppLocale.tr(
-                                      context,
-                                      LocaleKeys.doneCountFraction,
-                                      '$doneCount/${item.lessons.length} done',
-                                      namedArgs: <String, String>{
-                                        'done': doneCount.toString(),
-                                        'total': item.lessons.length.toString(),
-                                      },
-                                    )
-                                  : unlocked
-                                  ? AppLocale.tr(
-                                      context,
-                                      LocaleKeys.unlockedLabel,
-                                      'Unlocked',
-                                    )
-                                  : AppLocale.tr(
-                                      context,
-                                      LocaleKeys.previewLessonLabel,
-                                      'Preview lesson',
-                                    ))
-                              .appText(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: !isEnabled
-                                    ? const Color(0xFF8C6300)
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child:
+                            (!isEnabled
+                                    ? AppLocale.tr(
+                                        context,
+                                        LocaleKeys.comingSoonBadge,
+                                        'Coming soon',
+                                      )
                                     : doneCount > 0
-                                    ? greenColor
-                                    : darkBlue,
-                              ),
+                                    ? AppLocale.tr(
+                                        context,
+                                        LocaleKeys.doneCountFraction,
+                                        '$doneCount/${item.lessons.length} done',
+                                        namedArgs: <String, String>{
+                                          'done': doneCount.toString(),
+                                          'total': item.lessons.length
+                                              .toString(),
+                                        },
+                                      )
+                                    : unlocked
+                                    ? AppLocale.tr(
+                                        context,
+                                        LocaleKeys.unlockedLabel,
+                                        'Unlocked',
+                                      )
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys.previewLessonLabel,
+                                        'Preview lesson',
+                                      ))
+                                .appText(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: !isEnabled
+                                      ? const Color(0xFF8C6300)
+                                      : doneCount > 0
+                                      ? greenColor
+                                      : darkBlue,
+                                  maxLines: 1,
+                                ),
+                      ),
                     ),
                   ),
                 ),
