@@ -320,6 +320,26 @@ class _BehaviourHomeScreenState extends State<BehaviourHomeScreen> {
                         ],
                       ),
                     )
+                  else if (!context.read<BehaviourCubit>().canViewBehaviour)
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(16.w),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F1FC),
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.behaviourRecordsRestrictedPrivacy,
+                            'Behaviour records are restricted by parent privacy settings.',
+                          ).appText(
+                            fontSize: 13.5,
+                            color: greyColor6,
+                            height: 1.4,
+                            textAlign: TextAlign.start,
+                          ),
+                    )
                   else
                     Container(
                       width: double.infinity,

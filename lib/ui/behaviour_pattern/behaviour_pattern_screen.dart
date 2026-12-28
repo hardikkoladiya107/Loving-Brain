@@ -173,6 +173,7 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                           : state.insightText,
                     ),
                     200.spaceH,
+                    ],
                   ],
                 ),
               ),
@@ -229,7 +230,6 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                   ),
                 ),
               ),
-              ],
             ],
           ),
         );

@@ -12,11 +12,14 @@ import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/invite_caregiver/sheets/invite_method_chooser_sheet.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/parent_profile_v2/bloc/parent_profile_v2_state.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
+import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/editable_field_card.dart';
@@ -126,7 +129,8 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
               '',
             );
             showSnackBar(message: errorMsg, type: SnackBarType.ERROR);
-            if (errorMsg.toLowerCase().contains('sign out and sign in') ||
+            if (exception is ReauthRequiredException ||
+                errorMsg.toLowerCase().contains('sign out and sign in') ||
                 errorMsg.toLowerCase().contains('sign in again') ||
                 errorMsg.toLowerCase().contains('security') ||
                 errorMsg.toLowerCase().contains('requires-recent-login')) {
@@ -483,6 +487,36 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                           ],
                           SettingTile(
                             icon: const Icon(
+                              Icons.child_care_rounded,
+                              color: secondaryColor,
+                            ),
+                            iconBackgroundColor: const Color(0xFFF3F2FF),
+                            title: AppLocale.tr(
+                              context,
+                              LocaleKeys.manageChildrenTitle,
+                              'Manage children',
+                            ),
+                            subtitle: AppLocale.tr(
+                              context,
+                              LocaleKeys.manageChildrenSubtitle,
+                              'Switch active child or add another child',
+                            ),
+                            onTap: () async {
+                              await showChildSwitcherSheet(
+                                context,
+                                onChildUpdated: () {
+                                  if (!mounted) return;
+                                  context.read<ParentProfileV2Cubit>().init();
+                                  try {
+                                    context.read<TodayCubit>().init();
+                                  } catch (_) {}
+                                },
+                              );
+                            },
+                          ),
+                          12.spaceH,
+                          SettingTile(
+                            icon: const Icon(
                               Icons.person_add_alt_1_outlined,
                               color: secondaryColor,
                             ),
@@ -785,9 +819,11 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
                       onTap: () async {
                         final ParentProfileV2Cubit cubit = context
                             .read<ParentProfileV2Cubit>();
-                        cubit.updateField(language: option.canonicalName);
                         Navigator.pop(sheetContext);
                         await AppLocale.apply(context, option.code);
+                        await cubit.persistLanguageImmediate(
+                          option.canonicalName,
+                        );
                         if (context.mounted) {
                           LocaleRefresh.refreshAll(context);
                         }
