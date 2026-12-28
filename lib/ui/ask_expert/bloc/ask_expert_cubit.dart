@@ -17,9 +17,13 @@ class AskExpertCubit extends Cubit<AskExpertState> {
 
   bool _submitInFlight = false;
 
-  bool get canSubmitQuestions =>
-      !PilotFeatureFlags.instance.enablePaidSubscriptions ||
-      MembershipRepo.instance.hasPlusContentAccess();
+  bool get canSubmitQuestions {
+    if (!PilotFeatureFlags.instance.enablePaidSubscriptions) {
+      return true;
+    }
+    return MembershipRepo.instance.hasPlusContentAccess() ||
+        MembershipRepo.instance.loadState().restTogetherEnrolled;
+  }
 
   void reset() {
     if (isClosed) {

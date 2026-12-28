@@ -267,6 +267,9 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       wokeUpTime: wakeStr,
       isStillSleeping: _isStillSleeping,
       isExplicitNap: _isNap,
+      notes: widget.existingLog?.notes,
+      isNightWaking: widget.existingLog?.isNightWaking ?? false,
+      sleepQualityIndex: widget.existingLog?.sleepQualityIndex ?? -1,
       durationMinutes: durationMinutes,
       userId: preferences.getUserModel()?.uid,
       caregiverName: TodayLogRepo.instance.resolveCaregiverLabel(),
@@ -362,8 +365,12 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
                     child:
                         AppLocale.tr(
                           context,
-                          LocaleKeys.addSleepBtn,
-                          'Add sleep',
+                          widget.existingLog != null
+                              ? LocaleKeys.editSleepTitle
+                              : LocaleKeys.addSleepBtn,
+                          widget.existingLog != null
+                              ? 'Edit sleep'
+                              : 'Add sleep',
                         ).appText(
                           fontSize: 24,
                           fraunces: true,

@@ -97,13 +97,16 @@ class CarePartnerAnalytics {
     'advice',
     'answer',
     'comment',
+    'childid',
+    'userid',
+    'familyid',
   };
 
   static final RegExp _inlineEmailRegex = RegExp(
     r'[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}',
   );
   static final RegExp _inlineUrlRegex = RegExp(
-    r'(?:https?:\/\/|www\.)\S+',
+    r'(?:https?:\/\/|www\.|wa\.me\/|bit\.ly\/|t\.me\/)\S+',
     caseSensitive: false,
   );
   static final RegExp _inlinePhoneRegex = RegExp(

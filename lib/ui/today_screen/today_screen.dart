@@ -235,6 +235,7 @@ class _TodayScreenState extends State<TodayScreen> {
                                   if (PilotFeatureFlags
                                           .instance
                                           .enableRestTogetherRecommendations &&
+                                      state.showSupportOffer &&
                                       !state.isSupportOfferDismissed &&
                                       !MembershipRepo.instance
                                           .loadState()

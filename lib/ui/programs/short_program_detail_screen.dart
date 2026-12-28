@@ -1003,9 +1003,10 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
   }
 
   Widget _buildActionPlanTab(BuildContext context, ShortProgramItem program) {
+    final ShortProgramState state = context.read<ShortProgramCubit>().state;
     final List<String> takeaways = <String>[
       for (final ShortProgramLessonItem lesson in program.lessons)
-        ...lesson.keyTakeaways,
+        if (lesson.isPreview || state.hasFullAccess) ...lesson.keyTakeaways,
     ];
     return Container(
       width: double.infinity,

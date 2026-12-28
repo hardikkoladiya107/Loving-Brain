@@ -44,6 +44,9 @@ class SleepLogModel {
     if (isExplicitNap) {
       return true;
     }
+    if (isStillSleeping) {
+      return false;
+    }
     final int dur = durationMinutes ?? wakeTime.difference(bedTime).inMinutes;
     return wakeTime.hour >= 9 && wakeTime.hour <= 18 && dur <= 240;
   }

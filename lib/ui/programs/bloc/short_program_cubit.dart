@@ -57,6 +57,7 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
       hasFullAccess: hasAccess,
       startedLearningView: completed.isNotEmpty,
       isNotFound: false,
+      activeTabIndex: 0,
       loadStatus: const ApiResultStatus.data(data: true),
     );
   }

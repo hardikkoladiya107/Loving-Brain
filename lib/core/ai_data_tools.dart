@@ -5,6 +5,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/child_state_model.dart';
 import 'package:loving_brain/model/essential_model.dart';
+import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/quick_note_model.dart';
@@ -429,17 +430,55 @@ class AiDataTools {
         },
       );
 
+      // Feeding
+      if (TodayLogRepo.instance.canCurrentCaregiverViewFeeding()) {
+        final ApiResultStatus<List<FeedingLogModel>> feedingRes =
+            await TodayLogRepo.instance.getRecentFeedingLogs(
+              effectiveChildId,
+              limit: 8,
+            );
+        feedingRes.whenOrNull(
+          data: (List<FeedingLogModel> list) {
+            final List<FeedingLogModel> todayFeeds = list
+                .where((FeedingLogModel f) => f.timestamp.isAfter(startOfDay))
+                .toList();
+            if (todayFeeds.isNotEmpty) {
+              summary['feeding_updates_today'] = todayFeeds.map((
+                FeedingLogModel f,
+              ) {
+                final String detail = f.formatDetailSummary();
+                return detail.isNotEmpty
+                    ? '${f.displayTitle}: $detail'
+                    : f.displayTitle;
+              }).toList();
+            }
+          },
+        );
+      }
+
       // Health
-      final ApiResultStatus<List<HealthLogModel>> healthRes = await TodayLogRepo
-          .instance
-          .getRecentHealthLogs(effectiveChildId, limit: 3);
-      healthRes.whenOrNull(
-        data: (List<HealthLogModel> list) {
-          if (list.isNotEmpty) {
-            summary['health_notes'] = list.first.notes;
-          }
-        },
-      );
+      if (TodayLogRepo.instance.canCurrentCaregiverViewHealth()) {
+        final ApiResultStatus<List<HealthLogModel>> healthRes =
+            await TodayLogRepo.instance.getRecentHealthLogs(
+              effectiveChildId,
+              limit: 3,
+            );
+        healthRes.whenOrNull(
+          data: (List<HealthLogModel> list) {
+            if (list.isNotEmpty) {
+              final HealthLogModel latest = list.first;
+              final String issues = latest.issues.join(', ');
+              final String temp = latest.temperatureCelsius != null
+                  ? ' (${latest.temperatureCelsius!.toStringAsFixed(1)}°C)'
+                  : '';
+              final String notes = latest.notes.trim().isNotEmpty
+                  ? ': ${latest.notes.trim()}'
+                  : '';
+              summary['health_notes'] = '$issues$temp$notes'.trim();
+            }
+          },
+        );
+      }
 
       // Mood
       final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
@@ -607,6 +646,26 @@ class AiDataTools {
       },
     );
 
+    if (TodayLogRepo.instance.canCurrentCaregiverViewFeeding()) {
+      final ApiResultStatus<List<FeedingLogModel>> feedingRes =
+          await TodayLogRepo.instance.getRecentFeedingLogs(childId, limit: 15);
+      feedingRes.whenOrNull(
+        data: (List<FeedingLogModel> list) {
+          final List<FeedingLogModel> recent = list
+              .where((FeedingLogModel f) => f.timestamp.isAfter(cutoff))
+              .toList();
+          if (recent.isEmpty) return;
+          buffer.writeln('- Feeding updates (${recent.length}):');
+          for (final FeedingLogModel f in recent.take(6)) {
+            final String detail = f.formatDetailSummary();
+            buffer.writeln(
+              '  * ${f.timestamp.toIso8601String().split('T').first}: ${f.displayTitle}${detail.isNotEmpty ? ' ($detail)' : ''}',
+            );
+          }
+        },
+      );
+    }
+
     if (TodayLogRepo.instance.canCurrentCaregiverViewHealth()) {
       final ApiResultStatus<List<HealthLogModel>> healthRes = await TodayLogRepo
           .instance
@@ -620,8 +679,15 @@ class AiDataTools {
           hasHealth = true;
           buffer.writeln('- Health notes (${recent.length}):');
           for (final HealthLogModel h in recent.take(5)) {
+            final String issues = h.issues.join(', ');
+            final String temp = h.temperatureCelsius != null
+                ? ' (${h.temperatureCelsius!.toStringAsFixed(1)}°C)'
+                : '';
+            final String notes = h.notes.trim().isNotEmpty
+                ? ': \'${h.notes.trim()}\''
+                : '';
             buffer.writeln(
-              '  * ${h.timestamp.toIso8601String().split('T').first}: \'${h.notes}\'',
+              '  * ${h.timestamp.toIso8601String().split('T').first}: $issues$temp$notes',
             );
           }
         },

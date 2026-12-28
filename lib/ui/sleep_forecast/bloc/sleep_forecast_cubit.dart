@@ -211,7 +211,7 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
       confidenceLevel: forecast.confidenceLabel,
       confidenceDots: forecast.confidenceDots,
       planSteps: forecast.planSteps,
-      hasRealLogs: forecast.hasPersonalLogs || sleepLogs.isNotEmpty,
+      hasRealLogs: forecast.hasPersonalLogs,
       loggedDays: loggedWeekdays,
       lastNapLog: lastNap,
       clearLastNapLog: lastNap == null,

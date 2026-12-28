@@ -32,6 +32,7 @@ class RestTogetherCubit extends Cubit<RestTogetherState> {
       membership: loaded,
       config: activeConfig,
       showEnrolledView: loaded.restTogetherEnrolled,
+      enrolledTabIndex: 0,
       loadStatus: const ApiResultStatus.data(data: true),
     );
   }

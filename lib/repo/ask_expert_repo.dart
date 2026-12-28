@@ -171,12 +171,13 @@ class AskExpertRepo {
     final MembershipConfig cfg =
         config ?? PilotConfigRepo.instance.activeConfig;
     if (PilotFeatureFlags.instance.enablePaidSubscriptions &&
-        !MembershipRepo.instance.hasPlusContentAccess()) {
+        !MembershipRepo.instance.hasPlusContentAccess() &&
+        !MembershipRepo.instance.loadState().restTogetherEnrolled) {
       return ApiResultStatus<ExpertQuestionItem>.error(
         error: Exception(
           AppLocale.trStatic(
-            LocaleKeys.expertQueueRequiresPlus,
-            'Ask an Expert private queue requires LovingBrain Plus.',
+            LocaleKeys.expertQueueRequiresPlusOrProgram,
+            'Ask an Expert private queue requires LovingBrain Plus or an active Rest Together enrollment.',
           ),
         ),
       );
@@ -249,6 +250,12 @@ class AskExpertRepo {
       );
     }
 
+    final String replyWindow = cfg.expectedReplyWindow.trim().isNotEmpty
+        ? cfg.expectedReplyWindow.trim()
+        : AppLocale.trStatic(
+            LocaleKeys.withinOneWorkingDayStar,
+            'within 1 working day*',
+          );
     final String id = 'q_${DateTime.now().millisecondsSinceEpoch}';
     final ExpertQuestionItem item = ExpertQuestionItem(
       questionId: id,
@@ -256,10 +263,7 @@ class AskExpertRepo {
       questionText: cleanText,
       submittedAt: DateTime.now(),
       status: ExpertQuestionStatus.awaitingReview,
-      expectedReplyWindow: AppLocale.trStatic(
-        LocaleKeys.withinOneWorkingDayStar,
-        'within 1 working day*',
-      ),
+      expectedReplyWindow: replyWindow,
       includeChildAge: includeChildAge,
       includeRoutineContext: includeRoutineContext,
       allowAnonymisedLibrary: allowAnonymisedLibrary,

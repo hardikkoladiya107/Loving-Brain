@@ -62,10 +62,26 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
     if (childId.isNotEmpty) {
       final List<dynamic> results =
           await Future.wait<dynamic>(<Future<dynamic>>[
-            TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 30),
-            TodayLogRepo.instance.getRecentFeedingLogs(childId, limit: 40),
-            TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 30),
-            TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 30),
+            TodayLogRepo.instance.canCurrentCaregiverViewSleep()
+                ? TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 30)
+                : Future<ApiResultStatus<List<SleepLogModel>>>.value(
+                    const ApiResultStatus.data(data: <SleepLogModel>[]),
+                  ),
+            TodayLogRepo.instance.canCurrentCaregiverViewFeeding()
+                ? TodayLogRepo.instance.getRecentFeedingLogs(childId, limit: 40)
+                : Future<ApiResultStatus<List<FeedingLogModel>>>.value(
+                    const ApiResultStatus.data(data: <FeedingLogModel>[]),
+                  ),
+            TodayLogRepo.instance.canCurrentCaregiverViewHealth()
+                ? TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 30)
+                : Future<ApiResultStatus<List<HealthLogModel>>>.value(
+                    const ApiResultStatus.data(data: <HealthLogModel>[]),
+                  ),
+            TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()
+                ? TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 30)
+                : Future<ApiResultStatus<List<TantrumLogModel>>>.value(
+                    const ApiResultStatus.data(data: <TantrumLogModel>[]),
+                  ),
           ]);
       if (results[0] is Data<List<SleepLogModel>>) {
         sleepLogs = (results[0] as Data<List<SleepLogModel>>).data;
@@ -89,14 +105,26 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
           behaviourLogs: behaviourLogs,
         );
 
-    final String resolvedSleep =
-        (latest?.sleepObservation.trim().isNotEmpty ?? false)
-        ? latest!.sleepObservation.trim()
-        : highlights.sleepLine;
-    final String resolvedFeeding =
-        (latest?.feedingRoutineObservation.trim().isNotEmpty ?? false)
-        ? latest!.feedingRoutineObservation.trim()
-        : highlights.feedingLine;
+    final DateTime weekCutoff = DateTime.now().subtract(
+      const Duration(days: 7),
+    );
+    final bool hasRecentSleepLogs = sleepLogs.any(
+      (SleepLogModel s) => s.bedTime.isAfter(weekCutoff),
+    );
+    final bool hasRecentFeedingLogs = feedingLogs.any(
+      (FeedingLogModel f) => f.timestamp.isAfter(weekCutoff),
+    );
+
+    final String resolvedSleep = hasRecentSleepLogs
+        ? highlights.sleepLine
+        : ((latest?.sleepObservation.trim().isNotEmpty ?? false)
+              ? latest!.sleepObservation.trim()
+              : highlights.sleepLine);
+    final String resolvedFeeding = hasRecentFeedingLogs
+        ? highlights.feedingLine
+        : ((latest?.feedingRoutineObservation.trim().isNotEmpty ?? false)
+              ? latest!.feedingRoutineObservation.trim()
+              : highlights.feedingLine);
 
     changeProps(
       childId: childId,

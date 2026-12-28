@@ -140,7 +140,13 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                 AppLocale.tr(
                   context,
                   LocaleKeys.reviewedParentGuidanceBanner,
-                  'Reviewed parent guidance · expected reply: 1 working day* · not live chat',
+                  'Reviewed parent guidance · expected reply: ${AppLocale.localizeReplyWindow(context, state.config.expectedReplyWindow).toLowerCase()}* · not live chat',
+                  namedArgs: <String, String>{
+                    'window': AppLocale.localizeReplyWindow(
+                      context,
+                      state.config.expectedReplyWindow,
+                    ).toLowerCase(),
+                  },
                 ).appText(
                   fontSize: 13,
                   color: greyColor6,
@@ -463,16 +469,15 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                 Padding(
                   padding: EdgeInsets.only(right: 8.w),
                   child: ChoiceChip(
-                    label: Text(entry.label),
-                    selected: state.selectedTopic == entry.topic,
-                    selectedColor: darkBlue,
-                    labelStyle: TextStyle(
-                      fontSize: 12.sp,
+                    label: entry.label.appText(
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: state.selectedTopic == entry.topic
                           ? Colors.white
                           : darkBlue,
                     ),
+                    selected: state.selectedTopic == entry.topic,
+                    selectedColor: darkBlue,
                     backgroundColor: Colors.white,
                     onSelected: (_) => cubit.setTopic(entry.topic),
                   ),
@@ -547,7 +552,7 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                         color: const Color(0xFFFAF6F1),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: q.topicLabel.appText(
+                      child: _localizedTopicLabel(context, q.topicLabel).appText(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: greyColor6,
@@ -616,6 +621,21 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
           ),
       ],
     );
+  }
+
+  String _localizedTopicLabel(BuildContext context, String raw) {
+    switch (raw.trim()) {
+      case 'Sleep & routines':
+        return AppLocale.tr(context, LocaleKeys.topicSleepRoutines, raw);
+      case 'Behaviour & tantrums':
+        return AppLocale.tr(context, LocaleKeys.topicBehaviourTantrums, raw);
+      case 'Feeding & nutrition':
+        return AppLocale.tr(context, LocaleKeys.topicFeedingNutrition, raw);
+      case 'Parent wellbeing':
+        return AppLocale.tr(context, LocaleKeys.topicParentWellbeing, raw);
+      default:
+        return raw;
+    }
   }
 
   Widget _buildSavedTab(

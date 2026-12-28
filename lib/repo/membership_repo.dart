@@ -235,7 +235,11 @@ class MembershipRepo {
         ),
       );
 
-      if (!result.succeeded) {
+      final String status = result.paymentStatus.trim().toLowerCase();
+      if (!result.succeeded ||
+          status == 'pending' ||
+          status == 'failed' ||
+          status == 'cancelled') {
         return ApiResultStatus<MembershipStateData>.error(
           error: Exception(
             result.message.isNotEmpty

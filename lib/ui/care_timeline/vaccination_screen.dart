@@ -382,7 +382,7 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                                 ),
                                 IconButton(
                                   onPressed: () =>
-                                      Navigator.of(sheetContext).pop(false),
+                                      Navigator.of(sheetContext).pop(),
                                   icon: const Icon(Icons.close_rounded),
                                 ),
                               ],
@@ -996,18 +996,22 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                         ),
                       ),
                       const Spacer(),
-                      Container(
-                        width: 40.w,
-                        height: 40.w,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFF0E9E2)),
-                        ),
-                        child: Icon(
-                          Icons.notifications_none_rounded,
-                          color: const Color(0xFFD96443),
-                          size: 20.sp,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(24.r),
+                        onTap: () => context.push(RoutePaths.notifications),
+                        child: Container(
+                          width: 40.w,
+                          height: 40.w,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFF0E9E2)),
+                          ),
+                          child: Icon(
+                            Icons.notifications_none_rounded,
+                            color: const Color(0xFFD96443),
+                            size: 20.sp,
+                          ),
                         ),
                       ),
                     ],

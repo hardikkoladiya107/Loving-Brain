@@ -42,39 +42,48 @@ class _MembershipScreenState extends State<MembershipScreen> {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: Text(
-            AppLocale.tr(
-              dialogContext,
-              LocaleKeys.cancelFutureRenewalTitle,
-              'Cancel future renewal?',
-            ),
+          title: AppLocale.tr(
+            dialogContext,
+            LocaleKeys.cancelFutureRenewalTitle,
+            'Cancel future renewal?',
+          ).appText(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
           ),
-          content: Text(
-            AppLocale.tr(
-              dialogContext,
-              LocaleKeys.cancelFutureRenewalBody,
-              'Your LovingBrain Plus access stays active until the end of the current billing period. No future monthly charges will occur.',
-            ),
+          content: AppLocale.tr(
+            dialogContext,
+            LocaleKeys.cancelFutureRenewalBody,
+            'Your LovingBrain Plus access stays active until the end of the current billing period. No future monthly charges will occur.',
+          ).appText(
+            fontSize: 14,
+            color: greyColor6,
+            textAlign: TextAlign.start,
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(
-                AppLocale.tr(
-                  dialogContext,
-                  LocaleKeys.keepPlanAction,
-                  'Keep plan',
-                ),
+              child: AppLocale.tr(
+                dialogContext,
+                LocaleKeys.keepPlanAction,
+                'Keep plan',
+              ).appText(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: greyColor6,
               ),
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(
-                AppLocale.tr(
-                  dialogContext,
-                  LocaleKeys.cancelRenewalAction,
-                  'Cancel renewal',
-                ),
+              child: AppLocale.tr(
+                dialogContext,
+                LocaleKeys.cancelRenewalAction,
+                'Cancel renewal',
+              ).appText(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: primaryColor,
               ),
             ),
           ],
@@ -258,8 +267,11 @@ class _MembershipScreenState extends State<MembershipScreen> {
                   renewalText: renewalText,
                 ),
                 16.spaceH,
-                _buildRestTogetherCard(context, membership, config),
-                16.spaceH,
+                if (PilotFeatureFlags.instance.enableRestTogetherRecommendations ||
+                    membership.restTogetherEnrolled) ...<Widget>[
+                  _buildRestTogetherCard(context, membership, config),
+                  16.spaceH,
+                ],
                 _buildAlwaysFreeCard(context),
               ],
             ),
@@ -339,11 +351,12 @@ class _MembershipScreenState extends State<MembershipScreen> {
         LocaleKeys.plusFeatureShortPrograms,
         'Full library of self-paced Short programs',
       ),
-      AppLocale.tr(
-        context,
-        LocaleKeys.plusFeatureVaccination,
-        'Vaccination tracking and reminders',
-      ),
+      if (!hasCarePass)
+        AppLocale.tr(
+          context,
+          LocaleKeys.plusFeatureVaccination,
+          'Vaccination tracking and reminders',
+        ),
       AppLocale.tr(
         context,
         LocaleKeys.plusFeatureAskExpert,

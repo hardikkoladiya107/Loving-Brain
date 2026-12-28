@@ -198,73 +198,100 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                             textAlign: TextAlign.start,
                           ),
                           24.spaceH,
-                          _buildListItem(
-                            iconPath: Assets.v2.icons.icAllergies.path,
-                            iconBgColor: const Color(0xFFFCE4EC),
-                            iconColor: const Color(0xFFE91E63),
-                            title: AppLocale.tr(
-                              context,
-                              LocaleKeys.allergiesTitle,
-                              'Allergies',
-                            ),
-                            subtitle: allergiesSubtitle,
-                            onTap: () {
-                              context.push(RoutePaths.allergies);
-                            },
-                          ),
-                          12.spaceH,
-                          _buildListItem(
-                            iconPath: Assets.v2.icons.icMedications.path,
-                            iconBgColor: orangeLightColor,
-                            iconColor: primaryColor,
-                            title: AppLocale.tr(
-                              context,
-                              LocaleKeys.medicationsTitle,
-                              'Medications',
-                            ),
-                            subtitle: medicationsSubtitle,
-                            onTap: () {
-                              context.push(RoutePaths.medications);
-                            },
-                          ),
-                          16.spaceH,
-                          AppButton(
-                            onTap: () => _showAddItemDialog(context),
-                            padding: EdgeInsets.zero,
-                            backgroundColor: Colors.transparent,
-                            borderColor: greyColor.withValues(alpha: 0.3),
-                            widget: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
-                                vertical: 6.h,
+                          if (!context
+                              .read<ChildEssentialsCubit>()
+                              .canViewEssentials) ...<Widget>[
+                            Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.all(18.w),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20.r),
+                                border: Border.all(
+                                  color: const Color(0xFFF0E9E2),
+                                ),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.add,
-                                    color: greyColor14,
-                                    size: 20.sp,
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.childEssentialsRestrictedPrivacy,
+                                    'Child essentials are restricted by parent privacy settings.',
+                                  ).appText(
+                                    fontSize: 14,
+                                    color: greyColor6,
+                                    textAlign: TextAlign.start,
                                   ),
-                                  8.spaceW,
-                                  Flexible(
-                                    child:
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys.addAnotherItemBtn,
-                                          'Add another item',
-                                        ).appText(
-                                          fontSize: 18,
-                                          color: greyColor14,
-                                          fontWeight: FontWeight.w500,
-                                          textAlign: TextAlign.center,
-                                        ),
-                                  ),
-                                ],
+                            ),
+                            24.spaceH,
+                          ] else ...<Widget>[
+                            _buildListItem(
+                              iconPath: Assets.v2.icons.icAllergies.path,
+                              iconBgColor: const Color(0xFFFCE4EC),
+                              iconColor: const Color(0xFFE91E63),
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.allergiesTitle,
+                                'Allergies',
+                              ),
+                              subtitle: allergiesSubtitle,
+                              onTap: () {
+                                context.push(RoutePaths.allergies);
+                              },
+                            ),
+                            12.spaceH,
+                            _buildListItem(
+                              iconPath: Assets.v2.icons.icMedications.path,
+                              iconBgColor: orangeLightColor,
+                              iconColor: primaryColor,
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.medicationsTitle,
+                                'Medications',
+                              ),
+                              subtitle: medicationsSubtitle,
+                              onTap: () {
+                                context.push(RoutePaths.medications);
+                              },
+                            ),
+                            16.spaceH,
+                            AppButton(
+                              onTap: () => _showAddItemDialog(context),
+                              padding: EdgeInsets.zero,
+                              backgroundColor: Colors.transparent,
+                              borderColor: greyColor.withValues(alpha: 0.3),
+                              widget: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12.w,
+                                  vertical: 6.h,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.add,
+                                      color: greyColor14,
+                                      size: 20.sp,
+                                    ),
+                                    8.spaceW,
+                                    Flexible(
+                                      child:
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.addAnotherItemBtn,
+                                            'Add another item',
+                                          ).appText(
+                                            fontSize: 18,
+                                            color: greyColor14,
+                                            fontWeight: FontWeight.w500,
+                                            textAlign: TextAlign.center,
+                                          ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                          24.spaceH,
+                            24.spaceH,
+                          ],
                           Container(
                             padding: EdgeInsets.all(20.r),
                             decoration: BoxDecoration(

@@ -1169,7 +1169,6 @@ class CarePartnerRepo {
       await docRef.set(saved.toMap());
       await CarePartnerAnalytics.instance.logEvent(
         CarePartnerAnalytics.preOpdCompleted,
-        parameters: <String, Object>{'child_id': brief.childId},
       );
       await loadSnapshot(childId: brief.childId, syncCareSchedule: false);
       return ApiResultStatus<PreOpdBriefModel>.data(data: saved);

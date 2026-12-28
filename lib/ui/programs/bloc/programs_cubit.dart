@@ -31,20 +31,6 @@ class ProgramsCubit extends Cubit<ProgramsState> {
         .instance
         .loadSnapshot(childId: childId, syncCareSchedule: false);
     if (res is Data<CarePartnerSnapshot>) {
-      final ProgramProgressModel? existingProgress =
-          res.data.programProgress[selected];
-      if (existingProgress != null &&
-          existingProgress.completedModuleIds.isNotEmpty) {
-        await CarePartnerAnalytics.instance.logEvent(
-          CarePartnerAnalytics.programResumed,
-          parameters: <String, Object>{'program_id': selected},
-        );
-      } else {
-        await CarePartnerAnalytics.instance.logEvent(
-          CarePartnerAnalytics.programStarted,
-          parameters: <String, Object>{'program_id': selected},
-        );
-      }
       changeProps(snapshot: res.data, loadStatus: res);
     } else if (res is Error<CarePartnerSnapshot>) {
       changeProps(loadStatus: res);

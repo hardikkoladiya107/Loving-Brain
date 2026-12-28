@@ -92,6 +92,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   }
 
   void addAllergy(String item) {
+    if (!canViewEssentials) return;
     final String trimmed = item.trim();
     if (trimmed.isEmpty) return;
     if (state.allergies.any(
@@ -105,6 +106,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   }
 
   void removeAllergy(int index) {
+    if (!canViewEssentials) return;
     if (index < 0 || index >= state.allergies.length) return;
     final List<String> list = List<String>.from(state.allergies)
       ..removeAt(index);
@@ -113,6 +115,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   }
 
   void updateAllergy(int index, String newName) {
+    if (!canViewEssentials) return;
     final String trimmed = newName.trim();
     if (trimmed.isEmpty || index < 0 || index >= state.allergies.length) return;
     final List<String> list = List<String>.from(state.allergies);
@@ -122,6 +125,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   }
 
   void addMedication(String item) {
+    if (!canViewEssentials) return;
     final String trimmed = item.trim();
     if (trimmed.isEmpty) return;
     if (state.medications.any(
@@ -136,6 +140,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   }
 
   void updateMedication(int index, String newName) {
+    if (!canViewEssentials) return;
     final String trimmed = newName.trim();
     if (trimmed.isEmpty || index < 0 || index >= state.medications.length) {
       return;
@@ -147,6 +152,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   }
 
   void removeMedication(int index) {
+    if (!canViewEssentials) return;
     if (index < 0 || index >= state.medications.length) return;
     final List<String> list = List<String>.from(state.medications)
       ..removeAt(index);
@@ -158,6 +164,7 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
     required List<String> allergies,
     required List<String> medications,
   }) async {
+    if (!canViewEssentials) return;
     try {
       final ChildModel? currentChild = preferences.getChildModel();
       if (currentChild == null) return;

@@ -385,6 +385,25 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
             ],
           ),
         ),
+        if (PilotFeatureFlags.instance.showSubscriptionUi ||
+            PilotFeatureFlags.instance.enablePaidSubscriptions) ...<Widget>[
+          12.spaceH,
+          Center(
+            child: TextButton(
+              onPressed: () => context.push(RoutePaths.membership),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.exploreMembershipAction,
+                    'Explore membership',
+                  ).appText(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: secondaryColor,
+                  ),
+            ),
+          ),
+        ],
         20.spaceH,
         AppLocale.tr(
           context,

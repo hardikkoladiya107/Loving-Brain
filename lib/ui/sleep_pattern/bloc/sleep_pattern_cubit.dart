@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -79,15 +78,22 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
         TodayLogRepo.instance.resolveActiveChildId() ??
         '';
 
+    if (childId.isEmpty ||
+        !TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
+      applyLoadedSleepLogs(
+        childName: cName,
+        sleepLogs: const <SleepLogModel>[],
+      );
+      return;
+    }
+
     List<SleepLogModel> sleepLogs = <SleepLogModel>[];
 
-    if (childId.isNotEmpty) {
-      final ApiResultStatus<List<SleepLogModel>> result = await TodayLogRepo
-          .instance
-          .getRecentSleepLogs(childId, limit: 20);
-      if (result is Data<List<SleepLogModel>>) {
-        sleepLogs = result.data;
-      }
+    final ApiResultStatus<List<SleepLogModel>> result = await TodayLogRepo
+        .instance
+        .getRecentSleepLogs(childId, limit: 20);
+    if (result is Data<List<SleepLogModel>>) {
+      sleepLogs = result.data;
     }
 
     applyLoadedSleepLogs(childName: cName, sleepLogs: sleepLogs);
@@ -182,8 +188,8 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
       );
       final SleepLogModel earliestLog = nightBedtimes.first.log;
       final SleepLogModel latestLog = nightBedtimes.last.log;
-      earliest = DateFormat('h:mm a').format(earliestLog.bedTime);
-      latest = DateFormat('h:mm a').format(latestLog.bedTime);
+      earliest = AppLocale.formatDate(earliestLog.bedTime, 'h:mm a');
+      latest = AppLocale.formatDate(latestLog.bedTime, 'h:mm a');
       spreadMinutes =
           nightBedtimes.last.normalizedMinutes -
           nightBedtimes.first.normalizedMinutes;

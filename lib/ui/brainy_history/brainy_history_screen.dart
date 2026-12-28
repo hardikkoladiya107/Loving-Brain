@@ -173,8 +173,8 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                             child:
                                 AppLocale.tr(
                                   context,
-                                  LocaleKeys.historyKept30DaysNote,
-                                  "History is kept for 30 days to help provide better insights.",
+                                  LocaleKeys.historyKept90DaysNote,
+                                  "History is kept for 90 days to help provide better insights.",
                                 ).appText(
                                   fontSize: 12,
                                   color: greyColor,
@@ -208,8 +208,8 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
       <String, String>{
         'title': AppLocale.tr(
           context,
-          LocaleKeys.suggestedNormalForAge,
-          'Is this normal for her age?',
+          LocaleKeys.qIsNormalForChildAge,
+          'Is this normal for their age?',
         ),
         'topic': 'Behaviour',
       },

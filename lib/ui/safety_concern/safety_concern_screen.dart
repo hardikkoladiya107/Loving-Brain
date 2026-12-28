@@ -113,7 +113,13 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
                     ),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(24.r),
-                      onTap: _goBackToBrainyHome,
+                      onTap: () {
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          _goBackToBrainyHome();
+                        }
+                      },
                       child: Padding(
                         padding: EdgeInsets.all(8.r),
                         child: Icon(

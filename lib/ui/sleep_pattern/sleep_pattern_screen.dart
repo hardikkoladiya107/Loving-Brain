@@ -101,19 +101,17 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
   }
 
   Widget _buildHeader(BuildContext context, SleepPatternState state) {
-    final double statusBarHeight = MediaQuery.of(context).padding.top;
-    final String childDisplay =
-        preferences.getChildModel()?.childName?.trim() ?? state.childName;
+    final String? savedName = preferences.getChildModel()?.childName?.trim();
+    final String childDisplay = (savedName != null && savedName.isNotEmpty)
+        ? savedName
+        : (state.childName.trim().isNotEmpty
+              ? state.childName.trim()
+              : AppLocale.tr(context, LocaleKeys.child, 'Child'));
 
     return Stack(
       children: <Widget>[
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
+        Positioned.fill(
           child: Container(
-            height: 230.h,
-            width: MediaQuery.of(context).size.width,
             decoration: BoxDecoration(
               image: DecorationImage(
                 fit: BoxFit.cover,
@@ -136,119 +134,119 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
             ),
           ),
         ),
-        Positioned(
-          top: statusBarHeight > 0 ? statusBarHeight + 8.h : 20.h,
-          left: 20.w,
-          right: 20.w,
-          child: Row(
-            children: <Widget>[
-              BaseButton(
-                onTap: () {
-                  if (context.canPop()) {
-                    context.pop();
-                  }
-                },
-                child: Container(
-                  padding: EdgeInsets.all(8.r),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.arrow_back_rounded,
-                    color: darkBlue,
-                    size: 20.sp,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              GestureDetector(
-                onTap: () async {
-                  await showChildSwitcherSheet(context);
-                  if (context.mounted) {
-                    await context.read<SleepPatternCubit>().init();
-                  }
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 6.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(24.r),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      CircleAvatar(
-                        radius: 11.r,
-                        backgroundColor: const Color(0xFFF6C65B),
-                        child: Icon(
-                          Icons.person,
-                          size: 13.sp,
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 24.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    BaseButton(
+                      onTap: () => AppBackButton.popOrHome(context),
+                      child: Container(
+                        padding: EdgeInsets.all(8.r),
+                        decoration: const BoxDecoration(
                           color: Colors.white,
+                          shape: BoxShape.circle,
                         ),
-                      ),
-                      6.spaceW,
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: 120.w),
-                        child: childDisplay.appText(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                        child: Icon(
+                          Icons.arrow_back_rounded,
                           color: darkBlue,
-                          textAlign: TextAlign.start,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          size: 20.sp,
                         ),
                       ),
-                      4.spaceW,
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 16.sp,
-                        color: greyColor6,
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () async {
+                        await showChildSwitcherSheet(context);
+                        if (context.mounted) {
+                          await context.read<SleepPatternCubit>().init();
+                        }
+                      },
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 6.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          borderRadius: BorderRadius.circular(24.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            CircleAvatar(
+                              radius: 11.r,
+                              backgroundColor: const Color(0xFFF6C65B),
+                              child: Icon(
+                                Icons.person,
+                                size: 13.sp,
+                                color: Colors.white,
+                              ),
+                            ),
+                            6.spaceW,
+                            ConstrainedBox(
+                              constraints: BoxConstraints(maxWidth: 120.w),
+                              child: childDisplay.appText(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                                textAlign: TextAlign.start,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            4.spaceW,
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              size: 16.sp,
+                              color: greyColor6,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                24.spaceH,
+                Padding(
+                  padding: EdgeInsets.only(right: 120.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.sleepThisWeekTitle,
+                        'Sleep this week',
+                      ).appText(
+                        fontSize: 28,
+                        color: Colors.white,
+                        fraunces: true,
+                        textAlign: TextAlign.start,
+                      ),
+                      6.spaceH,
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.nightsOfLast7Added,
+                        '${state.nightsLoggedThisWeek} of the last 7 nights added',
+                        namedArgs: <String, String>{
+                          'count': '${state.nightsLoggedThisWeek}',
+                        },
+                      ).appText(
+                        fontSize: 13,
+                        color: Colors.white.withValues(alpha: 0.85),
+                        textAlign: TextAlign.start,
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-        Positioned(
-          bottom: 24.h,
-          left: 20.w,
-          right: 140.w,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              AppLocale.tr(
-                context,
-                LocaleKeys.sleepThisWeekTitle,
-                'Sleep this week',
-              ).appText(
-                fontSize: 28,
-                color: Colors.white,
-                fraunces: true,
-                textAlign: TextAlign.start,
-              ),
-              6.spaceH,
-              AppLocale.tr(
-                context,
-                LocaleKeys.nightsOfLast7Added,
-                '${state.nightsLoggedThisWeek} of the last 7 nights added',
-                namedArgs: <String, String>{
-                  'count': '${state.nightsLoggedThisWeek}',
-                },
-              ).appText(
-                fontSize: 13,
-                color: Colors.white.withValues(alpha: 0.85),
-                textAlign: TextAlign.start,
-              ),
-            ],
-          ),
-        ),
-        SafeArea(bottom: false, child: 180.spaceH),
       ],
     );
   }
@@ -335,14 +333,19 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                   borderRadius: BorderRadius.circular(16.r),
                 ),
                 child:
-                    (state.patternDetail ==
-                                'Four of the last five ended early, which tends to show up as harder evenings.'
+                    (!TodayLogRepo.instance.canCurrentCaregiverViewSleep()
                             ? AppLocale.tr(
                                 context,
-                                LocaleKeys.sleepPatternFourOfFiveDefault,
-                                'Four of the last five ended early, which tends to show up as harder evenings.',
+                                LocaleKeys.sleepRecordsRestrictedPrivacy,
+                                'Sleep records are restricted by parent privacy settings.',
                               )
-                            : state.patternDetail)
+                            : state.patternInsight.isNotEmpty
+                            ? state.patternInsight
+                            : AppLocale.tr(
+                                context,
+                                LocaleKeys.addSleepUpdateForForecast,
+                                'Add a sleep update to see a likely bedtime window.',
+                              ))
                         .appText(
                           fontSize: 13.5,
                           color: greyColor6,

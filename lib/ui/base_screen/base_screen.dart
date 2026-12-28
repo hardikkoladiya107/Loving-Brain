@@ -13,8 +13,11 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
 import 'package:loving_brain/ui/brainy_home/brainy_home_screen.dart';
+import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
 import 'package:loving_brain/ui/journey/journey_screen.dart';
+import 'package:loving_brain/ui/programs/bloc/programs_cubit.dart';
 import 'package:loving_brain/ui/programs/programs_screen.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/today_screen.dart';
@@ -191,8 +194,10 @@ class _BaseScreenState extends State<BaseScreen> {
             selectedIndex: selectedIndex,
             iconPath: 'assets/v2/icons/ic_brainy.svg',
             title: AppLocale.tr(context, LocaleKeys.navBrainyAi, 'Brainy AI'),
-            onTap: () =>
-                context.read<BaseCubit>().changeProps(bottomNavigationIndex: 1),
+            onTap: () {
+              context.read<BaseCubit>().changeProps(bottomNavigationIndex: 1);
+              context.read<BrainyHomeCubit>().init();
+            },
           ),
           if (showPrograms)
             _animatedNavItem(
@@ -202,18 +207,22 @@ class _BaseScreenState extends State<BaseScreen> {
                   ? Icons.layers_rounded
                   : Icons.layers_outlined,
               title: AppLocale.tr(context, LocaleKeys.navPrograms, 'Programs'),
-              onTap: () => context.read<BaseCubit>().changeProps(
-                bottomNavigationIndex: 2,
-              ),
+              onTap: () {
+                context.read<BaseCubit>().changeProps(bottomNavigationIndex: 2);
+                context.read<ProgramsCubit>().init();
+              },
             ),
           _animatedNavItem(
             index: journeyIndex,
             selectedIndex: selectedIndex,
             iconPath: 'assets/v2/icons/ic_journey.svg',
             title: AppLocale.tr(context, LocaleKeys.navJourney, 'Journey'),
-            onTap: () => context.read<BaseCubit>().changeProps(
-              bottomNavigationIndex: journeyIndex,
-            ),
+            onTap: () {
+              context.read<BaseCubit>().changeProps(
+                bottomNavigationIndex: journeyIndex,
+              );
+              context.read<JourneyCubit>().refresh(silent: true);
+            },
           ),
         ],
       ),

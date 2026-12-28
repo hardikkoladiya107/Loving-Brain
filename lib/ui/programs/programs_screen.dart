@@ -69,6 +69,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
   }
 
   void _showMyLearningSheet(CarePartnerSnapshot? snapshot) {
+    final MembershipStateData membership = MembershipRepo.instance.loadState();
     final List<ShortProgramItem> startedShort = ProgramsAndExpertContent
         .shortPrograms
         .where((ShortProgramItem item) {
@@ -92,7 +93,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
       ),
       builder: (BuildContext sheetContext) {
         final bool nothingStarted =
-            !_membership.restTogetherEnrolled &&
+            !membership.restTogetherEnrolled &&
             startedShort.isEmpty &&
             enrolledCatalog.isEmpty;
 
@@ -135,7 +136,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   textAlign: TextAlign.start,
                 ),
                 16.spaceH,
-                if (_membership.restTogetherEnrolled) ...<Widget>[
+                if (membership.restTogetherEnrolled) ...<Widget>[
                   _buildLearningTile(
                     title: AppLocale.tr(
                       sheetContext,
@@ -145,12 +146,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                     subtitle: AppLocale.tr(
                       sheetContext,
                       LocaleKeys.dayOf21Enrolled,
-                      'Day ${(_membership.restTogetherCompletedDays.length + 1).clamp(1, 21)} of 21 · Enrolled',
+                      'Day ${(membership.restTogetherCompletedDays.length + 1).clamp(1, 21)} of 21 · Enrolled',
                       namedArgs: <String, String>{
-                        'day':
-                            (_membership.restTogetherCompletedDays.length + 1)
-                                .clamp(1, 21)
-                                .toString(),
+                        'day': (membership.restTogetherCompletedDays.length + 1)
+                            .clamp(1, 21)
+                            .toString(),
                       },
                     ),
                     tint: const Color(0xFFFFEFE6),
@@ -361,7 +361,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                   ),
                   10.spaceH,
                 ],
-                if (hasCarePassAccess) ...<Widget>[
+                if (MembershipRepo.instance.hasPlusContentAccess()) ...<Widget>[
                   4.spaceH,
                   AppLocale.tr(
                     sheetContext,
@@ -822,7 +822,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: Colors.white, width: 2.w),
       ),
       alignment: Alignment.center,
       child: initials.appText(
@@ -834,8 +834,9 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
   }
 
   Widget _buildRestTogetherFeaturedCard(MembershipConfig config) {
-    final bool enrolled = _membership.restTogetherEnrolled;
-    final int day = (_membership.restTogetherCompletedDays.length + 1).clamp(
+    final MembershipStateData membership = MembershipRepo.instance.loadState();
+    final bool enrolled = membership.restTogetherEnrolled;
+    final int day = (membership.restTogetherCompletedDays.length + 1).clamp(
       1,
       21,
     );

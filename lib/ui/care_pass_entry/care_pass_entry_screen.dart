@@ -314,7 +314,13 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                     children: <Widget>[
                       if (!widget.fromOnboarding)
                         InkWell(
-                          onTap: () {
+                          onTap: () async {
+                            if (showConfirmationMode) {
+                              await cubit.declinePendingInvite();
+                            }
+                            if (!context.mounted) {
+                              return;
+                            }
                             if (context.canPop()) {
                               context.pop();
                             } else {
@@ -335,27 +341,6 @@ class _CarePassEntryScreenState extends State<CarePassEntryScreen> {
                           ),
                         ),
                       const Spacer(),
-                      if (widget.fromOnboarding &&
-                          !state.isActivatedBannerVisible &&
-                          !showConfirmationMode)
-                        TextButton(
-                          onPressed: () async {
-                            await cubit.declinePendingInvite();
-                            if (context.mounted) {
-                              _finishFlow(context);
-                            }
-                          },
-                          child:
-                              AppLocale.tr(
-                                context,
-                                LocaleKeys.notNow,
-                                'Not now',
-                              ).appText(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: greyColor6,
-                              ),
-                        ),
                     ],
                   ),
                 ),

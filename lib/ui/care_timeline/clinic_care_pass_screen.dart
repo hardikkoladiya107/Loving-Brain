@@ -554,6 +554,33 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
     ClinicPartnerModel clinic,
     CarePassModel? pass,
   ) {
+    final CarePassStatus status =
+        pass?.effectiveStatus() ?? CarePassStatus.active;
+    final bool isExpired = status == CarePassStatus.expired;
+    final bool isExpiringSoon = status == CarePassStatus.expiringSoon;
+    final Color accentColor = isExpired
+        ? const Color(0xFFD94A38)
+        : (isExpiringSoon ? const Color(0xFFB45309) : greenColor);
+    final Color badgeBg = isExpired
+        ? const Color(0xFFFFEFE9)
+        : (isExpiringSoon ? const Color(0xFFFFF3E0) : const Color(0xFFEAF7EF));
+    final String statusLabel = isExpired
+        ? AppLocale.tr(
+            context,
+            LocaleKeys.sponsoredPassExpired,
+            'Sponsored Pass Expired',
+          )
+        : (isExpiringSoon
+              ? AppLocale.tr(
+                  context,
+                  LocaleKeys.passExpiringSoon,
+                  'Pass Expiring Soon',
+                )
+              : AppLocale.tr(
+                  context,
+                  LocaleKeys.carePassActiveLabel,
+                  'Care Pass active',
+                ));
     final String formattedValidDate = pass?.expiresAt != null
         ? AppLocale.formatDate(pass!.expiresAt!, 'd MMM yyyy', context: context)
         : '';
@@ -571,7 +598,11 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22.r),
-        border: Border.all(color: const Color(0xFFF0E9E2)),
+        border: Border.all(
+          color: (isExpired || isExpiringSoon)
+              ? accentColor.withValues(alpha: 0.35)
+              : const Color(0xFFF0E9E2),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -582,12 +613,12 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF7EF),
+                  color: badgeBg,
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Icon(
                   Icons.local_hospital_rounded,
-                  color: greenColor,
+                  color: accentColor,
                   size: 20.sp,
                 ),
               ),
@@ -621,23 +652,22 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
           Row(
             children: <Widget>[
               Icon(
-                Icons.check_circle_outline_rounded,
-                color: greenColor,
+                isExpired
+                    ? Icons.error_outline_rounded
+                    : (isExpiringSoon
+                          ? Icons.schedule_rounded
+                          : Icons.check_circle_outline_rounded),
+                color: accentColor,
                 size: 16.sp,
               ),
               6.spaceW,
               Expanded(
-                child:
-                    AppLocale.tr(
-                      context,
-                      LocaleKeys.carePassActiveLabel,
-                      'Care Pass active',
-                    ).appText(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: greenColor,
-                      textAlign: TextAlign.start,
-                    ),
+                child: statusLabel.appText(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: accentColor,
+                  textAlign: TextAlign.start,
+                ),
               ),
               if (validText.isNotEmpty) ...<Widget>[
                 8.spaceW,
@@ -651,6 +681,66 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
               ],
             ],
           ),
+          if (isExpiringSoon || isExpired) ...<Widget>[
+            12.spaceH,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8EE),
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: const Color(0xFFF3D8B6)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.continueProgramAccessTitle,
+                    'Continue your 0-3 program access',
+                  ).appText(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: darkBlue,
+                    textAlign: TextAlign.start,
+                  ),
+                  4.spaceH,
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.renewOrPersonalPassDesc,
+                    'Your pediatrician relationship stays visible either way. Renew with your clinic or continue with a Personal Care Pass.',
+                  ).appText(
+                    fontSize: 12,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                    height: 1.35,
+                  ),
+                  10.spaceH,
+                  AppButton(
+                    padding: EdgeInsets.zero,
+                    height: 40.h,
+                    fontSize: 13,
+                    backgroundColor: Colors.white,
+                    borderColor: const Color(0xFFE6DFD8),
+                    textColor: darkBlue,
+                    title: AppLocale.tr(
+                      context,
+                      LocaleKeys.renewViaClinicBtn,
+                      'Renew via Clinic',
+                    ),
+                    onTap: () async {
+                      await context.push(RoutePaths.carePassEntry);
+                      if (context.mounted) {
+                        await context.read<CareTimelineCubit>().init(
+                          syncSchedule: false,
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

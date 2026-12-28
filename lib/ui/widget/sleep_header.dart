@@ -156,21 +156,21 @@ class SleepHeader extends StatelessWidget {
                   ],
                 ),
               16.spaceH,
-              titleWidget,
-              16.spaceH,
-              InfoChip(
-                chipTitle: chipText,
-                iconData: chipIcon,
-                color: secondaryColor,
-                bgColor: Colors.white,
-              ),
-              16.spaceH,
               Padding(
                 padding: EdgeInsets.only(right: 110.w),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
-                  children: [
+                  children: <Widget>[
+                    titleWidget,
+                    16.spaceH,
+                    InfoChip(
+                      chipTitle: chipText,
+                      iconData: chipIcon,
+                      color: secondaryColor,
+                      bgColor: Colors.white,
+                    ),
+                    16.spaceH,
                     timeText.appText(
                       fontSize: 24,
                       fontWeight: FontWeight.w400,

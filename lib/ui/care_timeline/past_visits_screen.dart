@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
 import 'package:loving_brain/ui/widget/text_controller_scope.dart';
@@ -313,14 +316,34 @@ class _PastVisitsScreenState extends State<PastVisitsScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<CareTimelineCubit, CareTimelineState>(
-      listener: (BuildContext context, CareTimelineState state) {},
+      listener: (BuildContext context, CareTimelineState state) {
+        state.actionStatus.whenOrNull(
+          loading: () => EasyLoading.show(),
+          data: (dynamic msg) {
+            EasyLoading.dismiss();
+            if (msg is String && msg.isNotEmpty) {
+              showSnackBar(message: msg, type: SnackBarType.SUCCESS);
+            }
+          },
+          error: (Exception error) {
+            EasyLoading.dismiss();
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+      },
       builder: (BuildContext context, CareTimelineState state) {
         final CareTimelineCubit cubit = context.read<CareTimelineCubit>();
         final List<ClinicVisitModel> allVisits =
             state.snapshot?.visits ?? const <ClinicVisitModel>[];
-        final List<ClinicVisitModel> pastVisits = allVisits
-            .where((ClinicVisitModel v) => v.status != 'booked')
-            .toList();
+        final List<ClinicVisitModel> pastVisits = allVisits.where((
+          ClinicVisitModel v,
+        ) {
+          final String s = v.status.trim().toLowerCase();
+          return s == 'completed' || s == 'visited' || v.completedAt != null;
+        }).toList();
 
         final Map<String, List<ClinicVisitModel>> grouped =
             <String, List<ClinicVisitModel>>{};

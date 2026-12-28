@@ -1710,9 +1710,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             10.spaceH,
             TextButton(
               onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                }
+                FocusScope.of(context).unfocus();
               },
               child:
                   AppLocale.tr(
@@ -1761,9 +1759,7 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             10.spaceH,
             TextButton(
               onPressed: () {
-                if (context.canPop()) {
-                  context.pop();
-                }
+                FocusScope.of(context).unfocus();
               },
               child:
                   AppLocale.tr(
