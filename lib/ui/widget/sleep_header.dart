@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
+import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 class SleepHeader extends StatelessWidget {
   final Widget titleWidget;
   final String chipText;
+  final IconData chipIcon;
   final String timeText;
   final String estimateText;
   final String cloudImagePath;
@@ -22,6 +26,7 @@ class SleepHeader extends StatelessWidget {
     super.key,
     required this.titleWidget,
     required this.chipText,
+    this.chipIcon = Icons.info,
     required this.timeText,
     required this.estimateText,
     required this.cloudImagePath,
@@ -60,33 +65,102 @@ class SleepHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (showBackButton)
-                GestureDetector(
-                  onTap: () {
-                    if (onBackTap != null) {
-                      onBackTap!();
-                    } else {
-                      AppBackButton.popOrHome(context);
-                    }
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Container(
-                    width: 40.w,
-                    height: 40.w,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(Icons.arrow_back, color: darkBlue, size: 22.sp),
-                  ),
+              if (showBackButton || onChildSwitched != null)
+                Row(
+                  children: <Widget>[
+                    if (showBackButton)
+                      GestureDetector(
+                        onTap: () {
+                          if (onBackTap != null) {
+                            onBackTap!();
+                          } else {
+                            AppBackButton.popOrHome(context);
+                          }
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          width: 40.w,
+                          height: 40.w,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.arrow_back,
+                            color: darkBlue,
+                            size: 22.sp,
+                          ),
+                        ),
+                      ),
+                    const Spacer(),
+                    if (onChildSwitched != null)
+                      GestureDetector(
+                        onTap: () async {
+                          await showChildSwitcherSheet(context);
+                          if (context.mounted) {
+                            onChildSwitched!();
+                          }
+                        },
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 6.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(24.r),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              CircleAvatar(
+                                radius: 11.r,
+                                backgroundColor: const Color(0xFFF6C65B),
+                                child: Icon(
+                                  Icons.person,
+                                  size: 13.sp,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              6.spaceW,
+                              ConstrainedBox(
+                                constraints: BoxConstraints(maxWidth: 120.w),
+                                child:
+                                    ((childName?.trim().isNotEmpty ?? false)
+                                            ? childName!.trim()
+                                            : AppLocale.tr(
+                                                context,
+                                                LocaleKeys.child,
+                                                'Child',
+                                              ))
+                                        .appText(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: darkBlue,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.start,
+                                        ),
+                              ),
+                              4.spaceW,
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 16.sp,
+                                color: greyColor6,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               16.spaceH,
               titleWidget,
               16.spaceH,
               InfoChip(
                 chipTitle: chipText,
-                iconData: Icons.info,
+                iconData: chipIcon,
                 color: secondaryColor,
                 bgColor: Colors.white,
               ),

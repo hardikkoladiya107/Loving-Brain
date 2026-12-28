@@ -3547,5 +3547,8 @@
   "includedInEligibleSubscriptions": "योग्य सदस्यता में शामिल",
   "askExpertComingSoonToast": "जल्द आ रहा है · मेंटर उपलब्ध होते ही 'एक्सपर्ट से पूछें' शुरू होगा।",
   "shortProgramsComingSoonToast": "जल्द आ रहा है · छोटे प्रोग्राम अभी क्लिनिकल समीक्षा में हैं।",
-  "shortProgramsViewAllSubtitle": "माता-पिता के लिए छोटे, स्व-गति गाइड"
+  "shortProgramsViewAllSubtitle": "माता-पिता के लिए छोटे, स्व-गति गाइड",
+  "likelyBedtimeEstimateMayChange": "संभावित सोने का समय · अनुमान बदल सकता है।",
+  "addSleepUpdateForForecast": "संभावित सोने का समय देखने के लिए नींद का अपडेट जोड़ें।",
+  "whenBedtimeNearsLabel": "जब सोने का समय करीब आए"
 }

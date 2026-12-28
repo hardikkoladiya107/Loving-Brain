@@ -11,8 +11,6 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/sleep_forecast/sheets/add_sleep_popup_sheet.dart';
-import 'package:loving_brain/ui/sleep_forecast/widgets/forecast_days_row.dart';
-import 'package:loving_brain/ui/sleep_forecast/widgets/forecast_details_card.dart';
 import 'package:loving_brain/ui/sleep_forecast/widgets/forecast_header.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 
@@ -107,27 +105,7 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
                   _buildTonightsPlanSection(context, state, leadStep),
                   14.spaceH,
                   _buildSleepThisWeekCard(context),
-                  16.spaceH,
-                  const ForecastDaysRow(),
-                  16.spaceH,
-                  const ForecastDetailsCard(),
-                  24.spaceH,
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
-                    child: AppButton(
-                      title: AppLocale.tr(
-                        context,
-                        LocaleKeys.viewDetailsBtn,
-                        'View details',
-                      ),
-                      onTap: () {
-                        context.push(RoutePaths.sleepDetails);
-                      },
-                      backgroundColor: primaryColor,
-                      textColor: Colors.white,
-                    ),
-                  ),
-                  100.spaceH,
+                  48.spaceH,
                 ],
               ),
             ),
@@ -225,28 +203,33 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
     TonightPlanStep? leadStep,
   ) {
     final String? leadTimeLabel = leadStep?.timeLabel;
-    final String timeTitle = (leadTimeLabel ?? '').trim().isNotEmpty
+    final String timeTitle = !state.hasRealLogs
         ? AppLocale.tr(
             context,
-            LocaleKeys.aroundTimeLabel,
-            'Around $leadTimeLabel',
-            namedArgs: <String, String>{'time': leadTimeLabel!},
+            LocaleKeys.whenBedtimeNearsLabel,
+            'When bedtime nears',
           )
-        : AppLocale.tr(
-            context,
-            LocaleKeys.aroundTimeLabel,
-            'Around ${state.windowStart}',
-            namedArgs: <String, String>{'time': state.windowStart},
-          );
-    final String actionText = (leadStep?.title ?? '').trim().isNotEmpty
-        ? leadStep!.title
-        : AppLocale.tr(
-            context,
-            LocaleKeys.startUsualBedtimeRoutine,
-            'Start your usual bedtime routine.',
-          );
-    final String helperNote = (leadStep?.subtitle ?? '').trim().isNotEmpty
-        ? leadStep!.subtitle
+        : ((leadTimeLabel ?? '').trim().isNotEmpty
+              ? AppLocale.tr(
+                  context,
+                  LocaleKeys.aroundTimeLabel,
+                  'Around $leadTimeLabel',
+                  namedArgs: <String, String>{'time': leadTimeLabel!},
+                )
+              : AppLocale.tr(
+                  context,
+                  LocaleKeys.aroundTimeLabel,
+                  'Around ${state.windowStart}',
+                  namedArgs: <String, String>{'time': state.windowStart},
+                ));
+    final String actionText = AppLocale.tr(
+      context,
+      LocaleKeys.startUsualBedtimeRoutine,
+      'Start your usual bedtime routine.',
+    );
+    final String helperNote =
+        (state.healthCaveat != null && state.healthCaveat!.trim().isNotEmpty)
+        ? state.healthCaveat!.trim()
         : AppLocale.tr(
             context,
             LocaleKeys.startSoonerIfSleepy,
@@ -270,67 +253,63 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
             textAlign: TextAlign.start,
           ),
           10.spaceH,
-          InkWell(
-            borderRadius: BorderRadius.circular(22.r),
-            onTap: () => context.push(RoutePaths.tonightsPlan),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(16.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22.r),
-                border: Border.all(color: const Color(0xFFF0E9E2)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        width: 40.w,
-                        height: 40.w,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFF3F2FF),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.schedule_rounded,
-                          color: secondaryColor,
-                          size: 20.sp,
-                        ),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22.r),
+              border: Border.all(color: const Color(0xFFF0E9E2)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF3F2FF),
+                        shape: BoxShape.circle,
                       ),
-                      12.spaceW,
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            timeTitle.appText(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                              textAlign: TextAlign.start,
-                            ),
-                            2.spaceH,
-                            actionText.appText(
-                              fontSize: 13.5,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
-                          ],
-                        ),
+                      child: Icon(
+                        Icons.schedule_rounded,
+                        color: secondaryColor,
+                        size: 20.sp,
                       ),
-                    ],
-                  ),
-                  12.spaceH,
-                  const Divider(height: 1, color: Color(0xFFF2ECE6)),
-                  10.spaceH,
-                  helperNote.appText(
-                    fontSize: 12.5,
-                    color: greyColor6,
-                    textAlign: TextAlign.start,
-                  ),
-                ],
-              ),
+                    ),
+                    12.spaceW,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          timeTitle.appText(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
+                          2.spaceH,
+                          actionText.appText(
+                            fontSize: 13.5,
+                            color: greyColor6,
+                            textAlign: TextAlign.start,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                12.spaceH,
+                const Divider(height: 1, color: Color(0xFFF2ECE6)),
+                10.spaceH,
+                helperNote.appText(
+                  fontSize: 12.5,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                ),
+              ],
             ),
           ),
         ],
@@ -343,7 +322,12 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
       padding: EdgeInsets.symmetric(horizontal: 16.w),
       child: InkWell(
         borderRadius: BorderRadius.circular(22.r),
-        onTap: () => context.push(RoutePaths.sleepPattern),
+        onTap: () async {
+          await context.push(RoutePaths.sleepPattern);
+          if (context.mounted) {
+            await context.read<SleepForecastCubit>().init();
+          }
+        },
         child: Container(
           padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(

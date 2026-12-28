@@ -14,7 +14,6 @@ import 'package:loving_brain/ui/permissions/bloc/permissions_cubit.dart';
 import 'package:loving_brain/ui/sleep_forecast/bloc/sleep_forecast_cubit.dart';
 import 'package:loving_brain/ui/sleep_forecast/sleep_forecast_screen.dart';
 import 'package:loving_brain/ui/sleep_forecast/widgets/forecast_days_row.dart';
-import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/sleep_header.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/sheets/add_sleep_update_sheet.dart';
@@ -329,7 +328,7 @@ void main() {
     );
 
     testWidgets(
-      'SleepForecastScreen renders full screen view with interactive header controls and View details CTA',
+      'SleepForecastScreen renders simplified Page 5 view with interactive header controls',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(389, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -342,17 +341,6 @@ void main() {
         await preferences.saveChildModel(child);
 
         final SleepForecastCubit cubit = SleepForecastCubit();
-        cubit.changeProps(
-          isLoading: false,
-          childName: 'K',
-          parentName: 'HARDIK',
-          timeOfDayGreeting: 'GOOD MORNING',
-          windowStart: '6:00 pm',
-          windowEnd: '7:00 pm',
-          bedtimeEstimate: '6:30 pm',
-          confidenceLevel: 'Low',
-          reason: 'K woke at 10:55 am from a longer nap.',
-        );
 
         await tester.pumpWidget(
           BlocProvider<SleepForecastCubit>.value(
@@ -367,26 +355,49 @@ void main() {
             ),
           ),
         );
-        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
 
-        // Verifies header has clean back button
-        expect(find.byType(SleepHeader), findsOneWidget);
-        expect(find.byIcon(Icons.arrow_back), findsOneWidget);
-
-        // Verifies forecast info
-        expect(find.text('Next window'), findsOneWidget);
-        expect(find.text('Reason'), findsOneWidget);
+        // When no sleep logs exist yet, Page 5 prompts for an update instead of a fake forecast.
+        expect(find.text('Let’s learn your child’s sleep'), findsOneWidget);
         expect(
-          find.text('${cubit.state.windowStart} - ${cubit.state.windowEnd}'),
+          find.text('Add a sleep update to see a likely bedtime window.'),
           findsOneWidget,
         );
 
-        // Verifies View details CTA button
-        await tester.scrollUntilVisible(
-          find.widgetWithText(AppButton, 'View details'),
-          200,
+        cubit.changeProps(
+          isLoading: false,
+          childName: 'K',
+          parentName: 'HARDIK',
+          hasRealLogs: true,
+          windowStart: '6:00 pm',
+          windowEnd: '7:00 pm',
+          bedtimeEstimate: '6:30 pm',
+          confidenceLevel: 'Low',
+          reason: 'K woke at 10:55 am from a longer nap.',
         );
-        expect(find.widgetWithText(AppButton, 'View details'), findsOneWidget);
+        await tester.pumpAndSettle();
+
+        // Verifies header has clean back button & child switcher
+        expect(find.byType(SleepHeader), findsOneWidget);
+        expect(find.byIcon(Icons.arrow_back), findsOneWidget);
+        expect(find.text('K'), findsOneWidget);
+
+        // Verifies simplified Page 5 forecast info
+        expect(find.text('Sleep'), findsOneWidget);
+        expect(find.text('Sleep Forecast'), findsOneWidget);
+        expect(
+          find.text('${cubit.state.windowStart} – ${cubit.state.windowEnd}'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Likely bedtime · Estimate may change.'),
+          findsOneWidget,
+        );
+        expect(find.text('Last nap'), findsOneWidget);
+        expect(find.text('Add sleep'), findsOneWidget);
+        expect(find.text('Tonight’s plan'), findsOneWidget);
+        expect(find.text('Sleep this week'), findsOneWidget);
+        expect(find.text('View details'), findsNothing);
 
         await cubit.close();
       },

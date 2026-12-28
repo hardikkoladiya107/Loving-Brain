@@ -3547,5 +3547,8 @@
   "includedInEligibleSubscriptions": "தகுதியான சந்தாக்களில் சேர்க்கப்பட்டுள்ளது",
   "askExpertComingSoonToast": "விரைவில் வருகிறது · வழிகாட்டிகள் தயாரானதும் நிபுணரிடம் கேளுங்கள் திறக்கப்படும்.",
   "shortProgramsComingSoonToast": "விரைவில் வருகிறது · குறுகிய திட்டங்கள் தற்போது மருத்துவ மதிப்பாய்வில் உள்ளன.",
-  "shortProgramsViewAllSubtitle": "பெற்றோருக்கான சுய-வேக குறுகிய வழிகாட்டிகள்"
+  "shortProgramsViewAllSubtitle": "பெற்றோருக்கான சுய-வேக குறுகிய வழிகாட்டிகள்",
+  "likelyBedtimeEstimateMayChange": "சாத்தியமான தூக்க நேரம் · கணிப்பு மாறக்கூடும்.",
+  "addSleepUpdateForForecast": "சாத்தியமான தூக்க நேரத்தைக் காண தூக்கப் பதிவைச் சேர்க்கவும்.",
+  "whenBedtimeNearsLabel": "தூங்கும் நேரம் நெருங்கும்போது"
 }

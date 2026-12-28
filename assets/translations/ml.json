@@ -3547,5 +3547,8 @@
   "includedInEligibleSubscriptions": "അർഹമായ സബ്സ്ക്രിപ്ഷനുകളിൽ ഉൾപ്പെടുന്നു",
   "askExpertComingSoonToast": "ഉടൻ വരുന്നു · മെന്റർമാരുടെ സൗകര്യം തയ്യാറാകുമ്പോൾ 'വിദഗ്ധനോട് ചോദിക്കൂ' തുറക്കും.",
   "shortProgramsComingSoonToast": "ഉടൻ വരുന്നു · ചെറിയ പ്രോഗ്രാമുകൾ ഇപ്പോൾ ക്ലിനിക്കൽ അവലോകനത്തിലാണ്.",
-  "shortProgramsViewAllSubtitle": "രക്ഷിതാക്കൾക്കുള്ള ചെറിയ, സ്വയം-വേഗ ഗൈഡുകൾ"
+  "shortProgramsViewAllSubtitle": "രക്ഷിതാക്കൾക്കുള്ള ചെറിയ, സ്വയം-വേഗ ഗൈഡുകൾ",
+  "likelyBedtimeEstimateMayChange": "ഉറങ്ങാൻ സാധ്യതയുള്ള സമയം · കണക്കിൽ മാറ്റം വരാം.",
+  "addSleepUpdateForForecast": "ഉറങ്ങാൻ സാധ്യതയുള്ള സമയം കാണാൻ ഒരു ഉറക്ക അപ്ഡേറ്റ് ചേർക്കുക.",
+  "whenBedtimeNearsLabel": "ഉറക്കസമയം അടുക്കുമ്പോൾ"
 }

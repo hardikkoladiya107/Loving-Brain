@@ -3547,5 +3547,8 @@
   "includedInEligibleSubscriptions": "Included in eligible subscriptions",
   "askExpertComingSoonToast": "Coming soon · Ask an Expert will open once mentor staffing is ready.",
   "shortProgramsComingSoonToast": "Coming soon · Short programs are currently under clinical review.",
-  "shortProgramsViewAllSubtitle": "Short, self-paced parent guides"
+  "shortProgramsViewAllSubtitle": "Short, self-paced parent guides",
+  "likelyBedtimeEstimateMayChange": "Likely bedtime · Estimate may change.",
+  "addSleepUpdateForForecast": "Add a sleep update to see a likely bedtime window.",
+  "whenBedtimeNearsLabel": "When bedtime nears"
 }

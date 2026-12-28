@@ -100,7 +100,7 @@ void main() {
     );
 
     testWidgets(
-      'SleepForecastScreen renders Last nap, Add sleep, Tonight plan and Sleep this week',
+      'SleepForecastScreen matches Page 5 simplified layout and hides forecast window when no sleep logs exist',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -139,11 +139,32 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.text('Sleep'), findsOneWidget);
+        expect(find.text('Sleep Forecast'), findsOneWidget);
+        expect(find.text('7:45 PM – 8:15 PM'), findsOneWidget);
+        expect(
+          find.text('Likely bedtime · Estimate may change.'),
+          findsOneWidget,
+        );
         expect(find.text('Last nap'), findsOneWidget);
         expect(find.text('Edit'), findsOneWidget);
         expect(find.text('Add sleep'), findsOneWidget);
         expect(find.text('Tonight’s plan'), findsOneWidget);
         expect(find.textContaining('Sleep this week'), findsOneWidget);
+
+        // Old V1 clutter must stay removed.
+        expect(find.text('View details'), findsNothing);
+        expect(find.text('Why this window'), findsNothing);
+
+        // Missing sleep logs should prompt for an update instead of showing a precise forecast.
+        cubit.changeProps(hasRealLogs: false);
+        await tester.pumpAndSettle();
+        expect(find.text('Let’s learn your child’s sleep'), findsOneWidget);
+        expect(
+          find.text('Add a sleep update to see a likely bedtime window.'),
+          findsOneWidget,
+        );
+        expect(find.text('7:45 PM – 8:15 PM'), findsNothing);
       },
     );
 

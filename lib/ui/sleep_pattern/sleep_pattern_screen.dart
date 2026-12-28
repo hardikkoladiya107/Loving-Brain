@@ -191,12 +191,15 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                         ),
                       ),
                       6.spaceW,
-                      Flexible(
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 120.w),
                         child: childDisplay.appText(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: darkBlue,
                           textAlign: TextAlign.start,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       4.spaceW,

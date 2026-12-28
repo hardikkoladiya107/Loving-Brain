@@ -3808,4 +3808,8 @@ abstract class LocaleKeys {
   static const askExpertComingSoonToast = 'askExpertComingSoonToast';
   static const shortProgramsComingSoonToast = 'shortProgramsComingSoonToast';
   static const shortProgramsViewAllSubtitle = 'shortProgramsViewAllSubtitle';
+  static const likelyBedtimeEstimateMayChange =
+      'likelyBedtimeEstimateMayChange';
+  static const addSleepUpdateForForecast = 'addSleepUpdateForForecast';
+  static const whenBedtimeNearsLabel = 'whenBedtimeNearsLabel';
 }
