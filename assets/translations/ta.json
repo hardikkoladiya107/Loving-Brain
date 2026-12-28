@@ -3541,5 +3541,11 @@
   "mentorLookingForwardQuote": "{guideName}: \"இந்த வாரம் உங்களுடன் இணைந்து பயணிக்க ஆவலாக உள்ளேன்.\"",
   "thursdayDayLabel": "வியாழக்கிழமை",
   "nextSessionWeekdayTime": "{weekday}, {time}",
-  "harderWeekContextSummary": "கடினமான வாரத்தின் விவரம்\n- குழந்தை/குடும்பம்: {childName}\n- இடையூறு: {reason}"
+  "harderWeekContextSummary": "கடினமான வாரத்தின் விவரம்\n- குழந்தை/குடும்பம்: {childName}\n- இடையூறு: {reason}",
+  "subscriptionBenefitBadge": "சந்தா சலுகை",
+  "realQuestionsHumanGuidance": "உண்மையான கேள்விகள். நிபுணர் வழிகாட்டுதல்.",
+  "includedInEligibleSubscriptions": "தகுதியான சந்தாக்களில் சேர்க்கப்பட்டுள்ளது",
+  "askExpertComingSoonToast": "விரைவில் வருகிறது · வழிகாட்டிகள் தயாரானதும் நிபுணரிடம் கேளுங்கள் திறக்கப்படும்.",
+  "shortProgramsComingSoonToast": "விரைவில் வருகிறது · குறுகிய திட்டங்கள் தற்போது மருத்துவ மதிப்பாய்வில் உள்ளன.",
+  "shortProgramsViewAllSubtitle": "பெற்றோருக்கான சுய-வேக குறுகிய வழிகாட்டிகள்"
 }

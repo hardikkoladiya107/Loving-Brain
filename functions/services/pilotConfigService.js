@@ -16,7 +16,7 @@ const DEFAULT_DOCTOR_THUMB_URL =
   "?alt=media&token=40a05f8a-5442-4d2e-b333-8bc762cebb12";
 
 const DEFAULT_PILOT_CONFIG = {
-  enableProgramsTab: false,
+  enableProgramsTab: true,
   enableRestTogetherRecommendations: true,
   enableShortPrograms: false,
   enableAskAnExpert: false,

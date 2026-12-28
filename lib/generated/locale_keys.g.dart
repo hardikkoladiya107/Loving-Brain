@@ -3801,4 +3801,11 @@ abstract class LocaleKeys {
   static const thursdayDayLabel = 'thursdayDayLabel';
   static const nextSessionWeekdayTime = 'nextSessionWeekdayTime';
   static const harderWeekContextSummary = 'harderWeekContextSummary';
+  static const subscriptionBenefitBadge = 'subscriptionBenefitBadge';
+  static const realQuestionsHumanGuidance = 'realQuestionsHumanGuidance';
+  static const includedInEligibleSubscriptions =
+      'includedInEligibleSubscriptions';
+  static const askExpertComingSoonToast = 'askExpertComingSoonToast';
+  static const shortProgramsComingSoonToast = 'shortProgramsComingSoonToast';
+  static const shortProgramsViewAllSubtitle = 'shortProgramsViewAllSubtitle';
 }

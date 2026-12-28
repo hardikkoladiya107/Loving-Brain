@@ -9,7 +9,7 @@ const {
 const {updateCareVisitAndDoses} = require("../services/carePartnerService");
 
 test("DEFAULT_PILOT_CONFIG enforces Priority 1 pilot gating and defaults", () => {
-  assert.equal(DEFAULT_PILOT_CONFIG.enableProgramsTab, false);
+  assert.equal(DEFAULT_PILOT_CONFIG.enableProgramsTab, true);
   assert.equal(DEFAULT_PILOT_CONFIG.enableAskAnExpert, false);
   assert.equal(DEFAULT_PILOT_CONFIG.enablePaidSubscriptions, false);
   assert.equal(DEFAULT_PILOT_CONFIG.enableOneOnOneExperts, false);

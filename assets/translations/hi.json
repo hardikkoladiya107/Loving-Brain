@@ -3541,5 +3541,11 @@
   "mentorLookingForwardQuote": "{guideName}: \"इस सप्ताह आपके साथ काम करने की प्रतीक्षा कर रही हूँ।\"",
   "thursdayDayLabel": "गुरुवार",
   "nextSessionWeekdayTime": "{weekday}, {time}",
-  "harderWeekContextSummary": "कठिन सप्ताह का संदर्भ\n- बच्चा/परिवार: {childName}\n- व्यवधान: {reason}"
+  "harderWeekContextSummary": "कठिन सप्ताह का संदर्भ\n- बच्चा/परिवार: {childName}\n- व्यवधान: {reason}",
+  "subscriptionBenefitBadge": "सदस्यता लाभ",
+  "realQuestionsHumanGuidance": "असली सवाल। विशेषज्ञ मार्गदर्शन।",
+  "includedInEligibleSubscriptions": "योग्य सदस्यता में शामिल",
+  "askExpertComingSoonToast": "जल्द आ रहा है · मेंटर उपलब्ध होते ही 'एक्सपर्ट से पूछें' शुरू होगा।",
+  "shortProgramsComingSoonToast": "जल्द आ रहा है · छोटे प्रोग्राम अभी क्लिनिकल समीक्षा में हैं।",
+  "shortProgramsViewAllSubtitle": "माता-पिता के लिए छोटे, स्व-गति गाइड"
 }

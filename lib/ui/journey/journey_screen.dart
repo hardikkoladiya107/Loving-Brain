@@ -152,274 +152,286 @@ class _JourneyScreenState extends State<JourneyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<JourneyCubit, JourneyState>(
-      listener: (BuildContext context, JourneyState state) {
-        final ApiResultStatus<dynamic> status = state.fetchStatus;
-        if (status is Error<dynamic> && state.weeklyInsights == null) {
-          showSnackBar(
-            message: status.error.toString().replaceAll('Exception: ', ''),
-            type: SnackBarType.ERROR,
-          );
-        }
-      },
-      builder: (BuildContext context, JourneyState state) {
-        final JourneyCubit cubit = context.read<JourneyCubit>();
-        final String childName = _childDisplayName(state);
-        final PilotFeatureFlags flags = PilotFeatureFlags.instance;
+    return ValueListenableBuilder<int>(
+      valueListenable: PilotFeatureFlags.instance.changes,
+      builder: (BuildContext context, int _, Widget? _) {
+        return BlocConsumer<JourneyCubit, JourneyState>(
+          listener: (BuildContext context, JourneyState state) {
+            final ApiResultStatus<dynamic> status = state.fetchStatus;
+            if (status is Error<dynamic> && state.weeklyInsights == null) {
+              showSnackBar(
+                message: status.error.toString().replaceAll('Exception: ', ''),
+                type: SnackBarType.ERROR,
+              );
+            }
+          },
+          builder: (BuildContext context, JourneyState state) {
+            final JourneyCubit cubit = context.read<JourneyCubit>();
+            final String childName = _childDisplayName(state);
+            final PilotFeatureFlags flags = PilotFeatureFlags.instance;
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFFEF8F4),
-          body: Stack(
-            children: <Widget>[
-              Positioned(
-                left: -140.w,
-                top: -140.h,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 360.w,
-                    height: 360.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: <Color>[
-                          const Color(0xFFFFD4C8).withValues(alpha: 0.65),
-                          const Color(0xFFFFD4C8).withValues(alpha: 0.0),
-                        ],
+            return Scaffold(
+              backgroundColor: const Color(0xFFFEF8F4),
+              body: Stack(
+                children: <Widget>[
+                  Positioned(
+                    left: -140.w,
+                    top: -140.h,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 360.w,
+                        height: 360.w,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: <Color>[
+                              const Color(0xFFFFD4C8).withValues(alpha: 0.65),
+                              const Color(0xFFFFD4C8).withValues(alpha: 0.0),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              Positioned.fill(
-                child: SafeArea(
-                  bottom: false,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 120.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Positioned.fill(
+                    child: SafeArea(
+                      bottom: false,
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 120.h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Flexible(
-                              child: GestureDetector(
-                                onTap: () async {
-                                  await showChildSwitcherSheet(context);
-                                  if (context.mounted) {
-                                    await cubit.refresh();
-                                  }
-                                },
-                                child: Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 12.w,
-                                    vertical: 7.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(24.r),
-                                    border: Border.all(
-                                      color: const Color(0xFFF0E9E2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                Flexible(
+                                  child: GestureDetector(
+                                    onTap: () async {
+                                      await showChildSwitcherSheet(context);
+                                      if (context.mounted) {
+                                        await cubit.refresh();
+                                      }
+                                    },
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 12.w,
+                                        vertical: 7.h,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(
+                                          24.r,
+                                        ),
+                                        border: Border.all(
+                                          color: const Color(0xFFF0E9E2),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          CircleAvatar(
+                                            radius: 12.r,
+                                            backgroundColor: const Color(
+                                              0xFFF6C65B,
+                                            ),
+                                            child: Icon(
+                                              Icons.person,
+                                              size: 14.sp,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          8.spaceW,
+                                          Flexible(
+                                            child: childName.appText(
+                                              fontSize: 13.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: darkBlue,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          4.spaceW,
+                                          Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            size: 16.sp,
+                                            color: greyColor6,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: <Widget>[
-                                      CircleAvatar(
-                                        radius: 12.r,
-                                        backgroundColor: const Color(
-                                          0xFFF6C65B,
-                                        ),
-                                        child: Icon(
-                                          Icons.person,
-                                          size: 14.sp,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      8.spaceW,
-                                      Flexible(
-                                        child: childName.appText(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: darkBlue,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      4.spaceW,
-                                      Icon(
-                                        Icons.keyboard_arrow_down_rounded,
-                                        size: 16.sp,
-                                        color: greyColor6,
-                                      ),
-                                    ],
+                                ),
+                                10.spaceW,
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(22.r),
+                                  onTap: () =>
+                                      context.push(RoutePaths.parentProfile),
+                                  child: Container(
+                                    width: 38.w,
+                                    height: 38.w,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFE06547),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.sentiment_satisfied_alt_rounded,
+                                      color: Colors.white,
+                                      size: 20.sp,
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                            10.spaceW,
-                            InkWell(
-                              borderRadius: BorderRadius.circular(22.r),
-                              onTap: () =>
-                                  context.push(RoutePaths.parentProfile),
-                              child: Container(
-                                width: 38.w,
-                                height: 38.w,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFE06547),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.sentiment_satisfied_alt_rounded,
-                                  color: Colors.white,
-                                  size: 20.sp,
-                                ),
-                              ),
+                            14.spaceH,
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.navJourney,
+                              'Journey',
+                            ).appText(
+                              fontSize: 30,
+                              color: darkBlue,
+                              fraunces: true,
+                              textAlign: TextAlign.start,
                             ),
+                            4.spaceH,
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.howThingsChangingFamilySub,
+                              'How things have been changing for your family.',
+                            ).appText(
+                              fontSize: 14,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
+                            16.spaceH,
+                            _buildWeeklyReviewCard(context, state),
+                            16.spaceH,
+                            _buildLittleMilestonesCard(
+                              context,
+                              cubit,
+                              state,
+                              childName,
+                            ),
+                            14.spaceH,
+                            _NavListCard(
+                              icon: Icons.bedtime_outlined,
+                              iconBg: const Color(0xFFF3F1FC),
+                              iconColor: secondaryColor,
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.sleepAndBehaviourPatternsTitle,
+                                'Sleep & behaviour patterns',
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.seeWeeklySleepCalmSub,
+                                'See weekly sleep windows & calm moments',
+                              ),
+                              onTap: () => _openPatternsChooser(context),
+                            ),
+                            12.spaceH,
+                            _buildSavedGuidanceCard(context, state),
+                            12.spaceH,
+                            _NavListCard(
+                              icon: Icons.group_outlined,
+                              iconBg: const Color(0xFFFFF4DC),
+                              iconColor: const Color(0xFFB87000),
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.familyTitle,
+                                'Family',
+                              ),
+                              subtitle: AppLocale.tr(
+                                context,
+                                LocaleKeys.sharedUpdatesFamilyNotesPermSub,
+                                'Shared updates, family notes & permissions',
+                              ),
+                              onTap: () async {
+                                await context.push(RoutePaths.family);
+                                if (context.mounted) {
+                                  cubit.refresh();
+                                }
+                              },
+                            ),
+                            12.spaceH,
+                            _buildConsistencyCard(context, state),
+                            if (state.isRestTogetherEnrolled ||
+                                flags.enableRestTogetherRecommendations) ...<
+                              Widget
+                            >[
+                              12.spaceH,
+                              _buildRestTogetherCard(context, state),
+                            ],
+                            if (state.isSleepJourneyEnrolled) ...<Widget>[
+                              12.spaceH,
+                              _buildSleepJourneyCard(context, state),
+                            ],
+                            if (state.isCarePassActive) ...<Widget>[
+                              12.spaceH,
+                              _buildCareTimelineCard(context),
+                            ],
+                            if (flags.enableOneOnOneExperts) ...<Widget>[
+                              12.spaceH,
+                              _NavListCard(
+                                icon: Icons.support_agent_rounded,
+                                iconBg: const Color(0xFFFFF0E5),
+                                iconColor: primaryColor,
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.myExpertsOneOnOneTitle,
+                                  'My Experts (1-on-1)',
+                                ),
+                                subtitle: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.lactationSleepRoutineCoachSub,
+                                  'Lactation · Sleep & Routine · Coach',
+                                ),
+                                onTap: () async {
+                                  await context.push(RoutePaths.myExperts);
+                                  if (context.mounted) {
+                                    cubit.refresh();
+                                  }
+                                },
+                              ),
+                            ],
+                            if (state.postSessionPlan != null) ...<Widget>[
+                              12.spaceH,
+                              _NavListCard(
+                                icon: Icons.assignment_turned_in_rounded,
+                                iconBg: const Color(0xFFF1EEFF),
+                                iconColor: secondaryColor,
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.specialistFollowThroughPlanTitle,
+                                  'Specialist Follow-Through Plan',
+                                ),
+                                subtitle:
+                                    state.postSessionPlan?.summary ??
+                                    AppLocale.tr(
+                                      context,
+                                      LocaleKeys.viewAgreedNonMedicalPlanSub,
+                                      'View agreed non-medical plan',
+                                    ),
+                                onTap: () async {
+                                  await context.push(
+                                    RoutePaths.postSessionPlan,
+                                  );
+                                  if (context.mounted) {
+                                    cubit.refresh();
+                                  }
+                                },
+                              ),
+                            ],
                           ],
                         ),
-                        14.spaceH,
-                        AppLocale.tr(
-                          context,
-                          LocaleKeys.navJourney,
-                          'Journey',
-                        ).appText(
-                          fontSize: 30,
-                          color: darkBlue,
-                          fraunces: true,
-                          textAlign: TextAlign.start,
-                        ),
-                        4.spaceH,
-                        AppLocale.tr(
-                          context,
-                          LocaleKeys.howThingsChangingFamilySub,
-                          'How things have been changing for your family.',
-                        ).appText(
-                          fontSize: 14,
-                          color: greyColor6,
-                          textAlign: TextAlign.start,
-                        ),
-                        16.spaceH,
-                        _buildWeeklyReviewCard(context, state),
-                        16.spaceH,
-                        _buildLittleMilestonesCard(
-                          context,
-                          cubit,
-                          state,
-                          childName,
-                        ),
-                        14.spaceH,
-                        _NavListCard(
-                          icon: Icons.bedtime_outlined,
-                          iconBg: const Color(0xFFF3F1FC),
-                          iconColor: secondaryColor,
-                          title: AppLocale.tr(
-                            context,
-                            LocaleKeys.sleepAndBehaviourPatternsTitle,
-                            'Sleep & behaviour patterns',
-                          ),
-                          subtitle: AppLocale.tr(
-                            context,
-                            LocaleKeys.seeWeeklySleepCalmSub,
-                            'See weekly sleep windows & calm moments',
-                          ),
-                          onTap: () => _openPatternsChooser(context),
-                        ),
-                        12.spaceH,
-                        _buildSavedGuidanceCard(context, state),
-                        12.spaceH,
-                        _NavListCard(
-                          icon: Icons.group_outlined,
-                          iconBg: const Color(0xFFFFF4DC),
-                          iconColor: const Color(0xFFB87000),
-                          title: AppLocale.tr(
-                            context,
-                            LocaleKeys.familyTitle,
-                            'Family',
-                          ),
-                          subtitle: AppLocale.tr(
-                            context,
-                            LocaleKeys.sharedUpdatesFamilyNotesPermSub,
-                            'Shared updates, family notes & permissions',
-                          ),
-                          onTap: () async {
-                            await context.push(RoutePaths.family);
-                            if (context.mounted) {
-                              cubit.refresh();
-                            }
-                          },
-                        ),
-                        12.spaceH,
-                        _buildConsistencyCard(context, state),
-                        if (state.isRestTogetherEnrolled ||
-                            flags.enableRestTogetherRecommendations) ...<
-                          Widget
-                        >[12.spaceH, _buildRestTogetherCard(context, state)],
-                        if (state.isSleepJourneyEnrolled) ...<Widget>[
-                          12.spaceH,
-                          _buildSleepJourneyCard(context, state),
-                        ],
-                        if (state.isCarePassActive) ...<Widget>[
-                          12.spaceH,
-                          _buildCareTimelineCard(context),
-                        ],
-                        if (flags.enableOneOnOneExperts) ...<Widget>[
-                          12.spaceH,
-                          _NavListCard(
-                            icon: Icons.support_agent_rounded,
-                            iconBg: const Color(0xFFFFF0E5),
-                            iconColor: primaryColor,
-                            title: AppLocale.tr(
-                              context,
-                              LocaleKeys.myExpertsOneOnOneTitle,
-                              'My Experts (1-on-1)',
-                            ),
-                            subtitle: AppLocale.tr(
-                              context,
-                              LocaleKeys.lactationSleepRoutineCoachSub,
-                              'Lactation · Sleep & Routine · Coach',
-                            ),
-                            onTap: () async {
-                              await context.push(RoutePaths.myExperts);
-                              if (context.mounted) {
-                                cubit.refresh();
-                              }
-                            },
-                          ),
-                        ],
-                        if (state.postSessionPlan != null) ...<Widget>[
-                          12.spaceH,
-                          _NavListCard(
-                            icon: Icons.assignment_turned_in_rounded,
-                            iconBg: const Color(0xFFF1EEFF),
-                            iconColor: secondaryColor,
-                            title: AppLocale.tr(
-                              context,
-                              LocaleKeys.specialistFollowThroughPlanTitle,
-                              'Specialist Follow-Through Plan',
-                            ),
-                            subtitle:
-                                state.postSessionPlan?.summary ??
-                                AppLocale.tr(
-                                  context,
-                                  LocaleKeys.viewAgreedNonMedicalPlanSub,
-                                  'View agreed non-medical plan',
-                                ),
-                            onTap: () async {
-                              await context.push(RoutePaths.postSessionPlan);
-                              if (context.mounted) {
-                                cubit.refresh();
-                              }
-                            },
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

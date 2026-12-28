@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Feature flags separating Priority 1 (Core Pilot) from Priority 2
 /// (controlled rollout) and post-pilot features per the MVP UI handoff.
 ///
@@ -8,7 +10,10 @@ class PilotFeatureFlags {
 
   static final PilotFeatureFlags instance = PilotFeatureFlags._();
 
-  bool enableProgramsTab = false;
+  /// Notifies shells and tabs immediately when remote config updates flags.
+  final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
+  bool enableProgramsTab = true;
   bool enableRestTogetherRecommendations = true;
   bool enableShortPrograms = false;
   bool enableAskAnExpert = false;
@@ -47,6 +52,7 @@ class PilotFeatureFlags {
     if (subscriptionUi != null) {
       showSubscriptionUi = subscriptionUi;
     }
+    changes.value++;
   }
 
   /// Applies remote Firestore `app_config/pilot` flags cleanly when keys exist.
@@ -89,12 +95,13 @@ class PilotFeatureFlags {
 
   /// Resets all flags back to the Priority 1 Core Pilot defaults.
   void resetToPilotDefaults() {
-    enableProgramsTab = false;
+    enableProgramsTab = true;
     enableRestTogetherRecommendations = true;
     enableShortPrograms = false;
     enableAskAnExpert = false;
     enablePaidSubscriptions = false;
     enableOneOnOneExperts = false;
     showSubscriptionUi = true;
+    changes.value++;
   }
 }

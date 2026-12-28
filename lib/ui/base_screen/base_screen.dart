@@ -89,48 +89,58 @@ class _BaseScreenState extends State<BaseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool showPrograms = PilotFeatureFlags.instance.enableProgramsTab;
-    final List<Widget> tabPages = showPrograms
-        ? const <Widget>[
-            TodayScreen(),
-            BrainyHomeScreen(),
-            ProgramsScreen(),
-            JourneyScreen(),
-          ]
-        : const <Widget>[TodayScreen(), BrainyHomeScreen(), JourneyScreen()];
+    return ValueListenableBuilder<int>(
+      valueListenable: PilotFeatureFlags.instance.changes,
+      builder: (BuildContext context, int _, Widget? _) {
+        final bool showPrograms = PilotFeatureFlags.instance.enableProgramsTab;
+        final List<Widget> tabPages = showPrograms
+            ? const <Widget>[
+                TodayScreen(),
+                BrainyHomeScreen(),
+                ProgramsScreen(),
+                JourneyScreen(),
+              ]
+            : const <Widget>[
+                TodayScreen(),
+                BrainyHomeScreen(),
+                JourneyScreen(),
+              ];
 
-    return BlocConsumer<BaseCubit, BaseState>(
-      listener: (BuildContext context, BaseState state) {},
-      builder: (BuildContext context, BaseState state) {
-        final int safeIndex = state.bottomNavigationIndex.clamp(
-          0,
-          tabPages.length - 1,
-        );
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-            systemNavigationBarColor: Colors.white,
-            systemNavigationBarIconBrightness: Brightness.dark,
-            systemNavigationBarDividerColor: Colors.transparent,
-          ),
-          child: Scaffold(
-            // Match primary tabs so any gap under transparent layers is neutral.
-            backgroundColor: Colors.white,
-            // Lets tab bodies paint under the nav slot; removes the full-width white
-            // plate behind the pill's transparent margins (Scaffold Material is full-screen).
-            extendBody: true,
-            resizeToAvoidBottomInset: false,
-            body: IndexedStack(index: safeIndex, children: tabPages),
-            bottomNavigationBar: MediaQuery.of(context).viewInsets.bottom > 0
-                ? null
-                : _floatingBottomNavigation(
-                    context,
-                    safeIndex,
-                    showPrograms: showPrograms,
-                  ),
-          ),
+        return BlocConsumer<BaseCubit, BaseState>(
+          listener: (BuildContext context, BaseState state) {},
+          builder: (BuildContext context, BaseState state) {
+            final int safeIndex = state.bottomNavigationIndex.clamp(
+              0,
+              tabPages.length - 1,
+            );
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.dark,
+                statusBarBrightness: Brightness.light,
+                systemNavigationBarColor: Colors.white,
+                systemNavigationBarIconBrightness: Brightness.dark,
+                systemNavigationBarDividerColor: Colors.transparent,
+              ),
+              child: Scaffold(
+                // Match primary tabs so any gap under transparent layers is neutral.
+                backgroundColor: Colors.white,
+                // Lets tab bodies paint under the nav slot; removes the full-width white
+                // plate behind the pill's transparent margins (Scaffold Material is full-screen).
+                extendBody: true,
+                resizeToAvoidBottomInset: false,
+                body: IndexedStack(index: safeIndex, children: tabPages),
+                bottomNavigationBar:
+                    MediaQuery.of(context).viewInsets.bottom > 0
+                    ? null
+                    : _floatingBottomNavigation(
+                        context,
+                        safeIndex,
+                        showPrograms: showPrograms,
+                      ),
+              ),
+            );
+          },
         );
       },
     );
@@ -188,7 +198,9 @@ class _BaseScreenState extends State<BaseScreen> {
             _animatedNavItem(
               index: 2,
               selectedIndex: selectedIndex,
-              iconData: Icons.auto_stories_rounded,
+              iconData: selectedIndex == 2
+                  ? Icons.layers_rounded
+                  : Icons.layers_outlined,
               title: AppLocale.tr(context, LocaleKeys.navPrograms, 'Programs'),
               onTap: () => context.read<BaseCubit>().changeProps(
                 bottomNavigationIndex: 2,
@@ -256,7 +268,7 @@ class _BaseScreenState extends State<BaseScreen> {
                           height: 22.w,
                         )
                       : Icon(
-                          iconData ?? Icons.auto_stories_rounded,
+                          iconData ?? Icons.layers_rounded,
                           key: ValueKey<bool>(isSelected),
                           color: isSelected ? activeColor : inactiveColor,
                           size: 22.sp,

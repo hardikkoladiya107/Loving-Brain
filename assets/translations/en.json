@@ -3541,5 +3541,11 @@
   "mentorLookingForwardQuote": "{guideName}: \"Looking forward to walking through this week with you.\"",
   "thursdayDayLabel": "Thursday",
   "nextSessionWeekdayTime": "{weekday}, {time}",
-  "harderWeekContextSummary": "Harder week context\n- Child/family: {childName}\n- Disruption: {reason}"
+  "harderWeekContextSummary": "Harder week context\n- Child/family: {childName}\n- Disruption: {reason}",
+  "subscriptionBenefitBadge": "Subscription benefit",
+  "realQuestionsHumanGuidance": "Real questions. Human guidance.",
+  "includedInEligibleSubscriptions": "Included in eligible subscriptions",
+  "askExpertComingSoonToast": "Coming soon · Ask an Expert will open once mentor staffing is ready.",
+  "shortProgramsComingSoonToast": "Coming soon · Short programs are currently under clinical review.",
+  "shortProgramsViewAllSubtitle": "Short, self-paced parent guides"
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
@@ -9,9 +10,9 @@ import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_state.dart';
-import 'package:loving_brain/ui/today_screen/sheets/view_support_sheet.dart';
 
 /// Rest Together recommendation card displayed on Today for both standard
 /// and Clinic Care Pass parents until dismissed or enrolled.
@@ -188,7 +189,8 @@ class RestTogetherCard extends StatelessWidget {
                               elevation: 0,
                               child: InkWell(
                                 borderRadius: BorderRadius.circular(20.r),
-                                onTap: () => showViewSupportSheet(context),
+                                onTap: () =>
+                                    context.push(RoutePaths.restTogether),
                                 child: Container(
                                   constraints: BoxConstraints(minHeight: 34.h),
                                   padding: EdgeInsets.symmetric(

@@ -43,7 +43,7 @@ void main() {
   group('Phase A Feature Flags & Multilingual Foundation', () {
     test('PilotFeatureFlags defaults keep core pilot gating clean', () {
       final PilotFeatureFlags flags = PilotFeatureFlags.instance;
-      expect(flags.enableProgramsTab, isFalse);
+      expect(flags.enableProgramsTab, isTrue);
       expect(flags.enableRestTogetherRecommendations, isTrue);
       expect(flags.enableShortPrograms, isFalse);
       expect(flags.enableAskAnExpert, isFalse);
@@ -51,10 +51,10 @@ void main() {
       expect(flags.showSubscriptionUi, isTrue);
       expect(flags.enableOneOnOneExperts, isFalse);
 
-      flags.configure(programsTab: true);
-      expect(flags.enableProgramsTab, isTrue);
-      flags.resetToPilotDefaults();
+      flags.configure(programsTab: false);
       expect(flags.enableProgramsTab, isFalse);
+      flags.resetToPilotDefaults();
+      expect(flags.enableProgramsTab, isTrue);
     });
 
     test('AppLocale resolves en, ml, hi, and ta options cleanly', () {
@@ -337,7 +337,7 @@ void main() {
 
   group('BaseScreen Feature-Flagged Navigation & TodayScreen Redesign', () {
     testWidgets(
-      'BaseScreen shows 3 tabs under pilot flags and 4 tabs when enableProgramsTab is true',
+      'BaseScreen shows 4 tabs by default and hides Programs only when enableProgramsTab is false',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -382,7 +382,7 @@ void main() {
 
         await tester.pumpWidget(
           buildShell(
-            shellKey: const ValueKey<String>('shell_pilot'),
+            shellKey: const ValueKey<String>('shell_default_4_tabs'),
             baseCubit: baseCubit1,
             todayCubit: todayCubit1,
             brainyCubit: brainy1,
@@ -394,40 +394,16 @@ void main() {
 
         expect(find.text('Today'), findsOneWidget);
         expect(find.text('Brainy AI'), findsOneWidget);
-        expect(find.text('Programs'), findsNothing);
+        expect(find.text('Programs'), findsOneWidget);
         expect(find.text('Journey'), findsOneWidget);
 
-        // Enable Priority 2 Programs tab via flag override.
-        PilotFeatureFlags.instance.configure(programsTab: true);
-        final _StubBaseCubit baseCubit2 = _StubBaseCubit();
-        final _StubTodayCubit todayCubit2 = _StubTodayCubit()
-          ..changeProps(activeChildId: 'c1', childName: 'Aarav');
-        final _StubBrainyHomeCubit brainy2 = _StubBrainyHomeCubit();
-        final _StubJourneyCubit journey2 = _StubJourneyCubit();
-        final _StubProgramsCubit programs2 = _StubProgramsCubit();
-        addTearDown(() async {
-          await baseCubit2.close();
-          await todayCubit2.close();
-          await brainy2.close();
-          await journey2.close();
-          await programs2.close();
-        });
-
-        await tester.pumpWidget(
-          buildShell(
-            shellKey: const ValueKey<String>('shell_programs'),
-            baseCubit: baseCubit2,
-            todayCubit: todayCubit2,
-            brainyCubit: brainy2,
-            journeyCubit: journey2,
-            programsCubit: programs2,
-          ),
-        );
+        // Remote flag override can still turn Programs tab off if needed.
+        PilotFeatureFlags.instance.configure(programsTab: false);
         await tester.pump();
 
         expect(find.text('Today'), findsOneWidget);
         expect(find.text('Brainy AI'), findsOneWidget);
-        expect(find.text('Programs'), findsOneWidget);
+        expect(find.text('Programs'), findsNothing);
         expect(find.text('Journey'), findsOneWidget);
       },
     );

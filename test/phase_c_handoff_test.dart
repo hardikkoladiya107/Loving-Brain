@@ -420,7 +420,7 @@ void main() {
     );
 
     testWidgets(
-      'ProgramsScreen hides Priority 2 sections cleanly under Core Pilot defaults',
+      'ProgramsScreen clearly marks unready Priority 2 sections as Coming soon under Core Pilot defaults',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1.0;
@@ -435,8 +435,12 @@ void main() {
 
         expect(find.text('Programs'), findsOneWidget);
         expect(find.text('Rest Together'), findsNothing);
-        expect(find.text('Ask an Expert'), findsNothing);
-        expect(find.text('Thyroid Health'), findsNothing);
+        expect(find.text('Ask an Expert'), findsOneWidget);
+        expect(find.text('Explore Q&A'), findsNothing);
+        expect(find.text('Coming soon'), findsWidgets);
+        await tester.scrollUntilVisible(find.text('Thyroid Health'), 300);
+        expect(find.text('Thyroid Health'), findsOneWidget);
+        expect(find.text('View all'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();

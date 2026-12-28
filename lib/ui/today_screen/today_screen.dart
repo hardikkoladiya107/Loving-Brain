@@ -98,163 +98,170 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<TodayCubit, TodayState>(
-      listenWhen: (TodayState prev, TodayState curr) =>
-          prev.carePartnerStatus != curr.carePartnerStatus,
-      listener: (BuildContext context, TodayState state) {
-        state.carePartnerStatus.whenOrNull(
-          loading: () => EasyLoading.show(),
-          data: (dynamic msg) {
-            EasyLoading.dismiss();
-            showSnackBar(
-              message:
-                  msg?.toString() ??
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.updatedGenericToast,
-                    'Updated',
-                  ),
-              type: SnackBarType.SUCCESS,
-            );
-          },
-          error: (Exception error) {
-            EasyLoading.dismiss();
-            showSnackBar(
-              message: error.toString().replaceAll('Exception: ', ''),
-              type: SnackBarType.ERROR,
-            );
-          },
-        );
-      },
-      builder: (BuildContext context, TodayState state) {
-        return Scaffold(
-          backgroundColor: const Color(0xFFFEF8F4),
-          body: Stack(
-            children: [
-              Positioned(
-                left: -283.w,
-                top: -283.w,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 450.w,
-                    height: 450.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          cardColor4.withValues(alpha: 0.5),
-                          cardColor4.withValues(alpha: 0.0),
-                        ],
-                        stops: const [0.0, 1.0],
+    return ValueListenableBuilder<int>(
+      valueListenable: PilotFeatureFlags.instance.changes,
+      builder: (BuildContext context, int _, Widget? _) {
+        return BlocConsumer<TodayCubit, TodayState>(
+          listenWhen: (TodayState prev, TodayState curr) =>
+              prev.carePartnerStatus != curr.carePartnerStatus,
+          listener: (BuildContext context, TodayState state) {
+            state.carePartnerStatus.whenOrNull(
+              loading: () => EasyLoading.show(),
+              data: (dynamic msg) {
+                EasyLoading.dismiss();
+                showSnackBar(
+                  message:
+                      msg?.toString() ??
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.updatedGenericToast,
+                        'Updated',
                       ),
-                    ),
-                  ),
-                ),
-              ),
-              SafeArea(
-                bottom: false,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 0),
-                      child: const TodayHeader(),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_isOffline) ...[
-                              16.spaceH,
-                              const OfflineBanner(isVisible: true),
+                  type: SnackBarType.SUCCESS,
+                );
+              },
+              error: (Exception error) {
+                EasyLoading.dismiss();
+                showSnackBar(
+                  message: error.toString().replaceAll('Exception: ', ''),
+                  type: SnackBarType.ERROR,
+                );
+              },
+            );
+          },
+          builder: (BuildContext context, TodayState state) {
+            return Scaffold(
+              backgroundColor: const Color(0xFFFEF8F4),
+              body: Stack(
+                children: [
+                  Positioned(
+                    left: -283.w,
+                    top: -283.w,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 450.w,
+                        height: 450.w,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              cardColor4.withValues(alpha: 0.5),
+                              cardColor4.withValues(alpha: 0.0),
                             ],
-                            SizedBox(height: 24.h),
-                            if (state.isLoading &&
-                                state.activeChildId.isEmpty) ...[
-                              Padding(
-                                padding: EdgeInsets.symmetric(vertical: 48.h),
-                                child: const Center(
-                                  child: AppLoadingIndicator(),
-                                ),
-                              ),
-                            ] else if (state.activeChildId.isEmpty) ...[
-                              _buildNoChildCard(context),
-                            ] else ...[
-                              const CarePartnerCard(),
-                              if (state.showBehaviourHeadsUp) ...[
-                                SizedBox(height: 14.h),
-                                const HeadsUpCard(),
-                                SizedBox(height: 12.h),
-                                AppButton(
-                                  title: AppLocale.tr(
-                                    context,
-                                    LocaleKeys.askBrainyAction,
-                                    'Ask Brainy',
-                                  ),
-                                  onTap: () {
-                                    context.push(
-                                      RoutePaths.brainyConversation,
-                                      extra: _headsUpBrainyContext(state),
-                                    );
-                                  },
-                                  backgroundColor: Colors.white,
-                                  textColor: greyColor9,
-                                ),
-                              ],
-                              if (state.showHealthHeadsUp &&
-                                  !state.showBehaviourHeadsUp) ...[
-                                SizedBox(height: 14.h),
-                                const HeadsUpCard(isHealthNote: true),
-                              ],
-                              SizedBox(height: 14.h),
-                              if (state.hasSleepLogs)
-                                const MainCard()
-                              else
-                                const AddSleepCard(),
-                              SizedBox(height: 18.h),
-                              const ActionGrid(),
-                              SizedBox(height: 18.h),
-                              const VaccinationBanner(),
-                              if (state.hasMultiDayPatterns &&
-                                  (state.showBehaviourHeadsUp ||
-                                      state.showNoticed)) ...[
-                                SizedBox(height: 18.h),
-                                const NoticedRow(),
-                              ],
-                              if (state.hasMultiDayPatterns &&
-                                  state.showNiceWork) ...[
-                                SizedBox(height: 18.h),
-                                const NiceWorkCard(),
-                              ],
-                              if (PilotFeatureFlags
-                                      .instance
-                                      .enableRestTogetherRecommendations &&
-                                  !state.isSupportOfferDismissed &&
-                                  !MembershipRepo.instance
-                                      .loadState()
-                                      .restTogetherEnrolled) ...[
-                                SizedBox(height: 18.h),
-                                const RestTogetherCard(),
-                              ],
-                              if (PilotConfigRepo
-                                  .instance
-                                  .activeConfig
-                                  .doctorIntroEnabled) ...[
-                                SizedBox(height: 18.h),
-                                const DoctorIntroVideoCard(),
-                              ],
-                            ],
-                            SizedBox(height: 100.h),
-                          ],
+                            stops: const [0.0, 1.0],
+                          ),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 0),
+                          child: const TodayHeader(),
+                        ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (_isOffline) ...[
+                                  16.spaceH,
+                                  const OfflineBanner(isVisible: true),
+                                ],
+                                SizedBox(height: 24.h),
+                                if (state.isLoading &&
+                                    state.activeChildId.isEmpty) ...[
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: 48.h,
+                                    ),
+                                    child: const Center(
+                                      child: AppLoadingIndicator(),
+                                    ),
+                                  ),
+                                ] else if (state.activeChildId.isEmpty) ...[
+                                  _buildNoChildCard(context),
+                                ] else ...[
+                                  const CarePartnerCard(),
+                                  if (state.showBehaviourHeadsUp) ...[
+                                    SizedBox(height: 14.h),
+                                    const HeadsUpCard(),
+                                    SizedBox(height: 12.h),
+                                    AppButton(
+                                      title: AppLocale.tr(
+                                        context,
+                                        LocaleKeys.askBrainyAction,
+                                        'Ask Brainy',
+                                      ),
+                                      onTap: () {
+                                        context.push(
+                                          RoutePaths.brainyConversation,
+                                          extra: _headsUpBrainyContext(state),
+                                        );
+                                      },
+                                      backgroundColor: Colors.white,
+                                      textColor: greyColor9,
+                                    ),
+                                  ],
+                                  if (state.showHealthHeadsUp &&
+                                      !state.showBehaviourHeadsUp) ...[
+                                    SizedBox(height: 14.h),
+                                    const HeadsUpCard(isHealthNote: true),
+                                  ],
+                                  SizedBox(height: 14.h),
+                                  if (state.hasSleepLogs)
+                                    const MainCard()
+                                  else
+                                    const AddSleepCard(),
+                                  SizedBox(height: 18.h),
+                                  const ActionGrid(),
+                                  SizedBox(height: 18.h),
+                                  const VaccinationBanner(),
+                                  if (state.hasMultiDayPatterns &&
+                                      (state.showBehaviourHeadsUp ||
+                                          state.showNoticed)) ...[
+                                    SizedBox(height: 18.h),
+                                    const NoticedRow(),
+                                  ],
+                                  if (state.hasMultiDayPatterns &&
+                                      state.showNiceWork) ...[
+                                    SizedBox(height: 18.h),
+                                    const NiceWorkCard(),
+                                  ],
+                                  if (PilotFeatureFlags
+                                          .instance
+                                          .enableRestTogetherRecommendations &&
+                                      !state.isSupportOfferDismissed &&
+                                      !MembershipRepo.instance
+                                          .loadState()
+                                          .restTogetherEnrolled) ...[
+                                    SizedBox(height: 18.h),
+                                    const RestTogetherCard(),
+                                  ],
+                                  if (PilotConfigRepo
+                                      .instance
+                                      .activeConfig
+                                      .doctorIntroEnabled) ...[
+                                    SizedBox(height: 18.h),
+                                    const DoctorIntroVideoCard(),
+                                  ],
+                                ],
+                                SizedBox(height: 100.h),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

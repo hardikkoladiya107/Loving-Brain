@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
@@ -11,6 +12,7 @@ import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/sleep_forecast/bloc/sleep_forecast_cubit.dart';
 import 'package:loving_brain/ui/sleep_forecast/sheets/add_sleep_popup_sheet.dart';
@@ -457,6 +459,10 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
   }
 
   Widget _buildRestTogetherCard(BuildContext context) {
+    final int priceInr =
+        PilotConfigRepo.instance.activeConfig.restTogetherPriceInr;
+    final String formattedPrice =
+        '₹${NumberFormat.decimalPattern('en_IN').format(priceInr)}';
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w),
       child: Container(
@@ -511,7 +517,7 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
             14.spaceH,
             Row(
               children: <Widget>[
-                '₹5,499'.appText(
+                formattedPrice.appText(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: darkBlue,
@@ -528,7 +534,7 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                       LocaleKeys.journeyViewProgram,
                       'View program',
                     ),
-                    onTap: () => context.push(RoutePaths.programRecommendation),
+                    onTap: () => context.push(RoutePaths.restTogether),
                   ),
                 ),
               ],

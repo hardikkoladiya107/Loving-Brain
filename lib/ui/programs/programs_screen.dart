@@ -295,167 +295,298 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<ProgramsCubit, ProgramsState>(
-      listener: (BuildContext context, ProgramsState state) {
-        state.progressStatus.whenOrNull(
-          loading: () => EasyLoading.show(),
-          data: (dynamic data) {
-            EasyLoading.dismiss();
-            if (data is String && data.isNotEmpty) {
-              showSnackBar(message: data, type: SnackBarType.SUCCESS);
-            }
-          },
-          error: (Exception error) {
-            EasyLoading.dismiss();
-            showSnackBar(
-              message: error.toString().replaceAll('Exception: ', ''),
-              type: SnackBarType.ERROR,
-            );
-          },
-        );
-      },
-      builder: (BuildContext context, ProgramsState state) {
-        final ChildModel? activeChild = preferences.getChildModel();
-        final String childName =
-            (activeChild?.childName?.trim().isNotEmpty ?? false)
-            ? activeChild!.childName!.trim()
-            : AppLocale.tr(context, LocaleKeys.child, 'Child');
-        final String ageSubtitle = AgeUtils.childAgeSubtitle(activeChild);
-        final CarePartnerSnapshot? snapshot = state.snapshot;
-        final bool hasCarePassAccess =
-            snapshot != null && snapshot.carePass.hasFullProgramAccess();
-        final MembershipConfig config = PilotConfigRepo.instance.activeConfig;
-
-        return Scaffold(
-          backgroundColor: const Color(0xFFFEF8F4),
-          body: SafeArea(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                _refreshHub();
-              },
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
-                children: <Widget>[
-                  _buildTopBar(context, childName, snapshot),
-                  14.spaceH,
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            AppLocale.tr(
-                              context,
-                              LocaleKeys.programsTitle,
-                              'Programs',
-                            ).appText(
-                              fontSize: 30,
-                              fraunces: true,
-                              color: darkBlue,
-                              textAlign: TextAlign.start,
-                              height: 1.12,
-                            ),
-                            4.spaceH,
-                            AppLocale.tr(
-                              context,
-                              LocaleKeys.programsSubtitle,
-                              'Structured support & short guides',
-                            ).appText(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: greyColor6,
-                              textAlign: TextAlign.start,
-                            ),
-                            if (ageSubtitle.isNotEmpty) ...<Widget>[
-                              2.spaceH,
-                              AppLocale.tr(
-                                context,
-                                LocaleKeys.childWithAgeSubtitle,
-                                '$childName · $ageSubtitle',
-                                namedArgs: <String, String>{
-                                  'childName': childName,
-                                  'age': ageSubtitle,
-                                },
-                              ).appText(
-                                fontSize: 12,
-                                color: greyColor13,
-                                textAlign: TextAlign.start,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  16.spaceH,
-                  _buildDoctorReviewedDisclosureCard(),
-                  if (PilotFeatureFlags
-                          .instance
-                          .enableRestTogetherRecommendations ||
-                      _membership.restTogetherEnrolled) ...<Widget>[
-                    16.spaceH,
-                    _buildRestTogetherFeaturedCard(config),
-                  ],
-                  if (PilotFeatureFlags.instance.enableAskAnExpert) ...<Widget>[
-                    16.spaceH,
-                    _buildAskAnExpertCard(),
-                  ],
-                  if (PilotFeatureFlags
-                      .instance
-                      .enableShortPrograms) ...<Widget>[
-                    22.spaceH,
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              AppLocale.tr(
-                                context,
-                                LocaleKeys.shortProgramsTitle,
-                                'Short programs',
-                              ).appText(
-                                fontSize: 22,
-                                fraunces: true,
-                                color: darkBlue,
-                                textAlign: TextAlign.start,
-                              ),
-                              2.spaceH,
-                              AppLocale.tr(
-                                context,
-                                LocaleKeys.calmSelfPacedPreviewSubtitle,
-                                'Calm, self-paced parent guides · preview first',
-                              ).appText(
-                                fontSize: 12.5,
-                                color: greyColor6,
-                                textAlign: TextAlign.start,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+  void _showAllShortProgramsSheet(bool hasCarePassAccess) {
+    final List<ShortProgramItem> items = ProgramsAndExpertContent.shortPrograms;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Center(
+                  child: Container(
+                    width: 44.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: greyColor5,
+                      borderRadius: BorderRadius.circular(4.r),
                     ),
-                    12.spaceH,
-                    _buildShortProgramsGrid(hasCarePassAccess),
-                  ],
-                  if (hasCarePassAccess) ...<Widget>[
-                    20.spaceH,
-                    _buildCarePassCatalogSection(snapshot),
-                  ],
-                  if (PilotFeatureFlags.instance.showSubscriptionUi ||
-                      PilotFeatureFlags
-                          .instance
-                          .enablePaidSubscriptions) ...<Widget>[
-                    18.spaceH,
-                    _buildMembershipSummaryFooter(hasCarePassAccess),
-                  ],
+                  ),
+                ),
+                16.spaceH,
+                AppLocale.tr(
+                  sheetContext,
+                  LocaleKeys.shortProgramsTitle,
+                  'Short programs',
+                ).appText(
+                  fontSize: 24,
+                  fraunces: true,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                ),
+                4.spaceH,
+                AppLocale.tr(
+                  sheetContext,
+                  LocaleKeys.shortProgramsViewAllSubtitle,
+                  'Short, self-paced parent guides',
+                ).appText(
+                  fontSize: 13,
+                  color: greyColor6,
+                  textAlign: TextAlign.start,
+                ),
+                16.spaceH,
+                for (final ShortProgramItem item in items) ...<Widget>[
+                  _buildLearningTile(
+                    title: item.title,
+                    subtitle:
+                        '${item.categoryLabel} · ${item.lessonCountLabel}',
+                    tint: Color(item.cardTintHex),
+                    accent: Color(item.accentColorHex),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _pushAndRefresh(
+                        RoutePaths.shortProgramDetail,
+                        extra: item.programId,
+                      );
+                    },
+                  ),
+                  10.spaceH,
                 ],
-              ),
+                if (hasCarePassAccess) ...<Widget>[
+                  4.spaceH,
+                  AppLocale.tr(
+                    sheetContext,
+                    LocaleKeys.plusFeatureShortPrograms,
+                    'Full library of self-paced Short programs',
+                  ).appText(
+                    fontSize: 12,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
+                ],
+              ],
             ),
           ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: PilotFeatureFlags.instance.changes,
+      builder: (BuildContext context, int _, Widget? _) {
+        return BlocConsumer<ProgramsCubit, ProgramsState>(
+          listener: (BuildContext context, ProgramsState state) {
+            state.progressStatus.whenOrNull(
+              loading: () => EasyLoading.show(),
+              data: (dynamic data) {
+                EasyLoading.dismiss();
+                if (data is String && data.isNotEmpty) {
+                  showSnackBar(message: data, type: SnackBarType.SUCCESS);
+                }
+              },
+              error: (Exception error) {
+                EasyLoading.dismiss();
+                showSnackBar(
+                  message: error.toString().replaceAll('Exception: ', ''),
+                  type: SnackBarType.ERROR,
+                );
+              },
+            );
+          },
+          builder: (BuildContext context, ProgramsState state) {
+            final ChildModel? activeChild = preferences.getChildModel();
+            final String childName =
+                (activeChild?.childName?.trim().isNotEmpty ?? false)
+                ? activeChild!.childName!.trim()
+                : AppLocale.tr(context, LocaleKeys.child, 'Child');
+            final String ageSubtitle = AgeUtils.childAgeSubtitle(activeChild);
+            final CarePartnerSnapshot? snapshot = state.snapshot;
+            final bool hasCarePassAccess =
+                snapshot != null && snapshot.carePass.hasFullProgramAccess();
+            final MembershipConfig config =
+                PilotConfigRepo.instance.activeConfig;
+            final PilotFeatureFlags flags = PilotFeatureFlags.instance;
+
+            return Scaffold(
+              backgroundColor: const Color(0xFFFEF8F4),
+              body: SafeArea(
+                bottom: false,
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    _refreshHub();
+                  },
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 120.h),
+                    children: <Widget>[
+                      _buildTopBar(context, childName, snapshot),
+                      14.spaceH,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.programsTitle,
+                                  'Programs',
+                                ).appText(
+                                  fontSize: 30,
+                                  fraunces: true,
+                                  color: darkBlue,
+                                  textAlign: TextAlign.start,
+                                  height: 1.12,
+                                ),
+                                4.spaceH,
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.programsSubtitle,
+                                  'Structured support & short guides',
+                                ).appText(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
+                                if (ageSubtitle.isNotEmpty) ...<Widget>[
+                                  2.spaceH,
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.childWithAgeSubtitle,
+                                    '$childName · $ageSubtitle',
+                                    namedArgs: <String, String>{
+                                      'childName': childName,
+                                      'age': ageSubtitle,
+                                    },
+                                  ).appText(
+                                    fontSize: 12,
+                                    color: greyColor13,
+                                    textAlign: TextAlign.start,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      16.spaceH,
+                      _buildDoctorReviewedDisclosureCard(),
+                      if (flags.enableRestTogetherRecommendations ||
+                          _membership.restTogetherEnrolled) ...<Widget>[
+                        16.spaceH,
+                        _buildRestTogetherFeaturedCard(config),
+                      ],
+                      16.spaceH,
+                      _buildAskAnExpertCard(isEnabled: flags.enableAskAnExpert),
+                      22.spaceH,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: <Widget>[
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.shortProgramsTitle,
+                                  'Short programs',
+                                ).appText(
+                                  fontSize: 22,
+                                  fraunces: true,
+                                  color: darkBlue,
+                                  textAlign: TextAlign.start,
+                                ),
+                                2.spaceH,
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.includedInEligibleSubscriptions,
+                                  'Included in eligible subscriptions',
+                                ).appText(
+                                  fontSize: 12.5,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
+                              ],
+                            ),
+                          ),
+                          8.spaceW,
+                          GestureDetector(
+                            onTap: () {
+                              if (!flags.enableShortPrograms) {
+                                showSnackBar(
+                                  message: AppLocale.tr(
+                                    context,
+                                    LocaleKeys.shortProgramsComingSoonToast,
+                                    'Coming soon · Short programs are currently under clinical review.',
+                                  ),
+                                  type: SnackBarType.None,
+                                );
+                                return;
+                              }
+                              _showAllShortProgramsSheet(hasCarePassAccess);
+                            },
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 4.w,
+                                vertical: 4.h,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.viewAll,
+                                    'View all',
+                                  ).appText(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: primaryColor,
+                                  ),
+                                  2.spaceW,
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 17.sp,
+                                    color: primaryColor,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      12.spaceH,
+                      _buildShortProgramsGrid(
+                        hasCarePassAccess,
+                        isEnabled: flags.enableShortPrograms,
+                      ),
+                      if (hasCarePassAccess) ...<Widget>[
+                        20.spaceH,
+                        _buildCarePassCatalogSection(snapshot),
+                      ],
+                      if (flags.showSubscriptionUi ||
+                          flags.enablePaidSubscriptions) ...<Widget>[
+                        18.spaceH,
+                        _buildMembershipSummaryFooter(hasCarePassAccess),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         );
       },
     );
@@ -816,85 +947,145 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     );
   }
 
-  Widget _buildAskAnExpertCard() {
+  Widget _buildAskAnExpertCard({required bool isEnabled}) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(18.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3F2FF),
+        color: const Color(0xFFFFF4CC),
         borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(color: secondaryColor.withValues(alpha: 0.2)),
+        border: Border.all(color: const Color(0xFFF3DE96)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Container(
-            width: 44.w,
-            height: 44.w,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
-            ),
-            child: Icon(
-              Icons.question_answer_outlined,
-              color: secondaryColor,
-              size: 22.sp,
-            ),
-          ),
-          12.spaceW,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10.w,
+                    vertical: 4.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(14.r),
+                  ),
+                  child:
+                      (isEnabled
+                              ? AppLocale.tr(
+                                  context,
+                                  LocaleKeys.subscriptionBenefitBadge,
+                                  'Subscription benefit',
+                                )
+                              : AppLocale.tr(
+                                  context,
+                                  LocaleKeys.comingSoonBadge,
+                                  'Coming soon',
+                                ))
+                          .appText(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF8C6300),
+                          ),
+                ),
+                8.spaceH,
                 AppLocale.tr(
                   context,
                   LocaleKeys.askAnExpertTitle,
                   'Ask an Expert',
                 ).appText(
-                  fontSize: 18,
+                  fontSize: 20,
                   fraunces: true,
                   color: darkBlue,
                   textAlign: TextAlign.start,
                 ),
                 4.spaceH,
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.askExpertProgramBannerDesc,
-                  'Browse reviewed answers & submit a private written question · expected reply 1 working day* (not live chat).',
-                ).appText(
-                  fontSize: 12.5,
-                  color: greyColor,
-                  height: 1.4,
-                  textAlign: TextAlign.start,
-                ),
+                (isEnabled
+                        ? AppLocale.tr(
+                            context,
+                            LocaleKeys.realQuestionsHumanGuidance,
+                            'Real questions. Human guidance.',
+                          )
+                        : AppLocale.tr(
+                            context,
+                            LocaleKeys.askExpertProgramBannerDesc,
+                            'Browse reviewed answers & submit a private written question · expected reply 1 working day* (not live chat).',
+                          ))
+                    .appText(
+                      fontSize: 12.5,
+                      color: const Color(0xFF6B5924),
+                      height: 1.35,
+                      textAlign: TextAlign.start,
+                    ),
                 12.spaceH,
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    side: BorderSide(
-                      color: secondaryColor.withValues(alpha: 0.35),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18.r),
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 16.w,
-                      vertical: 10.h,
+                Material(
+                  color: isEnabled ? primaryColor : Colors.white,
+                  borderRadius: BorderRadius.circular(20.r),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20.r),
+                    onTap: () {
+                      if (!isEnabled) {
+                        showSnackBar(
+                          message: AppLocale.tr(
+                            context,
+                            LocaleKeys.askExpertComingSoonToast,
+                            'Coming soon · Ask an Expert will open once mentor staffing is ready.',
+                          ),
+                          type: SnackBarType.None,
+                        );
+                        return;
+                      }
+                      _pushAndRefresh(RoutePaths.askExpert);
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16.w,
+                        vertical: 9.h,
+                      ),
+                      decoration: isEnabled
+                          ? null
+                          : BoxDecoration(
+                              borderRadius: BorderRadius.circular(20.r),
+                              border: Border.all(
+                                color: const Color(0xFFE7BD4B),
+                              ),
+                            ),
+                      child:
+                          (isEnabled
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.exploreQaAction,
+                                      'Explore Q&A',
+                                    )
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.comingSoonBadge,
+                                      'Coming soon',
+                                    ))
+                              .appText(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: isEnabled
+                                    ? Colors.white
+                                    : const Color(0xFF8C6300),
+                              ),
                     ),
                   ),
-                  onPressed: () => _pushAndRefresh(RoutePaths.askExpert),
-                  child:
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.exploreQaAction,
-                        'Explore Q&A',
-                      ).appText(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: secondaryColor,
-                      ),
                 ),
               ],
+            ),
+          ),
+          10.spaceW,
+          Container(
+            width: 72.w,
+            height: 76.h,
+            decoration: BoxDecoration(
+              image: DecorationImage(
+                fit: BoxFit.contain,
+                image: AssetImage(Assets.v2.images.imgCuteCloud.path),
+              ),
             ),
           ),
         ],
@@ -902,7 +1093,10 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     );
   }
 
-  Widget _buildShortProgramsGrid(bool hasCarePassAccess) {
+  Widget _buildShortProgramsGrid(
+    bool hasCarePassAccess, {
+    required bool isEnabled,
+  }) {
     final List<ShortProgramItem> items = ProgramsAndExpertContent.shortPrograms;
     final List<Widget> rows = <Widget>[];
     for (int i = 0; i < items.length; i += 2) {
@@ -915,11 +1109,21 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Expanded(child: _buildShortProgramCard(left, hasCarePassAccess)),
+              Expanded(
+                child: _buildShortProgramCard(
+                  left,
+                  hasCarePassAccess,
+                  isEnabled: isEnabled,
+                ),
+              ),
               12.spaceW,
               Expanded(
                 child: right != null
-                    ? _buildShortProgramCard(right, hasCarePassAccess)
+                    ? _buildShortProgramCard(
+                        right,
+                        hasCarePassAccess,
+                        isEnabled: isEnabled,
+                      )
                     : const SizedBox.shrink(),
               ),
             ],
@@ -933,7 +1137,11 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     return Column(children: rows);
   }
 
-  Widget _buildShortProgramCard(ShortProgramItem item, bool hasCarePassAccess) {
+  Widget _buildShortProgramCard(
+    ShortProgramItem item,
+    bool hasCarePassAccess, {
+    required bool isEnabled,
+  }) {
     final int doneCount = MembershipRepo.instance
         .loadCompletedLessons(item.programId)
         .length;
@@ -944,8 +1152,20 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         _membership.isPlusActive;
 
     return GestureDetector(
-      onTap: () =>
-          _pushAndRefresh(RoutePaths.shortProgramDetail, extra: item.programId),
+      onTap: () {
+        if (!isEnabled) {
+          showSnackBar(
+            message: AppLocale.tr(
+              context,
+              LocaleKeys.shortProgramsComingSoonToast,
+              'Coming soon · Short programs are currently under clinical review.',
+            ),
+            type: SnackBarType.None,
+          );
+          return;
+        }
+        _pushAndRefresh(RoutePaths.shortProgramDetail, extra: item.programId);
+      },
       child: Container(
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
@@ -996,39 +1216,67 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
             ),
             const Spacer(),
             10.spaceH,
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child:
-                  (doneCount > 0
-                          ? AppLocale.tr(
-                              context,
-                              LocaleKeys.doneCountFraction,
-                              '$doneCount/${item.lessons.length} done',
-                              namedArgs: <String, String>{
-                                'done': doneCount.toString(),
-                                'total': item.lessons.length.toString(),
-                              },
-                            )
-                          : unlocked
-                          ? AppLocale.tr(
-                              context,
-                              LocaleKeys.unlockedLabel,
-                              'Unlocked',
-                            )
-                          : AppLocale.tr(
-                              context,
-                              LocaleKeys.previewLessonLabel,
-                              'Preview lesson',
-                            ))
-                      .appText(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: doneCount > 0 ? greenColor : darkBlue,
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 4.h,
                       ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                      child:
+                          (!isEnabled
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.comingSoonBadge,
+                                      'Coming soon',
+                                    )
+                                  : doneCount > 0
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.doneCountFraction,
+                                      '$doneCount/${item.lessons.length} done',
+                                      namedArgs: <String, String>{
+                                        'done': doneCount.toString(),
+                                        'total': item.lessons.length.toString(),
+                                      },
+                                    )
+                                  : unlocked
+                                  ? AppLocale.tr(
+                                      context,
+                                      LocaleKeys.unlockedLabel,
+                                      'Unlocked',
+                                    )
+                                  : AppLocale.tr(
+                                      context,
+                                      LocaleKeys.previewLessonLabel,
+                                      'Preview lesson',
+                                    ))
+                              .appText(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: !isEnabled
+                                    ? const Color(0xFF8C6300)
+                                    : doneCount > 0
+                                    ? greenColor
+                                    : darkBlue,
+                              ),
+                    ),
+                  ),
+                ),
+                4.spaceW,
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16.sp,
+                  color: greyColor6,
+                ),
+              ],
             ),
           ],
         ),
