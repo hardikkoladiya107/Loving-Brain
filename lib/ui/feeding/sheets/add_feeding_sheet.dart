@@ -9,6 +9,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/ui/feeding/bloc/feeding_cubit.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
@@ -31,6 +32,11 @@ Future<bool> showAddFeedingSheet(
       initialType: initialType,
     ),
   );
+  if (saved == true && context.mounted) {
+    try {
+      context.read<TodayCubit>().init();
+    } catch (_) {}
+  }
   return saved == true;
 }
 
@@ -68,6 +74,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
   late List<String> _availableFoods;
   late List<String> _selectedFoods;
   FoodAmount? _foodAmount;
+  late final TextEditingController _notesCtrl;
   bool _isSaving = false;
 
   @override
@@ -75,6 +82,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
     super.initState();
     _availableFoods = List<String>.from(_defaultFoodOptions);
     final FeedingLogModel? seed = widget.existingLog ?? widget.repeatFromBottle;
+    _notesCtrl = TextEditingController(text: seed?.notes ?? '');
     if (seed != null) {
       _selectedType = seed.type;
       _timestamp = widget.existingLog != null ? seed.timestamp : DateTime.now();
@@ -95,6 +103,12 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
       _timestamp = DateTime.now();
       _selectedFoods = <String>[];
     }
+  }
+
+  @override
+  void dispose() {
+    _notesCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _pickTimestamp() async {
@@ -402,6 +416,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
           ? List<String>.from(_selectedFoods)
           : const <String>[],
       foodAmount: _selectedType == FeedingType.food ? _foodAmount : null,
+      notes: _notesCtrl.text.trim(),
       caregiverName: widget.existingLog?.caregiverName ?? '',
       userId: widget.existingLog?.userId,
       childId: widget.existingLog?.childId,
@@ -475,8 +490,12 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                     child:
                         AppLocale.tr(
                           context,
-                          LocaleKeys.addFeedingModalTitle,
-                          'Add feeding',
+                          widget.existingLog != null
+                              ? LocaleKeys.editFeedingTitle
+                              : LocaleKeys.addFeedingModalTitle,
+                          widget.existingLog != null
+                              ? 'Edit feeding'
+                              : 'Add feeding',
                         ).appText(
                           fontSize: 24,
                           fraunces: true,
@@ -580,6 +599,37 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 _buildBottleControls(context)
               else
                 _buildFoodControls(context),
+              16.spaceH,
+              _sectionHeader(
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.feedingNotesOptionalLabel,
+                  'Notes (optional)',
+                ),
+              ),
+              8.spaceH,
+              TextField(
+                controller: _notesCtrl,
+                maxLines: 2,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: AppLocale.tr(
+                    context,
+                    LocaleKeys.feedingNotesOptionalHint,
+                    'Add any helpful detail about this feed',
+                  ),
+                  filled: true,
+                  fillColor: const Color(0xFFFAF8F6),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                    borderSide: const BorderSide(color: Color(0xFFE6DFD8)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14.r),
+                    borderSide: const BorderSide(color: Color(0xFFE6DFD8)),
+                  ),
+                ),
+              ),
               20.spaceH,
               AppButton(
                 padding: EdgeInsets.zero,

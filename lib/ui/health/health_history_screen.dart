@@ -156,7 +156,29 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                           ),
                         ),
                         16.spaceH,
-                        if (grouped.isEmpty)
+                        if (!state.canViewHealth)
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(18.w),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20.r),
+                              border: Border.all(
+                                color: const Color(0xFFF0E9E2),
+                              ),
+                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.healthNotesRestrictedPrivacy,
+                                  'Health notes are restricted by parent privacy settings.',
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
+                          )
+                        else if (grouped.isEmpty)
                           Container(
                             width: double.infinity,
                             padding: EdgeInsets.all(18.w),
@@ -298,24 +320,25 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
-                  child: AppButton(
-                    padding: EdgeInsets.zero,
-                    height: 50.h,
-                    backgroundColor: const Color(0xFF4F467A),
-                    borderColor: const Color(0xFF4F467A),
-                    title: AppLocale.tr(
-                      context,
-                      LocaleKeys.addHealthUpdateBtn,
-                      '+ Add health update',
-                    ),
-                    onTap: () => showRecordSymptomSheet(
-                      context,
-                      initialSymptom: 'Other',
+                if (state.canViewHealth)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+                    child: AppButton(
+                      padding: EdgeInsets.zero,
+                      height: 50.h,
+                      backgroundColor: const Color(0xFF4F467A),
+                      borderColor: const Color(0xFF4F467A),
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.addHealthUpdateBtn,
+                        '+ Add health update',
+                      ),
+                      onTap: () => showRecordSymptomSheet(
+                        context,
+                        initialSymptom: 'Other',
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

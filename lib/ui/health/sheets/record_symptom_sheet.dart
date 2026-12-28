@@ -52,6 +52,11 @@ class _RecordSymptomSheet extends StatefulWidget {
 
 class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
   static const List<String> _extraSymptoms = <String>[
+    'Fever',
+    'Cough',
+    'Cold',
+    'Vomiting',
+    'Loose stools',
     'Teething',
     'Rash',
     'Medication',
@@ -215,6 +220,13 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
   }
 
   String _headerTitle() {
+    if (widget.existingLog != null) {
+      return AppLocale.tr(
+        context,
+        LocaleKeys.editHealthUpdateTitle,
+        'Edit health update',
+      );
+    }
     final String primary = _selectedIssues.isNotEmpty
         ? _selectedIssues.first
         : widget.initialSymptom;
@@ -329,9 +341,6 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
   Widget build(BuildContext context) {
     final bool isFever =
         _selectedIssues.contains('Fever') || widget.initialSymptom == 'Fever';
-    final bool isOtherMode =
-        widget.initialSymptom == 'Other' ||
-        _selectedIssues.any(_extraSymptoms.contains);
     final bool isUrgent = HealthCubit.isUrgentRedFlag(
       issues: _selectedIssues,
       temperatureCelsius: _temperatureCelsius,
@@ -440,61 +449,59 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                   ),
                 ],
               ),
-              if (isOtherMode || isFever) ...<Widget>[
-                8.spaceH,
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.symptomsLabel,
-                  'Symptoms',
-                ).appText(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                ),
-                8.spaceH,
-                Wrap(
-                  spacing: 8.w,
-                  runSpacing: 8.h,
-                  children: _extraSymptoms.map((String s) {
-                    final bool selected = _selectedIssues.contains(s);
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          if (selected) {
-                            _selectedIssues.remove(s);
-                          } else {
-                            _selectedIssues.add(s);
-                          }
-                        });
-                      },
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12.w,
-                          vertical: 8.h,
-                        ),
-                        decoration: BoxDecoration(
+              8.spaceH,
+              AppLocale.tr(
+                context,
+                LocaleKeys.symptomsLabel,
+                'Symptoms',
+              ).appText(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: darkBlue,
+                textAlign: TextAlign.start,
+              ),
+              8.spaceH,
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
+                children: _extraSymptoms.map((String s) {
+                  final bool selected = _selectedIssues.contains(s);
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        if (selected) {
+                          _selectedIssues.remove(s);
+                        } else {
+                          _selectedIssues.add(s);
+                        }
+                      });
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 8.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFFEEEBFC)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(14.r),
+                        border: Border.all(
                           color: selected
-                              ? const Color(0xFFEEEBFC)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(14.r),
-                          border: Border.all(
-                            color: selected
-                                ? secondaryColor
-                                : const Color(0xFFE6DFD8),
-                          ),
-                        ),
-                        child: HealthLogModel.localizeIssue(s).appText(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: selected ? secondaryColor : darkBlue,
+                              ? secondaryColor
+                              : const Color(0xFFE6DFD8),
                         ),
                       ),
-                    );
-                  }).toList(),
-                ),
-                12.spaceH,
-              ],
+                      child: HealthLogModel.localizeIssue(s).appText(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? secondaryColor : darkBlue,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              12.spaceH,
               if (isFever) ...<Widget>[
                 10.spaceH,
                 Row(
@@ -514,6 +521,22 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                           ),
                     ),
                     8.spaceW,
+                    if (_temperatureCelsius != null)
+                      GestureDetector(
+                        onTap: () => setState(() => _temperatureCelsius = null),
+                        child: Padding(
+                          padding: EdgeInsets.only(right: 10.w),
+                          child: AppLocale.tr(
+                            context,
+                            LocaleKeys.clearAction,
+                            'Clear',
+                          ).appText(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: secondaryColor,
+                          ),
+                        ),
+                      ),
                     AppLocale.tr(
                       context,
                       LocaleKeys.optionalLabel,

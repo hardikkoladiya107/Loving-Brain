@@ -27,6 +27,14 @@ import '../manager/google_sign_in/google_signin_manager.dart';
 import '../model/user_model.dart';
 import '../other/extra_methods.dart';
 
+class ReauthRequiredException implements Exception {
+  const ReauthRequiredException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class AuthRepo {
   AuthRepo._();
 
@@ -375,7 +383,7 @@ class AuthRepo {
             now.difference(lastSignIn.toUtc()) >
                 const Duration(minutes: 4, seconds: 30)) {
           return ApiResultStatus.error(
-            error: Exception(
+            error: ReauthRequiredException(
               AppLocale.trStatic(
                 LocaleKeys.reauthBeforeDelete,
                 'For security, please sign out and sign in again before deleting your account.',

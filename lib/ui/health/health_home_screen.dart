@@ -3,11 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
-import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/health/sheets/record_symptom_sheet.dart';
 import 'package:loving_brain/ui/safety_concern/safety_concern_screen.dart';
@@ -175,10 +175,23 @@ class _HealthHomeScreenState extends State<HealthHomeScreen> {
                           _symptoms[index];
                       return InkWell(
                         borderRadius: BorderRadius.circular(18.r),
-                        onTap: () => showRecordSymptomSheet(
-                          context,
-                          initialSymptom: item.label,
-                        ),
+                        onTap: () {
+                          if (!state.canViewHealth) {
+                            showSnackBar(
+                              message: AppLocale.tr(
+                                context,
+                                LocaleKeys.healthNotesRestrictedPrivacy,
+                                'Health notes are restricted by parent privacy settings.',
+                              ),
+                              type: SnackBarType.None,
+                            );
+                            return;
+                          }
+                          showRecordSymptomSheet(
+                            context,
+                            initialSymptom: item.label,
+                          );
+                        },
                         child: Container(
                           padding: EdgeInsets.all(8.w),
                           decoration: BoxDecoration(

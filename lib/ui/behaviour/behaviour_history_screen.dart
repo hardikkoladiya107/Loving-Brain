@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
@@ -36,7 +35,7 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime day = DateTime(dt.year, dt.month, dt.day);
-    final String formatted = DateFormat('d MMM').format(dt);
+    final String formatted = AppLocale.formatDate(dt, 'd MMM', context: context);
     if (day == today) {
       return AppLocale.tr(
         context,
@@ -53,7 +52,7 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
         namedArgs: <String, String>{'time': formatted},
       );
     }
-    return DateFormat('EEEE, d MMM').format(dt);
+    return AppLocale.formatDate(dt, 'EEEE, d MMM', context: context);
   }
 
   @override
@@ -155,7 +154,29 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
                           ),
                         ),
                         16.spaceH,
-                        if (grouped.isEmpty)
+                        if (!cubit.canViewBehaviour)
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(18.w),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20.r),
+                              border: Border.all(
+                                color: const Color(0xFFF0E9E2),
+                              ),
+                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.behaviourRecordsRestrictedPrivacy,
+                                  'Behaviour records are restricted by parent privacy settings.',
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
+                          )
+                        else if (grouped.isEmpty)
                           Container(
                             width: double.infinity,
                             padding: EdgeInsets.all(18.w),
@@ -304,7 +325,11 @@ class _BehaviourLogCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String timeStr = DateFormat('h:mm a').format(log.timestamp);
+    final String timeStr = AppLocale.formatDate(
+      log.timestamp,
+      'h:mm a',
+      context: context,
+    );
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
       padding: EdgeInsets.all(14.w),

@@ -283,12 +283,7 @@ class _BehaviourStillStrugglingScreenState
               ),
               16.spaceH,
               InkWell(
-                onTap: () {
-                  AppBackButton.popOrHome(context);
-                  if (context.mounted && context.canPop()) {
-                    context.pop();
-                  }
-                },
+                onTap: () => AppBackButton.popOrHome(context),
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 6.h),
                   child: Row(

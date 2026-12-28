@@ -12,6 +12,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/setting_tile.dart';
@@ -1108,7 +1109,8 @@ class _PrivacyDataScreenState extends State<PrivacyDataScreen> {
               '',
             );
             showSnackBar(message: errorMsg, type: SnackBarType.ERROR);
-            if (errorMsg.toLowerCase().contains('sign out and sign in') ||
+            if (error is ReauthRequiredException ||
+                errorMsg.toLowerCase().contains('sign out and sign in') ||
                 errorMsg.toLowerCase().contains('sign in again') ||
                 errorMsg.toLowerCase().contains('security') ||
                 errorMsg.toLowerCase().contains('requires-recent-login')) {

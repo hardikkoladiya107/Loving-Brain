@@ -299,11 +299,9 @@ class JourneyCubit extends Cubit<JourneyState> {
         parentName: pName,
         ageInMonths: ageMonths,
       );
-      if (childId.isNotEmpty) {
-        obsMap = await MilestoneRepo.instance.fetchObservations(
-          childId: childId,
-        );
-      }
+      obsMap = await MilestoneRepo.instance.fetchObservations(
+        childId: childId.isNotEmpty ? childId : 'local_child',
+      );
     } catch (_) {}
 
     if (isClosed) return;

@@ -207,6 +207,15 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
         type: SnackBarType.SUCCESS,
       );
       Navigator.of(context).pop(true);
+    } else {
+      showSnackBar(
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.unableSaveBehaviourError,
+          'Unable to save behaviour update.',
+        ),
+        type: SnackBarType.ERROR,
+      );
     }
   }
 
@@ -244,8 +253,12 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
                     child:
                         AppLocale.tr(
                           context,
-                          LocaleKeys.logDifficultMomentTitle,
-                          'Log a difficult moment',
+                          widget.existingLog != null
+                              ? LocaleKeys.editMomentTitle
+                              : LocaleKeys.logDifficultMomentTitle,
+                          widget.existingLog != null
+                              ? 'Edit moment'
+                              : 'Log a difficult moment',
                         ).appText(
                           fontSize: 22,
                           fraunces: true,

@@ -482,13 +482,13 @@ class _JourneyScreenState extends State<JourneyScreen> {
       );
       titleText = AppLocale.tr(
         context,
-        LocaleKeys.thisWeeksReviewIsReadyTitle,
-        'This week’s review is ready',
+        LocaleKeys.buildingThisWeeksReviewTitle,
+        'Building this week’s review',
       );
       subtitleText = AppLocale.tr(
         context,
-        LocaleKeys.seeWhatChangedOneSmallTrySub,
-        'See what changed and one small thing to try.',
+        LocaleKeys.addFewDailyUpdatesSeeShiftSub,
+        'Add a few daily updates to see how your week is shifting.',
       );
       buttonText = AppLocale.tr(
         context,

@@ -151,7 +151,29 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                           textAlign: TextAlign.start,
                         ),
                         10.spaceH,
-                        if (dayLogs.isEmpty)
+                        if (!cubit.canViewFeeding)
+                          Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.all(18.w),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(22.r),
+                              border: Border.all(
+                                color: const Color(0xFFF0E9E2),
+                              ),
+                            ),
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.feedingNotesRestrictedPrivacy,
+                                  'Feeding records are restricted by parent privacy settings.',
+                                ).appText(
+                                  fontSize: 14,
+                                  color: greyColor6,
+                                  textAlign: TextAlign.start,
+                                ),
+                          )
+                        else if (dayLogs.isEmpty)
                           Container(
                             width: double.infinity,
                             padding: EdgeInsets.all(18.w),

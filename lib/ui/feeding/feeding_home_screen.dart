@@ -423,8 +423,15 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
     FeedingLogModel? latest,
     FeedingLogModel? lastBottle,
   ) {
+    final bool canViewFeeding = context.read<FeedingCubit>().canViewFeeding;
     final String summaryLine;
-    if (latest != null) {
+    if (!canViewFeeding) {
+      summaryLine = AppLocale.tr(
+        context,
+        LocaleKeys.feedingNotesRestrictedPrivacy,
+        'Feeding records are restricted by parent privacy settings.',
+      );
+    } else if (latest != null) {
       final String timeStr = AppLocale.formatDate(
         latest.timestamp,
         'h:mm a',
@@ -439,7 +446,9 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
       );
     }
 
-    final String detailText = latest != null
+    final String detailText = !canViewFeeding
+        ? ''
+        : latest != null
         ? <String>[
             if (latest.formatDetailSummary().isNotEmpty)
               latest.formatDetailSummary(),
@@ -527,72 +536,75 @@ class _FeedingHomeScreenState extends State<FeedingHomeScreen> {
             ],
           ),
           10.spaceH,
-          detailText.appText(
-            fontSize: 13,
-            color: greyColor6,
-            textAlign: TextAlign.start,
-          ),
-          14.spaceH,
-          Row(
-            children: <Widget>[
-              Expanded(
-                flex: 3,
-                child: AppButton(
-                  padding: EdgeInsets.zero,
-                  height: 46.h,
-                  backgroundColor: const Color(0xFF4F467A),
-                  borderColor: const Color(0xFF4F467A),
-                  title: AppLocale.tr(
-                    context,
-                    LocaleKeys.addFeedingBtn,
-                    '+ Add feeding',
-                  ),
-                  onTap: () => showAddFeedingSheet(context),
-                ),
-              ),
-              if (lastBottle != null) ...<Widget>[
-                10.spaceW,
+          if (detailText.isNotEmpty) ...<Widget>[
+            detailText.appText(
+              fontSize: 13,
+              color: greyColor6,
+              textAlign: TextAlign.start,
+            ),
+            14.spaceH,
+          ],
+          if (canViewFeeding)
+            Row(
+              children: <Widget>[
                 Expanded(
-                  flex: 2,
+                  flex: 3,
                   child: AppButton(
                     padding: EdgeInsets.zero,
                     height: 46.h,
-                    backgroundColor: const Color(0xFFF3F1FC),
-                    borderColor: const Color(0xFFE0DAF8),
-                    textColor: secondaryColor,
-                    widget: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            Icons.repeat_rounded,
-                            size: 16.sp,
-                            color: secondaryColor,
-                          ),
-                          6.spaceW,
-                          AppLocale.tr(
-                            context,
-                            LocaleKeys.repeatBtn,
-                            'Repeat',
-                          ).appText(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: secondaryColor,
-                          ),
-                        ],
-                      ),
-                    ),
-                    onTap: () => showAddFeedingSheet(
+                    backgroundColor: const Color(0xFF4F467A),
+                    borderColor: const Color(0xFF4F467A),
+                    title: AppLocale.tr(
                       context,
-                      repeatFromBottle: lastBottle,
-                      initialType: FeedingType.bottle,
+                      LocaleKeys.addFeedingBtn,
+                      '+ Add feeding',
                     ),
+                    onTap: () => showAddFeedingSheet(context),
                   ),
                 ),
+                if (lastBottle != null) ...<Widget>[
+                  10.spaceW,
+                  Expanded(
+                    flex: 2,
+                    child: AppButton(
+                      padding: EdgeInsets.zero,
+                      height: 46.h,
+                      backgroundColor: const Color(0xFFF3F1FC),
+                      borderColor: const Color(0xFFE0DAF8),
+                      textColor: secondaryColor,
+                      widget: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.repeat_rounded,
+                              size: 16.sp,
+                              color: secondaryColor,
+                            ),
+                            6.spaceW,
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.repeatBtn,
+                              'Repeat',
+                            ).appText(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: secondaryColor,
+                            ),
+                          ],
+                        ),
+                      ),
+                      onTap: () => showAddFeedingSheet(
+                        context,
+                        repeatFromBottle: lastBottle,
+                        initialType: FeedingType.bottle,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
+            ),
         ],
       ),
     );

@@ -49,6 +49,9 @@ class BehaviourCubit extends Cubit<BehaviourState> {
     emit(const BehaviourState());
   }
 
+  bool get canViewBehaviour =>
+      TodayLogRepo.instance.canCurrentCaregiverViewBehaviour();
+
   Future<void> init() async {
     final ChildModel? child = preferences.getChildModel();
     final String childId =
@@ -61,7 +64,7 @@ class BehaviourCubit extends Cubit<BehaviourState> {
 
     changeProps(isLoading: true, childId: childId, childName: cName);
 
-    if (childId.isEmpty) {
+    if (childId.isEmpty || !canViewBehaviour) {
       applyLoadedLogs(const <TantrumLogModel>[]);
       return;
     }

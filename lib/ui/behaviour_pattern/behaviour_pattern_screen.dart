@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
@@ -12,6 +13,7 @@ import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 
 import 'bloc/behaviour_pattern_cubit.dart';
 import 'bloc/behaviour_pattern_state.dart';
@@ -132,8 +134,11 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                       textAlign: TextAlign.start,
                     ),
                     24.spaceH,
-                    _buildCommonTimesCard(context, state),
-                    16.spaceH,
+                    if (state.isLoading)
+                      const Center(child: AppLoadingIndicator())
+                    else ...<Widget>[
+                      _buildCommonTimesCard(context, state),
+                      16.spaceH,
                     _buildInfoCard(
                       AppLocale.tr(
                         context,
@@ -199,27 +204,32 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                           backgroundColor: primaryColor,
                           textColor: Colors.white,
                         ),
-                        16.spaceH,
-                        TextButton(
-                          onPressed: () {
-                            context.push(RoutePaths.mentorshipLanding);
-                          },
-                          child:
-                              AppLocale.tr(
-                                context,
-                                LocaleKeys.viewMentorshipBtn,
-                                'View mentorship',
-                              ).appText(
-                                fontSize: 16,
-                                color: greyColor,
-                                fontWeight: FontWeight.w500,
-                              ),
-                        ),
+                        if (PilotFeatureFlags
+                            .instance
+                            .enableOneOnOneExperts) ...<Widget>[
+                          16.spaceH,
+                          TextButton(
+                            onPressed: () {
+                              context.push(RoutePaths.mentorshipLanding);
+                            },
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.viewMentorshipBtn,
+                                  'View mentorship',
+                                ).appText(
+                                  fontSize: 16,
+                                  color: greyColor,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                 ),
               ),
+              ],
             ],
           ),
         );
@@ -267,19 +277,28 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                   bgColor: orangeLightColor,
                 ),
                 16.spaceH,
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.mostOftenAroundWindow,
-                  'Most often around ${state.mostCommonTimeWindow}',
-                  namedArgs: <String, String>{
-                    'window': state.mostCommonTimeWindow,
-                  },
-                ).appText(
-                  fontSize: 22,
-                  fraunces: true,
-                  textAlign: TextAlign.start,
-                  color: greyColor9,
-                ),
+                (state.mostCommonTimeWindow.trim().toLowerCase() ==
+                            'still learning' ||
+                        state.totalTantrums == 0
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.learningPatternsSummary,
+                        'Still learning timing patterns',
+                      )
+                    : AppLocale.tr(
+                        context,
+                        LocaleKeys.mostOftenAroundWindow,
+                        'Most often around ${state.mostCommonTimeWindow}',
+                        namedArgs: <String, String>{
+                          'window': state.mostCommonTimeWindow,
+                        },
+                      ))
+                    .appText(
+                      fontSize: 22,
+                      fraunces: true,
+                      textAlign: TextAlign.start,
+                      color: greyColor9,
+                    ),
                 12.spaceH,
                 AppLocale.tr(
                   context,

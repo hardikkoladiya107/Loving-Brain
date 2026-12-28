@@ -170,6 +170,24 @@ class ParentProfileV2Cubit extends Cubit<ParentProfileV2State> {
     );
   }
 
+  Future<void> persistLanguageImmediate(String language) async {
+    updateField(language: language);
+    final UserModel? user = state.user ?? preferences.getUserModel();
+    if (user == null || user.uid == null || user.uid!.isEmpty) {
+      return;
+    }
+    final String normalized = language.trim();
+    await preferences.saveUserModel(
+      user.copyWith(preferredLanguage: normalized),
+    );
+    try {
+      await AuthRepo.instance.updateUserToFireStore(
+        uId: user.uid,
+        request: <String, dynamic>{'preferred_language': normalized},
+      );
+    } catch (_) {}
+  }
+
   Future<void> saveProfile() async {
     final String trimmedName = state.name.trim();
     if (trimmedName.isEmpty) {
