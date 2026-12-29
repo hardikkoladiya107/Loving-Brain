@@ -4,17 +4,23 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loving_brain/core/care_partner_analytics.dart';
+import 'package:loving_brain/core/payment_provider.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ai_repo.dart';
+import 'package:loving_brain/repo/auth_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/sleep_log_repo.dart';
 import 'package:loving_brain/repo/user_repo.dart';
+import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_state.dart';
 import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
@@ -1126,4 +1132,142 @@ void main() {
       },
     );
   });
+
+  group('Full Handoff Audit Regressions', () {
+    test(
+      'Ongoing night sleep at 5:30 PM stays Night sleep (isNap == false)',
+      () {
+        final DateTime bed = DateTime(2026, 12, 28, 17, 30);
+        final SleepLogModel ongoingNight = SleepLogModel(
+          id: 'n1',
+          date: DateTime(2026, 12, 28),
+          bedTime: bed,
+          wakeTime: bed,
+          isStillSleeping: true,
+          isExplicitNap: false,
+          durationMinutes: 0,
+        );
+        expect(ongoingNight.isNap, isFalse);
+
+        final SleepLogModel ongoingNap = ongoingNight.copyWith(
+          isExplicitNap: true,
+        );
+        expect(ongoingNap.isNap, isTrue);
+      },
+    );
+
+    test(
+      'Pending payment status does not unlock Rest Together or Plus',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        await SharedPreference.init();
+        MembershipRepo.instance.setPaymentProvider(_PendingPaymentProvider());
+        addTearDown(
+          () => MembershipRepo.instance.setPaymentProvider(
+            const StubExternalPaymentProvider(),
+          ),
+        );
+
+        final ApiResultStatus<MembershipStateData> res = await MembershipRepo
+            .instance
+            .completePurchase(kind: CheckoutItemKind.restTogetherProgram);
+        expect(res, isA<Error<MembershipStateData>>());
+        expect(
+          MembershipRepo.instance.loadState().restTogetherEnrolled,
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'Enrolled Rest Together user can submit Ask an Expert question',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        await SharedPreference.init();
+        PilotFeatureFlags.instance.configure(paidSubscriptions: true);
+        addTearDown(PilotFeatureFlags.instance.resetToPilotDefaults);
+
+        await MembershipRepo.instance.saveState(
+          const MembershipStateData(restTogetherEnrolled: true),
+        );
+        final AskExpertCubit cubit = AskExpertCubit();
+        addTearDown(cubit.close);
+        expect(cubit.canSubmitQuestions, isTrue);
+      },
+    );
+
+    test(
+      'CarePartnerAnalytics strips child/user/family IDs and wa.me links',
+      () {
+        final Map<String, Object> sanitized =
+            CarePartnerAnalytics.sanitizeParameters(<String, Object>{
+              'child_id': 'c_123',
+              'user_id': 'u_456',
+              'family_id': 'f_789',
+              'note': 'wa.me/919999999999',
+              'chat_link': 'Visit wa.me/919999999999',
+              'status': 'completed',
+            });
+        expect(sanitized.containsKey('child_id'), isFalse);
+        expect(sanitized.containsKey('user_id'), isFalse);
+        expect(sanitized.containsKey('family_id'), isFalse);
+        expect(sanitized.containsKey('note'), isFalse);
+        expect(sanitized['chat_link'], 'Visit [redacted]');
+        expect(sanitized['status'], 'completed');
+      },
+    );
+
+    test('ReauthRequiredException preserves localized message', () {
+      const ReauthRequiredException err = ReauthRequiredException(
+        'सुरक्षा कारणों से कृपया फिर से साइन इन करें',
+      );
+      expect(err, isA<ReauthRequiredException>());
+      expect(err.toString(), 'सुरक्षा कारणों से कृपया फिर से साइन इन करें');
+    });
+
+    testWidgets(
+      'JourneyScreen renders Building this weeks review in learning mode',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final _AuditJourneyCubit cubit = _AuditJourneyCubit()
+          ..changeProps(mode: JourneyMode.learning);
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<JourneyCubit>.value(
+            value: cubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => const MaterialApp(home: JourneyScreen()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Building this week’s review'), findsOneWidget);
+        expect(find.text('This week’s review is ready'), findsNothing);
+      },
+    );
+  });
+}
+
+class _AuditJourneyCubit extends JourneyCubit {
+  @override
+  Future<void> init({bool silent = false}) async {}
+}
+
+class _PendingPaymentProvider implements PaymentProvider {
+  @override
+  Future<PaymentCheckoutResult> startCheckout(
+    PaymentCheckoutRequest request,
+  ) async {
+    return const PaymentCheckoutResult(
+      succeeded: true,
+      paymentStatus: 'pending',
+      referenceId: 'pending_ref_1',
+    );
+  }
 }

@@ -526,15 +526,16 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
                         onTap: () => setState(() => _temperatureCelsius = null),
                         child: Padding(
                           padding: EdgeInsets.only(right: 10.w),
-                          child: AppLocale.tr(
-                            context,
-                            LocaleKeys.clearAction,
-                            'Clear',
-                          ).appText(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: secondaryColor,
-                          ),
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.clearAction,
+                                'Clear',
+                              ).appText(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: secondaryColor,
+                              ),
                         ),
                       ),
                     AppLocale.tr(

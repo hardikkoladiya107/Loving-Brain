@@ -552,11 +552,12 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
                         color: const Color(0xFFFAF6F1),
                         borderRadius: BorderRadius.circular(10.r),
                       ),
-                      child: _localizedTopicLabel(context, q.topicLabel).appText(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: greyColor6,
-                      ),
+                      child: _localizedTopicLabel(context, q.topicLabel)
+                          .appText(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: greyColor6,
+                          ),
                     ),
                   ],
                 ),

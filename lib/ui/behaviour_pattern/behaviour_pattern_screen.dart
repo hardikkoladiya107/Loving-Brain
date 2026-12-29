@@ -139,40 +139,40 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                     else ...<Widget>[
                       _buildCommonTimesCard(context, state),
                       16.spaceH,
-                    _buildInfoCard(
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.possibleTriggersTitle,
-                        'Possible triggers',
+                      _buildInfoCard(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.possibleTriggersTitle,
+                          'Possible triggers',
+                        ),
+                        Icons.info,
+                        triggersText,
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.twoTriggersTogetherHint,
+                          'Often two of these together rather than one alone.',
+                        ),
                       ),
-                      Icons.info,
-                      triggersText,
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.twoTriggersTogetherHint,
-                        'Often two of these together rather than one alone.',
+                      16.spaceH,
+                      _buildInfoCard(
+                        AppLocale.tr(
+                          context,
+                          LocaleKeys.whatHasHelpedTitle,
+                          'What has helped',
+                        ),
+                        Icons.stars_rounded,
+                        helpedText,
+                        state.insightText ==
+                                'Harder moments most often follow tiredness and transition load.'
+                            ? AppLocale.tr(
+                                context,
+                                LocaleKeys
+                                    .harderMomentsTirednessTransitionDefault,
+                                state.insightText,
+                              )
+                            : state.insightText,
                       ),
-                    ),
-                    16.spaceH,
-                    _buildInfoCard(
-                      AppLocale.tr(
-                        context,
-                        LocaleKeys.whatHasHelpedTitle,
-                        'What has helped',
-                      ),
-                      Icons.stars_rounded,
-                      helpedText,
-                      state.insightText ==
-                              'Harder moments most often follow tiredness and transition load.'
-                          ? AppLocale.tr(
-                              context,
-                              LocaleKeys
-                                  .harderMomentsTirednessTransitionDefault,
-                              state.insightText,
-                            )
-                          : state.insightText,
-                    ),
-                    200.spaceH,
+                      200.spaceH,
                     ],
                   ],
                 ),
@@ -278,21 +278,21 @@ class _BehaviourPatternScreenState extends State<BehaviourPatternScreen> {
                 ),
                 16.spaceH,
                 (state.mostCommonTimeWindow.trim().toLowerCase() ==
-                            'still learning' ||
-                        state.totalTantrums == 0
-                    ? AppLocale.tr(
-                        context,
-                        LocaleKeys.learningPatternsSummary,
-                        'Still learning timing patterns',
-                      )
-                    : AppLocale.tr(
-                        context,
-                        LocaleKeys.mostOftenAroundWindow,
-                        'Most often around ${state.mostCommonTimeWindow}',
-                        namedArgs: <String, String>{
-                          'window': state.mostCommonTimeWindow,
-                        },
-                      ))
+                                'still learning' ||
+                            state.totalTantrums == 0
+                        ? AppLocale.tr(
+                            context,
+                            LocaleKeys.learningPatternsSummary,
+                            'Still learning timing patterns',
+                          )
+                        : AppLocale.tr(
+                            context,
+                            LocaleKeys.mostOftenAroundWindow,
+                            'Most often around ${state.mostCommonTimeWindow}',
+                            namedArgs: <String, String>{
+                              'window': state.mostCommonTimeWindow,
+                            },
+                          ))
                     .appText(
                       fontSize: 22,
                       fraunces: true,

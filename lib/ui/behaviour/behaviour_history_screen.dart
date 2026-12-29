@@ -35,7 +35,11 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime day = DateTime(dt.year, dt.month, dt.day);
-    final String formatted = AppLocale.formatDate(dt, 'd MMM', context: context);
+    final String formatted = AppLocale.formatDate(
+      dt,
+      'd MMM',
+      context: context,
+    );
     if (day == today) {
       return AppLocale.tr(
         context,
