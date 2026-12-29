@@ -627,13 +627,14 @@ class _AskExpertScreenState extends State<AskExpertScreen> {
   String _localizedTopicLabel(BuildContext context, String raw) {
     switch (raw.trim()) {
       case 'Sleep & routines':
-        return AppLocale.tr(context, LocaleKeys.topicSleepRoutines, raw);
+        return AppLocale.tr(context, LocaleKeys.qaTopicSleepRoutines, raw);
+      case 'Behaviour & feelings':
       case 'Behaviour & tantrums':
-        return AppLocale.tr(context, LocaleKeys.topicBehaviourTantrums, raw);
+        return AppLocale.tr(context, LocaleKeys.qaTopicBehaviourFeelings, raw);
       case 'Feeding & nutrition':
-        return AppLocale.tr(context, LocaleKeys.topicFeedingNutrition, raw);
+        return AppLocale.tr(context, LocaleKeys.qaTopicFeedingNutrition, raw);
       case 'Parent wellbeing':
-        return AppLocale.tr(context, LocaleKeys.topicParentWellbeing, raw);
+        return AppLocale.tr(context, LocaleKeys.catParentWellbeing, raw);
       default:
         return raw;
     }

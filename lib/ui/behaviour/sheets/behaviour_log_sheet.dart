@@ -211,7 +211,7 @@ class _BehaviourLogSheetState extends State<_BehaviourLogSheet> {
       showSnackBar(
         message: AppLocale.tr(
           context,
-          LocaleKeys.unableSaveBehaviourError,
+          LocaleKeys.somethingWentWrongUpdate,
           'Unable to save behaviour update.',
         ),
         type: SnackBarType.ERROR,

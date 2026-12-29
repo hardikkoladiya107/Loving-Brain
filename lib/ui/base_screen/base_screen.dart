@@ -221,7 +221,7 @@ class _BaseScreenState extends State<BaseScreen> {
               context.read<BaseCubit>().changeProps(
                 bottomNavigationIndex: journeyIndex,
               );
-              context.read<JourneyCubit>().refresh(silent: true);
+              context.read<JourneyCubit>().refresh();
             },
           ),
         ],

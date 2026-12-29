@@ -1206,13 +1206,15 @@ void main() {
               'family_id': 'f_789',
               'note': 'wa.me/919999999999',
               'chat_link': 'Visit wa.me/919999999999',
+              'surface': 'Visit wa.me/919999999999',
               'status': 'completed',
             });
         expect(sanitized.containsKey('child_id'), isFalse);
         expect(sanitized.containsKey('user_id'), isFalse);
         expect(sanitized.containsKey('family_id'), isFalse);
         expect(sanitized.containsKey('note'), isFalse);
-        expect(sanitized['chat_link'], 'Visit [redacted]');
+        expect(sanitized.containsKey('chat_link'), isFalse);
+        expect(sanitized['surface'], 'Visit [redacted]');
         expect(sanitized['status'], 'completed');
       },
     );

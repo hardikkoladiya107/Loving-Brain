@@ -567,7 +567,7 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
     final String statusLabel = isExpired
         ? AppLocale.tr(
             context,
-            LocaleKeys.sponsoredPassExpired,
+            LocaleKeys.sponsoredPassExpiredLabel,
             'Sponsored Pass Expired',
           )
         : (isExpiringSoon
