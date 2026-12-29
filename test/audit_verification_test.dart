@@ -1165,7 +1165,7 @@ void main() {
       'Pending payment status does not unlock Rest Together or Plus',
       () async {
         SharedPreferences.setMockInitialValues(<String, Object>{});
-        await SharedPreference.init();
+        await SharedPreference.init(forceRefresh: true);
         MembershipRepo.instance.setPaymentProvider(_PendingPaymentProvider());
         addTearDown(
           () => MembershipRepo.instance.setPaymentProvider(
@@ -1188,9 +1188,12 @@ void main() {
       'Enrolled Rest Together user can submit Ask an Expert question',
       () async {
         SharedPreferences.setMockInitialValues(<String, Object>{});
-        await SharedPreference.init();
+        await SharedPreference.init(forceRefresh: true);
         PilotFeatureFlags.instance.configure(paidSubscriptions: true);
-        addTearDown(PilotFeatureFlags.instance.resetToPilotDefaults);
+        addTearDown(() async {
+          PilotFeatureFlags.instance.resetToPilotDefaults();
+          await MembershipRepo.instance.saveState(const MembershipStateData());
+        });
 
         await MembershipRepo.instance.saveState(
           const MembershipStateData(restTogetherEnrolled: true),
@@ -1235,6 +1238,8 @@ void main() {
     testWidgets(
       'JourneyScreen renders Building this weeks review in learning mode',
       (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        await SharedPreference.init(forceRefresh: true);
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
@@ -1284,6 +1289,8 @@ void main() {
     testWidgets(
       'RestTogetherScreen FAQ accordions show expanded answers and toggle cleanly',
       (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        await SharedPreference.init(forceRefresh: true);
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
@@ -1304,11 +1311,8 @@ void main() {
 
         final ({String question, String answer}) firstFaq =
             ProgramsAndExpertContent.restTogetherFaqs.first;
-        await tester.scrollUntilVisible(
-          find.text(firstFaq.question),
-          250,
-          scrollable: find.byType(Scrollable).first,
-        );
+        await tester.ensureVisible(find.text(firstFaq.question));
+        await tester.pumpAndSettle();
         expect(find.text(firstFaq.question), findsOneWidget);
         expect(find.text(firstFaq.answer), findsOneWidget);
 
