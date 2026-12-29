@@ -410,7 +410,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
   Widget _buildSectionTitle(String title) {
     return title.appText(
       fontSize: 16,
-      color: greyColor11,
+      color: greyColor6,
       fontWeight: FontWeight.w600,
       textAlign: TextAlign.start,
     );
@@ -438,7 +438,7 @@ class _AfterReflectionScreenState extends State<AfterReflectionScreen> {
               children: [
                 label.appText(
                   fontSize: 12,
-                  color: greyColor11,
+                  color: greyColor6,
                   fontWeight: FontWeight.w600,
                   textAlign: TextAlign.start,
                 ),

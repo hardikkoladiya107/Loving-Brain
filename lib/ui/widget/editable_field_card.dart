@@ -107,7 +107,7 @@ class _EditableFieldCardState extends State<EditableFieldCard> {
                         (widget.errorText != null &&
                             widget.errorText!.isNotEmpty)
                         ? Colors.red
-                        : greyColor11,
+                        : greyColor6,
                     fontWeight: FontWeight.bold,
                     textAlign: TextAlign.start,
                   ),

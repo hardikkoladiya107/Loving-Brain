@@ -177,7 +177,7 @@ class _SharedChildSummaryScreenState extends State<SharedChildSummaryScreen> {
                             "RECENT UPDATES",
                           ).appText(
                             fontSize: 16,
-                            color: greyColor11,
+                            color: greyColor6,
                             fontWeight: FontWeight.w700,
                             textAlign: TextAlign.start,
                           ),

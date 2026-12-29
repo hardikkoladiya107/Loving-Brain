@@ -217,11 +217,17 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               ),
             ),
             fontFamily: GoogleFonts.quicksand().fontFamily,
+            textTheme: ThemeData.light().textTheme.apply(
+              fontFamily: GoogleFonts.quicksand().fontFamily,
+              bodyColor: greyColor,
+              displayColor: darkBlue,
+            ),
             inputDecorationTheme: InputDecorationTheme(
               hintStyle: getTextStyle(
                 fontSize: 16,
-                color: greyColor4,
-                fontWeight: FontWeight.w400,
+                color: const Color(0xFF68707C),
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0.0,
               ),
             ),
           ),

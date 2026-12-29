@@ -298,8 +298,9 @@ class _AppTextFieldState extends State<AppTextField> {
                                       widget.hintStyle ??
                                       getTextStyle(
                                         fontSize: 16.sp,
-                                        color: greyColor4,
-                                        fontWeight: FontWeight.w400,
+                                        color: const Color(0xFF68707C),
+                                        fontWeight: FontWeight.w500,
+                                        letterSpacing: 0.0,
                                       ),
                                   filled: false,
                                   border: InputBorder.none,
@@ -348,8 +349,9 @@ class _AppTextFieldState extends State<AppTextField> {
                                 widget.style ??
                                 getTextStyle(
                                   fontSize: 16.sp,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
                                   color: greyColor9,
+                                  letterSpacing: 0.0,
                                 ),
                             inputFormatters: widget.inputFormatters,
                             cursorColor: primaryColor,
@@ -362,8 +364,9 @@ class _AppTextFieldState extends State<AppTextField> {
                                   widget.hintStyle ??
                                   getTextStyle(
                                     fontSize: 16.sp,
-                                    color: greyColor4,
-                                    fontWeight: FontWeight.w400,
+                                    color: const Color(0xFF68707C),
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 0.0,
                                   ),
                               filled: false,
                               border: InputBorder.none,

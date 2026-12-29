@@ -29,6 +29,8 @@ class RestTogetherScreen extends StatefulWidget {
 }
 
 class _RestTogetherScreenState extends State<RestTogetherScreen> {
+  final Set<int> _collapsedFaqIndices = <int>{};
+
   @override
   void initState() {
     super.initState();
@@ -416,35 +418,73 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
           textAlign: TextAlign.start,
         ),
         10.spaceH,
-        for (final ({String question, String answer}) faq
-            in ProgramsAndExpertContent.restTogetherFaqs) ...<Widget>[
-          Container(
-            width: double.infinity,
-            margin: EdgeInsets.only(bottom: 10.h),
-            padding: EdgeInsets.all(14.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18.r),
-              border: Border.all(color: const Color(0xFFF0E9E2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                faq.question.appText(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
+        for (
+          int i = 0;
+          i < ProgramsAndExpertContent.restTogetherFaqs.length;
+          i++
+        ) ...<Widget>[
+          Builder(
+            builder: (BuildContext faqCtx) {
+              final ({String question, String answer}) faq =
+                  ProgramsAndExpertContent.restTogetherFaqs[i];
+              final bool isExpanded = !_collapsedFaqIndices.contains(i);
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    if (isExpanded) {
+                      _collapsedFaqIndices.add(i);
+                    } else {
+                      _collapsedFaqIndices.remove(i);
+                    }
+                  });
+                },
+                child: Container(
+                  width: double.infinity,
+                  margin: EdgeInsets.only(bottom: 10.h),
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF4F3FA),
+                    borderRadius: BorderRadius.circular(18.r),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: <Widget>[
+                          Expanded(
+                            child: faq.question.appText(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                          ),
+                          10.spaceW,
+                          Icon(
+                            isExpanded
+                                ? Icons.remove_rounded
+                                : Icons.add_rounded,
+                            size: 20.sp,
+                            color: darkBlue,
+                          ),
+                        ],
+                      ),
+                      if (isExpanded) ...<Widget>[
+                        8.spaceH,
+                        faq.answer.appText(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: greyColor,
+                          height: 1.45,
+                          textAlign: TextAlign.start,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                5.spaceH,
-                faq.answer.appText(
-                  fontSize: 12.5,
-                  color: greyColor6,
-                  height: 1.4,
-                  textAlign: TextAlign.start,
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ],
       ],

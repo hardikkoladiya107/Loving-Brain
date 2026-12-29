@@ -180,7 +180,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                           LocaleKeys.behaviourUpper,
                           "BEHAVIOUR",
                         ),
-                        color: greyColor11,
+                        color: greyColor6,
                       ),
                       12.spaceH,
                       ...state.behaviourItems.map((BrainySavedItem item) {

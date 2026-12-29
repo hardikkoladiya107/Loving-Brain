@@ -12,7 +12,10 @@ import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
+import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
+import 'package:loving_brain/other/app_color.dart';
+import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
@@ -21,6 +24,8 @@ import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/sleep_log_repo.dart';
 import 'package:loving_brain/repo/user_repo.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
+import 'package:loving_brain/ui/programs/bloc/rest_together_cubit.dart';
+import 'package:loving_brain/ui/programs/rest_together_screen.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_state.dart';
 import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
@@ -1251,6 +1256,69 @@ void main() {
 
         expect(find.text('Building this week’s review'), findsOneWidget);
         expect(find.text('This week’s review is ready'), findsNothing);
+      },
+    );
+
+    test(
+      'Typography defaults and ink tokens maintain dark high-contrast readability',
+      () {
+        final TextStyle bodyStyle = getTextStyle(fontSize: 14);
+        expect(bodyStyle.fontWeight, FontWeight.w500);
+        expect(bodyStyle.letterSpacing, 0.0);
+
+        final TextStyle headingStyle = getTextStyle(
+          fontSize: 22,
+          fraunces: true,
+        );
+        expect(headingStyle.fontWeight, FontWeight.w600);
+        expect(headingStyle.letterSpacing, -0.2);
+
+        // Verify darker ink contrast (lower luminance than washed-out greys)
+        expect(darkBlue.computeLuminance(), lessThan(0.02));
+        expect(greyColor.computeLuminance(), lessThan(0.03));
+        expect(greyColor6.computeLuminance(), lessThan(0.06));
+        expect(blackTextColor.computeLuminance(), lessThan(0.02));
+      },
+    );
+
+    testWidgets(
+      'RestTogetherScreen FAQ accordions show expanded answers and toggle cleanly',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final RestTogetherCubit cubit = RestTogetherCubit();
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<RestTogetherCubit>.value(
+            value: cubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => const MaterialApp(home: RestTogetherScreen()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final ({String question, String answer}) firstFaq =
+            ProgramsAndExpertContent.restTogetherFaqs.first;
+        await tester.scrollUntilVisible(
+          find.text(firstFaq.question),
+          250,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text(firstFaq.question), findsOneWidget);
+        expect(find.text(firstFaq.answer), findsOneWidget);
+
+        await tester.tap(find.text(firstFaq.question));
+        await tester.pumpAndSettle();
+        expect(find.text(firstFaq.answer), findsNothing);
+
+        await tester.tap(find.text(firstFaq.question));
+        await tester.pumpAndSettle();
+        expect(find.text(firstFaq.answer), findsOneWidget);
       },
     );
   });

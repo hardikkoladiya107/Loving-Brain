@@ -240,7 +240,7 @@ class _BaseScreenState extends State<BaseScreen> {
     final bool isSelected = index == selectedIndex;
     const Color activeColor = Color(0xFFA85F00);
     const Color activePillBg = Color(0xFFFCEFC7);
-    final Color inactiveColor = greyColor1.withValues(alpha: 0.55);
+    const Color inactiveColor = greyColor10;
 
     return Expanded(
       child: GestureDetector(

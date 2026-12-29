@@ -3,18 +3,18 @@ import 'package:flutter/material.dart';
 //NEW NEW
 const Color primaryColor = Color(0xFFF06D4D);
 const Color secondaryColor = Color(0xFF665FCE);
-const Color greyColor = Color(0xff495057);
+const Color greyColor = Color(0xFF1F232B);
 const Color greyColor2 = Color(0xffCED4DA);
-const Color greyColor6 = Color(0xff6C757D);
+const Color greyColor6 = Color(0xFF333842);
 const Color greyColor4 = Color(0xffADB5BD);
 const Color greyColor5 = Color(0xffDEE2E6);
 const Color greyColor11 = Color(0xffB6B6B6);
-const Color greyColor13 = Color(0xff8A8A8A);
-const Color greyColor14 = Color(0xFF939393);
+const Color greyColor13 = Color(0xFF434954);
+const Color greyColor14 = Color(0xFF434954);
 const Color indigoLight = Color(0xffF3F2FF);
 const Color borderGrey = Color(0xffF3F3F3);
-const Color darkBlue = Color(0xff212E5A);
-const Color darkBlue1 = Color(0xff262262);
+const Color darkBlue = Color(0xFF15181F);
+const Color darkBlue1 = Color(0xFF1A1D29);
 
 //OLD
 const Color yellowButtonColor = Color(0xFFF2BA2B);
@@ -33,7 +33,7 @@ const Color yellowButtonStartColor = Color(0xFF62BFD4);
 const Color yellowButtonEndColor = Color(0xFFF1DD76);
 const Color yellowTextColor2 = Color(0xFFFDE466);
 const Color yellowTextColor4 = Color(0xFFF4D20C);
-const Color blackTextColor = Color(0xFF545454);
+const Color blackTextColor = Color(0xFF1A1D24);
 
 const Color sliderTrackColor1 = Color(0xFFFFB58A);
 const Color sliderTrackColor2 = Color(0xFF5271FF);
@@ -46,12 +46,12 @@ const Color blueTextColor = Color(0xff0157C8);
 
 const Color buttonColor1 = Color(0xffa7dae9);
 const Color pinkColor1 = Color(0xffd6b1ef);
-const Color greyColor1 = Color(0xff717273);
+const Color greyColor1 = Color(0xFF3B404A);
 const Color greyColor12 = Color(0xffEEEEEE);
-const Color greyColor10 = Color(0xff7F7F7F);
+const Color greyColor10 = Color(0xFF3E434E);
 const Color greyColor8 = Color(0xff919191);
 const Color greyColor7 = Color(0xffCCCCCC);
-const Color greyColor9 = Color(0xff212529);
+const Color greyColor9 = Color(0xFF12141A);
 
 const Color yellowColor1 = Color(0xFFF0A739);
 const Color lightYellowColor = Color(0xFFFDF1DA);

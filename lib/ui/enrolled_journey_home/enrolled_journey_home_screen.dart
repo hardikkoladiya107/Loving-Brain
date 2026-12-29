@@ -388,7 +388,7 @@ class _EnrolledJourneyHomeScreenState extends State<EnrolledJourneyHomeScreen> {
                   4.spaceH,
                   subtitle.appText(
                     fontSize: 14,
-                    color: greyColor11,
+                    color: greyColor6,
                     textAlign: TextAlign.start,
                   ),
                 ],

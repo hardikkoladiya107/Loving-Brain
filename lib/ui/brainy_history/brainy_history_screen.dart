@@ -143,7 +143,7 @@ class _BrainyHistoryScreenState extends State<BrainyHistoryScreen> {
                           LocaleKeys.earlierUpper,
                           "EARLIER",
                         ),
-                        color: greyColor11,
+                        color: greyColor6,
                       ),
                       12.spaceH,
                       ...state.earlierHistory.map((BrainyHistoryItem item) {

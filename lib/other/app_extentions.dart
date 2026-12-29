@@ -48,8 +48,10 @@ extension extOnString on String {
             color: color,
             fontStyle: fontStyle,
             textDecoration: textDecoration,
-            fontWeight: fontWeight ?? FontWeight.normal,
-            letterSpacing: letterSpacing ?? 1,
+            fontWeight:
+                fontWeight ??
+                ((fraunces ?? false) ? FontWeight.w600 : FontWeight.w500),
+            letterSpacing: letterSpacing ?? ((fraunces ?? false) ? -0.2 : 0.0),
             height: height,
             fraunces: fraunces,
           ),
@@ -82,8 +84,8 @@ extension extOnString on String {
             color: color,
             fontStyle: fontStyle,
             textDecoration: textDecoration,
-            fontWeight: fontWeight ?? FontWeight.normal,
-            letterSpacing: letterSpacing ?? 1,
+            fontWeight: fontWeight ?? FontWeight.w600,
+            letterSpacing: letterSpacing ?? -0.2,
             height: height,
           ),
     );
@@ -188,8 +190,8 @@ TextStyle getTextStyle({
       fontStyle: fontStyle,
       decoration: textDecoration,
       color: color,
-      fontWeight: fontWeight ?? FontWeight.normal,
-      letterSpacing: letterSpacing ?? 1,
+      fontWeight: fontWeight ?? FontWeight.w600,
+      letterSpacing: letterSpacing ?? -0.2,
       height: height,
     );
   } else {
@@ -198,8 +200,8 @@ TextStyle getTextStyle({
       fontStyle: fontStyle,
       decoration: textDecoration,
       color: color,
-      fontWeight: fontWeight ?? FontWeight.normal,
-      letterSpacing: letterSpacing ?? 1,
+      fontWeight: fontWeight ?? FontWeight.w500,
+      letterSpacing: letterSpacing ?? 0.0,
       height: height,
     );
   }
@@ -219,8 +221,8 @@ TextStyle getTextStyle2({
     fontStyle: fontStyle,
     decoration: textDecoration,
     color: color,
-    fontWeight: fontWeight ?? FontWeight.normal,
-    letterSpacing: letterSpacing ?? 1,
+    fontWeight: fontWeight ?? FontWeight.w600,
+    letterSpacing: letterSpacing ?? -0.2,
     height: height,
   );
 }
@@ -239,8 +241,8 @@ TextStyle getTextStyle3({
     fontStyle: fontStyle,
     decoration: textDecoration,
     color: color,
-    fontWeight: fontWeight ?? FontWeight.normal,
-    letterSpacing: letterSpacing ?? 1,
+    fontWeight: fontWeight ?? FontWeight.w600,
+    letterSpacing: letterSpacing ?? -0.2,
     height: height,
   );
 }
