@@ -588,7 +588,7 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                   color: secondaryColor,
                                                 ),
                                           )
-                                        else
+                                        else if (c.email.contains('@'))
                                           TextButton(
                                             onPressed: () async {
                                               final ApiResultStatus<dynamic>
@@ -632,6 +632,37 @@ class _FamilyMenuScreenState extends State<FamilyMenuScreen> {
                                                   context,
                                                   LocaleKeys.resendInviteButton,
                                                   'Resend invite',
+                                                ).appText(
+                                                  fontSize: 13.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: secondaryColor,
+                                                ),
+                                          )
+                                        else
+                                          TextButton(
+                                            onPressed: () async {
+                                              final String link =
+                                                  'https://lovingbrain.app/invite/${c.id}';
+                                              await Clipboard.setData(
+                                                ClipboardData(text: link),
+                                              );
+                                              if (context.mounted) {
+                                                showSnackBar(
+                                                  message: AppLocale.tr(
+                                                    context,
+                                                    LocaleKeys
+                                                        .inviteLinkCopiedToast,
+                                                    'Invite link copied to clipboard',
+                                                  ),
+                                                  type: SnackBarType.SUCCESS,
+                                                );
+                                              }
+                                            },
+                                            child:
+                                                AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.copyInviteLinkBtn,
+                                                  'Copy invite link',
                                                 ).appText(
                                                   fontSize: 13.5,
                                                   fontWeight: FontWeight.w700,

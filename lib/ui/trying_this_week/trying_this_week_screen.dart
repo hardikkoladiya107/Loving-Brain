@@ -76,6 +76,10 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
       },
       builder: (BuildContext context, TryingThisWeekState state) {
         if (!state.hasExperiment) {
+          final completed = state.completedExperiment;
+          final bool hasOutcome =
+              completed != null &&
+              (completed.resultNote?.trim().isNotEmpty ?? false);
           return Scaffold(
             backgroundColor: const Color(0xFFFEF8F4),
             body: SafeArea(
@@ -101,19 +105,54 @@ class _TryingThisWeekScreenState extends State<TryingThisWeekScreen> {
                       ),
                     ),
                     const Spacer(),
-                    LocaleKeys.journeyNoActiveExperimentTitle.tr().appText(
-                      fontSize: 28,
-                      color: greyColor9,
-                      fraunces: true,
-                      textAlign: TextAlign.start,
-                    ),
-                    12.spaceH,
-                    LocaleKeys.journeyNoActiveExperimentBody.tr().appText(
-                      fontSize: 14,
-                      color: greyColor,
-                      textAlign: TextAlign.start,
-                      height: 1.4,
-                    ),
+                    if (hasOutcome) ...<Widget>[
+                      InfoChip(
+                        chipTitle: AppLocale.tr(
+                          context,
+                          LocaleKeys.day7OutcomeTitle,
+                          '7-day outcome',
+                        ),
+                        iconData: Icons.check_circle_outline_rounded,
+                        color: secondaryColor,
+                        bgColor: const Color(0xFFF3F1FC),
+                      ),
+                      14.spaceH,
+                      completed.changeTitle.appText(
+                        fontSize: 26,
+                        color: greyColor9,
+                        fraunces: true,
+                        textAlign: TextAlign.start,
+                      ),
+                      12.spaceH,
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(18.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: (completed.resultNote ?? '').appText(
+                          fontSize: 14.5,
+                          color: darkBlue,
+                          textAlign: TextAlign.start,
+                          height: 1.45,
+                        ),
+                      ),
+                    ] else ...<Widget>[
+                      LocaleKeys.journeyNoActiveExperimentTitle.tr().appText(
+                        fontSize: 28,
+                        color: greyColor9,
+                        fraunces: true,
+                        textAlign: TextAlign.start,
+                      ),
+                      12.spaceH,
+                      LocaleKeys.journeyNoActiveExperimentBody.tr().appText(
+                        fontSize: 14,
+                        color: greyColor,
+                        textAlign: TextAlign.start,
+                        height: 1.4,
+                      ),
+                    ],
                     24.spaceH,
                     AppButton(
                       title: LocaleKeys.journeyBackToJourney.tr(),

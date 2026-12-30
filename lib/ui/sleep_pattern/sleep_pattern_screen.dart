@@ -12,6 +12,7 @@ import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -61,6 +62,59 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
     }
   }
 
+  Future<void> _deleteSleepEntry(SleepLogModel entry) async {
+    final String? logId = entry.id;
+    final String childId =
+        entry.childId ?? TodayLogRepo.instance.resolveActiveChildId() ?? '';
+    if (logId == null || logId.isEmpty || childId.isEmpty) {
+      return;
+    }
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: AppLocale.tr(
+          dialogContext,
+          LocaleKeys.delete,
+          'Delete',
+        ).appText(fontSize: 18, fontWeight: FontWeight.w700),
+        content: AppLocale.tr(
+          dialogContext,
+          LocaleKeys.deleteJournalConfirm,
+          'This entry will be removed.',
+        ).appText(fontSize: 14, color: greyColor6, textAlign: TextAlign.start),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: AppLocale.tr(
+              dialogContext,
+              LocaleKeys.cancel,
+              'Cancel',
+            ).appText(color: greyColor6),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: AppLocale.tr(
+              dialogContext,
+              LocaleKeys.delete,
+              'Delete',
+            ).appText(color: primaryColor, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    await TodayLogRepo.instance.deleteSleepLog(childId: childId, logId: logId);
+    if (!mounted) {
+      return;
+    }
+    await context.read<SleepPatternCubit>().init();
+    if (mounted) {
+      await context.read<SleepForecastCubit>().init();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<SleepPatternCubit, SleepPatternState>(
@@ -89,7 +143,10 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                       if (PilotFeatureFlags
                               .instance
                               .enableRestTogetherRecommendations &&
-                          state.offerRestTogether) ...<Widget>[
+                          state.offerRestTogether &&
+                          !MembershipRepo.instance
+                              .loadState()
+                              .restTogetherEnrolled) ...<Widget>[
                         16.spaceH,
                         _buildRestTogetherCard(context),
                       ],
@@ -326,6 +383,15 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                   textAlign: TextAlign.start,
                 ),
               ],
+              if (state.patternInsight.isNotEmpty) ...<Widget>[
+                8.spaceH,
+                state.patternInsight.appText(
+                  fontSize: 13,
+                  color: greyColor6,
+                  height: 1.4,
+                  textAlign: TextAlign.start,
+                ),
+              ],
             ] else ...<Widget>[
               Container(
                 width: double.infinity,
@@ -398,6 +464,9 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
                   (SleepLogModel entry) => _SleepEntryRow(
                     entry: entry,
                     onEdit: () => _editSleepEntry(entry),
+                    onDelete: entry.id != null && entry.id!.isNotEmpty
+                        ? () => _deleteSleepEntry(entry)
+                        : null,
                   ),
                 ),
               ],
@@ -412,6 +481,8 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
     BuildContext context,
     SleepPatternState state,
   ) {
+    final bool canViewSleep = TodayLogRepo.instance
+        .canCurrentCaregiverViewSleep();
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w),
       child: Container(
@@ -435,8 +506,14 @@ class _SleepPatternScreenState extends State<SleepPatternScreen> {
               textAlign: TextAlign.start,
             ),
             10.spaceH,
-            (state.patternDetail ==
-                        'Four of the last five ended early, which tends to show up as harder evenings.'
+            (!canViewSleep
+                    ? AppLocale.tr(
+                        context,
+                        LocaleKeys.sleepRecordsRestrictedPrivacy,
+                        'Sleep records are restricted by parent privacy settings.',
+                      )
+                    : state.patternDetail ==
+                          'Four of the last five ended early, which tends to show up as harder evenings.'
                     ? AppLocale.tr(
                         context,
                         LocaleKeys.sleepPatternFourOfFiveDefault,
@@ -591,10 +668,15 @@ class _StatTimeBox extends StatelessWidget {
 }
 
 class _SleepEntryRow extends StatelessWidget {
-  const _SleepEntryRow({required this.entry, required this.onEdit});
+  const _SleepEntryRow({
+    required this.entry,
+    required this.onEdit,
+    this.onDelete,
+  });
 
   final SleepLogModel entry;
   final VoidCallback onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -646,6 +728,16 @@ class _SleepEntryRow extends StatelessWidget {
               color: secondaryColor,
             ),
           ),
+          if (onDelete != null)
+            IconButton(
+              tooltip: AppLocale.tr(context, LocaleKeys.delete, 'Delete'),
+              onPressed: onDelete,
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                size: 20.sp,
+                color: primaryColor,
+              ),
+            ),
         ],
       ),
     );

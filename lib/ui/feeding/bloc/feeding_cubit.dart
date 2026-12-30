@@ -78,7 +78,7 @@ class FeedingCubit extends Cubit<FeedingState> {
       childName: cName,
       childAgeMonths: ageMonths,
       clearChildAgeMonths: ageMonths == null,
-      if (childChanged) logs: const <FeedingLogModel>[],
+      logs: childChanged ? const <FeedingLogModel>[] : null,
       selectedHistoryDate: state.selectedHistoryDate ?? today,
     );
 

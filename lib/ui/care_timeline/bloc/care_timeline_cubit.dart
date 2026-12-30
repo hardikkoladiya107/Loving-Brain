@@ -23,6 +23,23 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
 
   bool get canViewPlans => TodayLogRepo.instance.canCurrentCaregiverViewPlans();
 
+  CarePartnerSnapshot? _sanitizeSnapshot(CarePartnerSnapshot? snap) {
+    if (snap == null) {
+      return null;
+    }
+    return snap.copyWith(
+      careEvents: canViewVaccination
+          ? snap.careEvents
+          : const <ChildCareEventModel>[],
+      optionalVaccines: canViewVaccination
+          ? snap.optionalVaccines
+          : const <OptionalChildVaccineModel>[],
+      visits: (canViewPlans || canViewVaccination)
+          ? snap.visits
+          : const <ClinicVisitModel>[],
+    );
+  }
+
   Future<void> init({bool syncSchedule = true}) async {
     final ChildModel? child = preferences.getChildModel();
     final String childId =
@@ -32,15 +49,10 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     final String childName =
         child?.childName?.trim() ??
         AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
-    CarePartnerSnapshot? cached =
-        state.snapshot ??
-        CarePartnerRepo.instance.cachedSnapshotFor(childId: childId);
-    if (cached != null && !canViewVaccination) {
-      cached = cached.copyWith(
-        careEvents: const <ChildCareEventModel>[],
-        optionalVaccines: const <OptionalChildVaccineModel>[],
-      );
-    }
+    final CarePartnerSnapshot? cached = _sanitizeSnapshot(
+      state.snapshot ??
+          CarePartnerRepo.instance.cachedSnapshotFor(childId: childId),
+    );
 
     changeProps(
       childId: childId,
@@ -53,12 +65,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         .instance
         .loadSnapshot(childId: childId, syncCareSchedule: syncSchedule);
     if (res is Data<CarePartnerSnapshot>) {
-      final CarePartnerSnapshot effectiveSnap = canViewVaccination
-          ? res.data
-          : res.data.copyWith(
-              careEvents: const <ChildCareEventModel>[],
-              optionalVaccines: const <OptionalChildVaccineModel>[],
-            );
+      final CarePartnerSnapshot? effectiveSnap = _sanitizeSnapshot(res.data);
       changeProps(snapshot: effectiveSnap, loadStatus: res);
       unawaited(
         CarePartnerAnalytics.instance.trackFirstMeaningfulActionIfEligible(
@@ -118,6 +125,19 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (state.childId.isEmpty) {
       return;
     }
+    if (!canViewVaccination) {
+      changeProps(
+        actionStatus: ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.vaccinationRestrictedPrivacy,
+              'Vaccination records are restricted by parent privacy settings.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     changeProps(actionStatus: const ApiResultStatus.loading());
     final ApiResultStatus<bool> res = await CarePartnerRepo.instance
         .updateCareEventStatus(
@@ -129,7 +149,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         );
     if (res is Data<bool>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.careTimelineUpdatedToast,
@@ -148,7 +168,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     required String careEventId,
     DateTime? attendedAt,
   }) async {
-    if (state.childId.isEmpty) {
+    if (state.childId.isEmpty || !canViewVaccination) {
       return;
     }
     final ApiResultStatus<bool> res = await CarePartnerRepo.instance
@@ -164,7 +184,9 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
           source: 'parent_reported',
         ),
       );
-      changeProps(snapshot: CarePartnerRepo.instance.cachedSnapshot);
+      changeProps(
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
+      );
     } else if (res is Error<bool>) {
       changeProps(actionStatus: res);
     }
@@ -176,6 +198,19 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     required DoseConfirmationResult result,
   }) async {
     if (state.childId.isEmpty) {
+      return;
+    }
+    if (!canViewVaccination) {
+      changeProps(
+        actionStatus: ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.vaccinationRestrictedPrivacy,
+              'Vaccination records are restricted by parent privacy settings.',
+            ),
+          ),
+        ),
+      );
       return;
     }
     changeProps(actionStatus: const ApiResultStatus.loading());
@@ -197,7 +232,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         ),
       );
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.visitDoseOutcomesSavedToast,
@@ -218,6 +253,19 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (state.childId.isEmpty) {
       return;
     }
+    if (!canViewVaccination && !canViewPlans) {
+      changeProps(
+        actionStatus: ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.vaccinationRestrictedPrivacy,
+              'Vaccination records are restricted by parent privacy settings.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     changeProps(actionStatus: const ApiResultStatus.loading());
     final ApiResultStatus<bool> res = await CarePartnerRepo.instance
         .updateCareVisitAndDoses(
@@ -229,7 +277,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         );
     if (res is Data<bool>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.visitRescheduledWithoutGuessworkToast,
@@ -243,7 +291,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
   }
 
   Future<void> addOptionalVaccine(OptionalVaccineDraft draft) async {
-    if (state.childId.isEmpty) {
+    if (state.childId.isEmpty || !canViewVaccination) {
       return;
     }
     changeProps(actionStatus: const ApiResultStatus.loading());
@@ -258,7 +306,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         );
     if (res is Data<OptionalChildVaccineModel>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.optionalVaccineSavedSeparatelyToast,
@@ -276,7 +324,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     required bool remindMe,
     DateTime? reminderDate,
   }) async {
-    if (state.childId.isEmpty) {
+    if (state.childId.isEmpty || !canViewVaccination) {
       return;
     }
     changeProps(actionStatus: const ApiResultStatus.loading());
@@ -289,7 +337,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         );
     if (res is Data<bool>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: remindMe
               ? AppLocale.trStatic(
@@ -308,18 +356,20 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
   }
 
   Future<void> markOptionalAddedToPreOpd(String optionalVaccineId) async {
-    if (state.childId.isEmpty) {
+    if (state.childId.isEmpty || !canViewVaccination) {
       return;
     }
     await CarePartnerRepo.instance.markOptionalVaccineAddedToPreOpd(
       childId: state.childId,
       optionalVaccineId: optionalVaccineId,
     );
-    changeProps(snapshot: CarePartnerRepo.instance.cachedSnapshot);
+    changeProps(
+      snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
+    );
   }
 
   Future<void> deleteOptionalVaccine(String optionalVaccineId) async {
-    if (state.childId.isEmpty) {
+    if (state.childId.isEmpty || !canViewVaccination) {
       return;
     }
     changeProps(actionStatus: const ApiResultStatus.loading());
@@ -330,7 +380,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         );
     if (res is Data<bool>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.optionalVaccineRemovedToast,
@@ -349,7 +399,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         .activatePersonalCarePass();
     if (res is Data<CarePassModel>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.personalCarePassActivatedToast,
@@ -378,6 +428,9 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (state.childId.isEmpty) {
       return;
     }
+    if (!canViewPlans && !canViewVaccination) {
+      return;
+    }
     changeProps(actionStatus: const ApiResultStatus.loading());
     final ApiResultStatus<ClinicVisitModel> res = await CarePartnerRepo.instance
         .saveParentClinicVisit(
@@ -396,7 +449,7 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
         );
     if (res is Data<ClinicVisitModel>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.visitRecordSavedToast,
@@ -407,6 +460,28 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     } else if (res is Error<ClinicVisitModel>) {
       changeProps(actionStatus: res);
     }
+  }
+
+  static String stripClinicPrefix(String rawNotes) {
+    String clean = rawNotes.trim();
+    final String localizedPrefix = AppLocale.trStatic(
+      LocaleKeys.clinicNameColon,
+      'Clinic: ',
+      namedArgs: <String, String>{'clinicName': ''},
+    ).trim();
+    while (clean.isNotEmpty) {
+      if (RegExp(r'^clinic\s*:\s*', caseSensitive: false).hasMatch(clean)) {
+        clean = clean
+            .replaceFirst(RegExp(r'^clinic\s*:\s*', caseSensitive: false), '')
+            .trim();
+      } else if (localizedPrefix.isNotEmpty &&
+          clean.toLowerCase().startsWith(localizedPrefix.toLowerCase())) {
+        clean = clean.substring(localizedPrefix.length).trim();
+      } else {
+        break;
+      }
+    }
+    return clean;
   }
 
   Future<void> recordSingleDose({
@@ -420,6 +495,20 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
     if (state.childId.isEmpty) {
       return;
     }
+    if (!canViewVaccination) {
+      changeProps(
+        actionStatus: ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(
+              LocaleKeys.vaccinationRestrictedPrivacy,
+              'Vaccination records are restricted by parent privacy settings.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    final String cleanClinic = stripClinicPrefix(clinicName);
     changeProps(actionStatus: const ApiResultStatus.loading());
     final ApiResultStatus<bool> res = await CarePartnerRepo.instance
         .updateCareVisitAndDoses(
@@ -436,17 +525,18 @@ class CareTimelineCubit extends Cubit<CareTimelineState> {
           doseGivenDates: status == VaccineDoseStatus.given && givenAt != null
               ? <String, DateTime>{doseId: givenAt}
               : null,
-          notes: clinicName.trim().isNotEmpty
+          notes: cleanClinic.isNotEmpty
               ? AppLocale.trStatic(
                   LocaleKeys.clinicNameColon,
-                  'Clinic: ${clinicName.trim()}',
-                  namedArgs: <String, String>{'clinicName': clinicName.trim()},
+                  'Clinic: $cleanClinic',
+                  namedArgs: <String, String>{'clinicName': cleanClinic},
                 )
               : '',
+          clearNotes: cleanClinic.isEmpty,
         );
     if (res is Data<bool>) {
       changeProps(
-        snapshot: CarePartnerRepo.instance.cachedSnapshot,
+        snapshot: _sanitizeSnapshot(CarePartnerRepo.instance.cachedSnapshot),
         actionStatus: ApiResultStatus.data(
           data: AppLocale.trStatic(
             LocaleKeys.vaccinationRecordUpdatedToast,

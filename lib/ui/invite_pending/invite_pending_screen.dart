@@ -288,11 +288,14 @@ class _InvitePendingScreenState extends State<InvitePendingScreen> {
                               LocaleKeys.whatTheyWillSeeWhenJoinHeading,
                               "What they'll see when they join",
                             ),
-                            body: AppLocale.tr(
-                              context,
-                              LocaleKeys.sleepUpdatesTodaysPlanNothingElseDesc,
-                              "Sleep updates and today's plan. Nothing else, unless you change it.",
-                            ),
+                            body: state.sharedCategories.isNotEmpty
+                                ? state.sharedCategories.join(' · ')
+                                : AppLocale.tr(
+                                    context,
+                                    LocaleKeys
+                                        .sleepUpdatesTodaysPlanNothingElseDesc,
+                                    "Sleep updates and today's plan. Nothing else, unless you change it.",
+                                  ),
                           ),
                           12.spaceH,
                           InfoBox(

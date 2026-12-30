@@ -69,16 +69,21 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
 
   Future<void> init({String initialCategory = 'All'}) async {
     final String? childId = preferences.getChildModel()?.reference?.id;
-    final List<GuideProfileModel>? cachedGuides =
-        MentorshipRepo.instance.cachedGuides;
+    final List<GuideProfileModel>? cachedGuides = MentorshipRepo
+        .instance
+        .cachedGuides
+        ?.where((GuideProfileModel g) => g.isAvailable && g.isActive)
+        .toList();
     final CarePartnerSnapshot? cachedCare = CarePartnerRepo.instance
         .cachedSnapshotFor(childId: childId);
 
     changeProps(
       selectedCategory: initialCategory,
       specialists: cachedGuides != null && cachedGuides.isNotEmpty
-          ? List<GuideProfileModel>.from(cachedGuides)
-          : state.specialists,
+          ? cachedGuides
+          : state.specialists
+                .where((GuideProfileModel g) => g.isAvailable && g.isActive)
+                .toList(),
       bookings: cachedCare?.expertBookings ?? state.bookings,
       loadStatus: const ApiResultStatus.loading(),
     );
@@ -100,12 +105,14 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
     ]);
 
     final List<GuideProfileModel> merged =
-        guidesRes is Data<List<GuideProfileModel>> &&
-            (guidesRes as Data<List<GuideProfileModel>>).data.isNotEmpty
-        ? List<GuideProfileModel>.from(
-            (guidesRes as Data<List<GuideProfileModel>>).data,
-          )
-        : List<GuideProfileModel>.from(defaultExpertProfiles);
+        (guidesRes is Data<List<GuideProfileModel>> &&
+                    (guidesRes as Data<List<GuideProfileModel>>).data.isNotEmpty
+                ? List<GuideProfileModel>.from(
+                    (guidesRes as Data<List<GuideProfileModel>>).data,
+                  )
+                : List<GuideProfileModel>.from(defaultExpertProfiles))
+            .where((GuideProfileModel g) => g.isAvailable && g.isActive)
+            .toList();
 
     final List<ExpertBookingModel> bookings =
         snapRes is Data<CarePartnerSnapshot>
@@ -155,11 +162,14 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
   }
 
   List<GuideProfileModel> filteredSpecialists() {
+    final List<GuideProfileModel> available = state.specialists
+        .where((GuideProfileModel g) => g.isAvailable && g.isActive)
+        .toList();
     if (state.selectedCategory == 'All') {
-      return state.specialists;
+      return available;
     }
     final String catLower = state.selectedCategory.toLowerCase();
-    return state.specialists.where((GuideProfileModel g) {
+    return available.where((GuideProfileModel g) {
       return g.supportAreas.any((String a) {
         final String lower = a.toLowerCase();
         if (catLower == 'sleep & routine') {

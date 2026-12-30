@@ -278,6 +278,27 @@ class _SleepDetailsScreenState extends State<SleepDetailsScreen> {
             LocaleKeys.lastSleepInfoTitle,
             'Last sleep information',
           ).appText(fontSize: 20, color: Colors.white, fraunces: true),
+          if (!state.hasRealLogs) ...<Widget>[
+            10.spaceH,
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child:
+                  AppLocale.tr(
+                    context,
+                    LocaleKeys.noSleepRecordedYet,
+                    'No sleep recorded yet',
+                  ).appText(
+                    fontSize: 12.5,
+                    color: Colors.white,
+                    textAlign: TextAlign.start,
+                  ),
+            ),
+          ],
           24.spaceH,
           Row(
             children: [

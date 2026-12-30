@@ -591,8 +591,16 @@ class AppRouter {
         ),
         GoRoute(
           path: RoutePaths.enrolledJourney,
-          builder: (BuildContext context, GoRouterState state) =>
-              const EnrolledJourneyHomeScreen(),
+          builder: (BuildContext context, GoRouterState state) {
+            final dynamic extra = state.extra;
+            String programId = state.uri.queryParameters['programId'] ?? '';
+            if (extra is String && extra.trim().isNotEmpty) {
+              programId = extra.trim();
+            } else if (extra is Map<String, dynamic>) {
+              programId = extra['programId']?.toString() ?? programId;
+            }
+            return EnrolledJourneyHomeScreen(programId: programId);
+          },
         ),
         GoRoute(
           path: RoutePaths.programRecommendation,

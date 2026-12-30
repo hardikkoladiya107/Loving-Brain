@@ -296,7 +296,12 @@ class _SleepLowConfidenceScreenState extends State<SleepLowConfidenceScreen> {
                         LocaleKeys.addTonightsUpdateBtn,
                         "Add tonight's update",
                       ),
-                      onTap: () => showAddSleepUpdateSheet(context),
+                      onTap: () async {
+                        await showAddSleepUpdateSheet(context);
+                        if (context.mounted) {
+                          context.read<SleepLowConfidenceCubit>().init();
+                        }
+                      },
                     ),
                   ),
                 ),

@@ -428,6 +428,21 @@ void main() {
           includeScaffold: false,
           child: const SleepDetailsScreen(),
         );
+        expect(find.text(tr[LocaleKeys.noSleepRecordedYet]!), findsNWidgets(2));
+
+        final _StubSleepDetailsCubit sleepDetailsCubit =
+            _StubSleepDetailsCubit();
+        addTearDown(sleepDetailsCubit.close);
+        sleepDetailsCubit.changeProps(timeInSleep: '6h 52m', hasRealLogs: true);
+        await _pumpLocalizedWidget(
+          tester,
+          localeCode: code,
+          includeScaffold: false,
+          child: BlocProvider<SleepDetailsCubit>.value(
+            value: sleepDetailsCubit,
+            child: const SleepDetailsScreen(),
+          ),
+        );
         final String expectedTime = tr[LocaleKeys.hoursMinutesShort]!
             .replaceAll('{hours}', '6')
             .replaceAll('{mins}', '52');
@@ -1264,6 +1279,11 @@ class _StubGuideProfileCubit extends GuideProfileCubit {
 class _StubEnrolledJourneyHomeCubit extends EnrolledJourneyHomeCubit {
   @override
   Future<void> init({String? childId}) async {}
+}
+
+class _StubSleepDetailsCubit extends SleepDetailsCubit {
+  @override
+  Future<void> init() async {}
 }
 
 class _StubInviteCaregiverCubit extends InviteCaregiverCubit {

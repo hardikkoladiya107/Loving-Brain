@@ -172,39 +172,71 @@ class CaregiverPermissionsModel {
         (map['name'] ?? map['caregiver_name'] ?? map['caregiverName'])
             ?.toString();
     final String role = map['role']?.toString() ?? 'partner';
-    final bool isGrandparent = role.toLowerCase().trim() == 'grandparent';
-    final bool canSleep =
-        (map['can_view_sleep'] ?? map['canViewSleep']) != false;
-    final dynamic rawFeeding = map['can_view_feeding'] ?? map['canViewFeeding'];
-    final bool canFeeding = rawFeeding != null
-        ? rawFeeding == true
-        : !isGrandparent;
-    final bool canBehaviour =
-        (map['can_view_behaviour'] ?? map['canViewBehaviour']) != false;
-    final bool canHealth =
-        (map['can_view_health_notes'] ?? map['canViewHealthNotes']) == true;
-    final dynamic rawVax =
-        map['can_view_vaccination'] ?? map['canViewVaccination'];
-    final bool canVaccination = rawVax != null
-        ? rawVax == true
-        : !isGrandparent;
-    final bool canPlans =
-        (map['can_view_plans'] ?? map['canViewPlans']) != false;
-    final dynamic rawEssentials =
-        map['can_view_child_essentials'] ?? map['canViewChildEssentials'];
-    final bool canChildEssentials = rawEssentials != null
-        ? rawEssentials == true
-        : !isGrandparent;
-    final dynamic rawNotes =
-        map['can_view_family_notes'] ?? map['canViewFamilyNotes'];
-    final bool canFamilyNotes = rawNotes != null
-        ? rawNotes == true
-        : !isGrandparent;
-    final bool canMentor =
-        (map['can_view_mentor_summaries'] ??
-            map['canViewMentorSummaries'] ??
-            map['can_view_mentorship_summaries']) ==
-        true;
+    final CaregiverPermissionsModel defaults =
+        CaregiverPermissionsModel.defaultForRole(
+          email: email,
+          role: role,
+          name: n,
+        );
+    bool resolveBool(dynamic snakeVal, dynamic camelVal, bool fallback) {
+      final dynamic raw = snakeVal ?? camelVal;
+      if (raw is bool) {
+        return raw;
+      }
+      if (raw is String) {
+        if (raw.toLowerCase() == 'true') return true;
+        if (raw.toLowerCase() == 'false') return false;
+      }
+      return fallback;
+    }
+
+    final bool canSleep = resolveBool(
+      map['can_view_sleep'],
+      map['canViewSleep'],
+      defaults.canViewSleep,
+    );
+    final bool canFeeding = resolveBool(
+      map['can_view_feeding'],
+      map['canViewFeeding'],
+      defaults.canViewFeeding,
+    );
+    final bool canBehaviour = resolveBool(
+      map['can_view_behaviour'],
+      map['canViewBehaviour'],
+      defaults.canViewBehaviour,
+    );
+    final bool canHealth = resolveBool(
+      map['can_view_health_notes'],
+      map['canViewHealthNotes'],
+      defaults.canViewHealthNotes,
+    );
+    final bool canVaccination = resolveBool(
+      map['can_view_vaccination'],
+      map['canViewVaccination'],
+      defaults.canViewVaccination,
+    );
+    final bool canPlans = resolveBool(
+      map['can_view_plans'],
+      map['canViewPlans'],
+      defaults.canViewPlans,
+    );
+    final bool canChildEssentials = resolveBool(
+      map['can_view_child_essentials'],
+      map['canViewChildEssentials'],
+      defaults.canViewChildEssentials,
+    );
+    final bool canFamilyNotes = resolveBool(
+      map['can_view_family_notes'],
+      map['canViewFamilyNotes'],
+      defaults.canViewFamilyNotes,
+    );
+    final dynamic rawMentor =
+        map['can_view_mentor_summaries'] ??
+        map['canViewMentorSummaries'] ??
+        map['can_view_mentorship_summaries'];
+    final bool canMentor = rawMentor is bool
+        ? rawMentor
+        : defaults.canViewMentorSummaries;
 
     return CaregiverPermissionsModel(
       caregiverEmail: email,

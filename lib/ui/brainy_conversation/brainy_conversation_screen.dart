@@ -1729,9 +1729,9 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             TextButton(
               onPressed: () {
                 FocusScope.of(context).unfocus();
-                context
-                    .read<BrainyConversationCubit>()
-                    .dismissTransientMessage(msg);
+                context.read<BrainyConversationCubit>().dismissTransientMessage(
+                  msg,
+                );
               },
               child:
                   AppLocale.tr(
@@ -1781,9 +1781,9 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             TextButton(
               onPressed: () {
                 FocusScope.of(context).unfocus();
-                context
-                    .read<BrainyConversationCubit>()
-                    .dismissTransientMessage(msg);
+                context.read<BrainyConversationCubit>().dismissTransientMessage(
+                  msg,
+                );
               },
               child:
                   AppLocale.tr(

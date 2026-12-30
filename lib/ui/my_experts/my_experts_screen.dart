@@ -66,6 +66,33 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
     MyExpertsCubit cubit,
     GuideProfileModel guide,
   ) {
+    final List<String> candidateSlots = guide.availableSlots.isNotEmpty
+        ? guide.availableSlots
+        : _slots;
+    final Set<String> bookedSlots = cubit.state.bookings
+        .where(
+          (ExpertBookingModel b) =>
+              b.specialistId == guide.id &&
+              b.status.toLowerCase() != 'cancelled',
+        )
+        .map((ExpertBookingModel b) => b.slotLabel.trim().toLowerCase())
+        .toSet();
+    final List<String> availableSlots = candidateSlots
+        .where(
+          (String slot) => !bookedSlots.contains(slot.trim().toLowerCase()),
+        )
+        .toList();
+    if (availableSlots.isEmpty) {
+      showSnackBar(
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.noGuidesAvailableRightNow,
+          'No guides available right now.',
+        ),
+        type: SnackBarType.None,
+      );
+      return;
+    }
     cubit.logProfileViewed(guide);
     showModalBottomSheet<void>(
       context: context,
@@ -77,7 +104,7 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
       builder: (BuildContext sheetContext) {
         return _BookExpertSheet(
           guide: guide,
-          slots: _slots,
+          slots: availableSlots,
           onSubmit:
               ({
                 required String category,

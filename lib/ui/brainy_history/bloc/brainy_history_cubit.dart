@@ -195,9 +195,7 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
 
   Future<void> deleteConversation(String conversationId) async {
     if (conversationId.isEmpty) return;
-    await AuthRepo.instance.deleteConversation(
-      conversationId: conversationId,
-    );
+    await AuthRepo.instance.deleteConversation(conversationId: conversationId);
 
     final List<BrainyHistoryItem> updatedThisWeek = state.thisWeekHistory
         .where(

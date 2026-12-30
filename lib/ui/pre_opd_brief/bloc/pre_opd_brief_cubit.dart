@@ -115,24 +115,41 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
       (FeedingLogModel f) => f.timestamp.isAfter(weekCutoff),
     );
 
-    final String resolvedSleep = hasRecentSleepLogs
-        ? highlights.sleepLine
-        : ((latest?.sleepObservation.trim().isNotEmpty ?? false)
-              ? latest!.sleepObservation.trim()
-              : highlights.sleepLine);
-    final String resolvedFeeding = hasRecentFeedingLogs
-        ? highlights.feedingLine
-        : ((latest?.feedingRoutineObservation.trim().isNotEmpty ?? false)
-              ? latest!.feedingRoutineObservation.trim()
-              : highlights.feedingLine);
+    final bool canViewSleep = TodayLogRepo.instance
+        .canCurrentCaregiverViewSleep();
+    final bool canViewFeeding = TodayLogRepo.instance
+        .canCurrentCaregiverViewFeeding();
+    final bool canViewHealth = TodayLogRepo.instance
+        .canCurrentCaregiverViewHealth();
+    final bool canViewBehaviour = TodayLogRepo.instance
+        .canCurrentCaregiverViewBehaviour();
+
+    final String resolvedSleep = !canViewSleep
+        ? ''
+        : (hasRecentSleepLogs
+              ? highlights.sleepLine
+              : ((latest?.sleepObservation.trim().isNotEmpty ?? false)
+                    ? latest!.sleepObservation.trim()
+                    : highlights.sleepLine));
+    final String resolvedFeeding = !canViewFeeding
+        ? ''
+        : (hasRecentFeedingLogs
+              ? highlights.feedingLine
+              : ((latest?.feedingRoutineObservation.trim().isNotEmpty ?? false)
+                    ? latest!.feedingRoutineObservation.trim()
+                    : highlights.feedingLine));
+    final String resolvedHealth = !canViewHealth ? '' : highlights.healthLine;
+    final String resolvedBehaviour = !canViewBehaviour
+        ? ''
+        : highlights.behaviourLine;
 
     changeProps(
       childId: childId,
       childName: childName,
       sleepObservation: resolvedSleep,
       feedingObservation: resolvedFeeding,
-      healthObservation: highlights.healthLine,
-      behaviourObservation: highlights.behaviourLine,
+      healthObservation: resolvedHealth,
+      behaviourObservation: resolvedBehaviour,
       topQuestion: latest?.topQuestion ?? '',
       savedBrief: latest,
       snapshot: snap,
@@ -183,17 +200,33 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
     );
   }
 
-  void updateSleep(String value) =>
-      changeProps(sleepObservation: value, formError: '');
+  bool get canViewSleep => TodayLogRepo.instance.canCurrentCaregiverViewSleep();
+  bool get canViewFeeding =>
+      TodayLogRepo.instance.canCurrentCaregiverViewFeeding();
+  bool get canViewHealth =>
+      TodayLogRepo.instance.canCurrentCaregiverViewHealth();
+  bool get canViewBehaviour =>
+      TodayLogRepo.instance.canCurrentCaregiverViewBehaviour();
 
-  void updateFeeding(String value) =>
-      changeProps(feedingObservation: value, formError: '');
+  void updateSleep(String value) {
+    if (!canViewSleep) return;
+    changeProps(sleepObservation: value, formError: '');
+  }
 
-  void updateHealth(String value) =>
-      changeProps(healthObservation: value, formError: '');
+  void updateFeeding(String value) {
+    if (!canViewFeeding) return;
+    changeProps(feedingObservation: value, formError: '');
+  }
 
-  void updateBehaviour(String value) =>
-      changeProps(behaviourObservation: value, formError: '');
+  void updateHealth(String value) {
+    if (!canViewHealth) return;
+    changeProps(healthObservation: value, formError: '');
+  }
+
+  void updateBehaviour(String value) {
+    if (!canViewBehaviour) return;
+    changeProps(behaviourObservation: value, formError: '');
+  }
 
   void updateTopQuestion(String value) =>
       changeProps(topQuestion: value, formError: '');
@@ -208,19 +241,19 @@ class PreOpdBriefCubit extends Cubit<PreOpdBriefState> {
         'Visit summary for $safeName (Last 7 days · Parent notes)',
         namedArgs: <String, String>{'childName': safeName},
       ),
-      if (state.sleepObservation.trim().isNotEmpty)
+      if (canViewSleep && state.sleepObservation.trim().isNotEmpty)
         AppLocale.trStatic(
           LocaleKeys.preOpdBriefBulletSleep,
           '• Sleep: ${state.sleepObservation.trim()}',
           namedArgs: <String, String>{'text': state.sleepObservation.trim()},
         ),
-      if (state.feedingObservation.trim().isNotEmpty)
+      if (canViewFeeding && state.feedingObservation.trim().isNotEmpty)
         AppLocale.trStatic(
           LocaleKeys.preOpdBriefBulletFeeding,
           '• Feeding: ${state.feedingObservation.trim()}',
           namedArgs: <String, String>{'text': state.feedingObservation.trim()},
         ),
-      if (state.healthObservation.trim().isNotEmpty)
+      if (canViewHealth && state.healthObservation.trim().isNotEmpty)
         AppLocale.trStatic(
           LocaleKeys.preOpdBulletHealth,
           '• Health: ${state.healthObservation.trim()}',

@@ -956,6 +956,13 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
   }
 
   Widget _buildResourcesTab(BuildContext context, ShortProgramItem program) {
+    final ShortProgramState state = context.read<ShortProgramCubit>().state;
+    final List<ShortProgramLessonItem> accessibleLessons = program.lessons
+        .where(
+          (ShortProgramLessonItem lesson) =>
+              lesson.isPreview || state.hasFullAccess,
+        )
+        .toList();
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(16.w),
@@ -977,7 +984,15 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             color: darkBlue,
             textAlign: TextAlign.start,
           ),
-          8.spaceH,
+          6.spaceH,
+          program.description.appText(
+            fontSize: 13,
+            color: darkBlue,
+            fontWeight: FontWeight.w600,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
+          6.spaceH,
           AppLocale.tr(
             context,
             LocaleKeys.referenceChecklistDesc,
@@ -988,6 +1003,18 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
             height: 1.4,
             textAlign: TextAlign.start,
           ),
+          if (accessibleLessons.isNotEmpty) ...<Widget>[
+            10.spaceH,
+            for (final ShortProgramLessonItem lesson in accessibleLessons)
+              Padding(
+                padding: EdgeInsets.only(bottom: 6.h),
+                child: '• ${lesson.title} (${lesson.durationLabel})'.appText(
+                  fontSize: 12.5,
+                  color: darkBlue,
+                  textAlign: TextAlign.start,
+                ),
+              ),
+          ],
           10.spaceH,
           AppLocale.localizeReviewerNote(context, program.reviewerNote).appText(
             fontSize: 12,

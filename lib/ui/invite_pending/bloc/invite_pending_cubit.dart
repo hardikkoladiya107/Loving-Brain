@@ -1,7 +1,12 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/co_parent_repo.dart';
 
@@ -18,6 +23,44 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
     emit(const InvitePendingState());
   }
 
+  static List<String> _labelsFromPermissions(CaregiverPermissionsModel p) {
+    final List<String> out = <String>[];
+    if (p.canViewSleep) {
+      out.add(AppLocale.trStatic(LocaleKeys.sleep, 'Sleep'));
+    }
+    if (p.canViewFeeding) {
+      out.add(AppLocale.trStatic(LocaleKeys.quickUpdateFeeding, 'Feeding'));
+    }
+    if (p.canViewBehaviour) {
+      out.add(AppLocale.trStatic(LocaleKeys.behaviourTitle, 'Behaviour'));
+    }
+    if (p.canViewHealthNotes) {
+      out.add(AppLocale.trStatic(LocaleKeys.quickUpdateHealth, 'Health'));
+    }
+    if (p.canViewVaccination) {
+      out.add(AppLocale.trStatic(LocaleKeys.vaccinationTitle, 'Vaccination'));
+    }
+    if (p.canViewPlans) {
+      out.add(
+        AppLocale.trStatic(LocaleKeys.todaysPlanCurlyChip, "Today's plan"),
+      );
+    }
+    if (p.canViewChildEssentials) {
+      out.add(
+        AppLocale.trStatic(LocaleKeys.childEssentialsTitle, 'Child essentials'),
+      );
+    }
+    if (p.canViewFamilyNotes) {
+      out.add(AppLocale.trStatic(LocaleKeys.notes, 'Family notes'));
+    }
+    if (p.canViewMentorSummaries) {
+      out.add(
+        AppLocale.trStatic(LocaleKeys.mentorshipFilterLabel, 'Mentorship'),
+      );
+    }
+    return out;
+  }
+
   void init({
     String? recipient,
     String? role,
@@ -25,17 +68,61 @@ class InvitePendingCubit extends Cubit<InvitePendingState> {
     String? childName,
     int? daysUntilExpiry,
   }) {
+    final String resolvedRole =
+        role ?? AppLocale.trStatic(LocaleKeys.roleCaregiver, 'Caregiver');
+    final CaregiverPermissionsModel defaults =
+        CaregiverPermissionsModel.defaultForRole(
+          email: recipient ?? '',
+          role: resolvedRole,
+        );
+    final List<String> defaultCategories = _labelsFromPermissions(defaults);
     changeProps(
       recipientEmail: recipient ?? '',
-      role: role ?? AppLocale.trStatic(LocaleKeys.roleCaregiver, 'Caregiver'),
+      role: resolvedRole,
       invitationId: invitationId ?? '',
       childName:
           childName ?? AppLocale.trStatic(LocaleKeys.yourChild, 'your child'),
       daysUntilExpiry: daysUntilExpiry ?? 14,
+      sharedCategories: defaultCategories,
       isCancelled: false,
       isResending: false,
       actionStatus: const ApiResultStatus.initial(),
     );
+    final String cleanInvId = (invitationId ?? '').trim();
+    if (cleanInvId.isNotEmpty && Firebase.apps.isNotEmpty) {
+      unawaited(
+        _loadInvitationDetails(cleanInvId, resolvedRole, recipient ?? ''),
+      );
+    }
+  }
+
+  Future<void> _loadInvitationDetails(
+    String invitationId,
+    String fallbackRole,
+    String recipient,
+  ) async {
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> snap =
+          await FirebaseFirestore.instance
+              .collection('co-parent-invitation')
+              .doc(invitationId)
+              .get();
+      if (isClosed || !snap.exists || snap.data() == null) {
+        return;
+      }
+      final Map<String, dynamic> data = snap.data()!;
+      final dynamic rawPerms = data['permissions'];
+      if (rawPerms is Map) {
+        final Map<String, dynamic> permMap = Map<String, dynamic>.from(
+          rawPerms,
+        );
+        permMap['role'] ??= data['role'] ?? fallbackRole;
+        permMap['caregiver_email'] ??= data['to_parent'] ?? recipient;
+        final CaregiverPermissionsModel parsed =
+            CaregiverPermissionsModel.fromMap(permMap);
+        changeProps(sharedCategories: _labelsFromPermissions(parsed));
+      }
+    } catch (_) {}
   }
 
   void changeProps({

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
@@ -11,6 +12,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 
 import 'bloc/tonights_plan_cubit.dart';
 import 'bloc/tonights_plan_state.dart';
@@ -185,6 +187,32 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
     );
   }
 
+  String _resolveDurationChipText(
+    BuildContext context,
+    List<TonightPlanStep> steps,
+  ) {
+    if (steps.length >= 2) {
+      try {
+        final DateFormat parser = DateFormat('h:mm a', 'en_US');
+        final DateTime start = parser.parseStrict(steps.first.timeLabel.trim());
+        DateTime end = parser.parseStrict(steps.last.timeLabel.trim());
+        if (!end.isAfter(start)) {
+          end = end.add(const Duration(days: 1));
+        }
+        final int mins = end.difference(start).inMinutes;
+        if (mins > 0 && mins <= 240) {
+          return AppLocale.tr(
+            context,
+            LocaleKeys.sessionsRunAboutMinutes,
+            'About $mins minutes',
+            namedArgs: <String, String>{'minutes': '$mins'},
+          );
+        }
+      } catch (_) {}
+    }
+    return AppLocale.tr(context, LocaleKeys.about50Minutes, 'About 50 minutes');
+  }
+
   Widget _buildTimelineCard(TonightsPlanState state) {
     final List<TonightPlanStep> steps = state.planSteps;
 
@@ -200,16 +228,14 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InfoChip(
-            chipTitle: AppLocale.tr(
-              context,
-              LocaleKeys.about50Minutes,
-              'About 50 minutes',
-            ),
+            chipTitle: _resolveDurationChipText(context, steps),
             color: primaryColor,
             bgColor: orangeLightColor,
           ),
           24.spaceH,
-          if (steps.isNotEmpty)
+          if (state.isLoading && steps.isEmpty)
+            const Center(child: AppLoadingIndicator())
+          else if (steps.isNotEmpty)
             for (int i = 0; i < steps.length; i++)
               _buildTimelineItem(
                 time: steps[i].timeLabel,
@@ -217,6 +243,8 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
                 subtitle: steps[i].subtitle,
                 isFirst: i == 0,
                 isLast: i == steps.length - 1,
+                isActive: state.isPlanStarted && i == state.activeStepIndex,
+                onTap: () => context.read<TonightsPlanCubit>().selectStep(i),
               )
           else ...[
             _buildTimelineItem(
@@ -293,64 +321,79 @@ class _TonightsPlanScreenState extends State<TonightsPlanScreen> {
     required String subtitle,
     bool isFirst = false,
     bool isLast = false,
+    bool isActive = false,
+    VoidCallback? onTap,
   }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Column(
-            children: [
-              Container(
-                width: 12.w,
-                height: 12.w,
-                decoration: const BoxDecoration(
-                  color: primaryColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(width: 2.w, color: const Color(0xFFFFF0E5)),
-                ),
-            ],
-          ),
-          16.spaceW,
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 24.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      "$time — ".appText(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
-                        textAlign: TextAlign.start,
-                      ),
-                      title.appText(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black,
-                        textAlign: TextAlign.start,
-                      ),
-                    ],
+    return InkWell(
+      borderRadius: BorderRadius.circular(12.r),
+      onTap: onTap,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Column(
+              children: [
+                Container(
+                  width: isActive ? 14.w : 12.w,
+                  height: isActive ? 14.w : 12.w,
+                  decoration: BoxDecoration(
+                    color: isActive ? secondaryColor : primaryColor,
+                    shape: BoxShape.circle,
+                    border: isActive
+                        ? Border.all(
+                            color: secondaryColor.withValues(alpha: 0.3),
+                            width: 3.w,
+                          )
+                        : null,
                   ),
-                  4.spaceH,
-                  subtitle
-                      .replaceAll('$time - ', '')
-                      .appText(
-                        fontSize: 12,
-                        color: greyColor4,
-                        textAlign: TextAlign.start,
-                      ),
-                ],
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2.w,
+                      color: const Color(0xFFFFF0E5),
+                    ),
+                  ),
+              ],
+            ),
+            16.spaceW,
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: isLast ? 0 : 24.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        "$time — ".appText(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: isActive ? secondaryColor : Colors.black,
+                          textAlign: TextAlign.start,
+                        ),
+                        title.appText(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: isActive ? secondaryColor : Colors.black,
+                          textAlign: TextAlign.start,
+                        ),
+                      ],
+                    ),
+                    4.spaceH,
+                    subtitle
+                        .replaceAll('$time - ', '')
+                        .appText(
+                          fontSize: 12,
+                          color: greyColor4,
+                          textAlign: TextAlign.start,
+                        ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

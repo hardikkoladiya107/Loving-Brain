@@ -12,6 +12,8 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/model/pending_local_update_model.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 
 /// Singleton managing LovingBrain Plus subscriptions, Rest Together one-time
@@ -395,11 +397,20 @@ class MembershipRepo {
           .get()
           .timeout(const Duration(seconds: 4));
       if (!doc.exists || doc.data() == null) {
+        final MembershipStateData current = loadState();
+        final Map<String, List<String>> localLessons =
+            _loadAllLocalShortProgramLessons();
+        if (current.restTogetherCompletedDays.isNotEmpty ||
+            localLessons.isNotEmpty) {
+          await _pushLearningProgressToRemote();
+        }
         return false;
       }
       final Map<String, dynamic> data = doc.data()!;
       bool changed = false;
+      bool needsRemoteBackfill = false;
 
+      final MembershipStateData current = loadState();
       final dynamic rawDays = data['rest_together_completed_days'];
       if (rawDays is List) {
         final List<int> remoteDays = rawDays
@@ -407,11 +418,13 @@ class MembershipRepo {
             .map((num e) => e.toInt())
             .where((int v) => v > 0)
             .toList();
-        final MembershipStateData current = loadState();
         final List<int> mergedDays = mergeStepLists(
           current.restTogetherCompletedDays,
           remoteDays,
         );
+        if (mergedDays.length > remoteDays.length) {
+          needsRemoteBackfill = true;
+        }
         if (mergedDays.length != current.restTogetherCompletedDays.length ||
             !_sameIntList(mergedDays, current.restTogetherCompletedDays)) {
           await saveState(
@@ -423,8 +436,12 @@ class MembershipRepo {
           );
           changed = true;
         }
+      } else if (current.restTogetherCompletedDays.isNotEmpty) {
+        needsRemoteBackfill = true;
       }
 
+      final Map<String, List<String>> localLessons =
+          _loadAllLocalShortProgramLessons();
       final dynamic rawLessons = data['short_program_completed_lessons'];
       if (rawLessons is Map) {
         final Map<String, List<String>> remoteLessons =
@@ -438,14 +455,16 @@ class MembershipRepo {
                 .toList();
           }
         });
-        final Map<String, List<String>> localLessons =
-            _loadAllLocalShortProgramLessons();
         final Map<String, List<String>> mergedLessons = mergeLessonProgressMaps(
           localLessons,
           remoteLessons,
         );
         for (final MapEntry<String, List<String>> entry
             in mergedLessons.entries) {
+          final int remoteCount = remoteLessons[entry.key]?.length ?? 0;
+          if (entry.value.length > remoteCount) {
+            needsRemoteBackfill = true;
+          }
           final List<String> existing = loadCompletedLessons(entry.key);
           if (entry.value.length != existing.length) {
             await preferences.putStringList(
@@ -455,6 +474,12 @@ class MembershipRepo {
             changed = true;
           }
         }
+      } else if (localLessons.isNotEmpty) {
+        needsRemoteBackfill = true;
+      }
+
+      if (needsRemoteBackfill) {
+        await _pushLearningProgressToRemote();
       }
 
       return changed;
@@ -493,7 +518,20 @@ class MembershipRepo {
           }, SetOptions(merge: true))
           .timeout(const Duration(seconds: 4));
     } catch (_) {
-      // Safe offline fallback; SharedPreferences retains progress locally.
+      final MembershipStateData current = loadState();
+      final Map<String, List<String>> allLessons =
+          _loadAllLocalShortProgramLessons();
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId: 'membership_progress_$uid',
+          updateType: 'membership_progress',
+          payload: <String, dynamic>{
+            'uid': uid,
+            'rest_together_completed_days': current.restTogetherCompletedDays,
+            'short_program_completed_lessons': allLessons,
+          },
+        ),
+      );
     }
   }
 

@@ -484,25 +484,51 @@ class MentorshipRepo {
       }
 
       final List<MentorshipRequestModel> list = <MentorshipRequestModel>[];
+      final Set<String> seenIds = <String>{};
 
-      try {
-        final QuerySnapshot<Map<String, dynamic>> snap =
-            await _requestsCollection.where('userId', isEqualTo: userId).get();
-        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
-            in snap.docs) {
-          list.add(MentorshipRequestModel.fromMap(doc.data(), id: doc.id));
-        }
-      } catch (_) {
-        // Fallback to local
-        list.addAll(
-          _localRequests.where(
-            (MentorshipRequestModel r) => r.userId == userId,
-          ),
-        );
+      if (Firebase.apps.isNotEmpty) {
+        try {
+          QuerySnapshot<Map<String, dynamic>>? userIdSnap;
+          QuerySnapshot<Map<String, dynamic>>? parentIdSnap;
+          await Future.wait<void>(<Future<void>>[
+            _requestsCollection
+                .where('userId', isEqualTo: userId)
+                .get()
+                .then((QuerySnapshot<Map<String, dynamic>> s) {
+                  userIdSnap = s;
+                })
+                .catchError((_) {}),
+            _requestsCollection
+                .where('parent_id', isEqualTo: userId)
+                .get()
+                .then((QuerySnapshot<Map<String, dynamic>> s) {
+                  parentIdSnap = s;
+                })
+                .catchError((_) {}),
+          ]);
+          for (final QuerySnapshot<Map<String, dynamic>>? snap
+              in <QuerySnapshot<Map<String, dynamic>>?>[
+                userIdSnap,
+                parentIdSnap,
+              ]) {
+            if (snap == null) continue;
+            for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+                in snap.docs) {
+              if (seenIds.add(doc.id)) {
+                list.add(
+                  MentorshipRequestModel.fromMap(doc.data(), id: doc.id),
+                );
+              }
+            }
+          }
+        } catch (_) {}
       }
 
-      if (list.isEmpty && _localRequests.isNotEmpty) {
-        list.addAll(_localRequests);
+      if (list.isEmpty) {
+        final List<MentorshipRequestModel> matchingLocal = _localRequests
+            .where((MentorshipRequestModel r) => r.userId == userId)
+            .toList();
+        list.addAll(matchingLocal.isNotEmpty ? matchingLocal : _localRequests);
       }
 
       return ApiResultStatus.data(data: list);
@@ -571,47 +597,67 @@ class MentorshipRepo {
         }
       }
 
-      try {
-        await _requestsCollection.doc(requestId).update(<String, dynamic>{
-          'status': MentorshipRequestStatus.confirmed.name,
-          'confirmedTime': Timestamp.fromDate(confirmedTime),
-        });
-      } catch (_) {}
-
-      if (updatedRequest != null) {
-        final String fallbackGuide = AppLocale.trStatic(
-          LocaleKeys.yourGuideDefault,
-          'Your Guide',
-        );
-        await V2NotificationScheduler.scheduleMentorshipReminders(
-          sessionId: requestId,
-          mentorName: updatedRequest.guideName ?? fallbackGuide,
-          sessionTime: confirmedTime,
-        );
-        await V2NotificationScheduler.notifyMentorshipBookingEvent(
-          sessionId: requestId,
-          mentorName: updatedRequest.guideName ?? fallbackGuide,
-          statusText: 'confirmed',
-        );
-        final String concern = updatedRequest.mainConcern.toLowerCase();
-        if (concern.contains('sleep') ||
-            concern.contains('bedtime') ||
-            concern.contains('night')) {
-          await enrollSleepProgram(
-            childId: updatedRequest.childId,
-            guideName: updatedRequest.guideName,
-            thisWeekFocus: updatedRequest.mainConcern,
-            nextSessionDate: confirmedTime,
-          );
-        }
-        return ApiResultStatus.data(data: updatedRequest);
+      if (updatedRequest == null && Firebase.apps.isNotEmpty) {
+        try {
+          final DocumentSnapshot<Map<String, dynamic>> doc =
+              await _requestsCollection.doc(requestId).get();
+          if (doc.exists && doc.data() != null) {
+            updatedRequest =
+                MentorshipRequestModel.fromMap(
+                  doc.data()!,
+                  id: doc.id,
+                ).copyWith(
+                  status: MentorshipRequestStatus.confirmed,
+                  confirmedTime: confirmedTime,
+                );
+            _localRequests.add(updatedRequest);
+          }
+        } catch (_) {}
       }
 
-      return ApiResultStatus.error(
-        error: Exception(
-          AppLocale.trStatic(LocaleKeys.requestNotFound, 'Request not found'),
-        ),
+      if (updatedRequest == null) {
+        return ApiResultStatus.error(
+          error: Exception(
+            AppLocale.trStatic(LocaleKeys.requestNotFound, 'Request not found'),
+          ),
+        );
+      }
+
+      if (Firebase.apps.isNotEmpty) {
+        try {
+          await _requestsCollection.doc(requestId).update(<String, dynamic>{
+            'status': MentorshipRequestStatus.confirmed.name,
+            'confirmedTime': Timestamp.fromDate(confirmedTime),
+          });
+        } catch (_) {}
+      }
+
+      final String fallbackGuide = AppLocale.trStatic(
+        LocaleKeys.yourGuideDefault,
+        'Your Guide',
       );
+      await V2NotificationScheduler.scheduleMentorshipReminders(
+        sessionId: requestId,
+        mentorName: updatedRequest.guideName ?? fallbackGuide,
+        sessionTime: confirmedTime,
+      );
+      await V2NotificationScheduler.notifyMentorshipBookingEvent(
+        sessionId: requestId,
+        mentorName: updatedRequest.guideName ?? fallbackGuide,
+        statusText: 'confirmed',
+      );
+      final String concern = updatedRequest.mainConcern.toLowerCase();
+      if (concern.contains('sleep') ||
+          concern.contains('bedtime') ||
+          concern.contains('night')) {
+        await enrollSleepProgram(
+          childId: updatedRequest.childId,
+          guideName: updatedRequest.guideName,
+          thisWeekFocus: updatedRequest.mainConcern,
+          nextSessionDate: confirmedTime,
+        );
+      }
+      return ApiResultStatus.data(data: updatedRequest);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
     }
@@ -778,6 +824,29 @@ class MentorshipRepo {
     _localPrograms[childId] = program;
   }
 
+  /// Persists [updated] module completion state in local cache and Firestore.
+  Future<ApiResultStatus<EnrolledProgramModel>> setEnrolledModuleCompleted({
+    required String childId,
+    required EnrolledProgramModel updated,
+  }) async {
+    if (childId.trim().isEmpty) {
+      return ApiResultStatus<EnrolledProgramModel>.data(data: updated);
+    }
+    _localPrograms[childId] = updated;
+    if (Firebase.apps.isNotEmpty) {
+      try {
+        await programsCollection
+            .doc(childId)
+            .set(<String, dynamic>{
+              'isModuleCompleted': updated.isModuleCompleted,
+              'is_module_completed': updated.isModuleCompleted,
+            }, SetOptions(merge: true))
+            .timeout(const Duration(seconds: 6));
+      } catch (_) {}
+    }
+    return ApiResultStatus<EnrolledProgramModel>.data(data: updated);
+  }
+
   /// Test helper: seed a post-session plan into the in-memory cache.
   void seedPostSessionPlanForTesting(
     String childId,
@@ -870,6 +939,8 @@ class MentorshipRepo {
         summary: plan.summary,
         tasks: updatedTasks,
         activeGoals: plan.activeGoals,
+        negativeGuidanceTitle: plan.negativeGuidanceTitle,
+        negativeGuidanceSubtitle: plan.negativeGuidanceSubtitle,
       );
 
       _localPlans[childId] = updatedPlan;
@@ -928,13 +999,36 @@ class MentorshipRepo {
   /// Checks whether a waiting parent should be notified of an opened slot (Item 7).
   /// Notifies the parent once when a slot opens.
   Future<void> checkWaitlistSlotAvailability(String userId) async {
-    final String? status = preferences.getString('waitlist_status_$userId');
-    final bool alreadyNotified =
+    String? status = preferences.getString('waitlist_status_$userId');
+    bool alreadyNotified =
         preferences.getBool('waitlist_notified_$userId') ?? false;
+    String guideId =
+        preferences.getString('waitlist_guide_$userId') ?? 'guide_elena_01';
+
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> waitingDocs =
+        <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+    if (Firebase.apps.isNotEmpty) {
+      try {
+        final QuerySnapshot<Map<String, dynamic>> snap =
+            await _waitlistCollection
+                .where('userId', isEqualTo: userId)
+                .where('status', isEqualTo: 'waiting')
+                .limit(5)
+                .get()
+                .timeout(const Duration(seconds: 4));
+        waitingDocs = snap.docs;
+        if (waitingDocs.isNotEmpty) {
+          status = 'waiting';
+          final String remoteGuide =
+              waitingDocs.first.data()['preferredGuideId']?.toString() ?? '';
+          if (remoteGuide.isNotEmpty) {
+            guideId = remoteGuide;
+          }
+        }
+      } catch (_) {}
+    }
 
     if (status == 'waiting' && !alreadyNotified) {
-      final String guideId =
-          preferences.getString('waitlist_guide_$userId') ?? 'guide_elena_01';
       final ApiResultStatus<GuideProfileModel> guideResult = await getGuideById(
         guideId,
       );
@@ -942,6 +1036,9 @@ class MentorshipRepo {
         return;
       }
       final GuideProfileModel guide = guideResult.data;
+      if (!guide.isAvailable || !guide.isActive) {
+        return;
+      }
       final bool sent =
           await V2NotificationScheduler.notifyWaitlistSlotAvailable(
             mentorId: guide.id,
@@ -949,6 +1046,17 @@ class MentorshipRepo {
           );
       if (sent) {
         preferences.putBool('waitlist_notified_$userId', true);
+        if (Firebase.apps.isNotEmpty && waitingDocs.isNotEmpty) {
+          for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+              in waitingDocs) {
+            try {
+              await doc.reference.set(<String, dynamic>{
+                'status': 'notified',
+                'notifiedAt': FieldValue.serverTimestamp(),
+              }, SetOptions(merge: true));
+            } catch (_) {}
+          }
+        }
       }
     }
   }

@@ -4,8 +4,10 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
 import 'after_reflection_state.dart';
@@ -100,7 +102,8 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
       final List<String> detailParts = <String>[
         if (state.beforeEvent.trim().isNotEmpty) state.beforeEvent.trim(),
         if (state.durationText.trim().isNotEmpty) state.durationText.trim(),
-        if (state.selectedFeeling.trim().isNotEmpty) state.selectedFeeling.trim(),
+        if (state.selectedFeeling.trim().isNotEmpty)
+          state.selectedFeeling.trim(),
       ];
       final String eventDesc = detailParts.isNotEmpty
           ? detailParts.join(' · ')
@@ -122,7 +125,8 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
           'Feeling: ${state.selectedFeeling.trim()}',
       ];
       final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
-      final String caregiverName = TodayLogRepo.instance.resolveCaregiverLabel();
+      final String caregiverName = TodayLogRepo.instance
+          .resolveCaregiverLabel();
 
       final TantrumLogModel log = TantrumLogModel(
         whatHappened: eventDesc,
@@ -141,9 +145,18 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
             .addTantrumLog(childId: childId, log: log);
         changeProps(isLoading: false, saveStatus: result);
       } else {
+        await OfflineSyncRepo.instance.queuePendingUpdate(
+          PendingLocalUpdateModel.create(
+            clientUpdateId:
+                'tantrum_offline_${DateTime.now().millisecondsSinceEpoch}',
+            updateType: 'tantrum',
+            childId: '',
+            payload: log.toMap(),
+          ),
+        );
         changeProps(
           isLoading: false,
-          saveStatus: const ApiResultStatus.data(data: 'offline_saved'),
+          saveStatus: const ApiResultStatus.data(data: 'offline_queued'),
         );
       }
       return true;

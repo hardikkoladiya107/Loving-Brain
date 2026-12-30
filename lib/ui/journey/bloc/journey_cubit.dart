@@ -134,60 +134,78 @@ class JourneyCubit extends Cubit<JourneyState> {
       final DateTime sleepFrom = DateTime.now().subtract(
         const Duration(days: 28),
       );
+      final bool canViewSleep = TodayLogRepo.instance
+          .canCurrentCaregiverViewSleep();
+      final bool canViewBehaviour = TodayLogRepo.instance
+          .canCurrentCaregiverViewBehaviour();
+      final bool canViewHealth = TodayLogRepo.instance
+          .canCurrentCaregiverViewHealth();
+      final bool canViewFamilyNotes = TodayLogRepo.instance
+          .canCurrentCaregiverViewFamilyNotes();
+      final bool canViewPlans = TodayLogRepo.instance
+          .canCurrentCaregiverViewPlans();
+      final bool canViewMentor = TodayLogRepo.instance
+          .canCurrentCaregiverViewMentorSummaries();
+
       await Future.wait<void>(<Future<void>>[
         if (childId.isNotEmpty) ...<Future<void>>[
-          SleepLogRepo.instance
-              .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
-              .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
-                if (sleepRes is Data<List<SleepLogModel>>) {
-                  sleepLogs = sleepRes.data;
-                } else if (sleepRes is Error<List<SleepLogModel>>) {
-                  loadError = sleepRes.error;
-                }
-              })
-              .catchError((Object e) {
-                loadError = Exception(e.toString());
-              }),
-          TodayLogRepo.instance
-              .getRecentTantrumLogs(childId, limit: _twoWeekLogLimit)
-              .then((ApiResultStatus<List<TantrumLogModel>> tantrumRes) {
-                if (tantrumRes is Data<List<TantrumLogModel>>) {
-                  tantrumLogs = tantrumRes.data;
-                }
-              })
-              .catchError((Object e) {
-                loadError = Exception(e.toString());
-              }),
-          TodayLogRepo.instance
-              .getRecentHealthLogs(childId, limit: _twoWeekLogLimit)
-              .then((ApiResultStatus<List<HealthLogModel>> healthRes) {
-                if (healthRes is Data<List<HealthLogModel>>) {
-                  healthLogs = healthRes.data;
-                }
-              })
-              .catchError((Object e) {
-                loadError = Exception(e.toString());
-              }),
-          TodayLogRepo.instance
-              .getRecentQuickNotes(childId, limit: _twoWeekLogLimit)
-              .then((ApiResultStatus<List<QuickNoteModel>> notesRes) {
-                if (notesRes is Data<List<QuickNoteModel>>) {
-                  quickNotes = notesRes.data;
-                }
-              })
-              .catchError((Object e) {
-                loadError = Exception(e.toString());
-              }),
-          TodayLogRepo.instance
-              .getRecentMoodLogs(childId, limit: _twoWeekLogLimit)
-              .then((ApiResultStatus<List<MoodLogModel>> moodRes) {
-                if (moodRes is Data<List<MoodLogModel>>) {
-                  moodLogs = moodRes.data;
-                }
-              })
-              .catchError((Object e) {
-                loadError = Exception(e.toString());
-              }),
+          if (canViewSleep)
+            SleepLogRepo.instance
+                .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
+                .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
+                  if (sleepRes is Data<List<SleepLogModel>>) {
+                    sleepLogs = sleepRes.data;
+                  } else if (sleepRes is Error<List<SleepLogModel>>) {
+                    loadError = sleepRes.error;
+                  }
+                })
+                .catchError((Object e) {
+                  loadError = Exception(e.toString());
+                }),
+          if (canViewBehaviour)
+            TodayLogRepo.instance
+                .getRecentTantrumLogs(childId, limit: _twoWeekLogLimit)
+                .then((ApiResultStatus<List<TantrumLogModel>> tantrumRes) {
+                  if (tantrumRes is Data<List<TantrumLogModel>>) {
+                    tantrumLogs = tantrumRes.data;
+                  }
+                })
+                .catchError((Object e) {
+                  loadError = Exception(e.toString());
+                }),
+          if (canViewHealth)
+            TodayLogRepo.instance
+                .getRecentHealthLogs(childId, limit: _twoWeekLogLimit)
+                .then((ApiResultStatus<List<HealthLogModel>> healthRes) {
+                  if (healthRes is Data<List<HealthLogModel>>) {
+                    healthLogs = healthRes.data;
+                  }
+                })
+                .catchError((Object e) {
+                  loadError = Exception(e.toString());
+                }),
+          if (canViewFamilyNotes)
+            TodayLogRepo.instance
+                .getRecentQuickNotes(childId, limit: _twoWeekLogLimit)
+                .then((ApiResultStatus<List<QuickNoteModel>> notesRes) {
+                  if (notesRes is Data<List<QuickNoteModel>>) {
+                    quickNotes = notesRes.data;
+                  }
+                })
+                .catchError((Object e) {
+                  loadError = Exception(e.toString());
+                }),
+          if (canViewBehaviour)
+            TodayLogRepo.instance
+                .getRecentMoodLogs(childId, limit: _twoWeekLogLimit)
+                .then((ApiResultStatus<List<MoodLogModel>> moodRes) {
+                  if (moodRes is Data<List<MoodLogModel>>) {
+                    moodLogs = moodRes.data;
+                  }
+                })
+                .catchError((Object e) {
+                  loadError = Exception(e.toString());
+                }),
           TodayLogRepo.instance
               .getTimelineEvents(childId)
               .then((ApiResultStatus<List<TimelineEventModel>> eventsRes) {
@@ -198,36 +216,41 @@ class JourneyCubit extends Cubit<JourneyState> {
               .catchError((Object e) {
                 loadError = Exception(e.toString());
               }),
-          ExperimentRepo.instance
-              .getActiveExperiment(childId: childId)
-              .then((ApiResultStatus<ActiveExperimentModel?> expRes) {
-                if (expRes is Data<ActiveExperimentModel?>) {
-                  activeExperiment = expRes.data;
-                }
-              })
-              .catchError((Object e) {
-                loadError = Exception(e.toString());
-              }),
-          MentorshipRepo.instance
-              .getEnrolledProgram(childId)
-              .then((ApiResultStatus<EnrolledProgramModel?> progRes) {
-                if (progRes is Data<EnrolledProgramModel?> &&
-                    progRes.data != null) {
-                  final EnrolledProgramModel program = progRes.data!;
-                  isEnrolled = true;
-                  currentWeek = program.currentWeek;
-                  totalWeeks = program.totalWeeks <= 0 ? 6 : program.totalWeeks;
-                }
-              })
-              .catchError((_) {}),
-          MentorshipRepo.instance
-              .getPostSessionPlan(childId)
-              .then((ApiResultStatus<PostSessionPlanModel?> planRes) {
-                if (planRes is Data<PostSessionPlanModel?>) {
-                  postSessionPlan = planRes.data;
-                }
-              })
-              .catchError((_) {}),
+          if (canViewPlans)
+            ExperimentRepo.instance
+                .getActiveExperiment(childId: childId)
+                .then((ApiResultStatus<ActiveExperimentModel?> expRes) {
+                  if (expRes is Data<ActiveExperimentModel?>) {
+                    activeExperiment = expRes.data;
+                  }
+                })
+                .catchError((Object e) {
+                  loadError = Exception(e.toString());
+                }),
+          if (canViewPlans)
+            MentorshipRepo.instance
+                .getEnrolledProgram(childId)
+                .then((ApiResultStatus<EnrolledProgramModel?> progRes) {
+                  if (progRes is Data<EnrolledProgramModel?> &&
+                      progRes.data != null) {
+                    final EnrolledProgramModel program = progRes.data!;
+                    isEnrolled = true;
+                    currentWeek = program.currentWeek;
+                    totalWeeks = program.totalWeeks <= 0
+                        ? 6
+                        : program.totalWeeks;
+                  }
+                })
+                .catchError((_) {}),
+          if (canViewMentor)
+            MentorshipRepo.instance
+                .getPostSessionPlan(childId)
+                .then((ApiResultStatus<PostSessionPlanModel?> planRes) {
+                  if (planRes is Data<PostSessionPlanModel?>) {
+                    postSessionPlan = planRes.data;
+                  }
+                })
+                .catchError((_) {}),
         ],
         if (uid.isNotEmpty)
           Future<void>(() async {

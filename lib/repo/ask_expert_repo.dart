@@ -9,8 +9,10 @@ import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
+import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/pilot_config_repo.dart';
 
 /// Singleton managing asynchronous Ask an Expert questions, saved answers,
@@ -80,6 +82,7 @@ class AskExpertRepo {
       _scopedKey(_savedAnswerIdsKey),
       current.toList(),
     );
+    await _pushFeedbackIdsToRemote(savedIds: current);
     return current;
   }
 
@@ -101,7 +104,30 @@ class AskExpertRepo {
       _scopedKey(_helpfulVoteIdsKey),
       current.toList(),
     );
+    await _pushFeedbackIdsToRemote(helpfulIds: current);
     return current;
+  }
+
+  Future<void> _pushFeedbackIdsToRemote({
+    Set<String>? savedIds,
+    Set<String>? helpfulIds,
+  }) async {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
+      return;
+    }
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .set(<String, dynamic>{
+            'saved_expert_answer_ids': (savedIds ?? loadSavedAnswerIds())
+                .toList(),
+            'helpful_expert_answer_ids': (helpfulIds ?? loadHelpfulVoteIds())
+                .toList(),
+          }, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {}
   }
 
   int remainingMonthlyAllowance({MembershipConfig? config}) {
@@ -123,6 +149,56 @@ class AskExpertRepo {
       return local;
     }
     try {
+      final DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(uid)
+              .get()
+              .timeout(const Duration(seconds: 4));
+      if (userDoc.exists && userDoc.data() != null) {
+        final Map<String, dynamic> userData = userDoc.data()!;
+        final Set<String> localSaved = loadSavedAnswerIds();
+        final Set<String> remoteSaved =
+            (userData['saved_expert_answer_ids'] as List<dynamic>?)
+                ?.map((dynamic e) => e.toString().trim())
+                .where((String s) => s.isNotEmpty)
+                .toSet() ??
+            <String>{};
+        final Set<String> mergedSaved = <String>{...localSaved, ...remoteSaved};
+        if (mergedSaved.length != localSaved.length) {
+          await preferences.putStringList(
+            _scopedKey(_savedAnswerIdsKey),
+            mergedSaved.toList(),
+          );
+        }
+
+        final Set<String> localHelpful = loadHelpfulVoteIds();
+        final Set<String> remoteHelpful =
+            (userData['helpful_expert_answer_ids'] as List<dynamic>?)
+                ?.map((dynamic e) => e.toString().trim())
+                .where((String s) => s.isNotEmpty)
+                .toSet() ??
+            <String>{};
+        final Set<String> mergedHelpful = <String>{
+          ...localHelpful,
+          ...remoteHelpful,
+        };
+        if (mergedHelpful.length != localHelpful.length) {
+          await preferences.putStringList(
+            _scopedKey(_helpfulVoteIdsKey),
+            mergedHelpful.toList(),
+          );
+        }
+
+        if (mergedSaved.length > remoteSaved.length ||
+            mergedHelpful.length > remoteHelpful.length) {
+          await _pushFeedbackIdsToRemote(
+            savedIds: mergedSaved,
+            helpfulIds: mergedHelpful,
+          );
+        }
+      }
+
       final QuerySnapshot<Map<String, dynamic>> snap = await FirebaseFirestore
           .instance
           .collection('expert_questions')
@@ -277,19 +353,26 @@ class AskExpertRepo {
 
     final String uid = preferences.getUserModel()?.uid ?? '';
     if (uid.isNotEmpty) {
+      final Map<String, dynamic> remotePayload = <String, dynamic>{
+        ...item.toMap(),
+        'uid': uid,
+        'privateByDefault': true,
+        'humanTeamQueueOnly': true,
+      };
       try {
         await FirebaseFirestore.instance
             .collection('expert_questions')
             .doc(id)
-            .set(<String, dynamic>{
-              ...item.toMap(),
-              'uid': uid,
-              'privateByDefault': true,
-              'humanTeamQueueOnly': true,
-            })
+            .set(remotePayload)
             .timeout(const Duration(seconds: 4));
       } catch (_) {
-        // Already persisted locally so submission succeeds cleanly offline.
+        await OfflineSyncRepo.instance.queuePendingUpdate(
+          PendingLocalUpdateModel.create(
+            clientUpdateId: 'expert_q_$id',
+            updateType: 'expert_question',
+            payload: remotePayload,
+          ),
+        );
       }
     }
 

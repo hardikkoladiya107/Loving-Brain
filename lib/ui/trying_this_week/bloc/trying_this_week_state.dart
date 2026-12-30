@@ -9,6 +9,7 @@ part 'trying_this_week_state.freezed.dart';
 abstract class TryingThisWeekState with _$TryingThisWeekState {
   const factory TryingThisWeekState({
     ActiveExperimentModel? experiment,
+    ActiveExperimentModel? completedExperiment,
     ChildModel? child,
     @Default(3) int currentDay,
     @Default(7) int totalDays,

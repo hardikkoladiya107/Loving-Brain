@@ -111,15 +111,36 @@ void main() {
     );
 
     test(
-      'BrainyConversationCubit toggleSaveGuidance toggles isSaved in message state',
+      'BrainyConversationCubit toggleSaveGuidance guards starter cards and toggles real AI messages',
       () async {
         final BrainyConversationCubit cubit = BrainyConversationCubit();
         await cubit.init();
 
-        final BrainyMessage targetMessage = cubit.state.messages[1];
-        expect(targetMessage.isSaved, isFalse);
+        // Starter placeholder cards should never be bookmarked as real guidance.
+        final BrainyMessage starterMessage = cubit.state.messages[1];
+        expect(starterMessage.isSaved, isFalse);
+        await cubit.toggleSaveGuidance(starterMessage, 1);
+        expect(cubit.state.messages[1].isSaved, isFalse);
 
-        await cubit.toggleSaveGuidance(targetMessage, 1);
+        // Seed a real AI answer group and verify toggleSaveGuidance toggles cleanly.
+        final List<BrainyMessage> realMessages = <BrainyMessage>[
+          BrainyMessage(
+            id: 'msg_u1',
+            type: MessageType.user,
+            chipTitle: 'You asked',
+            headline: 'Why is bedtime late?',
+          ),
+          BrainyMessage(
+            id: 'msg_1',
+            type: MessageType.aiInfo,
+            chipTitle: 'What may be happening',
+            headline: 'Overtired wake window',
+            subtext: 'Trying a calmer wind-down earlier helps.',
+          ),
+        ];
+        cubit.changeProps(messages: realMessages);
+
+        await cubit.toggleSaveGuidance(realMessages[1], 1);
         expect(cubit.state.messages[1].isSaved, isTrue);
 
         await cubit.toggleSaveGuidance(cubit.state.messages[1], 1);

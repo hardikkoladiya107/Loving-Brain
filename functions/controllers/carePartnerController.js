@@ -100,6 +100,7 @@ exports.updateCareVisitAndDoses = onCall(async (request) => {
     clinicConfirmedFollowupAt: data.clinicConfirmedFollowupAt || null,
     clearFollowupDate: Boolean(data.clearFollowupDate),
     notes: typeof data.notes === "string" ? data.notes : "",
+    clearNotes: Boolean(data.clearNotes || data.clear_notes),
     visitSource: "parent_reported",
   });
 });

@@ -395,7 +395,8 @@ class AiDataTools {
               final SleepLogModel todayLog = list.first;
               summary['sleep'] = <String, dynamic>{
                 'fell_asleep':
-                    todayLog.fellAsleepTime ?? todayLog.bedTime.toIso8601String(),
+                    todayLog.fellAsleepTime ??
+                    todayLog.bedTime.toIso8601String(),
                 'woke_up':
                     todayLog.wokeUpTime ?? todayLog.wakeTime.toIso8601String(),
                 'duration_mins': todayLog.durationMinutes,
@@ -490,7 +491,8 @@ class AiDataTools {
 
       // Mood
       if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
-        final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
+        final String currentUid = (preferences.getUserModel()?.uid ?? '')
+            .trim();
         final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
             .instance
             .getRecentMoodLogs(effectiveChildId, limit: 5);
@@ -517,6 +519,8 @@ class AiDataTools {
 
       // Quick notes (never leak private notes from another caregiver)
       if (TodayLogRepo.instance.canCurrentCaregiverViewFamilyNotes()) {
+        final String currentUid = (preferences.getUserModel()?.uid ?? '')
+            .trim();
         final ApiResultStatus<List<QuickNoteModel>> notesRes =
             await TodayLogRepo.instance.getRecentQuickNotes(
               effectiveChildId,

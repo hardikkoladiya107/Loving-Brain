@@ -10,6 +10,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
@@ -347,7 +348,9 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
       ),
       builder: (BuildContext sheetContext) {
         return TextControllerScope(
-          initialTexts: <String>[stage.notes.trim()],
+          initialTexts: <String>[
+            CareTimelineCubit.stripClinicPrefix(stage.notes),
+          ],
           builder: (BuildContext scopeCtx, List<TextEditingController> controllers) {
             final TextEditingController clinicCtrl = controllers.first;
             return StatefulBuilder(
@@ -1100,64 +1103,88 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                       ),
                     ),
                   ),
-                  if (_selectedTab == 0 && nextStage != null) ...<Widget>[
+                  if (!cubit.canViewVaccination) ...<Widget>[
                     16.spaceH,
-                    _buildNextVisitHeroCard(
-                      context: context,
-                      cubit: cubit,
-                      stage: nextStage,
-                      hasActiveCarePass: hasActiveCarePass,
-                      clinic: clinic,
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(18.w),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(color: const Color(0xFFF0E9E2)),
+                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.vaccinationRestrictedPrivacy,
+                            'Vaccination records are restricted by parent privacy settings.',
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor6,
+                            height: 1.4,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
+                  ] else ...<Widget>[
+                    if (_selectedTab == 0 && nextStage != null) ...<Widget>[
+                      16.spaceH,
+                      _buildNextVisitHeroCard(
+                        context: context,
+                        cubit: cubit,
+                        stage: nextStage,
+                        hasActiveCarePass: hasActiveCarePass,
+                        clinic: clinic,
+                      ),
+                    ],
+                    16.spaceH,
+                    Container(
+                      padding: EdgeInsets.all(4.r),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18.r),
+                        border: Border.all(color: const Color(0xFFF0E9E2)),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: _SegmentButton(
+                              label: AppLocale.tr(
+                                context,
+                                LocaleKeys.scheduleTab,
+                                'Schedule',
+                              ),
+                              selected: _selectedTab == 0,
+                              onTap: () => setState(() => _selectedTab = 0),
+                            ),
+                          ),
+                          Expanded(
+                            child: _SegmentButton(
+                              label: AppLocale.tr(
+                                context,
+                                LocaleKeys.myRecordsTab,
+                                'My records',
+                              ),
+                              selected: _selectedTab == 1,
+                              onTap: () => setState(() => _selectedTab = 1),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    18.spaceH,
+                    if (snap == null)
+                      const Center(child: AppLoadingIndicator())
+                    else if (_selectedTab == 0)
+                      _buildScheduleTab(
+                        context,
+                        cubit,
+                        childName,
+                        events,
+                        nextStage,
+                      )
+                    else
+                      _buildMyRecordsTab(context, cubit, childName, events),
                   ],
-                  16.spaceH,
-                  Container(
-                    padding: EdgeInsets.all(4.r),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18.r),
-                      border: Border.all(color: const Color(0xFFF0E9E2)),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: _SegmentButton(
-                            label: AppLocale.tr(
-                              context,
-                              LocaleKeys.scheduleTab,
-                              'Schedule',
-                            ),
-                            selected: _selectedTab == 0,
-                            onTap: () => setState(() => _selectedTab = 0),
-                          ),
-                        ),
-                        Expanded(
-                          child: _SegmentButton(
-                            label: AppLocale.tr(
-                              context,
-                              LocaleKeys.myRecordsTab,
-                              'My records',
-                            ),
-                            selected: _selectedTab == 1,
-                            onTap: () => setState(() => _selectedTab = 1),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  18.spaceH,
-                  if (snap == null)
-                    const Center(child: AppLoadingIndicator())
-                  else if (_selectedTab == 0)
-                    _buildScheduleTab(
-                      context,
-                      cubit,
-                      childName,
-                      events,
-                      nextStage,
-                    )
-                  else
-                    _buildMyRecordsTab(context, cubit, childName, events),
                 ],
               ),
             ),
@@ -1408,21 +1435,55 @@ class _VaccinationScreenState extends State<VaccinationScreen> {
                   ),
                 ),
                 8.spaceW,
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      size: 15.sp,
-                      color: const Color(0xFF6B5924),
-                    ),
-                    4.spaceW,
-                    AppLocale.tr(
-                      context,
-                      LocaleKeys.reminderOnBadge,
-                      'Reminder on',
-                    ).appText(fontSize: 12.5, color: const Color(0xFF6B5924)),
-                  ],
+                Builder(
+                  builder: (BuildContext badgeContext) {
+                    final Map<String, dynamic>? rawNotifPrefs = preferences
+                        .getNotificationPreferences();
+                    final NotificationPreferencesModel notifPrefs =
+                        rawNotifPrefs != null
+                        ? NotificationPreferencesModel.fromJson(rawNotifPrefs)
+                        : NotificationPreferencesModel.defaultPreferences();
+                    final bool reminderActive =
+                        (preferences.getUserModel()?.isNotification ?? true) &&
+                        notifPrefs.carePartnerReminders &&
+                        stage.recommendedWindowStart != null;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12.r),
+                      onTap: () => badgeContext.push(RoutePaths.notifications),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            reminderActive
+                                ? Icons.notifications_none_rounded
+                                : Icons.notifications_off_outlined,
+                            size: 15.sp,
+                            color: reminderActive
+                                ? const Color(0xFF6B5924)
+                                : greyColor6,
+                          ),
+                          4.spaceW,
+                          (reminderActive
+                                  ? AppLocale.tr(
+                                      badgeContext,
+                                      LocaleKeys.reminderOnBadge,
+                                      'Reminder on',
+                                    )
+                                  : AppLocale.tr(
+                                      badgeContext,
+                                      LocaleKeys.remindersPausedLabel,
+                                      'Reminders paused',
+                                    ))
+                              .appText(
+                                fontSize: 12.5,
+                                color: reminderActive
+                                    ? const Color(0xFF6B5924)
+                                    : greyColor6,
+                              ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

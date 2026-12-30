@@ -202,6 +202,9 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
     SleepForecastState state,
     TonightPlanStep? leadStep,
   ) {
+    final TonightPlanStep? leadStep = state.planSteps.isNotEmpty
+        ? state.planSteps.first
+        : null;
     final String? leadTimeLabel = leadStep?.timeLabel;
     final String timeTitle = !state.hasRealLogs
         ? AppLocale.tr(
@@ -222,20 +225,25 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
                   'Around ${state.windowStart}',
                   namedArgs: <String, String>{'time': state.windowStart},
                 ));
-    final String actionText = AppLocale.tr(
-      context,
-      LocaleKeys.startUsualBedtimeRoutine,
-      'Start your usual bedtime routine.',
-    );
+    final String actionText =
+        (leadStep != null && leadStep.title.trim().isNotEmpty)
+        ? leadStep.title.trim()
+        : AppLocale.tr(
+            context,
+            LocaleKeys.startUsualBedtimeRoutine,
+            'Start your usual bedtime routine.',
+          );
     final String helperNote =
         (state.healthCaveat != null && state.healthCaveat!.trim().isNotEmpty)
         ? state.healthCaveat!.trim()
-        : AppLocale.tr(
-            context,
-            LocaleKeys.startSoonerIfSleepy,
-            'If ${state.childName} seems sleepy earlier, start sooner.',
-            namedArgs: <String, String>{'childName': state.childName},
-          );
+        : ((leadStep != null && leadStep.subtitle.trim().isNotEmpty)
+              ? leadStep.subtitle.trim()
+              : AppLocale.tr(
+                  context,
+                  LocaleKeys.startSoonerIfSleepy,
+                  'If ${state.childName} seems sleepy earlier, start sooner.',
+                  namedArgs: <String, String>{'childName': state.childName},
+                ));
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -253,63 +261,67 @@ class _SleepForecastScreenState extends State<SleepForecastScreen> {
             textAlign: TextAlign.start,
           ),
           10.spaceH,
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22.r),
-              border: Border.all(color: const Color(0xFFF0E9E2)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Container(
-                      width: 40.w,
-                      height: 40.w,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF3F2FF),
-                        shape: BoxShape.circle,
+          InkWell(
+            borderRadius: BorderRadius.circular(22.r),
+            onTap: () => context.push(RoutePaths.tonightsPlan),
+            child: Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(16.w),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22.r),
+                border: Border.all(color: const Color(0xFFF0E9E2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        width: 40.w,
+                        height: 40.w,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF3F2FF),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.schedule_rounded,
+                          color: secondaryColor,
+                          size: 20.sp,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.schedule_rounded,
-                        color: secondaryColor,
-                        size: 20.sp,
+                      12.spaceW,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            timeTitle.appText(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                            2.spaceH,
+                            actionText.appText(
+                              fontSize: 13.5,
+                              color: greyColor6,
+                              textAlign: TextAlign.start,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    12.spaceW,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          timeTitle.appText(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: darkBlue,
-                            textAlign: TextAlign.start,
-                          ),
-                          2.spaceH,
-                          actionText.appText(
-                            fontSize: 13.5,
-                            color: greyColor6,
-                            textAlign: TextAlign.start,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                12.spaceH,
-                const Divider(height: 1, color: Color(0xFFF2ECE6)),
-                10.spaceH,
-                helperNote.appText(
-                  fontSize: 12.5,
-                  color: greyColor6,
-                  textAlign: TextAlign.start,
-                ),
-              ],
+                    ],
+                  ),
+                  12.spaceH,
+                  const Divider(height: 1, color: Color(0xFFF2ECE6)),
+                  10.spaceH,
+                  helperNote.appText(
+                    fontSize: 12.5,
+                    color: greyColor6,
+                    textAlign: TextAlign.start,
+                  ),
+                ],
+              ),
             ),
           ),
         ],

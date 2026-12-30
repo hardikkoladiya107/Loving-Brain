@@ -63,7 +63,7 @@ class HealthCubit extends Cubit<HealthState> {
       childId: childId,
       childName: cName,
       canViewHealth: canView,
-      if (childChanged) logs: const <HealthLogModel>[],
+      logs: childChanged ? const <HealthLogModel>[] : null,
     );
 
     if (childId.isEmpty || !canView) {

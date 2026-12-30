@@ -460,6 +460,52 @@ class _LittleMilestonesScreenState extends State<LittleMilestonesScreen> {
                           textAlign: TextAlign.start,
                         ),
                   ),
+                  if (state.savedMemories.isNotEmpty) ...<Widget>[
+                    16.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.savedMilestoneMemoriesTitle,
+                      'Saved memories',
+                    ).appText(
+                      fontSize: 18,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
+                    10.spaceH,
+                    ...state.savedMemories.take(5).map((MilestoneModel memory) {
+                      return Container(
+                        width: double.infinity,
+                        margin: EdgeInsets.only(bottom: 10.h),
+                        padding: EdgeInsets.all(14.w),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18.r),
+                          border: Border.all(color: const Color(0xFFF0E9E2)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            memory.title.appText(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: darkBlue,
+                              textAlign: TextAlign.start,
+                            ),
+                            if (memory.storyText.trim().isNotEmpty) ...<Widget>[
+                              4.spaceH,
+                              memory.storyText.trim().appText(
+                                fontSize: 13,
+                                color: greyColor6,
+                                height: 1.4,
+                                textAlign: TextAlign.start,
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
                 ],
               ),
             ),

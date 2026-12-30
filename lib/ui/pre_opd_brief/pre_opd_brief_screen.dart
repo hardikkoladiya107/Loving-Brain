@@ -89,74 +89,80 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            AppLocale.tr(
-                              dialogContext,
-                              LocaleKeys.sleep,
-                              'Sleep',
-                            ).appText(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            4.spaceH,
-                            TextField(
-                              controller: sleepCtrl,
-                              maxLines: 2,
-                              decoration: InputDecoration(
-                                border: const OutlineInputBorder(),
-                                hintText: AppLocale.tr(
-                                  dialogContext,
-                                  LocaleKeys.sleepObservationLabel,
-                                  'Sleep observation',
+                            if (cubit.canViewSleep) ...<Widget>[
+                              AppLocale.tr(
+                                dialogContext,
+                                LocaleKeys.sleep,
+                                'Sleep',
+                              ).appText(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                              ),
+                              4.spaceH,
+                              TextField(
+                                controller: sleepCtrl,
+                                maxLines: 2,
+                                decoration: InputDecoration(
+                                  border: const OutlineInputBorder(),
+                                  hintText: AppLocale.tr(
+                                    dialogContext,
+                                    LocaleKeys.sleepObservationLabel,
+                                    'Sleep observation',
+                                  ),
                                 ),
                               ),
-                            ),
-                            10.spaceH,
-                            AppLocale.tr(
-                              dialogContext,
-                              LocaleKeys.quickUpdateFeeding,
-                              'Feeding',
-                            ).appText(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            4.spaceH,
-                            TextField(
-                              controller: feedingCtrl,
-                              maxLines: 2,
-                              decoration: InputDecoration(
-                                border: const OutlineInputBorder(),
-                                hintText: AppLocale.tr(
-                                  dialogContext,
-                                  LocaleKeys.feedingObservationLabel,
-                                  'Feeding observation',
+                              10.spaceH,
+                            ],
+                            if (cubit.canViewFeeding) ...<Widget>[
+                              AppLocale.tr(
+                                dialogContext,
+                                LocaleKeys.quickUpdateFeeding,
+                                'Feeding',
+                              ).appText(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                              ),
+                              4.spaceH,
+                              TextField(
+                                controller: feedingCtrl,
+                                maxLines: 2,
+                                decoration: InputDecoration(
+                                  border: const OutlineInputBorder(),
+                                  hintText: AppLocale.tr(
+                                    dialogContext,
+                                    LocaleKeys.feedingObservationLabel,
+                                    'Feeding observation',
+                                  ),
                                 ),
                               ),
-                            ),
-                            10.spaceH,
-                            AppLocale.tr(
-                              dialogContext,
-                              LocaleKeys.quickUpdateHealth,
-                              'Health',
-                            ).appText(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: darkBlue,
-                            ),
-                            4.spaceH,
-                            TextField(
-                              controller: healthCtrl,
-                              maxLines: 2,
-                              decoration: InputDecoration(
-                                border: const OutlineInputBorder(),
-                                hintText: AppLocale.tr(
-                                  dialogContext,
-                                  LocaleKeys.healthObservationLabel,
-                                  'Health observation',
+                              10.spaceH,
+                            ],
+                            if (cubit.canViewHealth) ...<Widget>[
+                              AppLocale.tr(
+                                dialogContext,
+                                LocaleKeys.quickUpdateHealth,
+                                'Health',
+                              ).appText(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                              ),
+                              4.spaceH,
+                              TextField(
+                                controller: healthCtrl,
+                                maxLines: 2,
+                                decoration: InputDecoration(
+                                  border: const OutlineInputBorder(),
+                                  hintText: AppLocale.tr(
+                                    dialogContext,
+                                    LocaleKeys.healthObservationLabel,
+                                    'Health observation',
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),
@@ -390,23 +396,26 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                           textAlign: TextAlign.start,
                                         ),
                                   ),
-                                  TextButton(
-                                    onPressed: () => _editUpdatesDialog(
-                                      context,
-                                      cubit,
-                                      state,
+                                  if (cubit.canViewSleep ||
+                                      cubit.canViewFeeding ||
+                                      cubit.canViewHealth)
+                                    TextButton(
+                                      onPressed: () => _editUpdatesDialog(
+                                        context,
+                                        cubit,
+                                        state,
+                                      ),
+                                      child:
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.edit,
+                                            'Edit',
+                                          ).appText(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: const Color(0xFFD96443),
+                                          ),
                                     ),
-                                    child:
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys.edit,
-                                          'Edit',
-                                        ).appText(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: const Color(0xFFD96443),
-                                        ),
-                                  ),
                                 ],
                               ),
                               8.spaceH,
@@ -419,7 +428,14 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                   LocaleKeys.sleep,
                                   'Sleep',
                                 ),
-                                summary: state.sleepObservation,
+                                summary: cubit.canViewSleep
+                                    ? state.sleepObservation
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys
+                                            .sleepRecordsRestrictedPrivacy,
+                                        'Sleep records are restricted by parent privacy settings.',
+                                      ),
                               ),
                               const Divider(
                                 height: 18,
@@ -434,7 +450,14 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                   LocaleKeys.quickUpdateFeeding,
                                   'Feeding',
                                 ),
-                                summary: state.feedingObservation,
+                                summary: cubit.canViewFeeding
+                                    ? state.feedingObservation
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys
+                                            .feedingNotesRestrictedPrivacy,
+                                        'Feeding records are restricted by parent privacy settings.',
+                                      ),
                               ),
                               const Divider(
                                 height: 18,
@@ -449,7 +472,13 @@ class _PreOpdBriefScreenState extends State<PreOpdBriefScreen> {
                                   LocaleKeys.quickUpdateHealth,
                                   'Health',
                                 ),
-                                summary: state.healthObservation,
+                                summary: cubit.canViewHealth
+                                    ? state.healthObservation
+                                    : AppLocale.tr(
+                                        context,
+                                        LocaleKeys.healthNotesRestrictedPrivacy,
+                                        'Health notes are restricted by parent privacy settings.',
+                                      ),
                               ),
                             ],
                           ),

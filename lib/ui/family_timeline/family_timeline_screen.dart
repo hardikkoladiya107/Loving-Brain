@@ -297,6 +297,26 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
 
   void _openRelatedDetail(BuildContext context, TimelineEventModel event) {
     final String type = event.type.toLowerCase();
+    if (type.contains('sleep')) {
+      context.push(RoutePaths.sleepForecast);
+      return;
+    }
+    if (type.contains('feed')) {
+      context.push(RoutePaths.feedingHistory);
+      return;
+    }
+    if (type.contains('health') || type.contains('symptom')) {
+      context.push(RoutePaths.healthHistory);
+      return;
+    }
+    if (type.contains('tantrum') || type.contains('behav')) {
+      context.push(RoutePaths.behaviourHistory);
+      return;
+    }
+    if (type.contains('milestone')) {
+      context.push(RoutePaths.littleMilestones);
+      return;
+    }
     if (type.contains('experiment')) {
       context.push(RoutePaths.tryingThisWeek);
       return;

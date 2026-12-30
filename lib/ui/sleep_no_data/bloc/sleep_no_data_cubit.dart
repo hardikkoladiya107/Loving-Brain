@@ -3,6 +3,7 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
+import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/other/preferances.dart';
 
 import 'sleep_no_data_state.dart';
@@ -31,17 +32,20 @@ class SleepNoDataCubit extends Cubit<SleepNoDataState> {
         ? userChildName
         : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
 
-    final String? childAge = child?.childAge?.trim();
-    final String? userChildAge = user?.childAge?.trim();
-    final String age = (childAge != null && childAge.isNotEmpty)
-        ? childAge
-        : (userChildAge != null && userChildAge.isNotEmpty)
-        ? userChildAge
-        : AppLocale.trStatic(
-            LocaleKeys.ageMonthsLabel,
-            '17 months',
-            namedArgs: <String, String>{'months': '17'},
-          );
+    String age = AgeUtils.childAgeSubtitle(child).trim();
+    if (age.isEmpty) {
+      final String? childAge = child?.childAge?.trim();
+      final String? userChildAge = user?.childAge?.trim();
+      age = (childAge != null && childAge.isNotEmpty)
+          ? childAge
+          : (userChildAge != null && userChildAge.isNotEmpty)
+          ? userChildAge
+          : AppLocale.trStatic(
+              LocaleKeys.ageMonthsLabel,
+              '17 months',
+              namedArgs: <String, String>{'months': '17'},
+            );
+    }
 
     changeProps(childName: name, childAge: age, isLoading: false);
   }

@@ -75,6 +75,11 @@ class NotificationUtil {
             base == 'invite')) {
       return '$base:$invId';
     }
+    final String status =
+        message.data['status']?.toString().trim().toLowerCase() ?? '';
+    if (base == 'mentorship_booking' && status == 'cancelled') {
+      return 'mentorship_booking:cancelled';
+    }
     return base;
   }
 
@@ -122,6 +127,9 @@ class NotificationUtil {
     // V2 Mentorship session booking & reminders (Doc 03 §2)
     if (clean == 'mentor_booking') {
       return RoutePaths.myExperts;
+    }
+    if (clean == 'mentorship_booking:cancelled') {
+      return RoutePaths.parentSuccessGuide;
     }
     if (clean == 'mentorship_booking' ||
         clean == 'mentorship_reminder' ||
@@ -699,6 +707,30 @@ class NotificationUtil {
   static Future<void> cancelNotification(int id) async {
     try {
       await _localNotifications.cancel(id: id);
+    } catch (_) {}
+  }
+
+  /// Cancels any pending local notifications associated with Care Partner or vaccination reminders.
+  static Future<void> cancelCarePartnerNotifications() async {
+    const Set<String> careKinds = <String>{
+      'care_partner',
+      'vaccination',
+      'vaccination_due',
+      'upcoming_clinic_visit',
+      'pass_expiring',
+      'prepare_for_visit',
+      'post_visit_followup',
+      'optional_vaccine_reminder',
+    };
+    try {
+      final List<PendingNotificationRequest> pending = await _localNotifications
+          .pendingNotificationRequests();
+      for (final PendingNotificationRequest request in pending) {
+        final String kind = unstampPayload(request.payload).toLowerCase();
+        if (careKinds.contains(kind)) {
+          await cancelNotification(request.id);
+        }
+      }
     } catch (_) {}
   }
 

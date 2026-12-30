@@ -8,6 +8,7 @@ abstract class TonightsPlanState with _$TonightsPlanState {
   const factory TonightsPlanState({
     @Default(false) bool isLoading,
     @Default(false) bool isPlanStarted,
+    @Default(0) int activeStepIndex,
     @Default(false) bool isAudioPlaying,
     @Default('your child') String childName,
     @Default('08:10 PM') String bedtimeEstimate,

@@ -11,6 +11,7 @@ const {evaluateDelivery} = require("../services/notificationDelivery");
 const {
   updateCareVisitAndDoses,
   activatePersonalCarePass,
+  createExpertBooking,
 } = require("../services/carePartnerService");
 
 test("familyAccessHelpers normalizes phones and merges 9 pre-invite permissions", () => {
@@ -532,3 +533,107 @@ test("6-char partner code end-to-end flow avoids invite_code composite index and
     admin.firestore.FieldValue.arrayUnion = origArrayUnion;
   }
 });
+
+test("evaluateDelivery decouples carePartnerReminders from checkInReminders",
+    () => {
+      const noon = new Date("2026-06-15T12:00:00Z");
+      const allowed = evaluateDelivery({
+        notification_preferences: {
+          carePartnerReminders: true,
+          checkInReminders: false,
+        },
+        location_data: {timezone: "UTC"},
+      }, "vaccination_due", noon);
+      assert.equal(allowed.allow, true);
+      assert.equal(allowed.reason, "ok");
+    });
+
+test("createExpertBooking blocks unavailable guides and conflicting slots",
+    async () => {
+      const store = {
+        guides: {
+          g_busy: {
+            name: "Dr. Busy",
+            is_active: true,
+            is_available: false,
+          },
+          g_ok: {
+            name: "Dr. Open",
+            is_active: true,
+            is_available: true,
+            priceAmount: 1200,
+          },
+        },
+        expert_bookings: {
+          bk_1: {
+            booking_id: "bk_1",
+            specialist_id: "g_ok",
+            slot_label: "Tomorrow · 10:30 AM",
+            status: "requested",
+          },
+          bk_cancelled: {
+            booking_id: "bk_cancelled",
+            specialist_id: "g_ok",
+            slot_label: "Tomorrow · 4:30 PM",
+            status: "cancelled",
+          },
+        },
+      };
+      const db = {
+        collection: (col) => ({
+          doc: (id) => {
+            const count = Object.keys(store[col] || {}).length + 1;
+            const resolvedId = id || `auto_${count}`;
+            return {
+              id: resolvedId,
+              get: async () => {
+                const d = (store[col] || {})[resolvedId];
+                return {exists: Boolean(d), data: () => d};
+              },
+              set: async (payload) => {
+                store[col] = store[col] || {};
+                store[col][resolvedId] = {...payload};
+              },
+            };
+          },
+          where: (field, op, val) => ({
+            get: async () => {
+              const entries = Object.entries(store[col] || {}).filter(([, d]) =>
+                op === "==" ? d[field] === val : true,
+              );
+              return {
+                docs: entries.map(([id, d]) => ({id, data: () => d})),
+              };
+            },
+          }),
+        }),
+      };
+
+      await assert.rejects(
+          () => createExpertBooking(db, {
+            uid: "u1",
+            specialistId: "g_busy",
+            category: "sleep",
+          }),
+          /unavailable/i,
+      );
+
+      await assert.rejects(
+          () => createExpertBooking(db, {
+            uid: "u1",
+            specialistId: "g_ok",
+            category: "sleep",
+            slotLabel: "Tomorrow · 10:30 AM",
+          }),
+          /already been booked/i,
+      );
+
+      const freed = await createExpertBooking(db, {
+        uid: "u1",
+        specialistId: "g_ok",
+        category: "sleep",
+        slotLabel: "Tomorrow · 4:30 PM",
+      });
+      assert.equal(freed.ok, true);
+      assert.equal(freed.booking.amount, 1200);
+    });

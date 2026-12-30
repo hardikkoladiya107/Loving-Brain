@@ -99,24 +99,27 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
     List<SleepLogModel> sleepLogs = <SleepLogModel>[];
     HealthLogModel? todayHealthLog;
 
-    if (childId.isNotEmpty) {
+    if (childId.isNotEmpty &&
+        TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
       final ApiResultStatus<List<SleepLogModel>> sleepResult =
           await TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 14);
       if (sleepResult is Data<List<SleepLogModel>>) {
         sleepLogs = sleepResult.data;
       }
 
-      final ApiResultStatus<List<HealthLogModel>> healthResult =
-          await TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 5);
-      if (healthResult is Data<List<HealthLogModel>>) {
-        final DateTime now = DateTime.now();
-        final List<HealthLogModel> recentHealth = healthResult.data;
-        for (final HealthLogModel h in recentHealth) {
-          if (h.timestamp.year == now.year &&
-              h.timestamp.month == now.month &&
-              h.timestamp.day == now.day) {
-            todayHealthLog = h;
-            break;
+      if (TodayLogRepo.instance.canCurrentCaregiverViewHealth()) {
+        final ApiResultStatus<List<HealthLogModel>> healthResult =
+            await TodayLogRepo.instance.getRecentHealthLogs(childId, limit: 5);
+        if (healthResult is Data<List<HealthLogModel>>) {
+          final DateTime now = DateTime.now();
+          final List<HealthLogModel> recentHealth = healthResult.data;
+          for (final HealthLogModel h in recentHealth) {
+            if (h.timestamp.year == now.year &&
+                h.timestamp.month == now.month &&
+                h.timestamp.day == now.day) {
+              todayHealthLog = h;
+              break;
+            }
           }
         }
       }
@@ -128,20 +131,14 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
       todayHealthLog: todayHealthLog,
     );
 
-    String calcTimeInSleep = AppLocale.localizeDurationHoursMinutes(6, 52);
-    String calcWakeUpTime = AppLocale.formatDate(
-      DateTime(2000, 1, 1, 7, 12),
-      'hh:mm a',
-    );
-    String calcWentToBed = AppLocale.formatDate(
-      DateTime(2000, 1, 1, 20, 0),
-      'hh:mm a',
-    );
+    String calcTimeInSleep = '\u2014';
+    String calcWakeUpTime = '\u2014';
+    String calcWentToBed = '\u2014';
     String calcFellAsleepTime = AppLocale.trStatic(
-      LocaleKeys.noneValue,
-      'None',
+      LocaleKeys.noSleepRecordedYet,
+      'No sleep recorded yet',
     );
-    String calcQuality = '4/5';
+    String calcQuality = '\u2014';
     final bool hasLogs = sleepLogs.isNotEmpty;
 
     if (hasLogs) {
@@ -196,7 +193,12 @@ class SleepDetailsCubit extends Cubit<SleepDetailsState> {
       bedtimeEstimate: forecast.bedtimeEstimate,
       confidenceLabel: forecast.confidenceLabel,
       confidenceDots: forecast.confidenceDots,
-      whyWeExpectIt: forecast.reason,
+      whyWeExpectIt: !TodayLogRepo.instance.canCurrentCaregiverViewSleep()
+          ? AppLocale.trStatic(
+              LocaleKeys.sleepRecordsRestrictedPrivacy,
+              'Sleep records are restricted by parent privacy settings.',
+            )
+          : forecast.reason,
       whatCouldChange:
           forecast.healthCaveat ??
           AppLocale.trStatic(

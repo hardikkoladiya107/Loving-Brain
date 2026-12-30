@@ -131,7 +131,7 @@ class LittleMilestonesCubit extends Cubit<LittleMilestonesState> {
     return state.prompts
         .where(
           (MilestoneDefinition m) =>
-              m.domain.toLowerCase() == state.selectedDomain.toLowerCase(),
+              m.domainKey.toLowerCase() == state.selectedDomain.toLowerCase(),
         )
         .toList();
   }

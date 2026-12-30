@@ -105,9 +105,8 @@ class CalmHeadsUpCubit extends Cubit<CalmHeadsUpState> {
         }
 
         if (TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
-          final ApiResultStatus<List<SleepLogModel>> sleepRes = await TodayLogRepo
-              .instance
-              .getRecentSleepLogs(childId);
+          final ApiResultStatus<List<SleepLogModel>> sleepRes =
+              await TodayLogRepo.instance.getRecentSleepLogs(childId);
           if (sleepRes is Data<List<SleepLogModel>>) {
             sleepLogs = sleepRes.data;
           }

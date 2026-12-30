@@ -246,13 +246,22 @@ class CarePartnerRepo {
           _cachedSnapshot?.carePass.clinicPartnerId?.trim().isNotEmpty == true
           ? _cachedSnapshot!.carePass.clinicPartnerId!.trim()
           : preferences.getUserModel()?.clinicPartnerId?.trim();
+      final String primaryParentUid =
+          activeChild?.primaryParentUid?.trim() ?? '';
+      final String? sharedFamilyId =
+          (primaryParentUid.isNotEmpty && primaryParentUid != uid)
+          ? primaryParentUid
+          : null;
 
       DocumentSnapshot<Map<String, dynamic>>? passSnap;
+      DocumentSnapshot<Map<String, dynamic>>? sharedPassSnap;
       DocumentSnapshot<Map<String, dynamic>>? prefetchedClinicSnap;
       QuerySnapshot<Map<String, dynamic>>? evSnap;
       QuerySnapshot<Map<String, dynamic>>? visitSnap;
       QuerySnapshot<Map<String, dynamic>>? entSnap;
+      QuerySnapshot<Map<String, dynamic>>? sharedEntSnap;
       QuerySnapshot<Map<String, dynamic>>? progSnap;
+      QuerySnapshot<Map<String, dynamic>>? sharedProgSnap;
       QuerySnapshot<Map<String, dynamic>>? briefSnap;
       QuerySnapshot<Map<String, dynamic>>? bookingSnap;
       QuerySnapshot<Map<String, dynamic>>? optSnap;
@@ -263,6 +272,15 @@ class CarePartnerRepo {
         ) {
           passSnap = s;
         }),
+        if (sharedFamilyId != null)
+          _db
+              .collection('care_passes')
+              .doc(sharedFamilyId)
+              .get()
+              .then((DocumentSnapshot<Map<String, dynamic>> s) {
+                sharedPassSnap = s;
+              })
+              .catchError((_) {}),
         if (preKnownClinicId != null && preKnownClinicId.isNotEmpty)
           _db
               .collection('clinic_partners')
@@ -294,6 +312,15 @@ class CarePartnerRepo {
             .then((QuerySnapshot<Map<String, dynamic>> s) {
               entSnap = s;
             }),
+        if (sharedFamilyId != null)
+          _db
+              .collection('program_entitlements')
+              .where('family_id', isEqualTo: sharedFamilyId)
+              .get()
+              .then((QuerySnapshot<Map<String, dynamic>> s) {
+                sharedEntSnap = s;
+              })
+              .catchError((_) {}),
         _db
             .collection('program_progress')
             .where('family_id', isEqualTo: uid)
@@ -301,6 +328,15 @@ class CarePartnerRepo {
             .then((QuerySnapshot<Map<String, dynamic>> s) {
               progSnap = s;
             }),
+        if (sharedFamilyId != null)
+          _db
+              .collection('program_progress')
+              .where('family_id', isEqualTo: sharedFamilyId)
+              .get()
+              .then((QuerySnapshot<Map<String, dynamic>> s) {
+                sharedProgSnap = s;
+              })
+              .catchError((_) {}),
         _db
             .collection('pre_opd_briefs')
             .where(childOrFamilyField, isEqualTo: childOrFamilyValue)
@@ -343,8 +379,24 @@ class CarePartnerRepo {
       }
 
       CarePassModel carePass = CarePassModel(familyId: uid);
-      if (passSnap != null && passSnap!.exists && passSnap!.data() != null) {
-        carePass = CarePassModel.fromMap(passSnap!.data()!, id: passSnap!.id);
+      final CarePassModel? ownPass =
+          (passSnap != null && passSnap!.exists && passSnap!.data() != null)
+          ? CarePassModel.fromMap(passSnap!.data()!, id: passSnap!.id)
+          : null;
+      final CarePassModel? linkedPass =
+          (sharedPassSnap != null &&
+              sharedPassSnap!.exists &&
+              sharedPassSnap!.data() != null)
+          ? CarePassModel.fromMap(
+              sharedPassSnap!.data()!,
+              id: sharedPassSnap!.id,
+            )
+          : null;
+      if (ownPass != null &&
+          (ownPass.hasFullProgramAccess() || linkedPass == null)) {
+        carePass = ownPass;
+      } else if (linkedPass != null) {
+        carePass = linkedPass;
       } else {
         final UserModel? user = preferences.getUserModel();
         if (user?.clinicPartnerId != null &&
@@ -438,6 +490,17 @@ class CarePartnerRepo {
 
       final Map<String, ProgramEntitlementModel> entitlements =
           <String, ProgramEntitlementModel>{};
+      if (sharedEntSnap != null) {
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in sharedEntSnap!.docs) {
+          final ProgramEntitlementModel model = ProgramEntitlementModel.fromMap(
+            doc.data(),
+          );
+          if (model.programId.isNotEmpty) {
+            entitlements[model.programId] = model;
+          }
+        }
+      }
       if (entSnap != null) {
         for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
             in entSnap!.docs) {
@@ -452,6 +515,17 @@ class CarePartnerRepo {
 
       final Map<String, ProgramProgressModel> progressMap =
           <String, ProgramProgressModel>{};
+      if (sharedProgSnap != null) {
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in sharedProgSnap!.docs) {
+          final ProgramProgressModel model = ProgramProgressModel.fromMap(
+            doc.data(),
+          );
+          if (model.programId.isNotEmpty) {
+            progressMap[model.programId] = model;
+          }
+        }
+      }
       if (progSnap != null) {
         for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
             in progSnap!.docs) {
@@ -1002,6 +1076,7 @@ class CarePartnerRepo {
     DateTime? clinicConfirmedFollowupAt,
     bool clearFollowupDate = false,
     String notes = '',
+    bool clearNotes = false,
   }) async {
     try {
       final List<Map<String, dynamic>> serializedDoses =
@@ -1034,6 +1109,7 @@ class CarePartnerRepo {
                 .toIso8601String(),
           'clearFollowupDate': clearFollowupDate,
           'notes': notes,
+          'clearNotes': clearNotes,
         },
       );
       await loadSnapshot(childId: childId, syncCareSchedule: false);
@@ -1184,6 +1260,7 @@ class CarePartnerRepo {
     required String programId,
     required String moduleId,
     required int totalModules,
+    bool completed = true,
   }) async {
     final String uid = _currentUid();
     if (uid.isEmpty) {
@@ -1201,21 +1278,25 @@ class CarePartnerRepo {
       final ProgramProgressModel? existing = snap.exists && snap.data() != null
           ? ProgramProgressModel.fromMap(snap.data()!)
           : null;
-      final List<String> completed = List<String>.from(
+      final List<String> completedIds = List<String>.from(
         existing?.completedModuleIds ?? <String>[],
       );
-      if (!completed.contains(moduleId)) {
-        completed.add(moduleId);
+      if (completed) {
+        if (!completedIds.contains(moduleId)) {
+          completedIds.add(moduleId);
+        }
+      } else {
+        completedIds.remove(moduleId);
       }
       final double pct = totalModules <= 0
           ? 0.0
-          : (completed.length / totalModules).clamp(0.0, 1.0);
+          : (completedIds.length / totalModules).clamp(0.0, 1.0);
       final DateTime now = DateTime.now();
       await ref.set(<String, dynamic>{
         'family_id': uid,
         'program_id': programId,
         'module_id': moduleId,
-        'completed_module_ids': completed,
+        'completed_module_ids': completedIds,
         'completion': pct,
         'updated_at': Timestamp.fromDate(now),
       }, SetOptions(merge: true));
@@ -1224,7 +1305,7 @@ class CarePartnerRepo {
         familyId: uid,
         programId: programId,
         lastModuleId: moduleId,
-        completedModuleIds: completed,
+        completedModuleIds: completedIds,
         completion: pct,
         updatedAt: now,
       );

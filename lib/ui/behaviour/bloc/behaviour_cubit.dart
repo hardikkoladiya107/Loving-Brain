@@ -68,7 +68,7 @@ class BehaviourCubit extends Cubit<BehaviourState> {
       isLoading: true,
       childId: childId,
       childName: cName,
-      if (childChanged) logs: const <TantrumLogModel>[],
+      logs: childChanged ? const <TantrumLogModel>[] : null,
     );
 
     if (childId.isEmpty || !canViewBehaviour) {

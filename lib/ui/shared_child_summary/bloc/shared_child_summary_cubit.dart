@@ -1,11 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/energy_bridge_sleep_calculator.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/experiment_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/repo/user_repo.dart';
 
@@ -32,7 +35,20 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
 
     final UserModel? user = preferences.getUserModel();
     String pName = AppLocale.trStatic(LocaleKeys.roleCoParent, 'Co-Parent');
-    final String? partnerId = user?.partnerUserId?.trim();
+    final String selfUid = user?.uid?.trim() ?? '';
+    final List<String> partnerCandidates =
+        <String>[
+              ...(child?.parentReferenceIds ?? const <String>[]),
+              ...(user?.linkedUserIds ?? const <String>[]),
+              if (user?.partnerUserId?.trim().isNotEmpty == true)
+                user!.partnerUserId!.trim(),
+            ]
+            .where((String id) => id.trim().isNotEmpty && id.trim() != selfUid)
+            .toSet()
+            .toList();
+    final String? partnerId = partnerCandidates.isNotEmpty
+        ? partnerCandidates.first
+        : null;
     if (partnerId != null && partnerId.isNotEmpty) {
       try {
         final UserModel? partnerUser = await UserRepo.instance.getUserById(
@@ -57,13 +73,18 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
         TodayLogRepo.instance.resolveActiveChildId() ??
         '';
 
+    final bool canViewSleep = TodayLogRepo.instance
+        .canCurrentCaregiverViewSleep();
+    final bool canViewPlans = TodayLogRepo.instance
+        .canCurrentCaregiverViewPlans();
+    List<SleepLogModel> recentSleep = <SleepLogModel>[];
     List<HandoverLogItem> updates = <HandoverLogItem>[];
-    if (childId.isNotEmpty &&
-        TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
+    if (childId.isNotEmpty && canViewSleep) {
       final ApiResultStatus<List<SleepLogModel>> sleepResult =
-          await TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 3);
+          await TodayLogRepo.instance.getRecentSleepLogs(childId, limit: 7);
       if (sleepResult is Data<List<SleepLogModel>> &&
           sleepResult.data.isNotEmpty) {
+        recentSleep = sleepResult.data;
         for (int i = 0; i < sleepResult.data.length && i < 3; i++) {
           final SleepLogModel log = sleepResult.data[i];
           final bool isPartner =
@@ -100,10 +121,58 @@ class SharedChildSummaryCubit extends Cubit<SharedChildSummaryState> {
       }
     }
 
+    String resolvedPlanTitle;
+    String resolvedPlanSubtitle;
+    if (!canViewPlans || !canViewSleep) {
+      resolvedPlanTitle = AppLocale.trStatic(
+        LocaleKeys.sleepRecordsRestrictedPrivacy,
+        'Sleep records are restricted by parent privacy settings.',
+      );
+      resolvedPlanSubtitle = '';
+    } else if (recentSleep.isNotEmpty) {
+      final SleepForecastResult forecast =
+          EnergyBridgeSleepCalculator.calculate(
+            child: child,
+            sleepLogs: recentSleep,
+          );
+      final TonightPlanStep? leadStep = forecast.planSteps.isNotEmpty
+          ? forecast.planSteps.first
+          : null;
+      resolvedPlanTitle = leadStep != null
+          ? '${leadStep.title} · ${leadStep.timeLabel}'
+          : forecast.bedtimeEstimate;
+      resolvedPlanSubtitle =
+          '${forecast.windowStart} – ${forecast.windowEnd} · ${forecast.reason}';
+    } else {
+      resolvedPlanTitle = AppLocale.trStatic(
+        LocaleKeys.logSleepForTodaysPlan,
+        'Log sleep to see today\'s plan',
+      );
+      resolvedPlanSubtitle = AppLocale.trStatic(
+        LocaleKeys.addSleepUpdateForForecast,
+        'Add a sleep update to see a likely bedtime window.',
+      );
+    }
+
+    String resolvedFocus = AppLocale.trStatic(
+      LocaleKeys.noActiveWeeklyFocusYet,
+      'No active weekly focus yet.',
+    );
+    if (canViewPlans && childId.isNotEmpty) {
+      final ApiResultStatus<ActiveExperimentModel?> expRes =
+          await ExperimentRepo.instance.getActiveExperiment(childId: childId);
+      if (expRes is Data<ActiveExperimentModel?> && expRes.data != null) {
+        resolvedFocus = expRes.data!.changeTitle;
+      }
+    }
+
     changeProps(
       isLoading: false,
       childName: cName,
       partnerName: pName,
+      todaysPlanTitle: resolvedPlanTitle,
+      todaysPlanSubtitle: resolvedPlanSubtitle,
+      activeWeeklyFocus: resolvedFocus,
       recentUpdates: updates,
       fetchStatus: const ApiResultStatus.data(data: null),
     );

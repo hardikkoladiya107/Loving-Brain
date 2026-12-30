@@ -222,14 +222,15 @@ class BrainySavedGuidanceCubit extends Cubit<BrainySavedGuidanceState> {
       behaviourItems: nextBehaviour,
       parentWellbeingItems: nextWellbeing,
     );
-    if (uid.isEmpty || item.id.trim().isEmpty) {
+    final String itemId = (item.id ?? '').trim();
+    if (uid.isEmpty || itemId.isEmpty) {
       return;
     }
     try {
       await AuthRepo.instance.userCollection
           .doc(uid)
           .collection('saved_guidance')
-          .doc(item.id)
+          .doc(itemId)
           .delete();
       final String convId = (item.conversationId ?? '').trim();
       if (convId.isNotEmpty) {

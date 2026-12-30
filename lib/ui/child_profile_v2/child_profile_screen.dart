@@ -9,6 +9,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_cubit.dart';
 import 'package:loving_brain/ui/child_profile_v2/bloc/child_profile_v2_state.dart';
@@ -394,6 +395,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
       },
       builder: (BuildContext context, ChildProfileV2State state) {
         final ChildProfileV2Cubit cubit = context.read<ChildProfileV2Cubit>();
+        final bool canEditIdentity =
+            state.isCreateMode || cubit.isPrimaryParent;
+        final bool canViewEssentials =
+            !state.isCreateMode &&
+            TodayLogRepo.instance.canCurrentCaregiverViewChildEssentials();
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
           body: Stack(
@@ -516,8 +522,11 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                             ),
                             value: state.name,
                             maxLength: 50,
-                            onChanged: (v) => cubit.updateField(name: v),
-                            onEdit: () {},
+                            readOnly: !canEditIdentity,
+                            onChanged: canEditIdentity
+                                ? (String v) => cubit.updateField(name: v)
+                                : null,
+                            onEdit: canEditIdentity ? () {} : null,
                           ),
                           12.spaceH,
                           Wrap(
@@ -533,8 +542,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                   ),
                                 ),
                                 selected: !state.isExpectedDueDate,
-                                onSelected: (_) =>
-                                    cubit.setExpectedDueDateMode(false),
+                                onSelected: canEditIdentity
+                                    ? (_) => cubit.setExpectedDueDateMode(false)
+                                    : null,
                               ),
                               ChoiceChip(
                                 label: Text(
@@ -545,8 +555,9 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                   ),
                                 ),
                                 selected: state.isExpectedDueDate,
-                                onSelected: (_) =>
-                                    cubit.setExpectedDueDateMode(true),
+                                onSelected: canEditIdentity
+                                    ? (_) => cubit.setExpectedDueDateMode(true)
+                                    : null,
                               ),
                             ],
                           ),
@@ -576,10 +587,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                                     'Select date of birth',
                                   ),
                             readOnly: true,
-                            onTap: () =>
-                                _pickDob(context, cubit, state.childDob),
-                            onEdit: () =>
-                                _pickDob(context, cubit, state.childDob),
+                            onTap: canEditIdentity
+                                ? () => _pickDob(context, cubit, state.childDob)
+                                : null,
+                            onEdit: canEditIdentity
+                                ? () => _pickDob(context, cubit, state.childDob)
+                                : null,
                           ),
                           12.spaceH,
                           EditableFieldCard(
@@ -602,8 +615,12 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               'Choose routines and concerns',
                             ),
                             readOnly: true,
-                            onTap: () => _editConcerns(context, cubit),
-                            onEdit: () => _editConcerns(context, cubit),
+                            onTap: canEditIdentity
+                                ? () => _editConcerns(context, cubit)
+                                : null,
+                            onEdit: canEditIdentity
+                                ? () => _editConcerns(context, cubit)
+                                : null,
                           ),
                           12.spaceH,
                           EditableFieldCard(
@@ -619,94 +636,102 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               'Select location & time zone',
                             ),
                             readOnly: true,
-                            onTap: () => showLocationPickerSheet(
-                              context,
-                              initialLocation: state.location,
-                              initialLocationData: cubit.locationData,
-                              onLocationSelected: cubit.updateLocationData,
-                            ),
-                            onEdit: () => showLocationPickerSheet(
-                              context,
-                              initialLocation: state.location,
-                              initialLocationData: cubit.locationData,
-                              onLocationSelected: cubit.updateLocationData,
-                            ),
+                            onTap: canEditIdentity
+                                ? () => showLocationPickerSheet(
+                                    context,
+                                    initialLocation: state.location,
+                                    initialLocationData: cubit.locationData,
+                                    onLocationSelected:
+                                        cubit.updateLocationData,
+                                  )
+                                : null,
+                            onEdit: canEditIdentity
+                                ? () => showLocationPickerSheet(
+                                    context,
+                                    initialLocation: state.location,
+                                    initialLocationData: cubit.locationData,
+                                    onLocationSelected:
+                                        cubit.updateLocationData,
+                                  )
+                                : null,
                           ),
-                          24.spaceH,
-                          GestureDetector(
-                            onTap: () {
-                              context.push(RoutePaths.essentials);
-                            },
-                            child: Container(
-                              width: double.infinity,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 16.w,
-                                vertical: 14.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16.r),
-                                border: Border.all(color: greyColor12),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 36.w,
-                                    height: 36.w,
-                                    decoration: BoxDecoration(
-                                      color: orangeLightColor.withValues(
-                                        alpha: 0.3,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.medical_services_outlined,
-                                        color: primaryColor,
-                                        size: 20.sp,
-                                      ),
-                                    ),
-                                  ),
-                                  12.spaceW,
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys.childEssentialsUpper,
-                                          'CHILD ESSENTIALS',
-                                        ).appText(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: greyColor,
-                                          textAlign: TextAlign.start,
+                          if (canViewEssentials) ...<Widget>[
+                            24.spaceH,
+                            GestureDetector(
+                              onTap: () {
+                                context.push(RoutePaths.essentials);
+                              },
+                              child: Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 16.w,
+                                  vertical: 14.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16.r),
+                                  border: Border.all(color: greyColor12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 36.w,
+                                      height: 36.w,
+                                      decoration: BoxDecoration(
+                                        color: orangeLightColor.withValues(
+                                          alpha: 0.3,
                                         ),
-                                        2.spaceH,
-                                        AppLocale.tr(
-                                          context,
-                                          LocaleKeys
-                                              .allergiesMedsCareNotesLabel,
-                                          'Allergies, medications & care notes',
-                                        ).appText(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w500,
-                                          color: darkBlue,
-                                          textAlign: TextAlign.start,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.medical_services_outlined,
+                                          color: primaryColor,
+                                          size: 20.sp,
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    color: greyColor,
-                                    size: 22.sp,
-                                  ),
-                                ],
+                                    12.spaceW,
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.childEssentialsUpper,
+                                            'CHILD ESSENTIALS',
+                                          ).appText(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            color: greyColor,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                          2.spaceH,
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys
+                                                .allergiesMedsCareNotesLabel,
+                                            'Allergies, medications & care notes',
+                                          ).appText(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w500,
+                                            color: darkBlue,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right,
+                                      color: greyColor,
+                                      size: 22.sp,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                           24.spaceH,
                           InfoBox.orange(
                             iconData: null,
@@ -731,14 +756,18 @@ class _ChildProfileScreenState extends State<ChildProfileScreen> {
                               onTap: () => _confirmDeleteChild(context, cubit),
                             ),
                           ],
-                          if (state.isEdited) 120.spaceH else 40.spaceH,
+                          if (canEditIdentity && state.isEdited)
+                            120.spaceH
+                          else
+                            40.spaceH,
                         ],
                       ),
                     ),
                   ],
                 ),
               ),
-              if (state.isEdited) _buildBottomActions(context),
+              if (canEditIdentity && state.isEdited)
+                _buildBottomActions(context),
             ],
           ),
         );

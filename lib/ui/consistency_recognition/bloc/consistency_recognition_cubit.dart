@@ -73,47 +73,61 @@ class ConsistencyRecognitionCubit extends Cubit<ConsistencyRecognitionState> {
       final DateTime sleepFrom = DateTime.now().subtract(
         const Duration(days: 28),
       );
+      final bool canViewSleep = TodayLogRepo.instance
+          .canCurrentCaregiverViewSleep();
+      final bool canViewBehaviour = TodayLogRepo.instance
+          .canCurrentCaregiverViewBehaviour();
+      final bool canViewHealth = TodayLogRepo.instance
+          .canCurrentCaregiverViewHealth();
+      final bool canViewFamilyNotes = TodayLogRepo.instance
+          .canCurrentCaregiverViewFamilyNotes();
+
       await Future.wait<void>(<Future<void>>[
-        SleepLogRepo.instance
-            .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
-            .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
-              if (sleepRes is Data<List<SleepLogModel>>) {
-                sleepLogs = sleepRes.data;
-              }
-            })
-            .catchError((_) {}),
-        TodayLogRepo.instance
-            .getRecentTantrumLogs(childId, limit: _twoWeekLogLimit)
-            .then((ApiResultStatus<List<TantrumLogModel>> tantrumRes) {
-              if (tantrumRes is Data<List<TantrumLogModel>>) {
-                tantrumLogs = tantrumRes.data;
-              }
-            })
-            .catchError((_) {}),
-        TodayLogRepo.instance
-            .getRecentHealthLogs(childId, limit: _twoWeekLogLimit)
-            .then((ApiResultStatus<List<HealthLogModel>> healthRes) {
-              if (healthRes is Data<List<HealthLogModel>>) {
-                healthLogs = healthRes.data;
-              }
-            })
-            .catchError((_) {}),
-        TodayLogRepo.instance
-            .getRecentQuickNotes(childId, limit: _twoWeekLogLimit)
-            .then((ApiResultStatus<List<QuickNoteModel>> notesRes) {
-              if (notesRes is Data<List<QuickNoteModel>>) {
-                quickNotes = notesRes.data;
-              }
-            })
-            .catchError((_) {}),
-        TodayLogRepo.instance
-            .getRecentMoodLogs(childId, limit: _twoWeekLogLimit)
-            .then((ApiResultStatus<List<MoodLogModel>> moodRes) {
-              if (moodRes is Data<List<MoodLogModel>>) {
-                moodLogs = moodRes.data;
-              }
-            })
-            .catchError((_) {}),
+        if (canViewSleep)
+          SleepLogRepo.instance
+              .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
+              .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
+                if (sleepRes is Data<List<SleepLogModel>>) {
+                  sleepLogs = sleepRes.data;
+                }
+              })
+              .catchError((_) {}),
+        if (canViewBehaviour)
+          TodayLogRepo.instance
+              .getRecentTantrumLogs(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<TantrumLogModel>> tantrumRes) {
+                if (tantrumRes is Data<List<TantrumLogModel>>) {
+                  tantrumLogs = tantrumRes.data;
+                }
+              })
+              .catchError((_) {}),
+        if (canViewHealth)
+          TodayLogRepo.instance
+              .getRecentHealthLogs(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<HealthLogModel>> healthRes) {
+                if (healthRes is Data<List<HealthLogModel>>) {
+                  healthLogs = healthRes.data;
+                }
+              })
+              .catchError((_) {}),
+        if (canViewFamilyNotes)
+          TodayLogRepo.instance
+              .getRecentQuickNotes(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<QuickNoteModel>> notesRes) {
+                if (notesRes is Data<List<QuickNoteModel>>) {
+                  quickNotes = notesRes.data;
+                }
+              })
+              .catchError((_) {}),
+        if (canViewBehaviour)
+          TodayLogRepo.instance
+              .getRecentMoodLogs(childId, limit: _twoWeekLogLimit)
+              .then((ApiResultStatus<List<MoodLogModel>> moodRes) {
+                if (moodRes is Data<List<MoodLogModel>>) {
+                  moodLogs = moodRes.data;
+                }
+              })
+              .catchError((_) {}),
         TodayLogRepo.instance
             .getTimelineEvents(childId)
             .then((ApiResultStatus<List<TimelineEventModel>> eventsRes) {

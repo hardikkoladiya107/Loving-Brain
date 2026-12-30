@@ -778,7 +778,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                     AppLocale.tr(
                       context,
                       LocaleKeys.doctorReviewedProgramsTitle,
-                      'Doctor-reviewed programs',
+                      'Guided programs (review pending)',
                     ).appText(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,

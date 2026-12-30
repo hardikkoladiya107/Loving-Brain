@@ -1706,6 +1706,20 @@ class TodayLogRepo {
     return perms?.canViewPlans ?? true;
   }
 
+  bool canCurrentCaregiverViewMentorSummaries() {
+    final UserModel? user = preferences.getUserModel();
+    if (user == null) return true;
+    final ChildModel? child = preferences.getChildModel();
+    if (child == null ||
+        child.parentReferenceIds == null ||
+        child.parentReferenceIds!.isEmpty) {
+      return true;
+    }
+    final CaregiverPermissionsModel? perms =
+        resolveCurrentCaregiverPermissions();
+    return perms?.canViewMentorSummaries ?? true;
+  }
+
   Future<ApiResultStatus<List<QuickNoteModel>>> getSharedFamilyNotes(
     String childId, {
     int limit = 20,

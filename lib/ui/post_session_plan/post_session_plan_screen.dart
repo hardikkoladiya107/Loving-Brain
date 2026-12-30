@@ -299,6 +299,10 @@ class _PostSessionPlanScreenState extends State<PostSessionPlanScreen> {
   }
 
   Widget _buildNegativeGuidanceCard(PostSessionPlanModel plan) {
+    if (plan.negativeGuidanceTitle.trim().isEmpty &&
+        plan.negativeGuidanceSubtitle.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
     return CommonInfoCard(
       chipTitle: AppLocale.tr(
         context,

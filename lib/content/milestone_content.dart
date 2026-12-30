@@ -13,10 +13,14 @@ class MilestoneDefinition {
     required this.whatThisMeans,
     required this.storyPrompt,
     String? domain,
+    String? domainKey,
     this.promptQuestion = '',
   }) : domain =
            domain ??
-           AppLocale.trStatic(LocaleKeys.msDefaultDomain, 'Everyday moment');
+           AppLocale.trStatic(LocaleKeys.msDefaultDomain, 'Everyday moment'),
+       domainKey = (domainKey != null && domainKey.trim().isNotEmpty)
+           ? domainKey.trim()
+           : (domain ?? 'Everyday moment');
 
   final String key;
   final int chapter;
@@ -25,6 +29,7 @@ class MilestoneDefinition {
   final String whatThisMeans;
   final String storyPrompt;
   final String domain;
+  final String domainKey;
   final String promptQuestion;
 
   String resolvedQuestion(String childName) {
@@ -297,6 +302,7 @@ class MilestoneContent {
       whatThisMeans: localizedMeans,
       storyPrompt: interpolate(localizedStory),
       domain: _localizeDomain(rawDomain),
+      domainKey: rawDomain,
       promptQuestion: localizedPrompt,
     );
   }

@@ -102,7 +102,7 @@ class V2NotificationScheduler {
 
   static void _releaseSlotForId(int notificationId, {DateTime? targetDate}) {
     final DateTime now = DateTime.now();
-    for (int offset = 0; offset <= 7; offset++) {
+    for (int offset = -1; offset <= 30; offset++) {
       _releaseLocalSlot(
         notificationId: notificationId,
         date: now.add(Duration(days: offset)),
@@ -574,6 +574,9 @@ class V2NotificationScheduler {
         'Cancelled',
       ).toLowerCase();
     }
+    final String bookingPayload = normalized == 'cancelled'
+        ? 'mentorship_booking:cancelled'
+        : 'mentorship_booking';
     await NotificationUtil.showLocalNotification(
       id: id,
       title: mentorTitle,
@@ -585,14 +588,10 @@ class V2NotificationScheduler {
           'status': localizedStatus,
         },
       ),
-      payload: 'mentorship_booking',
+      payload: bookingPayload,
     );
     recordDelivery(notificationId: id);
-    recordSent(
-      type: 'mentorship',
-      title: mentorTitle,
-      payload: 'mentorship_booking',
-    );
+    recordSent(type: 'mentorship', title: mentorTitle, payload: bookingPayload);
     return true;
   }
 
@@ -800,6 +799,10 @@ class V2NotificationScheduler {
 
     if (!next.mentorshipUpdates) {
       await cancelAllTrackedMentorshipNotifications();
+    }
+
+    if (!next.carePartnerReminders) {
+      await NotificationUtil.cancelCarePartnerNotifications();
     }
 
     await NotificationUtil.cancelQuietHoursViolations();

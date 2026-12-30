@@ -33,6 +33,8 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
 
   void changeProps({
     ActiveExperimentModel? experiment,
+    ActiveExperimentModel? completedExperiment,
+    bool clearCompletedExperiment = false,
     ChildModel? child,
     int? currentDay,
     int? totalDays,
@@ -47,6 +49,9 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
     emit(
       state.copyWith(
         experiment: clearExperiment ? null : (experiment ?? state.experiment),
+        completedExperiment: clearCompletedExperiment
+            ? null
+            : (completedExperiment ?? state.completedExperiment),
         child: child ?? state.child,
         currentDay: currentDay ?? state.currentDay,
         totalDays: totalDays ?? state.totalDays,
@@ -77,10 +82,22 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
     }
 
     if (active == null) {
+      ActiveExperimentModel? completed;
+      if (childId.isNotEmpty) {
+        final ApiResultStatus<ActiveExperimentModel?> completedRes =
+            await ExperimentRepo.instance.getLatestCompletedExperiment(
+              childId: childId,
+            );
+        if (completedRes is Data<ActiveExperimentModel?>) {
+          completed = completedRes.data;
+        }
+      }
       changeProps(
         child: child,
         hasExperiment: false,
         clearExperiment: true,
+        completedExperiment: completed,
+        clearCompletedExperiment: completed == null,
         currentDay: 0,
         totalDays: 7,
         fetchStatus: const ApiResultStatus.data(data: null),
@@ -89,11 +106,15 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
     }
 
     if (active.isDueForReview && childId.isNotEmpty) {
-      await _completeDueExperiment(childId: childId, experiment: active);
+      final ActiveExperimentModel completed = await _completeDueExperiment(
+        childId: childId,
+        experiment: active,
+      );
       changeProps(
         child: child,
         hasExperiment: false,
         clearExperiment: true,
+        completedExperiment: completed,
         currentDay: 0,
         totalDays: 7,
         fetchStatus: const ApiResultStatus.data(data: null),
@@ -103,6 +124,7 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
 
     changeProps(
       experiment: active,
+      clearCompletedExperiment: true,
       child: child,
       currentDay: active.currentDayNumber,
       totalDays: active.targetDays,
@@ -111,7 +133,7 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
     );
   }
 
-  Future<void> _completeDueExperiment({
+  Future<ActiveExperimentModel> _completeDueExperiment({
     required String childId,
     required ActiveExperimentModel experiment,
   }) async {
@@ -122,20 +144,22 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
       const Duration(days: 10),
     );
     await Future.wait<void>(<Future<void>>[
-      SleepLogRepo.instance
-          .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
-          .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
-            if (sleepRes is Data<List<SleepLogModel>>) {
-              sleepLogs = sleepRes.data;
-            }
-          }),
-      TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 40).then((
-        ApiResultStatus<List<TantrumLogModel>> tantrumRes,
-      ) {
-        if (tantrumRes is Data<List<TantrumLogModel>>) {
-          tantrumLogs = tantrumRes.data;
-        }
-      }),
+      if (TodayLogRepo.instance.canCurrentCaregiverViewSleep())
+        SleepLogRepo.instance
+            .getSleepLogsForChild(childId, fromInclusive: sleepFrom)
+            .then((ApiResultStatus<List<SleepLogModel>> sleepRes) {
+              if (sleepRes is Data<List<SleepLogModel>>) {
+                sleepLogs = sleepRes.data;
+              }
+            }),
+      if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour())
+        TodayLogRepo.instance.getRecentTantrumLogs(childId, limit: 40).then((
+          ApiResultStatus<List<TantrumLogModel>> tantrumRes,
+        ) {
+          if (tantrumRes is Data<List<TantrumLogModel>>) {
+            tantrumLogs = tantrumRes.data;
+          }
+        }),
     ]);
 
     final String resultNote = JourneyInsightsEngine.compareExperimentOutcome(
@@ -149,6 +173,7 @@ class TryingThisWeekCubit extends Cubit<TryingThisWeekState> {
       experimentId: experiment.id,
       resultNote: resultNote,
     );
+    return experiment.copyWith(status: 'completed', resultNote: resultNote);
   }
 
   Future<void> finishEarly(String? reason) async {

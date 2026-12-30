@@ -114,15 +114,22 @@ abstract class NotificationPreferencesModel
         return checkInReminders;
       case 'mentorship':
       case 'session':
+      case 'mentorship_booking':
+      case 'mentorship_booking:cancelled':
+      case 'mentorship_reminder':
+      case 'waitlist_availability':
         return mentorshipUpdates;
       case 'mentor_booking':
         return true;
       case 'care_partner':
+      case 'vaccination':
       case 'vaccination_due':
       case 'upcoming_clinic_visit':
       case 'pass_expiring':
       case 'prepare_for_visit':
-        return carePartnerReminders && checkInReminders;
+      case 'post_visit_followup':
+      case 'optional_vaccine_reminder':
+        return carePartnerReminders;
       case 'weekly_review':
         return weeklyReview;
       default:

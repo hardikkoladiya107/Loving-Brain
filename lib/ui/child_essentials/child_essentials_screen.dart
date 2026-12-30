@@ -5,13 +5,18 @@ import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/api_result_status.dart';
+import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/user_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_text_field.dart';
+import 'package:loving_brain/ui/widget/text_controller_scope.dart';
 
 import 'bloc/child_essentials_cubit.dart';
 import 'bloc/child_essentials_state.dart';
@@ -40,10 +45,22 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
 
   Future<void> _loadCoParentName() async {
     final UserModel? user = preferences.getUserModel();
-    if (user?.partnerUserId != null && user!.partnerUserId!.trim().isNotEmpty) {
+    final ChildModel? child = preferences.getChildModel();
+    final String selfUid = user?.uid?.trim() ?? '';
+    final List<String> candidates =
+        <String>[
+              ...(child?.parentReferenceIds ?? const <String>[]),
+              ...(user?.linkedUserIds ?? const <String>[]),
+              if (user?.partnerUserId?.trim().isNotEmpty == true)
+                user!.partnerUserId!.trim(),
+            ]
+            .where((String id) => id.trim().isNotEmpty && id.trim() != selfUid)
+            .toSet()
+            .toList();
+    if (candidates.isNotEmpty) {
       try {
         final UserModel? partnerUser = await UserRepo.instance.getUserById(
-          uid: user.partnerUserId!.trim(),
+          uid: candidates.first,
         );
         if (!mounted) {
           return;
@@ -73,12 +90,212 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
       builder: (BuildContext dialogContext) {
         return _AddEssentialItemDialog(
           onAdd: (String category, String value) {
-            if (category == "Allergies") {
-              context.read<ChildEssentialsCubit>().addAllergy(value);
-            } else {
-              context.read<ChildEssentialsCubit>().addMedication(value);
+            final ChildEssentialsCubit cubit = context
+                .read<ChildEssentialsCubit>();
+            if (category == 'Allergies') {
+              cubit.addAllergy(value);
+            } else if (category == 'Medications') {
+              cubit.addMedication(value);
+            } else if (category == 'EmergencyContacts') {
+              cubit.addEmergencyContact(value);
             }
           },
+        );
+      },
+    );
+  }
+
+  Future<void> _showPediatricianDialog(
+    BuildContext context,
+    ChildEssentialsState state,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return TextControllerScope(
+          initialTexts: <String>[state.pediatrician],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController ctrl = controllers.first;
+                return AlertDialog(
+                  backgroundColor: const Color(0xFFFEF8F4),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  title:
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.editPediatricianTitle,
+                        'Pediatrician',
+                      ).appText(
+                        fontSize: 20,
+                        fraunces: true,
+                        color: darkBlue,
+                        textAlign: TextAlign.start,
+                      ),
+                  content: AppTextField(
+                    controller: ctrl,
+                    hint: AppLocale.tr(
+                      context,
+                      LocaleKeys.pediatricianExampleHint,
+                      'e.g., Dr. Nair · Rainbow Clinic',
+                    ),
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: AppLocale.tr(
+                        context,
+                        LocaleKeys.cancel,
+                        'Cancel',
+                      ).appText(fontSize: 14, color: greyColor),
+                    ),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                      ),
+                      onPressed: () {
+                        context.read<ChildEssentialsCubit>().setPediatrician(
+                          ctrl.text.trim(),
+                        );
+                        Navigator.pop(dialogContext);
+                      },
+                      child: AppLocale.tr(context, LocaleKeys.save, 'Save')
+                          .appText(
+                            fontSize: 14,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ],
+                );
+              },
+        );
+      },
+    );
+  }
+
+  Future<void> _showEmergencyContactsDialog(
+    BuildContext context,
+    ChildEssentialsState state,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return TextControllerScope(
+          initialTexts: const <String>[''],
+          builder:
+              (BuildContext scopeCtx, List<TextEditingController> controllers) {
+                final TextEditingController ctrl = controllers.first;
+                return StatefulBuilder(
+                  builder: (BuildContext ctx, StateSetter setLocalState) {
+                    final List<String> contacts = context
+                        .read<ChildEssentialsCubit>()
+                        .state
+                        .emergencyContacts;
+                    return AlertDialog(
+                      backgroundColor: const Color(0xFFFEF8F4),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                      title:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.emergencyContactsTitle,
+                            'Emergency contacts',
+                          ).appText(
+                            fontSize: 20,
+                            fraunces: true,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
+                      content: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            for (int i = 0; i < contacts.length; i++)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                dense: true,
+                                title: contacts[i].appText(
+                                  fontSize: 14,
+                                  color: darkBlue,
+                                  textAlign: TextAlign.start,
+                                ),
+                                trailing: IconButton(
+                                  icon: Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 20.sp,
+                                    color: primaryColor,
+                                  ),
+                                  onPressed: () {
+                                    context
+                                        .read<ChildEssentialsCubit>()
+                                        .removeEmergencyContact(i);
+                                    setLocalState(() {});
+                                  },
+                                ),
+                              ),
+                            8.spaceH,
+                            AppTextField(
+                              controller: ctrl,
+                              hint: AppLocale.tr(
+                                context,
+                                LocaleKeys.emergencyContactExampleHint,
+                                'e.g., Grandma Meera +91 98...',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      actions: <Widget>[
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: AppLocale.tr(
+                            context,
+                            LocaleKeys.closeAction,
+                            'Close',
+                          ).appText(fontSize: 14, color: greyColor),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12.r),
+                            ),
+                          ),
+                          onPressed: () {
+                            final String val = ctrl.text.trim();
+                            if (val.isNotEmpty) {
+                              context
+                                  .read<ChildEssentialsCubit>()
+                                  .addEmergencyContact(val);
+                              ctrl.clear();
+                              setLocalState(() {});
+                            } else {
+                              Navigator.pop(dialogContext);
+                            }
+                          },
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.addButton,
+                                'Add',
+                              ).appText(
+                                fontSize: 14,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
         );
       },
     );
@@ -87,7 +304,16 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ChildEssentialsCubit, ChildEssentialsState>(
-      listener: (BuildContext context, ChildEssentialsState state) {},
+      listener: (BuildContext context, ChildEssentialsState state) {
+        state.fetchStatus.whenOrNull(
+          error: (Exception error) {
+            showSnackBar(
+              message: error.toString().replaceAll('Exception: ', ''),
+              type: SnackBarType.ERROR,
+            );
+          },
+        );
+      },
       builder: (BuildContext context, ChildEssentialsState state) {
         final String allergiesSubtitle = state.allergies.isEmpty
             ? AppLocale.tr(
@@ -95,14 +321,24 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                 LocaleKeys.noneRecordedLabel,
                 'None recorded',
               )
-            : state.allergies.join(", ");
+            : state.allergies.join(', ');
         final String medicationsSubtitle = state.medications.isEmpty
             ? AppLocale.tr(
                 context,
                 LocaleKeys.noneRecordedLabel,
                 'None recorded',
               )
-            : state.medications.join(", ");
+            : state.medications.join(', ');
+        final String contactsSubtitle = state.emergencyContacts.isEmpty
+            ? AppLocale.tr(
+                context,
+                LocaleKeys.noneRecordedLabel,
+                'None recorded',
+              )
+            : state.emergencyContacts.join(', ');
+        final String pediatricianSubtitle = state.pediatrician.trim().isEmpty
+            ? AppLocale.tr(context, LocaleKeys.notSetLabel, 'Not set')
+            : state.pediatrician.trim();
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
@@ -252,6 +488,34 @@ class _ChildEssentialsScreenState extends State<ChildEssentialsScreen> {
                               onTap: () {
                                 context.push(RoutePaths.medications);
                               },
+                            ),
+                            12.spaceH,
+                            _buildListItem(
+                              iconData: Icons.contact_phone_outlined,
+                              iconBgColor: const Color(0xFFEAF7EF),
+                              iconColor: greenColor,
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.emergencyContactsTitle,
+                                'Emergency contacts',
+                              ),
+                              subtitle: contactsSubtitle,
+                              onTap: () =>
+                                  _showEmergencyContactsDialog(context, state),
+                            ),
+                            12.spaceH,
+                            _buildListItem(
+                              iconData: Icons.medical_information_outlined,
+                              iconBgColor: const Color(0xFFF3F1FC),
+                              iconColor: secondaryColor,
+                              title: AppLocale.tr(
+                                context,
+                                LocaleKeys.pediatricianTitle,
+                                'Pediatrician',
+                              ),
+                              subtitle: pediatricianSubtitle,
+                              onTap: () =>
+                                  _showPediatricianDialog(context, state),
                             ),
                             16.spaceH,
                             AppButton(
@@ -520,6 +784,21 @@ class _AddEssentialItemDialogState extends State<_AddEssentialItemDialog> {
                   selectedColor: const Color(0xFFF1EEFF),
                   onSelected: (bool selected) {
                     setState(() => _selectedCategory = "Medications");
+                  },
+                ),
+                ChoiceChip(
+                  label: Text(
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.emergencyContactsTitle,
+                      'Emergency contacts',
+                    ),
+                    style: TextStyle(fontFamily: 'Nunito', fontSize: 12.sp),
+                  ),
+                  selected: _selectedCategory == "EmergencyContacts",
+                  selectedColor: const Color(0xFFEAF7EF),
+                  onSelected: (bool selected) {
+                    setState(() => _selectedCategory = "EmergencyContacts");
                   },
                 ),
               ],

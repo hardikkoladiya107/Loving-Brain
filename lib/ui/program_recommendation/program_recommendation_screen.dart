@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:loving_brain/content/programs_catalog.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
@@ -22,58 +25,24 @@ class _ProgramRecommendationScreenState
     extends State<ProgramRecommendationScreen> {
   String selectedCategory = 'All';
 
-  final List<_RecommendedProgramSpec> _allPrograms = <_RecommendedProgramSpec>[
-    _RecommendedProgramSpec(
-      image: Assets.v2.images.imgSleepRestore01.path,
-      titleKey: LocaleKeys.sleepRestoreTitle,
-      titleFallback: "Sleep Restore",
-      subtitleKey: LocaleKeys.sixWeekGuidedSleepProgrammeSub,
-      subtitleFallback: "6-week guided sleep programme",
-      durationKey: LocaleKeys.sixWeekGuidedJourneyBadge,
-      durationFallback: "6-week guided journey",
-      category: "Sleep",
-    ),
-    _RecommendedProgramSpec(
-      image: Assets.v2.images.imgSleepRestore02.path,
-      titleKey: LocaleKeys.gentleAwakeningTitle,
-      titleFallback: "Gentle Awakening",
-      subtitleKey: LocaleKeys.fourWeekGuidedSleepProgrammeSub,
-      subtitleFallback: "4-week guided sleep programme",
-      durationKey: LocaleKeys.fourWeekGuidedJourneyBadge,
-      durationFallback: "4-week guided journey",
-      category: "Sleep",
-    ),
-    _RecommendedProgramSpec(
-      image: Assets.v2.images.imgSleepRestore03.path,
-      titleKey: LocaleKeys.calmMomentsTitle,
-      titleFallback: "Calm Moments",
-      subtitleKey: LocaleKeys.manageAnxietyToddlersSub,
-      subtitleFallback: "Manage anxiety in toddlers",
-      durationKey: LocaleKeys.sixWeekGuidedJourneyBadge,
-      durationFallback: "6-week guided journey",
-      category: "Anxiety",
-    ),
-    _RecommendedProgramSpec(
-      image: Assets.v2.images.imgSleepRestore04.path,
-      titleKey: LocaleKeys.positiveDisciplineTitle,
-      titleFallback: "Positive Discipline",
-      subtitleKey: LocaleKeys.effectiveParentingStrategiesSub,
-      subtitleFallback: "Effective parenting strategies",
-      durationKey: LocaleKeys.eightWeekGuidedJourneyBadge,
-      durationFallback: "8-week guided journey",
-      category: "Parenting",
-    ),
-    _RecommendedProgramSpec(
-      image: Assets.v2.images.imgSleepRestore01.path,
-      titleKey: LocaleKeys.tantrumTamerTitle,
-      titleFallback: "Tantrum Tamer",
-      subtitleKey: LocaleKeys.understandingBigEmotionsSub,
-      subtitleFallback: "Understanding big emotions",
-      durationKey: LocaleKeys.fourWeekGuidedJourneyBadge,
-      durationFallback: "4-week guided journey",
-      category: "Behaviour",
-    ),
-  ];
+  List<ProgramCatalogItem> get _catalogPrograms => ProgramsCatalog.allPrograms;
+
+  String _categoryForProgram(ProgramCatalogItem prog) {
+    if (prog.programId == ProgramsCatalog.growthProgramId) {
+      return 'Sleep';
+    }
+    return prog.ageBand;
+  }
+
+  String _imageForProgram(ProgramCatalogItem prog) {
+    if (prog.programId == ProgramsCatalog.foundationsProgramId) {
+      return Assets.v2.images.imgSleepRestore01.path;
+    }
+    if (prog.programId == ProgramsCatalog.growthProgramId) {
+      return Assets.v2.images.imgSleepRestore02.path;
+    }
+    return Assets.v2.images.imgSleepRestore03.path;
+  }
 
   String _localizedCategory(BuildContext context, String category) {
     switch (category) {
@@ -81,12 +50,10 @@ class _ProgramRecommendationScreenState
         return AppLocale.tr(context, LocaleKeys.allFilterLabel, 'All');
       case 'Sleep':
         return AppLocale.tr(context, LocaleKeys.sleep, 'Sleep');
-      case 'Behaviour':
-        return AppLocale.tr(context, LocaleKeys.behaviourTitle, 'Behaviour');
-      case 'Parenting':
-        return AppLocale.tr(context, LocaleKeys.parentingCat, 'Parenting');
-      case 'Anxiety':
-        return AppLocale.tr(context, LocaleKeys.anxietyCat, 'Anxiety');
+      case '0-6 months':
+        return AppLocale.tr(context, LocaleKeys.pcAge0to6, '0-6 months');
+      case '3-36 months':
+        return AppLocale.tr(context, LocaleKeys.pcAge3to36, '3-36 months');
       default:
         return category;
     }
@@ -94,11 +61,16 @@ class _ProgramRecommendationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final List<_RecommendedProgramSpec> filteredPrograms = _allPrograms.where((
-      _RecommendedProgramSpec prog,
+    final List<ProgramCatalogItem> filteredPrograms = _catalogPrograms.where((
+      ProgramCatalogItem prog,
     ) {
-      if (selectedCategory == 'All') return true;
-      return prog.category == selectedCategory;
+      if (selectedCategory == 'All') {
+        return true;
+      }
+      if (selectedCategory == 'Sleep') {
+        return _categoryForProgram(prog) == 'Sleep';
+      }
+      return prog.ageBand == selectedCategory;
     }).toList();
 
     return Scaffold(
@@ -125,25 +97,14 @@ class _ProgramRecommendationScreenState
                   )
                 else
                   ...filteredPrograms.map(
-                    (_RecommendedProgramSpec prog) => Padding(
+                    (ProgramCatalogItem prog) => Padding(
                       padding: EdgeInsets.only(bottom: 12.h),
                       child: _buildProgramCard(
-                        prog.image,
-                        AppLocale.tr(
-                          context,
-                          prog.titleKey,
-                          prog.titleFallback,
-                        ),
-                        AppLocale.tr(
-                          context,
-                          prog.subtitleKey,
-                          prog.subtitleFallback,
-                        ),
-                        AppLocale.tr(
-                          context,
-                          prog.durationKey,
-                          prog.durationFallback,
-                        ),
+                        prog.programId,
+                        _imageForProgram(prog),
+                        prog.title,
+                        prog.subtitle,
+                        '${prog.ageBand} · ${prog.modules.length}',
                       ),
                     ),
                   ),
@@ -181,7 +142,14 @@ class _ProgramRecommendationScreenState
                     "View All programs",
                   ),
                   onTap: () {
-                    context.push(RoutePaths.mentorshipLanding);
+                    final PilotFeatureFlags flags = PilotFeatureFlags.instance;
+                    if (flags.enableProgramsTab) {
+                      context.push(RoutePaths.programs);
+                    } else if (flags.enableOneOnOneExperts) {
+                      context.push(RoutePaths.mentorshipLanding);
+                    } else {
+                      context.push(RoutePaths.myExperts);
+                    }
                   },
                   backgroundColor: primaryColor,
                   textColor: Colors.white,
@@ -295,10 +263,9 @@ class _ProgramRecommendationScreenState
   Widget _buildCategoryChips() {
     final List<String> categories = <String>[
       'All',
+      '0-6 months',
+      '3-36 months',
       'Sleep',
-      'Behaviour',
-      'Parenting',
-      'Anxiety',
     ];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -317,7 +284,7 @@ class _ProgramRecommendationScreenState
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
               decoration: BoxDecoration(
                 color: isSelected ? orangeLightColor : Colors.white,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(20.r),
                 border: Border.all(
                   color: isSelected ? Colors.transparent : primaryColor,
                 ),
@@ -335,6 +302,7 @@ class _ProgramRecommendationScreenState
   }
 
   Widget _buildProgramCard(
+    String programId,
     String imagePath,
     String title,
     String subtitle,
@@ -342,7 +310,7 @@ class _ProgramRecommendationScreenState
   ) {
     return GestureDetector(
       onTap: () {
-        context.push(RoutePaths.programmeDetail);
+        context.push(RoutePaths.programmeDetail, extra: programId);
       },
       child: Container(
         decoration: BoxDecoration(
@@ -457,26 +425,4 @@ class _ProgramRecommendationScreenState
       ),
     );
   }
-}
-
-class _RecommendedProgramSpec {
-  final String image;
-  final String titleKey;
-  final String titleFallback;
-  final String subtitleKey;
-  final String subtitleFallback;
-  final String durationKey;
-  final String durationFallback;
-  final String category;
-
-  const _RecommendedProgramSpec({
-    required this.image,
-    required this.titleKey,
-    required this.titleFallback,
-    required this.subtitleKey,
-    required this.subtitleFallback,
-    required this.durationKey,
-    required this.durationFallback,
-    required this.category,
-  });
 }

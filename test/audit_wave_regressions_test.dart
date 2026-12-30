@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/content/milestone_content.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
+import 'package:loving_brain/content/programs_catalog.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/emergency_detector.dart';
@@ -16,13 +17,16 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/caregiver_permissions_model.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/milestone_model.dart';
+import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/app_session_manager.dart';
 import 'package:loving_brain/other/co_parent_invitation_helpers.dart';
 import 'package:loving_brain/other/family_membership_helpers.dart';
+import 'package:loving_brain/other/notification_util.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ask_expert_repo.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
@@ -32,10 +36,13 @@ import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/ask_expert/ask_expert_screen.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
+import 'package:loving_brain/ui/care_timeline/bloc/care_timeline_cubit.dart';
+import 'package:loving_brain/ui/enrolled_journey_home/bloc/enrolled_journey_home_cubit.dart';
 import 'package:loving_brain/ui/journey/sheets/milestone_observation_sheet.dart';
 import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
 import 'package:loving_brain/ui/membership/checkout_screen.dart';
 import 'package:loving_brain/ui/membership/payment_success_screen.dart';
+import 'package:loving_brain/ui/my_experts/bloc/my_experts_cubit.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/today_screen/widgets/noticed_row.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -591,6 +598,115 @@ void main() {
       await tester.pump();
       await todayCubit.close();
     });
+  });
+
+  group('Waves 3-5 Regression Fixes', () {
+    test(
+      'NotificationPreferencesModel decouples carePartnerReminders & routes cancelled mentorship',
+      () {
+        const NotificationPreferencesModel prefs = NotificationPreferencesModel(
+          carePartnerReminders: true,
+          checkInReminders: false,
+        );
+        expect(prefs.isNotificationAllowed(type: 'vaccination_due'), isTrue);
+        expect(prefs.isNotificationAllowed(type: 'prepare_for_visit'), isTrue);
+        expect(prefs.isNotificationAllowed(type: 'check_in'), isFalse);
+
+        expect(
+          NotificationUtil.resolveRouteForPayload(
+            'mentorship_booking:cancelled',
+          ),
+          equals(RoutePaths.parentSuccessGuide),
+        );
+        expect(
+          NotificationUtil.resolveRouteForPayload('mentorship_booking'),
+          equals(RoutePaths.sessionConfirmation),
+        );
+      },
+    );
+
+    test(
+      'CaregiverPermissionsModel.fromMap uses role defaults for omitted keys',
+      () {
+        final CaregiverPermissionsModel gp = CaregiverPermissionsModel.fromMap(
+          <String, dynamic>{
+            'caregiverEmail': 'nana@example.com',
+            'role': 'grandparent',
+          },
+        );
+        expect(gp.canViewSleep, isTrue);
+        expect(gp.canViewBehaviour, isFalse);
+        expect(gp.canViewHealthNotes, isFalse);
+        expect(gp.canViewFeeding, isFalse);
+      },
+    );
+
+    test(
+      'CareTimelineCubit.stripClinicPrefix avoids stacked Clinic labels',
+      () {
+        expect(
+          CareTimelineCubit.stripClinicPrefix('Clinic: Clinic: Apollo'),
+          equals('Apollo'),
+        );
+        expect(
+          CareTimelineCubit.stripClinicPrefix('Rainbow'),
+          equals('Rainbow'),
+        );
+      },
+    );
+
+    test(
+      'GuideProfileModel parses availableSlots & MyExpertsCubit filters unavailable guides',
+      () {
+        final GuideProfileModel g1 = GuideProfileModel.fromMap(
+          <String, dynamic>{
+            'id': 'g_avail',
+            'name': 'Dr. Active',
+            'bio': 'Available guide',
+            'isAvailable': true,
+            'isActive': true,
+            'availableSlots': <String>['Tue 10:00 AM', 'Thu 4:00 PM'],
+          },
+        );
+        final GuideProfileModel g2 =
+            GuideProfileModel.fromMap(<String, dynamic>{
+              'id': 'g_busy',
+              'name': 'Dr. Unavailable',
+              'bio': 'Busy',
+              'isAvailable': false,
+              'isActive': true,
+            });
+        expect(
+          g1.availableSlots,
+          equals(<String>['Tue 10:00 AM', 'Thu 4:00 PM']),
+        );
+
+        final MyExpertsCubit cubit = MyExpertsCubit();
+        cubit.changeProps(specialists: <GuideProfileModel>[g1, g2]);
+        expect(
+          cubit.filteredSpecialists().map((GuideProfileModel g) => g.id),
+          equals(<String>['g_avail']),
+        );
+        cubit.close();
+      },
+    );
+
+    test(
+      'EnrolledJourneyHomeCubit opens Care Pass catalog program cleanly',
+      () async {
+        final EnrolledJourneyHomeCubit cubit = EnrolledJourneyHomeCubit();
+        await cubit.openCatalogProgram(
+          programId: ProgramsCatalog.foundationsProgramId,
+        );
+        expect(cubit.state.catalogProgram, isNotNull);
+        expect(
+          cubit.state.catalogProgram!.programId,
+          equals(ProgramsCatalog.foundationsProgramId),
+        );
+        expect(cubit.state.canViewPlans, isTrue);
+        await cubit.close();
+      },
+    );
   });
 }
 

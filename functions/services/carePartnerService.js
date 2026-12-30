@@ -868,6 +868,7 @@ async function updateCareVisitAndDoses(
       clinicConfirmedFollowupAt = null,
       clearFollowupDate = false,
       notes = "",
+      clearNotes = false,
       visitSource = "parent_reported",
     },
 ) {
@@ -1037,9 +1038,11 @@ async function updateCareVisitAndDoses(
 
     const normalizedVisitSource =
       visitSource === "clinic_confirmed" ? "clinic_confirmed" : "parent_reported";
-    const resolvedNotes = notes ?
-      String(notes) :
-      String(eventData.notes || visitData.notes || "");
+    const resolvedNotes = clearNotes ?
+      "" :
+      (notes ?
+        String(notes) :
+        String(eventData.notes || visitData.notes || ""));
 
     const writePayload = {
       child_id: childId,
@@ -1275,7 +1278,13 @@ async function createExpertBooking(db, params) {
       .get();
   if (guideSnap.exists) {
     const gData = guideSnap.data() || {};
-    if (gData.is_active === false || gData.active === false) {
+    if (
+      gData.is_active === false ||
+      gData.active === false ||
+      gData.isActive === false ||
+      gData.is_available === false ||
+      gData.isAvailable === false
+    ) {
       throw new HttpsError(
           "failed-precondition",
           "This specialist is currently unavailable.",
@@ -1293,6 +1302,26 @@ async function createExpertBooking(db, params) {
     }
     if (gData.name) {
       resolvedName = String(gData.name);
+    }
+  }
+
+  const cleanSlot = String(slotLabel || "").trim();
+  if (cleanSlot) {
+    const existingSnap = await db
+        .collection(EXPERT_BOOKINGS_COL)
+        .where("specialist_id", "==", String(specialistId))
+        .get();
+    const conflict = existingSnap.docs.some((doc) => {
+      const bData = doc.data() || {};
+      const bStatus = String(bData.status || "").toLowerCase();
+      const bSlot = String(bData.slot_label || "").trim().toLowerCase();
+      return bStatus !== "cancelled" && bSlot === cleanSlot.toLowerCase();
+    });
+    if (conflict) {
+      throw new HttpsError(
+          "already-exists",
+          "This time slot has already been booked.",
+      );
     }
   }
 
@@ -1353,6 +1382,44 @@ async function createExpertBooking(db, params) {
     related_entity: bookingRef.id,
     dedupe_key: `mentor_booking_${bookingRef.id}`,
   });
+
+  // Best-effort live push notification when user has a token and cap allows.
+  try {
+    const userSnap = await db.collection(USERS_COL).doc(uid).get();
+    if (userSnap.exists) {
+      const userData = userSnap.data() || {};
+      const decision = evaluateDelivery(userData, "mentor_booking", now);
+      const token =
+        userData.fcm_token || userData.fcmToken || userData.device_token || "";
+      if (decision.allow && token) {
+        const claimed = await claimDailySlot(userSnap.ref, userData, decision);
+        if (claimed) {
+          const copy = {
+            title: "Session request received",
+            body: `Your booking request with ${resolvedName} is saved.`,
+          };
+          const sendRes = await sendNotification(
+              token,
+              copy.title,
+              copy.body,
+              {
+                type: "mentor_booking",
+                bookingId: bookingRef.id,
+              },
+          );
+          if (!sendRes || sendRes.success !== true) {
+            await releaseDailySlot(userSnap.ref, decision);
+          }
+        }
+      }
+    }
+  } catch (err) {
+    logger.warn("Expert booking push failed", {
+      uid,
+      bookingId: bookingRef.id,
+      error: String(err),
+    });
+  }
 
   const {booking_id: createdId, ...rest} = payload;
   void createdId;

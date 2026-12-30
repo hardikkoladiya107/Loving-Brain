@@ -273,42 +273,38 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     ),
                   ),
                 ),
-                    16.spaceW,
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          item.title.appText(
-                            fontSize: 14,
-                            color: greyColor9,
-                            fontWeight: FontWeight.w500,
-                            textAlign: TextAlign.start,
-                          ),
-                          4.spaceH,
-                          item.subtitle.appText(
-                            fontSize: 12,
-                            color: greyColor4,
-                            textAlign: TextAlign.start,
-                          ),
-                        ],
+                16.spaceW,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      item.title.appText(
+                        fontSize: 14,
+                        color: greyColor9,
+                        fontWeight: FontWeight.w500,
+                        textAlign: TextAlign.start,
                       ),
-                    ),
-                    IconButton(
-                      tooltip: AppLocale.tr(
-                        context,
-                        LocaleKeys.delete,
-                        'Delete',
+                      4.spaceH,
+                      item.subtitle.appText(
+                        fontSize: 12,
+                        color: greyColor4,
+                        textAlign: TextAlign.start,
                       ),
-                      onPressed: () => context
-                          .read<BrainySavedGuidanceCubit>()
-                          .removeSavedGuidance(item),
-                      icon: Icon(
-                        Icons.bookmark_remove_outlined,
-                        color: greyColor6,
-                        size: 20.sp,
-                      ),
-                    ),
-                    Icon(Icons.chevron_right, color: greyColor4, size: 20.sp),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: AppLocale.tr(context, LocaleKeys.delete, 'Delete'),
+                  onPressed: () => context
+                      .read<BrainySavedGuidanceCubit>()
+                      .removeSavedGuidance(item),
+                  icon: Icon(
+                    Icons.bookmark_remove_outlined,
+                    color: greyColor6,
+                    size: 20.sp,
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: greyColor4, size: 20.sp),
               ],
             ),
           ),
@@ -338,11 +334,16 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                   Row(
                     children: [
                       Expanded(
-                        child: AppLocale.tr(
-                          context,
-                          LocaleKeys.savedAnswerLabel,
-                          'Saved answer',
-                        ).appText(fontSize: 20, fraunces: true, color: darkBlue),
+                        child:
+                            AppLocale.tr(
+                              context,
+                              LocaleKeys.savedAnswerLabel,
+                              'Saved answer',
+                            ).appText(
+                              fontSize: 20,
+                              fraunces: true,
+                              color: darkBlue,
+                            ),
                       ),
                       TextButton.icon(
                         onPressed: () {

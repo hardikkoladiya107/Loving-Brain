@@ -144,7 +144,17 @@ class PermissionsCubit extends Cubit<PermissionsState> {
           snap.data()!,
         );
         final Map<String, dynamic> pMap = p.toMap();
-        await preferences.saveCaregiverPermissions(pMap);
+        final String currentUid = preferences.getUserModel()?.uid?.trim() ?? '';
+        final String currentEmail =
+            preferences.getUserModel()?.email?.trim().toLowerCase() ?? '';
+        final bool isSelfTarget =
+            (caregiverId != null &&
+                caregiverId.isNotEmpty &&
+                caregiverId == currentUid) ||
+            (email.isNotEmpty && email.toLowerCase() == currentEmail);
+        if (isSelfTarget) {
+          await preferences.saveCaregiverPermissions(pMap);
+        }
         if (email.isNotEmpty) {
           await preferences.putString(
             'caregiver_permissions_${childId}_$email',
@@ -284,7 +294,17 @@ class PermissionsCubit extends Cubit<PermissionsState> {
 
     final String childId = child?.reference?.id ?? '';
     final Map<String, dynamic> pMap = permissionsModel.toMap();
-    await preferences.saveCaregiverPermissions(pMap);
+    final String currentUid = preferences.getUserModel()?.uid?.trim() ?? '';
+    final String currentEmail =
+        preferences.getUserModel()?.email?.trim().toLowerCase() ?? '';
+    final bool isSelfTarget =
+        (_caregiverId != null &&
+            _caregiverId!.isNotEmpty &&
+            _caregiverId == currentUid) ||
+        (email.isNotEmpty && email.toLowerCase() == currentEmail);
+    if (isSelfTarget) {
+      await preferences.saveCaregiverPermissions(pMap);
+    }
     if (email.isNotEmpty) {
       await preferences.putString(
         'caregiver_permissions_$email',

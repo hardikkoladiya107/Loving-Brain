@@ -115,10 +115,22 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
             namedArgs: <String, String>{'name': selfName},
           );
 
-    if ((user?.partnerUserId?.trim().isNotEmpty ?? false)) {
+    final String selfUid = user?.uid?.trim() ?? '';
+    final List<String> linkedCandidates =
+        <String>[
+              ...(child?.parentReferenceIds ?? const <String>[]),
+              ...(user?.linkedUserIds ?? const <String>[]),
+              if (user?.partnerUserId?.trim().isNotEmpty == true)
+                user!.partnerUserId!.trim(),
+            ]
+            .where((String id) => id.trim().isNotEmpty && id.trim() != selfUid)
+            .toSet()
+            .toList();
+
+    if (linkedCandidates.isNotEmpty) {
       try {
         final UserModel? partner = await UserRepo.instance.getUserById(
-          uid: user!.partnerUserId!.trim(),
+          uid: linkedCandidates.first,
         );
         final String pName = partner?.parentName?.trim() ?? '';
         final String rel = partner?.relationshipToChild?.trim() ?? '';
@@ -307,10 +319,12 @@ class FamilyHomeCubit extends Cubit<FamilyHomeState> {
     );
 
     if (state.childId.isNotEmpty) {
-      await TodayLogRepo.instance.addSharedFamilyNote(
-        childId: cid,
-        noteText: clean,
-      );
+      final ApiResultStatus<String> res = await TodayLogRepo.instance
+          .addSharedFamilyNote(childId: cid, noteText: clean);
+      if (res is Error<String>) {
+        changeProps(noteSaveStatus: res);
+        return false;
+      }
     }
 
     final List<QuickNoteModel> nextNotes = <QuickNoteModel>[

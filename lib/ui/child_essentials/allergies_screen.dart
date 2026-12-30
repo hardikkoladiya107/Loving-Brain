@@ -24,6 +24,14 @@ class AllergiesScreen extends StatefulWidget {
 }
 
 class _AllergiesScreenState extends State<AllergiesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ChildEssentialsCubit>().init();
+    });
+  }
+
   Future<void> _showAddAllergyDialog(BuildContext context) async {
     String? localError;
 

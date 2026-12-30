@@ -151,8 +151,11 @@ class _SleepNoDataScreenState extends State<SleepNoDataScreen> {
                           LocaleKeys.addASleepUpdateBtn,
                           'Add a sleep update',
                         ),
-                        onTap: () {
-                          showAddSleepUpdateSheet(context);
+                        onTap: () async {
+                          await showAddSleepUpdateSheet(context);
+                          if (context.mounted) {
+                            context.read<SleepNoDataCubit>().init();
+                          }
                         },
                       ),
                     ],

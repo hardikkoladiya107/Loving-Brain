@@ -446,7 +446,7 @@ service cloud.firestore {
     }
 
     match /care_passes/{familyId} {
-      allow read: if isAdmin() || isSelf(familyId);
+      allow read: if isAdmin() || isSelf(familyId) || isLinkedUserDoc(familyId);
       allow write: if isAdmin();
     }
 
@@ -454,12 +454,20 @@ service cloud.firestore {
       allow read: if isAdmin() ||
         (isSignedIn() &&
          resource != null &&
-         fieldEq(resource.data, 'family_id', request.auth.uid));
+         (fieldEq(resource.data, 'family_id', request.auth.uid) ||
+          (resource.data.family_id is string &&
+           isLinkedUserDoc(resource.data.family_id))));
       allow write: if isAdmin();
     }
 
     match /program_progress/{docId} {
-      allow read, update, delete: if isAdmin() ||
+      allow read: if isAdmin() ||
+        (isSignedIn() &&
+         resource != null &&
+         (fieldEq(resource.data, 'family_id', request.auth.uid) ||
+          (resource.data.family_id is string &&
+           isLinkedUserDoc(resource.data.family_id))));
+      allow update, delete: if isAdmin() ||
         (isSignedIn() && resource != null && fieldEq(resource.data, 'family_id', request.auth.uid));
       allow create: if isAdmin() ||
         (isSignedIn() && fieldEq(request.resource.data, 'family_id', request.auth.uid));
@@ -489,7 +497,16 @@ service cloud.firestore {
 
     match /child_care_events/{eventId} {
       allow read: if isAdmin() ||
-        (isSignedIn() && resource != null && isFamilyOrChildLinked(resource.data));
+        (isSignedIn() &&
+         resource != null &&
+         isFamilyOrChildLinked(resource.data) &&
+         (!('child_id' in resource.data) ||
+          !(resource.data.child_id is string) ||
+          resource.data.child_id.size() == 0 ||
+          (resource.data.get('care_event_type', 'vaccination') == 'vaccination' &&
+           canViewVaccination(resource.data.child_id)) ||
+          (resource.data.get('care_event_type', 'vaccination') != 'vaccination' &&
+           canViewPlans(resource.data.child_id))));
       allow create, update, delete: if isAdmin();
     }
 
@@ -513,14 +530,29 @@ service cloud.firestore {
 
     match /optional_child_vaccines/{docId} {
       allow read, delete: if isAdmin() ||
-        (isSignedIn() && resource != null && isFamilyOrChildLinked(resource.data));
+        (isSignedIn() &&
+         resource != null &&
+         isFamilyOrChildLinked(resource.data) &&
+         (!('child_id' in resource.data) ||
+          !(resource.data.child_id is string) ||
+          resource.data.child_id.size() == 0 ||
+          canViewVaccination(resource.data.child_id)));
       allow create: if isAdmin() ||
-        (isSignedIn() && isFamilyOrChildLinked(request.resource.data));
+        (isSignedIn() &&
+         isFamilyOrChildLinked(request.resource.data) &&
+         (!('child_id' in request.resource.data) ||
+          !(request.resource.data.child_id is string) ||
+          request.resource.data.child_id.size() == 0 ||
+          canViewVaccination(request.resource.data.child_id)));
       allow update: if isAdmin() ||
         (isSignedIn() &&
          resource != null &&
          isFamilyOrChildLinked(resource.data) &&
-         isFamilyOrChildLinked(request.resource.data));
+         isFamilyOrChildLinked(request.resource.data) &&
+         (!('child_id' in request.resource.data) ||
+          !(request.resource.data.child_id is string) ||
+          request.resource.data.child_id.size() == 0 ||
+          canViewVaccination(request.resource.data.child_id)));
     }
 
     match /notification_events/{eventId} {

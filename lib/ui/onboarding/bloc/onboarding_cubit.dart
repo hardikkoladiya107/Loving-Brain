@@ -639,17 +639,53 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       final String computedChildAge = AgeUtils.ageLabelFromMonths(ageInMonths);
       final LocationDataModel? resolvedLoc =
           _locationData ?? LocationDataModel.tryParse(state.location);
-      final ChildModel childModel = _buildChildModel(
+      ChildModel childModel = _buildChildModel(
         user: user,
         computedChildAge: computedChildAge,
         resolvedLoc: resolvedLoc,
       );
 
+      String? uploadedPhotoUrl;
+      if (state.childPhotoPath.trim().isNotEmpty) {
+        final File photoFile = File(state.childPhotoPath.trim());
+        if (photoFile.existsSync()) {
+          final ApiResultStatus uploadRes = await ChildRepo.instance
+              .uploadFileToFirebaseStorage(
+                file: photoFile,
+                referenceId: user.uid,
+              );
+          if (uploadRes is Data && uploadRes.data != null) {
+            final String candidate = uploadRes.data.toString().trim();
+            if (candidate.isNotEmpty) {
+              uploadedPhotoUrl = candidate;
+            }
+          }
+        }
+      }
+      if (uploadedPhotoUrl != null) {
+        childModel = childModel.copyWith(documents: <String>[uploadedPhotoUrl]);
+      }
+      final Map<String, dynamic> childRequest = childModel.toJson();
+      if (uploadedPhotoUrl != null) {
+        childRequest['photo_url'] = uploadedPhotoUrl;
+      }
+
       final ApiResultStatus<UserModel> result = await AuthRepo.instance
-          .addChild(request: childModel.toJson());
+          .addChild(request: childRequest);
       if (result is Error<UserModel>) {
         changeProps(completeStatus: result);
         return;
+      }
+
+      if (result is Data<UserModel>) {
+        final String newChildId = result.data.defaultChild?.id ?? '';
+        unawaited(
+          CarePartnerRepo.instance.loadSnapshot(
+            childId: newChildId.isNotEmpty ? newChildId : null,
+            syncCareSchedule: true,
+            forceSyncSchedule: true,
+          ),
+        );
       }
 
       if (isClosed) {

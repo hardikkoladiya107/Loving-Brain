@@ -83,6 +83,7 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
       childId,
       description,
       expectedFireAtSeconds,
+      timestamp,
     } = body;
 
     if (!type) {
@@ -147,6 +148,27 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
         return res.status(200).send("OK");
       }
 
+      if (timestamp != null) {
+        const expectedSec = Number(timestamp);
+        const childData = childDoc.data() || {};
+        const routines = Array.isArray(childData.routines) ?
+          childData.routines :
+          [];
+        const stillScheduled = routines.some((routine) => {
+          const stamp = routine && routine.time_stamp;
+          if (!stamp || typeof stamp.toDate !== "function") return false;
+          const sec = Math.floor(stamp.toDate().getTime() / 1000);
+          return Math.abs(sec - expectedSec) <= 2;
+        });
+        if (!stillScheduled) {
+          logger.info("Skipping cancelled or rescheduled routine", {
+            childId,
+            expectedSec,
+          });
+          return res.status(200).send("OK");
+        }
+      }
+
       const childRef = db.collection("children").doc(childId);
       const usersSnapshot = await db
           .collection("users")
@@ -160,8 +182,10 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
       );
 
       if (deliveries.length > 0) {
-        await sendMulticastByLocale(deliveries, (locale) =>
-          getRoutineNotificationCopy(description, locale),
+        await sendMulticastByLocale(
+            deliveries,
+            (locale) => getRoutineNotificationCopy(description, locale),
+            {type: "routine", childId: String(childId)},
         );
       }
     } else if (type === "shared_event") {
@@ -202,8 +226,10 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
       );
       if (deliveries.length > 0) {
         const eventTitle = eventData.title || "";
-        await sendMulticastByLocale(deliveries, (locale) =>
-          getSharedEventNotificationCopy(eventTitle, locale),
+        await sendMulticastByLocale(
+            deliveries,
+            (locale) => getSharedEventNotificationCopy(eventTitle, locale),
+            {type: "shared_event", docId: String(docId)},
         );
       }
     }
@@ -216,12 +242,14 @@ exports.sendScheduledNotification = onRequest(async (req, res) => {
 });
 
 /**
- * Groups recipient tokens by locale and sends batched localized multicast push notifications.
+ * Groups recipient tokens by locale and sends batched localized multicast push
+ * notifications.
  * @param {Array<object>} deliveries
  * @param {Function} copyForLocale
+ * @param {object} [data]
  * @return {Promise<void>}
  */
-async function sendMulticastByLocale(deliveries, copyForLocale) {
+async function sendMulticastByLocale(deliveries, copyForLocale, data = {}) {
   const byLocale = new Map();
   for (const item of deliveries) {
     const loc = item.locale || "en";
@@ -230,7 +258,7 @@ async function sendMulticastByLocale(deliveries, copyForLocale) {
   }
   for (const [locale, items] of byLocale.entries()) {
     const {title, body} = copyForLocale(locale);
-    await sendMulticastBatched(items, title, body);
+    await sendMulticastBatched(items, title, body, data);
   }
 }
 
@@ -240,12 +268,13 @@ async function sendMulticastByLocale(deliveries, copyForLocale) {
  * @param {Array<{token: string, ref: object, decision: object}>} deliveries
  * @param {string} title - Notification title.
  * @param {string} body - Notification body.
+ * @param {object} [data] - Optional FCM data payload.
  */
-async function sendMulticastBatched(deliveries, title, body) {
+async function sendMulticastBatched(deliveries, title, body, data = {}) {
   for (let i = 0; i < deliveries.length; i += FCM_MULTICAST_LIMIT) {
     const chunk = deliveries.slice(i, i + FCM_MULTICAST_LIMIT);
     const tokens = chunk.map((item) => item.token);
-    const result = await sendMulticastNotification(tokens, title, body);
+    const result = await sendMulticastNotification(tokens, title, body, data);
     await releaseFailedDeliveries(chunk, result);
   }
 }
@@ -299,10 +328,17 @@ exports.sendNotificationToAll = onRequest(async (req, res) => {
     }
 
     if (hasCustomCopy) {
-      await sendMulticastBatched(deliveries, customTitle, customBody);
+      await sendMulticastBatched(
+          deliveries,
+          customTitle,
+          customBody,
+          {type: "announcement"},
+      );
     } else {
-      await sendMulticastByLocale(deliveries, (locale) =>
-        getPushCopy("announcement", locale),
+      await sendMulticastByLocale(
+          deliveries,
+          (locale) => getPushCopy("announcement", locale),
+          {type: "announcement"},
       );
     }
     logger.info(`Broadcast notification sent to ${deliveries.length} users.`);

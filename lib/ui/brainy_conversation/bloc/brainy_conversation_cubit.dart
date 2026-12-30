@@ -758,13 +758,13 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     _chatsSubscription = query.snapshots().listen(
       (QuerySnapshot<Map<String, dynamic>> snapshot) {
         if (isClosed || generation != _chatLoadGeneration) return;
-        final List<QueryDocumentSnapshot<Map<String, dynamic>>> fresh =
-            <QueryDocumentSnapshot<Map<String, dynamic>>>[];
-        final List<QueryDocumentSnapshot<Map<String, dynamic>>> modified =
-            <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+        final List<DocumentSnapshot<Map<String, dynamic>>> fresh =
+            <DocumentSnapshot<Map<String, dynamic>>>[];
+        final List<DocumentSnapshot<Map<String, dynamic>>> modified =
+            <DocumentSnapshot<Map<String, dynamic>>>[];
         for (final DocumentChange<Map<String, dynamic>> change
             in snapshot.docChanges) {
-          final QueryDocumentSnapshot<Map<String, dynamic>> doc = change.doc;
+          final DocumentSnapshot<Map<String, dynamic>> doc = change.doc;
           if (!_knownChatDocIds.contains(doc.id)) {
             _knownChatDocIds.add(doc.id);
             fresh.add(doc);
@@ -840,11 +840,14 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
   }
 
   List<BrainyMessage> _mapDocsChronological(
-    Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+    Iterable<DocumentSnapshot<Map<String, dynamic>>> docs,
   ) {
     final List<BrainyMessage> mapped = <BrainyMessage>[];
-    for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in docs) {
-      mapped.addAll(_mapDocToBrainyMessages(doc.id, doc.data()));
+    for (final DocumentSnapshot<Map<String, dynamic>> doc in docs) {
+      final Map<String, dynamic>? data = doc.data();
+      if (data != null) {
+        mapped.addAll(_mapDocToBrainyMessages(doc.id, data));
+      }
     }
     return mapped;
   }
@@ -1520,7 +1523,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
             surface: 'brainy_ai_voice',
           ),
         );
-        final BrainyMessage safetyMsg = _buildSafetyMessage(isAcute: voiceAcute);
+        final BrainyMessage safetyMsg = _buildSafetyMessage(
+          isAcute: voiceAcute,
+        );
         changeProps(
           messages: <BrainyMessage>[...baseMessages, safetyMsg],
           isTyping: false,
@@ -2106,7 +2111,8 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
   }
 
   BrainyMessage _buildSafetyMessage({required bool isAcute}) {
-    final String emergencyNumber = EmergencyDetector.getEmergencyDisplayNumber();
+    final String emergencyNumber =
+        EmergencyDetector.getEmergencyDisplayNumber();
     if (isAcute) {
       return BrainyMessage(
         id: 'safety_${DateTime.now().millisecondsSinceEpoch}',
@@ -2129,10 +2135,7 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     return BrainyMessage(
       id: 'clinical_${DateTime.now().millisecondsSinceEpoch}',
       type: MessageType.clinicalConcern,
-      chipTitle: AppLocale.trStatic(
-        LocaleKeys.chipHealthCheck,
-        'Health check',
-      ),
+      chipTitle: AppLocale.trStatic(LocaleKeys.chipHealthCheck, 'Health check'),
       headline: AppLocale.trStatic(
         LocaleKeys.pleaseSpeakHealthProHeadline,
         'Please speak with a health professional',

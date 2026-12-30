@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -184,9 +186,11 @@ class _BaseScreenState extends State<BaseScreen> {
             title: AppLocale.tr(context, LocaleKeys.navToday, 'Today'),
             onTap: () {
               context.read<BaseCubit>().changeProps(bottomNavigationIndex: 0);
-              context.read<TodayCubit>().refreshCarePartnerSnapshot(
-                syncCareSchedule: false,
-              );
+              final TodayCubit todayCubit = context.read<TodayCubit>();
+              todayCubit.refreshCarePartnerSnapshot(syncCareSchedule: false);
+              if (!todayCubit.state.isLoading) {
+                unawaited(todayCubit.recalculateForecast());
+              }
             },
           ),
           _animatedNavItem(

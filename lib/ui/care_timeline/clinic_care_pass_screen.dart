@@ -10,6 +10,7 @@ import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
@@ -182,6 +183,14 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
             visitWithSuggestion?.suggestedNextVisitAt ??
             primaryEvent?.clinicConfirmedFollowupAt;
 
+        final bool canViewPlansOrVax =
+            cubit.canViewPlans || cubit.canViewVaccination;
+        final bool canViewVisitSummary =
+            TodayLogRepo.instance.canCurrentCaregiverViewSleep() ||
+            TodayLogRepo.instance.canCurrentCaregiverViewFeeding() ||
+            TodayLogRepo.instance.canCurrentCaregiverViewHealth() ||
+            TodayLogRepo.instance.canCurrentCaregiverViewBehaviour();
+
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),
           body: SafeArea(
@@ -200,54 +209,80 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                     childName: state.childName,
                     onChildChanged: cubit.init,
                   ),
-                  14.spaceH,
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.yourNextStepLabel,
-                    'Your next step',
-                  ).appText(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: greyColor6,
-                    textAlign: TextAlign.start,
-                  ),
-                  10.spaceH,
-                  _buildNextStepCard(
-                    context: context,
-                    cubit: cubit,
-                    confirmedAppointment: confirmedAppointment,
-                    bookedVisit: bookedVisit,
-                    suggestedDate: suggestedDate,
-                    visitWithSuggestion: visitWithSuggestion,
-                  ),
-                  20.spaceH,
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.beforeYourVisitLabel,
-                    'Before your visit',
-                  ).appText(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: greyColor6,
-                    textAlign: TextAlign.start,
-                  ),
-                  10.spaceH,
-                  _NavActionTile(
-                    icon: Icons.description_outlined,
-                    iconBg: const Color(0xFFF3F1FC),
-                    iconColor: secondaryColor,
-                    title: AppLocale.tr(
-                      context,
-                      LocaleKeys.visitSummaryTitle,
-                      'Visit summary',
+                  if (!canViewPlansOrVax) ...<Widget>[
+                    16.spaceH,
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.all(18.w),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20.r),
+                        border: Border.all(color: const Color(0xFFF0E9E2)),
+                      ),
+                      child:
+                          AppLocale.tr(
+                            context,
+                            LocaleKeys.caregiverNoPermissionPostSession,
+                            'Caregiver does not have permission to view this care plan.',
+                          ).appText(
+                            fontSize: 14,
+                            color: greyColor6,
+                            height: 1.4,
+                            textAlign: TextAlign.start,
+                          ),
                     ),
-                    subtitle: AppLocale.tr(
+                  ] else ...<Widget>[
+                    14.spaceH,
+                    AppLocale.tr(
                       context,
-                      LocaleKeys.visitSummarySubtitle,
-                      'Review notes for your doctor.',
+                      LocaleKeys.yourNextStepLabel,
+                      'Your next step',
+                    ).appText(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: greyColor6,
+                      textAlign: TextAlign.start,
                     ),
-                    onTap: () => context.push(RoutePaths.preOpdBrief),
-                  ),
+                    10.spaceH,
+                    _buildNextStepCard(
+                      context: context,
+                      cubit: cubit,
+                      confirmedAppointment: confirmedAppointment,
+                      bookedVisit: bookedVisit,
+                      suggestedDate: suggestedDate,
+                      visitWithSuggestion: visitWithSuggestion,
+                    ),
+                  ],
+                  if (canViewVisitSummary) ...<Widget>[
+                    20.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.beforeYourVisitLabel,
+                      'Before your visit',
+                    ).appText(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: greyColor6,
+                      textAlign: TextAlign.start,
+                    ),
+                    10.spaceH,
+                    _NavActionTile(
+                      icon: Icons.description_outlined,
+                      iconBg: const Color(0xFFF3F1FC),
+                      iconColor: secondaryColor,
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.visitSummaryTitle,
+                        'Visit summary',
+                      ),
+                      subtitle: AppLocale.tr(
+                        context,
+                        LocaleKeys.visitSummarySubtitle,
+                        'Review notes for your doctor.',
+                      ),
+                      onTap: () => context.push(RoutePaths.preOpdBrief),
+                    ),
+                  ],
                   20.spaceH,
                   AppLocale.tr(
                     context,
@@ -260,24 +295,32 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                     textAlign: TextAlign.start,
                   ),
                   10.spaceH,
-                  if (clinic != null) _buildClinicCard(context, clinic, pass),
-                  12.spaceH,
-                  _NavActionTile(
-                    icon: Icons.calendar_today_outlined,
-                    iconBg: const Color(0xFFFFF4DC),
-                    iconColor: const Color(0xFFB87000),
-                    title: AppLocale.tr(
-                      context,
-                      LocaleKeys.pastVisitsTitle,
-                      'Past visits',
+                  if (clinic != null)
+                    _buildClinicCard(context, clinic, pass)
+                  else if (pass?.passType == CarePassType.personalPass &&
+                      pass!.hasFullProgramAccess())
+                    _buildPersonalPassCard(context, pass)
+                  else
+                    _buildEmptyClinicCard(context),
+                  if (canViewPlansOrVax) ...<Widget>[
+                    12.spaceH,
+                    _NavActionTile(
+                      icon: Icons.calendar_today_outlined,
+                      iconBg: const Color(0xFFFFF4DC),
+                      iconColor: const Color(0xFFB87000),
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.pastVisitsTitle,
+                        'Past visits',
+                      ),
+                      subtitle: AppLocale.tr(
+                        context,
+                        LocaleKeys.pastVisitsSubtitle,
+                        'See past visits and advice.',
+                      ),
+                      onTap: () => context.push(RoutePaths.pastVisits),
                     ),
-                    subtitle: AppLocale.tr(
-                      context,
-                      LocaleKeys.pastVisitsSubtitle,
-                      'See past visits and advice.',
-                    ),
-                    onTap: () => context.push(RoutePaths.pastVisits),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -543,6 +586,147 @@ class _ClinicCarePassScreenState extends State<ClinicCarePassScreen> {
                     color: const Color(0xFFD96443),
                   ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPersonalPassCard(BuildContext context, CarePassModel pass) {
+    final String formattedValidDate = pass.expiresAt != null
+        ? AppLocale.formatDate(pass.expiresAt!, 'd MMM yyyy', context: context)
+        : '';
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F1FC),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(
+                  Icons.verified_user_outlined,
+                  color: secondaryColor,
+                  size: 20.sp,
+                ),
+              ),
+              12.spaceW,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.personalPassBtn,
+                      'Personal Pass',
+                    ).appText(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                    ),
+                    if (formattedValidDate.isNotEmpty)
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.carePassValidUntil,
+                        'Valid until $formattedValidDate',
+                        namedArgs: <String, String>{'date': formattedValidDate},
+                      ).appText(
+                        fontSize: 12.5,
+                        color: greyColor6,
+                        textAlign: TextAlign.start,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          10.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.personalPassActiveDesc,
+            'Your Personal Care Pass is active with full Foundations & Growth programs.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor6,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
+          10.spaceH,
+          TextButton(
+            onPressed: () => context.push(RoutePaths.carePassEntry),
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            child:
+                AppLocale.tr(
+                  context,
+                  LocaleKeys.connectClinicCtaTitle,
+                  'Connect a clinic',
+                ).appText(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: secondaryColor,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyClinicCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22.r),
+        border: Border.all(color: const Color(0xFFF0E9E2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          AppLocale.tr(
+            context,
+            LocaleKeys.linkPediatricianOrClinicTitle,
+            'Link your pediatrician or clinic',
+          ).appText(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: darkBlue,
+            textAlign: TextAlign.start,
+          ),
+          6.spaceH,
+          AppLocale.tr(
+            context,
+            LocaleKeys.connectClinicCtaSubtitle,
+            'Have a clinic partner code? Enter or scan it anytime without losing existing history.',
+          ).appText(
+            fontSize: 13,
+            color: greyColor6,
+            height: 1.4,
+            textAlign: TextAlign.start,
+          ),
+          12.spaceH,
+          AppButton(
+            padding: EdgeInsets.zero,
+            height: 44.h,
+            title: AppLocale.tr(
+              context,
+              LocaleKeys.connectClinicCtaTitle,
+              'Connect a clinic',
+            ),
+            onTap: () => context.push(RoutePaths.carePassEntry),
           ),
         ],
       ),

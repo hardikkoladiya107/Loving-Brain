@@ -6,8 +6,10 @@ import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/milestone_model.dart';
+import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/child_repo.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
 class MilestoneRepo {
@@ -60,10 +62,27 @@ class MilestoneRepo {
             'updated_by': actorUid,
           });
       return ApiResultStatus.data(data: docRef.id);
-    } on FirebaseException catch (e) {
-      return ApiResultStatus.error(
-        error: Exception(e.message ?? LocaleKeys.somethingWentWrong.tr()),
+    } on FirebaseException catch (_) {
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId:
+              'milestone_${childId}_${milestoneKey}_${DateTime.now().millisecondsSinceEpoch}',
+          updateType: 'milestone',
+          childId: childId,
+          payload: <String, dynamic>{
+            'child_id': childId,
+            'milestone_key': milestoneKey,
+            'title': title,
+            'what_this_means': whatThisMeans,
+            'story_text': storyText,
+            'chapter': chapter,
+            'age_in_months': ageInMonths,
+            'logged_by': actorUid,
+            'timestamp': DateTime.now().toIso8601String(),
+          },
+        ),
       );
+      return const ApiResultStatus.data(data: 'offline_queued');
     } catch (e) {
       return ApiResultStatus.error(
         error: Exception(LocaleKeys.somethingWentWrong.tr()),
@@ -187,6 +206,19 @@ class MilestoneRepo {
           .collection('milestone_observations')
           .get();
       if (snap.docs.isEmpty) {
+        if (local.isNotEmpty) {
+          for (final MilestoneObservationModel item in local.values) {
+            if (item.milestoneKey.isEmpty) continue;
+            try {
+              await ChildRepo.instance.childrenCollection
+                  .doc(childId)
+                  .collection('milestone_observations')
+                  .doc(item.milestoneKey)
+                  .set(item.toMap(), SetOptions(merge: true))
+                  .timeout(const Duration(seconds: 4));
+            } catch (_) {}
+          }
+        }
         return local;
       }
       final Map<String, MilestoneObservationModel> merged =
@@ -258,7 +290,21 @@ class MilestoneRepo {
           .set(enriched.toMap(), SetOptions(merge: true))
           .timeout(const Duration(seconds: 4));
     } catch (_) {
-      // Local cache already persisted so the parent never loses their observation.
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId:
+              'milestone_obs_${cleanChildId}_${enriched.milestoneKey}',
+          updateType: 'milestone_observation',
+          childId: cleanChildId,
+          payload: <String, dynamic>{
+            'milestoneKey': enriched.milestoneKey,
+            'status': enriched.status.name,
+            'updatedByName': enriched.updatedByName,
+            'updatedAt': (enriched.updatedAt ?? DateTime.now())
+                .toIso8601String(),
+          },
+        ),
+      );
     }
     return ApiResultStatus<MilestoneObservationModel>.data(data: enriched);
   }

@@ -119,4 +119,34 @@ async function scheduleTask(
   }
 }
 
-module.exports = {scheduleTask, getSchedulingConfig};
+/**
+ * Deletes an already scheduled Cloud Task by its task id.
+ * Ignores NOT_FOUND errors when the task has already executed or been removed.
+ * @param {string} projectId - GCP Project ID.
+ * @param {string} location - GCP Region.
+ * @param {string} queueName - Cloud Tasks queue name.
+ * @param {string} taskId - Deterministic task identifier.
+ * @return {Promise<boolean>}
+ */
+async function deleteTask(projectId, location, queueName, taskId) {
+  const safeId = sanitizeTaskId(taskId);
+  if (!safeId) return false;
+  const tasksClient = getTasksClient();
+  const parent = tasksClient.queuePath(projectId, location, queueName);
+  const name = `${parent}/tasks/${safeId}`;
+  try {
+    await tasksClient.deleteTask({name});
+    logger.info(`Deleted scheduled task ${name}`);
+    return true;
+  } catch (error) {
+    const msg = error.message || "";
+    const isNotFound = error.code === 5 || /NOT_FOUND|not found/i.test(msg);
+    if (isNotFound) {
+      return false;
+    }
+    logger.warn("Error deleting task:", {name, error: String(error)});
+    return false;
+  }
+}
+
+module.exports = {scheduleTask, deleteTask, getSchedulingConfig};

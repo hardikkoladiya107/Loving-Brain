@@ -10,6 +10,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/other/v2_notification_scheduler.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -58,6 +59,8 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
   late DateTime _fellAsleepAt;
   late bool _isStillSleeping;
   late DateTime _wokeUpAt;
+  bool _isNightWaking = false;
+  int _sleepQualityIndex = -1;
   bool _isSaving = false;
   String _errorText = '';
 
@@ -70,6 +73,8 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       _fellAsleepAt = existing.bedTime;
       _isStillSleeping = existing.isStillSleeping;
       _wokeUpAt = existing.isStillSleeping ? DateTime.now() : existing.wakeTime;
+      _isNightWaking = existing.isNightWaking;
+      _sleepQualityIndex = existing.sleepQualityIndex;
     } else {
       final DateTime now = DateTime.now();
       _isNap = widget.defaultIsNap;
@@ -268,8 +273,8 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       isStillSleeping: _isStillSleeping,
       isExplicitNap: _isNap,
       notes: widget.existingLog?.notes,
-      isNightWaking: widget.existingLog?.isNightWaking ?? false,
-      sleepQualityIndex: widget.existingLog?.sleepQualityIndex ?? -1,
+      isNightWaking: _isNightWaking,
+      sleepQualityIndex: _sleepQualityIndex,
       durationMinutes: durationMinutes,
       userId: preferences.getUserModel()?.uid,
       caregiverName: TodayLogRepo.instance.resolveCaregiverLabel(),
@@ -315,6 +320,12 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       return;
     }
 
+    await V2NotificationScheduler.cancelSleepWindow(childId);
+    await V2NotificationScheduler.cancelGentleCheckIn(childId);
+    if (!mounted) {
+      return;
+    }
+
     showSnackBar(
       message: queuedOffline
           ? AppLocale.tr(
@@ -327,6 +338,42 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
               LocaleKeys.sleepUpdateSaved,
               'Sleep update saved',
             ),
+      type: SnackBarType.SUCCESS,
+    );
+    Navigator.of(context).pop(true);
+  }
+
+  Future<void> _deleteExistingSleep() async {
+    final String? logId = widget.existingLog?.id;
+    final String childId =
+        widget.existingLog?.childId ??
+        TodayLogRepo.instance.resolveActiveChildId() ??
+        '';
+    if (logId == null || logId.isEmpty || childId.isEmpty || _isSaving) {
+      return;
+    }
+    setState(() {
+      _isSaving = true;
+      _errorText = '';
+    });
+    final ApiResultStatus<bool> result = await TodayLogRepo.instance
+        .deleteSleepLog(childId: childId, logId: logId);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _isSaving = false);
+    if (result is Error<bool>) {
+      setState(() {
+        _errorText = result.error.toString().replaceAll('Exception: ', '');
+      });
+      return;
+    }
+    showSnackBar(
+      message: AppLocale.tr(
+        context,
+        LocaleKeys.entryDeletedToast,
+        'Entry deleted',
+      ),
       type: SnackBarType.SUCCESS,
     );
     Navigator.of(context).pop(true);
@@ -378,6 +425,21 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
                           textAlign: TextAlign.start,
                         ),
                   ),
+                  if (widget.existingLog?.id != null &&
+                      widget.existingLog!.id!.isNotEmpty)
+                    IconButton(
+                      tooltip: AppLocale.tr(
+                        context,
+                        LocaleKeys.delete,
+                        'Delete',
+                      ),
+                      onPressed: _isSaving ? null : _deleteExistingSleep,
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        color: primaryColor,
+                        size: 22.sp,
+                      ),
+                    ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(false),
                     icon: Icon(
@@ -473,6 +535,99 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
                   onTap: () => _pickDateTime(isStart: false),
                 ),
               ],
+              14.spaceH,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14.r),
+                      onTap: () =>
+                          setState(() => _isNightWaking = !_isNightWaking),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 10.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _isNightWaking
+                              ? const Color(0xFFE6E2FA)
+                              : const Color(0xFFFAF8F6),
+                          borderRadius: BorderRadius.circular(14.r),
+                          border: Border.all(
+                            color: _isNightWaking
+                                ? secondaryColor
+                                : const Color(0xFFE6DFD8),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Icon(
+                              Icons.nights_stay_outlined,
+                              size: 16.sp,
+                              color: _isNightWaking
+                                  ? secondaryColor
+                                  : greyColor6,
+                            ),
+                            6.spaceW,
+                            Flexible(
+                              child:
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.nightWakingLabel,
+                                    'Night waking',
+                                  ).appText(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: _isNightWaking
+                                        ? secondaryColor
+                                        : greyColor6,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              12.spaceH,
+              AppLocale.tr(
+                context,
+                LocaleKeys.sleepQualityUpper,
+                'SLEEP QUALITY',
+              ).appText(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                color: secondaryColor,
+                letterSpacing: 1.0,
+                textAlign: TextAlign.start,
+              ),
+              8.spaceH,
+              Row(
+                children: List<Widget>.generate(5, (int index) {
+                  final bool selected =
+                      _sleepQualityIndex >= 0 && index <= _sleepQualityIndex;
+                  return GestureDetector(
+                    onTap: () => setState(() {
+                      _sleepQualityIndex = _sleepQualityIndex == index
+                          ? -1
+                          : index;
+                    }),
+                    child: Container(
+                      height: 22.w,
+                      width: 22.w,
+                      margin: EdgeInsets.only(right: 10.w),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected
+                            ? secondaryColor
+                            : const Color(0xFFE8E4DF),
+                      ),
+                    ),
+                  );
+                }),
+              ),
               if (_errorText.isNotEmpty) ...<Widget>[
                 10.spaceH,
                 _errorText.appText(

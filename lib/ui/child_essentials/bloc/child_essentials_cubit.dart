@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -23,6 +25,29 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
   bool get canViewEssentials =>
       TodayLogRepo.instance.canCurrentCaregiverViewChildEssentials();
 
+  static List<String> _decodeEssentialList(String raw) {
+    final String trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      return <String>[];
+    }
+    if (trimmed.startsWith('[')) {
+      try {
+        final dynamic decoded = jsonDecode(trimmed);
+        if (decoded is List) {
+          return decoded
+              .map((dynamic e) => e.toString().trim())
+              .where((String s) => s.isNotEmpty)
+              .toList();
+        }
+      } catch (_) {}
+    }
+    return trimmed
+        .split(',')
+        .map((String s) => s.trim())
+        .where((String s) => s.isNotEmpty)
+        .toList();
+  }
+
   void init() {
     final ChildModel? child = preferences.getChildModel();
     final String cName =
@@ -32,6 +57,8 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
 
     List<String> allergies = <String>[];
     List<String> medications = <String>[];
+    List<String> emergencyContacts = <String>[];
+    String pediatrician = '';
 
     if (canViewEssentials && child?.essentials != null) {
       for (final EssentialNote note in child!.essentials!) {
@@ -39,19 +66,15 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
         final String d = (note.description ?? '').trim();
         if (d.isNotEmpty) {
           if (t == 'allergies' || t == 'allergy') {
-            allergies.addAll(
-              d
-                  .split(',')
-                  .map((String s) => s.trim())
-                  .where((String s) => s.isNotEmpty),
-            );
+            allergies.addAll(_decodeEssentialList(d));
           } else if (t == 'medications' || t == 'medication') {
-            medications.addAll(
-              d
-                  .split(',')
-                  .map((String s) => s.trim())
-                  .where((String s) => s.isNotEmpty),
-            );
+            medications.addAll(_decodeEssentialList(d));
+          } else if (t == 'emergency contacts' ||
+              t == 'emergency_contacts' ||
+              t == 'emergency contact') {
+            emergencyContacts.addAll(_decodeEssentialList(d));
+          } else if (t == 'pediatrician') {
+            pediatrician = d;
           }
         }
       }
@@ -59,11 +82,14 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
 
     allergies = allergies.toSet().toList();
     medications = medications.toSet().toList();
+    emergencyContacts = emergencyContacts.toSet().toList();
 
     changeProps(
       childName: cName,
       allergies: allergies,
       medications: medications,
+      emergencyContacts: emergencyContacts,
+      pediatrician: pediatrician,
       fetchStatus: const ApiResultStatus.data(data: null),
     );
   }
@@ -160,26 +186,95 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
     _persistEssentials(allergies: state.allergies, medications: list);
   }
 
+  void addEmergencyContact(String item) {
+    if (!canViewEssentials) return;
+    final String trimmed = item.trim();
+    if (trimmed.isEmpty) return;
+    if (state.emergencyContacts.any(
+      (String s) => s.toLowerCase() == trimmed.toLowerCase(),
+    )) {
+      return;
+    }
+    final List<String> list = List<String>.from(state.emergencyContacts)
+      ..add(trimmed);
+    changeProps(emergencyContacts: list);
+    _persistEssentials(
+      allergies: state.allergies,
+      medications: state.medications,
+      emergencyContacts: list,
+      pediatrician: state.pediatrician,
+    );
+  }
+
+  void removeEmergencyContact(int index) {
+    if (!canViewEssentials) return;
+    if (index < 0 || index >= state.emergencyContacts.length) return;
+    final List<String> list = List<String>.from(state.emergencyContacts)
+      ..removeAt(index);
+    changeProps(emergencyContacts: list);
+    _persistEssentials(
+      allergies: state.allergies,
+      medications: state.medications,
+      emergencyContacts: list,
+      pediatrician: state.pediatrician,
+    );
+  }
+
+  void setPediatrician(String value) {
+    if (!canViewEssentials) return;
+    final String trimmed = value.trim();
+    changeProps(pediatrician: trimmed);
+    _persistEssentials(
+      allergies: state.allergies,
+      medications: state.medications,
+      emergencyContacts: state.emergencyContacts,
+      pediatrician: trimmed,
+    );
+  }
+
   Future<void> _persistEssentials({
     required List<String> allergies,
     required List<String> medications,
+    List<String>? emergencyContacts,
+    String? pediatrician,
   }) async {
     if (!canViewEssentials) return;
     try {
       final ChildModel? currentChild = preferences.getChildModel();
       if (currentChild == null) return;
 
+      final List<String> resolvedContacts =
+          emergencyContacts ?? state.emergencyContacts;
+      final String resolvedPediatrician = (pediatrician ?? state.pediatrician)
+          .trim();
+
       final List<EssentialNote> newEssentials = <EssentialNote>[];
       if (allergies.isNotEmpty) {
         newEssentials.add(
-          EssentialNote(title: 'Allergies', description: allergies.join(', ')),
+          EssentialNote(title: 'Allergies', description: jsonEncode(allergies)),
         );
       }
       if (medications.isNotEmpty) {
         newEssentials.add(
           EssentialNote(
             title: 'Medications',
-            description: medications.join(', '),
+            description: jsonEncode(medications),
+          ),
+        );
+      }
+      if (resolvedContacts.isNotEmpty) {
+        newEssentials.add(
+          EssentialNote(
+            title: 'Emergency contacts',
+            description: jsonEncode(resolvedContacts),
+          ),
+        );
+      }
+      if (resolvedPediatrician.isNotEmpty) {
+        newEssentials.add(
+          EssentialNote(
+            title: 'Pediatrician',
+            description: resolvedPediatrician,
           ),
         );
       }
@@ -189,7 +284,11 @@ class ChildEssentialsCubit extends Cubit<ChildEssentialsState> {
           if (t != 'allergies' &&
               t != 'allergy' &&
               t != 'medications' &&
-              t != 'medication') {
+              t != 'medication' &&
+              t != 'emergency contacts' &&
+              t != 'emergency_contacts' &&
+              t != 'emergency contact' &&
+              t != 'pediatrician') {
             newEssentials.add(note);
           }
         }

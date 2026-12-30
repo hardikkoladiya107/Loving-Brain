@@ -226,7 +226,7 @@ return $default(_that.isLoading,_that.timeInSleep,_that.wakeUpTime,_that.wentToB
 
 
 class _SleepDetailsState implements SleepDetailsState {
-  const _SleepDetailsState({this.isLoading = false, this.timeInSleep = "6h 52m", this.wakeUpTime = "07:12 AM", this.wentToBed = "08:00 PM", this.fellAsleepTime = "20 min", this.sleepQuality = "4/5", this.windowStart = "07:45 PM", this.windowEnd = "08:15 PM", this.bedtimeEstimate = "08:10 PM", this.confidenceLabel = "Moderate", this.confidenceDots = 2, this.childName = "your child", this.whyWeExpectIt = "Recent rest indicates normal wake pressure.", this.whatCouldChange = "Illness, travel or a change of setting can make today less predictable.", this.hasRealLogs = false});
+  const _SleepDetailsState({this.isLoading = false, this.timeInSleep = "—", this.wakeUpTime = "—", this.wentToBed = "—", this.fellAsleepTime = "—", this.sleepQuality = "—", this.windowStart = "—", this.windowEnd = "—", this.bedtimeEstimate = "—", this.confidenceLabel = "Low", this.confidenceDots = 0, this.childName = "your child", this.whyWeExpectIt = "Log a sleep update to calculate personalised insights.", this.whatCouldChange = "Illness, travel or a change of setting can make today less predictable.", this.hasRealLogs = false});
   
 
 @override@JsonKey() final  bool isLoading;

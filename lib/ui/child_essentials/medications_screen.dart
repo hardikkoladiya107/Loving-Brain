@@ -24,6 +24,14 @@ class MedicationsScreen extends StatefulWidget {
 }
 
 class _MedicationsScreenState extends State<MedicationsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ChildEssentialsCubit>().init();
+    });
+  }
+
   Future<void> _showAddMedicationDialog(BuildContext context) async {
     String? localError;
 

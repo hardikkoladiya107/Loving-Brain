@@ -101,7 +101,7 @@ class _FaqScreenState extends State<FaqScreen> {
       questionFallback: 'How do I invite a co-parent, spouse, or caregiver?',
       answerKey: LocaleKeys.faqInviteCoParentA,
       answerFallback:
-          'Navigate to Parent Profile, select "Invite Co-Parent", and enter their email address. They will receive an invitation link allowing them to join your family snapshot and view your child’s profile seamlessly.',
+          'Open Family Menu, select "Invite a caregiver", and share a 6-character code, phone number, or email invite. They can join your family and view your child’s profile based on the permissions you choose.',
     ),
     _FaqSpec(
       category: 'Family sharing',

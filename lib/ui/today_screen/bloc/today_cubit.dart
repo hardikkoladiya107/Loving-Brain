@@ -816,6 +816,31 @@ class TodayCubit extends Cubit<TodayState> {
                   if (nextId.isNotEmpty) {
                     init();
                   }
+                  return;
+                }
+
+                if (snap.data() != null) {
+                  final ChildModel updatedChild = ChildModel.fromJson(
+                    snap.data()!,
+                    snap.reference,
+                  );
+                  final ChildModel? current = preferences.getChildModel();
+                  final bool profileChanged =
+                      current == null ||
+                      current.childName != updatedChild.childName ||
+                      current.childDob != updatedChild.childDob ||
+                      current.expectedDueDate != updatedChild.expectedDueDate ||
+                      current.childAge != updatedChild.childAge ||
+                      current.primaryConcern != updatedChild.primaryConcern ||
+                      (current.concerns ?? const <String>[]).join('|') !=
+                          (updatedChild.concerns ?? const <String>[]).join('|');
+                  if (profileChanged) {
+                    await preferences.saveChildModel(updatedChild);
+                    changeProps(
+                      childName: updatedChild.childName ?? state.childName,
+                    );
+                    unawaited(recalculateForecast(childOverride: updatedChild));
+                  }
                 }
               },
               onError: (_) async {
@@ -1565,6 +1590,20 @@ class TodayCubit extends Cubit<TodayState> {
       );
       final DateTime bedTime = interval.bedTime;
       final DateTime wakeTime = interval.wakeTime;
+      if (wakeTime.isAfter(now.add(const Duration(minutes: 1)))) {
+        changeProps(
+          isLoading: false,
+          saveStatus: ApiResultStatus.error(
+            error: Exception(
+              AppLocale.trStatic(
+                LocaleKeys.wakeTimeFutureError,
+                'Wake time cannot be in the future.',
+              ),
+            ),
+          ),
+        );
+        return;
+      }
       final int durationMins = wakeTime.difference(bedTime).inMinutes;
       if (durationMins <= 0) {
         changeProps(
@@ -1873,6 +1912,48 @@ class TodayCubit extends Cubit<TodayState> {
         .updateSleepLog(childId: childId, logId: dup.id!, log: updated);
 
     if (result is Data<bool>) {
+      final bool hasNightInput =
+          (state.fellAsleepTime ?? '').trim().isNotEmpty &&
+          (state.wokeUpTime ?? '').trim().isNotEmpty;
+      if (hasNightInput && state.includeNaps) {
+        for (final NapDraft draft in state.napDrafts) {
+          if (!draft.isComplete) continue;
+          final ResolvedSleepInterval napInterval =
+              TodayLogRepo.resolveSleepInterval(
+                bedTimeText: draft.start!,
+                wakeTimeText: draft.end!,
+                now: now,
+              );
+          final int napMins = napInterval.wakeTime
+              .difference(napInterval.bedTime)
+              .inMinutes;
+          if (napMins <= 0 || napMins >= 1440) continue;
+          final bool overlapsDup =
+              napInterval.bedTime.isBefore(interval.wakeTime) &&
+              napInterval.wakeTime.isAfter(interval.bedTime);
+          if (overlapsDup) continue;
+          await TodayLogRepo.instance.addSleepLog(
+            childId: childId,
+            log: SleepLogModel(
+              id: null,
+              date: DateTime(
+                napInterval.bedTime.year,
+                napInterval.bedTime.month,
+                napInterval.bedTime.day,
+              ),
+              bedTime: napInterval.bedTime,
+              wakeTime: napInterval.wakeTime,
+              fellAsleepTime: draft.start,
+              wokeUpTime: draft.end,
+              isExplicitNap: true,
+              durationMinutes: napMins,
+              userId: userUid,
+              childId: childId,
+              createdAt: now,
+            ),
+          );
+        }
+      }
       await V2NotificationScheduler.cancelSleepWindow(childId);
       await V2NotificationScheduler.cancelGentleCheckIn(childId);
       await _finishSleepSaveSuccess(
@@ -2271,11 +2352,8 @@ class TodayCubit extends Cubit<TodayState> {
     } else if (state.quickNoteText.trim().isNotEmpty) {
       await saveQuickNote();
     } else {
-      changeProps(isLoading: true);
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      changeProps(isLoading: false, isSuccess: true);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      changeProps(isSuccess: false);
+      triggerNotesUpdateErrors();
+      return;
     }
   }
 }

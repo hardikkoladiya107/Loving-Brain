@@ -171,6 +171,7 @@ class GuideProfileModel {
   final int sortOrder;
   final String bio;
   final String? calendarUrl;
+  final List<String> availableSlots;
 
   const GuideProfileModel({
     required this.id,
@@ -189,6 +190,7 @@ class GuideProfileModel {
     this.sortOrder = 0,
     required this.bio,
     this.calendarUrl,
+    this.availableSlots = const <String>[],
   });
 
   /// Returns true only when [rawUrl] is a live http(s) scheduling URL rather than a placeholder host.
@@ -230,6 +232,7 @@ class GuideProfileModel {
       'sortOrder': sortOrder,
       'bio': bio,
       'calendarUrl': calendarUrl,
+      'availableSlots': availableSlots,
     };
   }
 
@@ -271,6 +274,12 @@ class GuideProfileModel {
       sortOrder: sortOrder,
       bio: map['bio']?.toString() ?? '',
       calendarUrl: map['calendarUrl']?.toString(),
+      availableSlots:
+          ((map['availableSlots'] ?? map['available_slots']) as List<dynamic>?)
+              ?.map((dynamic e) => e.toString().trim())
+              .where((String s) => s.isNotEmpty)
+              .toList() ??
+          const <String>[],
     );
   }
 
@@ -591,27 +600,38 @@ class PostSessionPlanModel {
   final List<PlanTaskItem> tasks;
   final List<String> activeGoals;
 
+  final String? _negativeGuidanceTitle;
+  final String? _negativeGuidanceSubtitle;
+
   const PostSessionPlanModel({
     required this.id,
     String? mentorName,
     String? guideName,
     this.sessionDate,
-    this.summary = 'Focus on shifting bedtime 15 minutes earlier.',
+    this.summary = '',
     required this.tasks,
     this.activeGoals = const <String>[],
     String? negativeGuidanceTitle,
     String? negativeGuidanceSubtitle,
-  }) : mentorName = mentorName ?? guideName ?? 'Priya';
+  }) : mentorName = mentorName ?? guideName ?? '',
+       _negativeGuidanceTitle = negativeGuidanceTitle,
+       _negativeGuidanceSubtitle = negativeGuidanceSubtitle;
 
-  String get guideName => mentorName;
-  String get negativeGuidanceTitle => AppLocale.trStatic(
-    LocaleKeys.postSessionNoScreensTitle,
-    'No screen time before bed',
-  );
-  String get negativeGuidanceSubtitle => AppLocale.trStatic(
-    LocaleKeys.postSessionNoScreensSub,
-    'Just while the nap change settles.',
-  );
+  String get guideName => mentorName.trim().isNotEmpty
+      ? mentorName
+      : AppLocale.trStatic(LocaleKeys.yourGuideDefault, 'Your Guide');
+
+  String get negativeGuidanceTitle =>
+      (_negativeGuidanceTitle != null &&
+          _negativeGuidanceTitle.trim().isNotEmpty)
+      ? _negativeGuidanceTitle.trim()
+      : '';
+
+  String get negativeGuidanceSubtitle =>
+      (_negativeGuidanceSubtitle != null &&
+          _negativeGuidanceSubtitle.trim().isNotEmpty)
+      ? _negativeGuidanceSubtitle.trim()
+      : '';
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
@@ -623,16 +643,22 @@ class PostSessionPlanModel {
       'summary': summary,
       'tasks': tasks.map((PlanTaskItem t) => t.toMap()).toList(),
       'activeGoals': activeGoals,
+      if (_negativeGuidanceTitle != null &&
+          _negativeGuidanceTitle.trim().isNotEmpty)
+        'negativeGuidanceTitle': _negativeGuidanceTitle.trim(),
+      if (_negativeGuidanceSubtitle != null &&
+          _negativeGuidanceSubtitle.trim().isNotEmpty)
+        'negativeGuidanceSubtitle': _negativeGuidanceSubtitle.trim(),
     };
   }
 
   factory PostSessionPlanModel.fromMap(Map<String, dynamic> map) {
-    DateTime parsedDate = DateTime.now();
+    DateTime? parsedDate;
     final dynamic rawDate = map['sessionDate'];
     if (rawDate is Timestamp) {
       parsedDate = rawDate.toDate();
     } else if (rawDate is String) {
-      parsedDate = DateTime.tryParse(rawDate) ?? DateTime.now();
+      parsedDate = DateTime.tryParse(rawDate);
     }
 
     final List<dynamic>? rawTasks = map['tasks'] as List<dynamic>?;
@@ -648,18 +674,18 @@ class PostSessionPlanModel {
         ? rawGoals.map((dynamic g) => g.toString()).toList()
         : <String>[];
 
+    final String resolvedMentor = map['mentorName']?.toString().trim() ?? '';
     return PostSessionPlanModel(
       id: map['id']?.toString() ?? 'plan_default',
-      mentorName: map['mentorName']?.toString() ?? 'Elena Rostova',
+      mentorName: resolvedMentor.isNotEmpty
+          ? resolvedMentor
+          : AppLocale.trStatic(LocaleKeys.yourGuideDefault, 'Your Guide'),
       sessionDate: parsedDate,
-      summary:
-          map['summary']?.toString() ??
-          AppLocale.trStatic(
-            LocaleKeys.postSessionSummaryExpandedDefault,
-            'Focus on moving bedtime 15 minutes earlier and protecting quiet wind-down routines.',
-          ),
+      summary: map['summary']?.toString() ?? '',
       tasks: taskList,
       activeGoals: goalList,
+      negativeGuidanceTitle: map['negativeGuidanceTitle']?.toString(),
+      negativeGuidanceSubtitle: map['negativeGuidanceSubtitle']?.toString(),
     );
   }
 }

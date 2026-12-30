@@ -41,7 +41,8 @@ class TimelineEventModel {
   }) {
     final String type = (data['type'] as String?) ?? 'unknown';
     final DateTime timestamp = _readTimestamp(data['timestamp']);
-    final String networkAudio = (data['audioNetworkPath'] as String?)?.trim() ?? '';
+    final String networkAudio =
+        (data['audioNetworkPath'] as String?)?.trim() ?? '';
     final String localAudio = (data['audioLocalPath'] as String?)?.trim() ?? '';
     return TimelineEventModel(
       id: id,

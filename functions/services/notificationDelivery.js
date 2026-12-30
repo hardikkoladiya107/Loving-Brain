@@ -205,11 +205,14 @@ function categoryAllowed(prefs, kind) {
     case "weekly_review":
       return prefs.weeklyReview;
     case "care_partner":
+    case "vaccination":
     case "vaccination_due":
     case "upcoming_clinic_visit":
     case "prepare_for_visit":
+    case "post_visit_followup":
     case "pass_expiring":
-      return prefs.carePartnerReminders && prefs.checkInReminders;
+    case "optional_vaccine_reminder":
+      return prefs.carePartnerReminders;
     case "mentor_booking":
     case "shared_event":
     case "co_parent_invitation":

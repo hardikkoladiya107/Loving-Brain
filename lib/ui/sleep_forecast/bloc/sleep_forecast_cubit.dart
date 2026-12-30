@@ -123,7 +123,7 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
       confidenceDots: baselineForecast.confidenceDots,
       planSteps: baselineForecast.planSteps,
       hasRealLogs: baselineForecast.hasPersonalLogs,
-      loggedDays: <int>[todayWeekdayIndex],
+      loggedDays: const <int>[],
       clearLastNapLog: true,
       recentSleepLogs: const <SleepLogModel>[],
       healthCaveat: baselineForecast.healthCaveat,
@@ -135,6 +135,20 @@ class SleepForecastCubit extends Cubit<SleepForecastState> {
         '';
 
     if (childId.isEmpty) {
+      return;
+    }
+
+    if (!TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
+      changeProps(
+        reason: AppLocale.trStatic(
+          LocaleKeys.sleepRecordsRestrictedPrivacy,
+          'Sleep records are restricted by parent privacy settings.',
+        ),
+        subtitle: AppLocale.trStatic(
+          LocaleKeys.sleepRecordsRestrictedPrivacy,
+          'Sleep records are restricted by parent privacy settings.',
+        ),
+      );
       return;
     }
 
