@@ -85,16 +85,29 @@ class HelpGuidanceContent {
           (a['suggestionIndex'] as int).compareTo(b['suggestionIndex'] as int),
     );
 
-    return bandMatches
-        .map(
-          (Map<String, dynamic> json) => HelpGuidanceSuggestion.fromJson(
-            json,
-            childName: childName,
-            problemKey: part4ProblemKey,
-            ageBand: ageBand,
-          ),
-        )
-        .toList();
+    final Map<String, dynamic>? leadJson = bandMatches.isNotEmpty
+        ? bandMatches.first
+        : null;
+    final String? leadWhy = leadJson?['whyItIsHappening'] as String?;
+    final String? leadFallback = leadJson?['fallback'] as String?;
+
+    return bandMatches.map((Map<String, dynamic> json) {
+      final Map<String, dynamic> normalized = Map<String, dynamic>.from(json);
+      final String? rawWhy = normalized['whyItIsHappening'] as String?;
+      if ((rawWhy == null || rawWhy.trim().isEmpty) && leadWhy != null) {
+        normalized['whyItIsHappening'] = leadWhy;
+      }
+      final String? rawFb = normalized['fallback'] as String?;
+      if ((rawFb == null || rawFb.trim().isEmpty) && leadFallback != null) {
+        normalized['fallback'] = leadFallback;
+      }
+      return HelpGuidanceSuggestion.fromJson(
+        normalized,
+        childName: childName,
+        problemKey: part4ProblemKey,
+        ageBand: ageBand,
+      );
+    }).toList();
   }
 
   /// Test-only: reset cached JSON between tests.
@@ -155,9 +168,16 @@ class HelpGuidanceSuggestion {
         keyPrefix.isNotEmpty && rawFallback != null
         ? AppLocale.trStatic('${keyPrefix}_fb', rawFallback)
         : (rawFallback ?? '');
-    final String primary = stepInstructions.isNotEmpty
-        ? stepInstructions.first
-        : '';
+    final String? rawFirstTitle = stepList.isNotEmpty
+        ? (stepList.first as Map<String, dynamic>)['title'] as String?
+        : null;
+    final String translatedFirstTitle =
+        keyPrefix.isNotEmpty && rawFirstTitle != null
+        ? AppLocale.trStatic('${keyPrefix}_s1_t', rawFirstTitle)
+        : (rawFirstTitle ?? '');
+    final String primary = translatedFirstTitle.trim().isNotEmpty
+        ? _interpolateChildName(translatedFirstTitle, childName)
+        : (stepInstructions.isNotEmpty ? stepInstructions.first : '');
 
     return HelpGuidanceSuggestion(
       suggestionIndex: idx,

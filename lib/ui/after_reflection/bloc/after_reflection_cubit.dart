@@ -97,8 +97,13 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
       final String localizedHelped = TantrumLogModel.localizeWhatHelped(
         state.selectedHelped,
       );
-      final String eventDesc = state.beforeEvent.trim().isNotEmpty
-          ? state.beforeEvent.trim()
+      final List<String> detailParts = <String>[
+        if (state.beforeEvent.trim().isNotEmpty) state.beforeEvent.trim(),
+        if (state.durationText.trim().isNotEmpty) state.durationText.trim(),
+        if (state.selectedFeeling.trim().isNotEmpty) state.selectedFeeling.trim(),
+      ];
+      final String eventDesc = detailParts.isNotEmpty
+          ? detailParts.join(' · ')
           : (state.selectedHelped.isNotEmpty
                 ? AppLocale.trStatic(
                     LocaleKeys.calmReflectionHelped,
@@ -109,17 +114,25 @@ class AfterReflectionCubit extends Cubit<AfterReflectionState> {
                     LocaleKeys.calmReflectionTitle,
                     'Calm reflection',
                   ));
-      final List<String> triggers = state.beforeEvent.trim().isNotEmpty
-          ? <String>[state.beforeEvent.trim()]
-          : <String>[];
+      final List<String> triggers = <String>[
+        if (state.beforeEvent.trim().isNotEmpty) state.beforeEvent.trim(),
+        if (state.durationText.trim().isNotEmpty)
+          'Duration: ${state.durationText.trim()}',
+        if (state.selectedFeeling.trim().isNotEmpty)
+          'Feeling: ${state.selectedFeeling.trim()}',
+      ];
+      final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
+      final String caregiverName = TodayLogRepo.instance.resolveCaregiverLabel();
 
       final TantrumLogModel log = TantrumLogModel(
         whatHappened: eventDesc,
         time: DateFormat('h:mm a').format(DateTime.now()),
         timestamp: DateTime.now(),
-        intensity: state.intensityValue > 0 ? state.intensityValue : 0.5,
+        intensity: state.intensityValue >= 0 ? state.intensityValue : 0.5,
         triggers: triggers,
         whatHelped: state.selectedHelped.isNotEmpty ? state.selectedHelped : '',
+        caregiverName: caregiverName,
+        userId: currentUid.isNotEmpty ? currentUid : null,
         childId: childId.isNotEmpty ? childId : null,
       );
 

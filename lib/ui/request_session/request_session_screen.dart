@@ -312,32 +312,62 @@ class _RequestSessionScreenState extends State<RequestSessionScreen> {
                       cubit.submitRequest();
                     },
             ),
-            16.spaceH,
-            InkWell(
-              onTap: () async {
-                final String? rawUrl = state.guide?.calendarUrl;
-                if (rawUrl != null && rawUrl.isNotEmpty) {
-                  final Uri? uri = Uri.tryParse(rawUrl);
-                  if (uri != null) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                }
-              },
-              child:
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.scheduleDirectlyCalendarLinkBtn,
-                    "Or schedule directly via your guide's calendar link",
-                  ).appText(
-                    fontSize: 14,
-                    color: primaryColor,
-                    fontWeight: FontWeight.w600,
-                    textDecoration: TextDecoration.underline,
-                  ),
-            ),
+            if (state.guide?.hasValidCalendarUrl == true) ...<Widget>[
+              16.spaceH,
+              InkWell(
+                onTap: () =>
+                    _openGuideCalendar(context, state.guide?.calendarUrl ?? ''),
+                child:
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.scheduleDirectlyCalendarLinkBtn,
+                      "Or schedule directly via your guide's calendar link",
+                    ).appText(
+                      fontSize: 14,
+                      color: primaryColor,
+                      fontWeight: FontWeight.w600,
+                      textDecoration: TextDecoration.underline,
+                    ),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _openGuideCalendar(BuildContext context, String rawUrl) async {
+    final String trimmed = rawUrl.trim();
+    final Uri? uri = GuideProfileModel.isValidExternalBookingUrl(trimmed)
+        ? Uri.tryParse(trimmed)
+        : null;
+    if (uri == null) {
+      _showCalendarError(context);
+      return;
+    }
+    try {
+      final bool launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        _showCalendarError(context);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        _showCalendarError(context);
+      }
+    }
+  }
+
+  void _showCalendarError(BuildContext context) {
+    showSnackBar(
+      message: AppLocale.tr(
+        context,
+        LocaleKeys.couldNotOpenCalendarLink,
+        'Could not open guide calendar link right now.',
+      ),
+      type: SnackBarType.ERROR,
     );
   }
 }

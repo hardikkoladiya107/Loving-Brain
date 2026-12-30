@@ -83,10 +83,14 @@ class DeepLinkManager {
     if (pathLower.contains('care-pass') ||
         hostLower.contains('care-pass') ||
         (partnerCode != null && partnerCode.trim().isNotEmpty)) {
+      final String rawLastSegment = uri.pathSegments.isNotEmpty
+          ? uri.pathSegments.last.trim()
+          : '';
       final String code = (partnerCode != null && partnerCode.trim().isNotEmpty)
           ? partnerCode.trim().toUpperCase()
-          : (uri.pathSegments.isNotEmpty
-                ? uri.pathSegments.last.trim().toUpperCase()
+          : (rawLastSegment.isNotEmpty &&
+                    rawLastSegment.toLowerCase() != 'care-pass'
+                ? rawLastSegment.toUpperCase()
                 : '');
       if (code.isNotEmpty) {
         final ApiResultStatus<PartnerCodePreviewResult> previewRes =
@@ -112,23 +116,26 @@ class DeepLinkManager {
             return;
           }
         }
-        final UserModel? loggedUser = preferences.getUserModel();
-        final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
-          loggedUser,
-        );
-        final bool isOnboarded = loggedUser?.isOnboardingCompleted == true;
-        final BuildContext? ctx = navigatorKey.currentContext;
-        if (isLoggedIn && isOnboarded && ctx != null && ctx.mounted) {
-          GoRouter.of(ctx).push(
-            RoutePaths.carePassEntry,
-            extra: <String, dynamic>{'initialCode': code},
-          );
-        } else {
-          await preferences.putString(
-            SharedPreference.pendingPartnerCode,
-            code,
-          );
+      }
+      final UserModel? loggedUser = preferences.getUserModel();
+      final bool isLoggedIn = AppSessionManager.isLiveSessionAuthenticated(
+        loggedUser,
+      );
+      final bool isOnboarded = loggedUser?.isOnboardingCompleted == true;
+      final BuildContext? ctx = navigatorKey.currentContext;
+      if (isLoggedIn && isOnboarded && ctx != null && ctx.mounted) {
+        final GoRouter router = GoRouter.of(ctx);
+        if (router.state.uri.path == RoutePaths.splash) {
+          router.go(RoutePaths.base);
         }
+        router.push(
+          RoutePaths.carePassEntry,
+          extra: code.isNotEmpty
+              ? <String, dynamic>{'initialCode': code}
+              : null,
+        );
+      } else if (code.isNotEmpty) {
+        await preferences.putString(SharedPreference.pendingPartnerCode, code);
       }
       return;
     }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -59,6 +61,15 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     setState(() {
       _membership = MembershipRepo.instance.loadState();
     });
+    unawaited(
+      MembershipRepo.instance.syncProgressFromRemote().then((bool changed) {
+        if (changed && mounted) {
+          setState(() {
+            _membership = MembershipRepo.instance.loadState();
+          });
+        }
+      }),
+    );
   }
 
   Future<void> _pushAndRefresh(String route, {Object? extra}) async {

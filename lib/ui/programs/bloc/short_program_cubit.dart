@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
@@ -59,6 +61,21 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
       isNotFound: false,
       activeTabIndex: 0,
       loadStatus: const ApiResultStatus.data(data: true),
+    );
+    unawaited(_syncRemoteProgress(resolved.programId));
+  }
+
+  Future<void> _syncRemoteProgress(String programId) async {
+    final bool changed = await MembershipRepo.instance.syncProgressFromRemote();
+    if (!changed || isClosed || state.program?.programId != programId) {
+      return;
+    }
+    final List<String> refreshed = MembershipRepo.instance.loadCompletedLessons(
+      programId,
+    );
+    changeProps(
+      completedLessonIds: refreshed,
+      startedLearningView: state.startedLearningView || refreshed.isNotEmpty,
     );
   }
 

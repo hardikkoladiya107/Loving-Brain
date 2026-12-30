@@ -3569,5 +3569,7 @@
   "eveningReflectionHint": "आज रात शांत होने का समय कैसा रहा?",
   "saveReflectionBtn": "विचार सहेजें",
   "reflectionSavedToast": "विचार सहेजा गया।",
-  "expertQueueRequiresPlusOrProgram": "एक्सपर्ट से पूछें के लिए LovingBrain Plus या सक्रिय Rest Together नामांकन आवश्यक है।"
+  "expertQueueRequiresPlusOrProgram": "एक्सपर्ट से पूछें के लिए LovingBrain Plus या सक्रिय Rest Together नामांकन आवश्यक है।",
+  "spGuidesCount": "{count} गाइड · त्वरित गाइड · स्व-गति",
+  "couldNotOpenCalendarLink": "अभी गाइड कैलेंडर लिंक खोला नहीं जा सका।"
 }

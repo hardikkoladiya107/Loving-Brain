@@ -1194,6 +1194,21 @@ class AuthRepo {
       }
 
       await convRef.delete();
+
+      final QuerySnapshot<Map<String, dynamic>> savedSnap = await AuthRepo
+          .instance
+          .userCollection
+          .doc(tUid)
+          .collection('saved_guidance')
+          .where('conversation_id', isEqualTo: conversationId)
+          .get();
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> savedDoc
+          in savedSnap.docs) {
+        await savedDoc.reference.update(<String, dynamic>{
+          'conversation_id': null,
+        });
+      }
+
       return ApiResultStatus.data(data: tUid);
     } on FirebaseException catch (e) {
       return onFirebaseException(e);

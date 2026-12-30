@@ -182,14 +182,18 @@ class AiDataTools {
           'age': child?.childAge ?? 'unknown',
           'dob': child?.childDob?.toIso8601String(),
           'current_state': child?.childState?.label ?? 'Not logged',
-          'usual_bedtime': child?.usualBedtime ?? 'Not set',
-          'usual_wake_time': child?.usualWakeTime ?? 'Not set',
-          'usual_naps': child?.usualNaps ?? 'Not set',
-          'night_wakings': child?.nightWakings ?? 'Not set',
-          'primary_concern': child?.primaryConcern ?? 'General support',
-          'concerns': child?.concerns ?? <String>[],
-          'difficult_times': child?.difficultTimes ?? <String>[],
-          'possible_triggers': child?.possibleTriggers ?? <String>[],
+          if (canViewSleep) ...<String, dynamic>{
+            'usual_bedtime': child?.usualBedtime ?? 'Not set',
+            'usual_wake_time': child?.usualWakeTime ?? 'Not set',
+            'usual_naps': child?.usualNaps ?? 'Not set',
+            'night_wakings': child?.nightWakings ?? 'Not set',
+          },
+          if (canViewBehaviour) ...<String, dynamic>{
+            'primary_concern': child?.primaryConcern ?? 'General support',
+            'concerns': child?.concerns ?? <String>[],
+            'difficult_times': child?.difficultTimes ?? <String>[],
+            'possible_triggers': child?.possibleTriggers ?? <String>[],
+          },
           'success_goal': child?.successGoal ?? '',
           if (canViewHealth) 'conditions': child?.conditions ?? <String>[],
           if (canViewEssentials)
@@ -381,54 +385,58 @@ class AiDataTools {
       final DateTime startOfDay = DateTime(now.year, now.month, now.day);
 
       // Sleep
-      final ApiResultStatus<List<SleepLogModel>> sleepRes = await TodayLogRepo
-          .instance
-          .getRecentSleepLogs(effectiveChildId, limit: 3);
-      sleepRes.whenOrNull(
-        data: (List<SleepLogModel> list) {
-          if (list.isNotEmpty) {
-            final SleepLogModel todayLog = list.first;
-            summary['sleep'] = <String, dynamic>{
-              'fell_asleep':
-                  todayLog.fellAsleepTime ?? todayLog.bedTime.toIso8601String(),
-              'woke_up':
-                  todayLog.wokeUpTime ?? todayLog.wakeTime.toIso8601String(),
-              'duration_mins': todayLog.durationMinutes,
-              'nap_duration_mins': todayLog.durationMinutes,
-              'night_waking': todayLog.isNightWaking,
-              'sleep_quality': '${todayLog.sleepQualityIndex + 1}/5',
-              'is_today': todayLog.bedTime.isAfter(startOfDay),
-            };
-          }
-        },
-      );
+      if (TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
+        final ApiResultStatus<List<SleepLogModel>> sleepRes = await TodayLogRepo
+            .instance
+            .getRecentSleepLogs(effectiveChildId, limit: 3);
+        sleepRes.whenOrNull(
+          data: (List<SleepLogModel> list) {
+            if (list.isNotEmpty) {
+              final SleepLogModel todayLog = list.first;
+              summary['sleep'] = <String, dynamic>{
+                'fell_asleep':
+                    todayLog.fellAsleepTime ?? todayLog.bedTime.toIso8601String(),
+                'woke_up':
+                    todayLog.wokeUpTime ?? todayLog.wakeTime.toIso8601String(),
+                'duration_mins': todayLog.durationMinutes,
+                'nap_duration_mins': todayLog.durationMinutes,
+                'night_waking': todayLog.isNightWaking,
+                'sleep_quality': '${todayLog.sleepQualityIndex + 1}/5',
+                'is_today': todayLog.bedTime.isAfter(startOfDay),
+              };
+            }
+          },
+        );
+      }
 
       // Tantrums
-      final ApiResultStatus<List<TantrumLogModel>> tantrumRes =
-          await TodayLogRepo.instance.getRecentTantrumLogs(
-            effectiveChildId,
-            limit: 5,
-          );
-      tantrumRes.whenOrNull(
-        data: (List<TantrumLogModel> list) {
-          final List<TantrumLogModel> todayTantrums = list.where((
-            TantrumLogModel t,
-          ) {
-            return t.timestamp.isAfter(startOfDay);
-          }).toList();
-          if (todayTantrums.isNotEmpty) {
-            summary['tantrums'] = todayTantrums.map((TantrumLogModel t) {
-              return <String, dynamic>{
-                'what_happened': t.whatHappened,
-                'approximate_time': t.time ?? '',
-                'intensity': t.intensity,
-                'triggers': t.triggers,
-                'what_helped': t.whatHelped,
-              };
+      if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
+        final ApiResultStatus<List<TantrumLogModel>> tantrumRes =
+            await TodayLogRepo.instance.getRecentTantrumLogs(
+              effectiveChildId,
+              limit: 5,
+            );
+        tantrumRes.whenOrNull(
+          data: (List<TantrumLogModel> list) {
+            final List<TantrumLogModel> todayTantrums = list.where((
+              TantrumLogModel t,
+            ) {
+              return t.timestamp.isAfter(startOfDay);
             }).toList();
-          }
-        },
-      );
+            if (todayTantrums.isNotEmpty) {
+              summary['tantrums'] = todayTantrums.map((TantrumLogModel t) {
+                return <String, dynamic>{
+                  'what_happened': t.whatHappened,
+                  'approximate_time': t.time ?? '',
+                  'intensity': t.intensity,
+                  'triggers': t.triggers,
+                  'what_helped': t.whatHelped,
+                };
+              }).toList();
+            }
+          },
+        );
+      }
 
       // Feeding
       if (TodayLogRepo.instance.canCurrentCaregiverViewFeeding()) {
@@ -481,29 +489,31 @@ class AiDataTools {
       }
 
       // Mood
-      final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
-      final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
-          .instance
-          .getRecentMoodLogs(effectiveChildId, limit: 5);
-      moodRes.whenOrNull(
-        data: (List<MoodLogModel> list) {
-          final List<MoodLogModel> todayMoods = list
-              .where((MoodLogModel m) => m.logTime.isAfter(startOfDay))
-              .toList();
-          if (todayMoods.isNotEmpty) {
-            summary['mood'] = todayMoods
-                .map(
-                  (MoodLogModel m) => <String, dynamic>{
-                    'child_mood': m.childMood,
-                    if ((m.userId ?? '').trim().isEmpty ||
-                        (m.userId ?? '').trim() == currentUid)
-                      'parent_mood': m.parentMood,
-                  },
-                )
+      if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
+        final String currentUid = (preferences.getUserModel()?.uid ?? '').trim();
+        final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
+            .instance
+            .getRecentMoodLogs(effectiveChildId, limit: 5);
+        moodRes.whenOrNull(
+          data: (List<MoodLogModel> list) {
+            final List<MoodLogModel> todayMoods = list
+                .where((MoodLogModel m) => m.logTime.isAfter(startOfDay))
                 .toList();
-          }
-        },
-      );
+            if (todayMoods.isNotEmpty) {
+              summary['mood'] = todayMoods
+                  .map(
+                    (MoodLogModel m) => <String, dynamic>{
+                      'child_mood': m.childMood,
+                      if ((m.userId ?? '').trim().isEmpty ||
+                          (m.userId ?? '').trim() == currentUid)
+                        'parent_mood': m.parentMood,
+                    },
+                  )
+                  .toList();
+            }
+          },
+        );
+      }
 
       // Quick notes (never leak private notes from another caregiver)
       if (TodayLogRepo.instance.canCurrentCaregiverViewFamilyNotes()) {
@@ -575,6 +585,7 @@ class AiDataTools {
     bool hasSleep = false;
     bool hasBehaviour = false;
     bool hasMood = false;
+    bool hasFeeding = false;
     bool hasHealth = false;
     bool hasNotes = false;
 
@@ -620,31 +631,33 @@ class AiDataTools {
       );
     }
 
-    final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
-        .instance
-        .getRecentMoodLogs(childId, limit: 20);
-    moodRes.whenOrNull(
-      data: (List<MoodLogModel> list) {
-        final List<MoodLogModel> recent = list
-            .where((MoodLogModel m) => m.logTime.isAfter(cutoff))
-            .toList();
-        if (recent.isEmpty) return;
-        hasMood = true;
-        buffer.writeln('- Mood check-ins (${recent.length}):');
-        for (final MoodLogModel m in recent.take(6)) {
-          final bool includeParentMood =
-              (m.userId ?? '').trim().isEmpty ||
-              (m.userId ?? '').trim() == currentUid;
-          final String parentPart =
-              (includeParentMood && m.parentMood.trim().isNotEmpty)
-              ? ', parent ${m.parentMood}'
-              : '';
-          buffer.writeln(
-            '  * ${m.logTime.toIso8601String().split('T').first}: child ${m.childMood}$parentPart',
-          );
-        }
-      },
-    );
+    if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
+      final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
+          .instance
+          .getRecentMoodLogs(childId, limit: 20);
+      moodRes.whenOrNull(
+        data: (List<MoodLogModel> list) {
+          final List<MoodLogModel> recent = list
+              .where((MoodLogModel m) => m.logTime.isAfter(cutoff))
+              .toList();
+          if (recent.isEmpty) return;
+          hasMood = true;
+          buffer.writeln('- Mood check-ins (${recent.length}):');
+          for (final MoodLogModel m in recent.take(6)) {
+            final bool includeParentMood =
+                (m.userId ?? '').trim().isEmpty ||
+                (m.userId ?? '').trim() == currentUid;
+            final String parentPart =
+                (includeParentMood && m.parentMood.trim().isNotEmpty)
+                ? ', parent ${m.parentMood}'
+                : '';
+            buffer.writeln(
+              '  * ${m.logTime.toIso8601String().split('T').first}: child ${m.childMood}$parentPart',
+            );
+          }
+        },
+      );
+    }
 
     if (TodayLogRepo.instance.canCurrentCaregiverViewFeeding()) {
       final ApiResultStatus<List<FeedingLogModel>> feedingRes =
@@ -655,6 +668,7 @@ class AiDataTools {
               .where((FeedingLogModel f) => f.timestamp.isAfter(cutoff))
               .toList();
           if (recent.isEmpty) return;
+          hasFeeding = true;
           buffer.writeln('- Feeding updates (${recent.length}):');
           for (final FeedingLogModel f in recent.take(6)) {
             final String detail = f.formatDetailSummary();
@@ -743,10 +757,15 @@ class AiDataTools {
     }
 
     final bool hasPersonalData =
-        hasSleep || hasBehaviour || hasMood || hasHealth || hasNotes;
+        hasSleep ||
+        hasBehaviour ||
+        hasMood ||
+        hasFeeding ||
+        hasHealth ||
+        hasNotes;
     if (!hasPersonalData) {
       buffer.writeln(
-        '- No sleep, behaviour, mood, or health logs in the last $contextWindowDays days.',
+        '- No sleep, behaviour, feeding, mood, or health logs in the last $contextWindowDays days.',
       );
     }
 

@@ -15,6 +15,7 @@ import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'calm_plan_state.dart';
@@ -115,7 +116,12 @@ class CalmPlanCubit extends Cubit<CalmPlanState> {
       }
 
       if (_calmAudioFile != null && _calmAudioFile!.existsSync()) {
-        await _audioPlayer?.play(DeviceFileSource(_calmAudioFile!.path));
+        await _audioPlayer?.play(
+          DeviceFileSource(_calmAudioFile!.path),
+          position: state.audioPositionSeconds > 0
+              ? Duration(seconds: state.audioPositionSeconds)
+              : null,
+        );
       }
     } catch (_) {}
 
@@ -201,20 +207,52 @@ class CalmPlanCubit extends Cubit<CalmPlanState> {
     return result;
   }
 
-  void _loadDefaultPlan() {
+  Future<void> _loadDefaultPlan() async {
     final ChildModel? child = preferences.getChildModel();
     final String? childName = child?.childName?.trim();
     final String name = (childName != null && childName.isNotEmpty)
         ? childName
         : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
+    final String childId =
+        child?.reference?.id ??
+        TodayLogRepo.instance.resolveActiveChildId() ??
+        '';
+
+    List<TantrumLogModel> tantrumLogs = <TantrumLogModel>[];
+    List<SleepLogModel> sleepLogs = <SleepLogModel>[];
+    List<MoodLogModel> moodLogs = <MoodLogModel>[];
+    List<HealthLogModel> healthLogs = <HealthLogModel>[];
+
+    if (childId.isNotEmpty) {
+      try {
+        if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
+          final ApiResultStatus<List<TantrumLogModel>> tRes =
+              await TodayLogRepo.instance.getRecentTantrumLogs(childId);
+          if (tRes is Data<List<TantrumLogModel>>) tantrumLogs = tRes.data;
+          final ApiResultStatus<List<MoodLogModel>> mRes =
+              await TodayLogRepo.instance.getRecentMoodLogs(childId);
+          if (mRes is Data<List<MoodLogModel>>) moodLogs = mRes.data;
+        }
+        if (TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
+          final ApiResultStatus<List<SleepLogModel>> sRes =
+              await TodayLogRepo.instance.getRecentSleepLogs(childId);
+          if (sRes is Data<List<SleepLogModel>>) sleepLogs = sRes.data;
+        }
+        if (TodayLogRepo.instance.canCurrentCaregiverViewHealth()) {
+          final ApiResultStatus<List<HealthLogModel>> hRes =
+              await TodayLogRepo.instance.getRecentHealthLogs(childId);
+          if (hRes is Data<List<HealthLogModel>>) healthLogs = hRes.data;
+        }
+      } catch (_) {}
+    }
 
     final BehaviourForecastResult forecast =
         EnergyBridgeBehaviourCalculator.calculate(
           childModel: child,
-          tantrumLogs: <TantrumLogModel>[],
-          sleepLogs: <SleepLogModel>[],
-          moodLogs: <MoodLogModel>[],
-          healthLogs: <HealthLogModel>[],
+          tantrumLogs: tantrumLogs,
+          sleepLogs: sleepLogs,
+          moodLogs: moodLogs,
+          healthLogs: healthLogs,
         );
 
     changeProps(

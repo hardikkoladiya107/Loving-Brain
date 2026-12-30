@@ -191,6 +191,27 @@ class GuideProfileModel {
     this.calendarUrl,
   });
 
+  /// Returns true only when [rawUrl] is a live http(s) scheduling URL rather than a placeholder host.
+  static bool isValidExternalBookingUrl(String? rawUrl) {
+    final String trimmed = (rawUrl ?? '').trim();
+    if (trimmed.isEmpty) {
+      return false;
+    }
+    final Uri? uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return false;
+    }
+    final String host = uri.host.toLowerCase();
+    if (host == 'cal.lovingbrain.com' || host.endsWith('.example.com')) {
+      return false;
+    }
+    return true;
+  }
+
+  bool get hasValidCalendarUrl => isValidExternalBookingUrl(calendarUrl);
+
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'id': id,

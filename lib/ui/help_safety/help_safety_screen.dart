@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -196,29 +197,33 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                 copyFallbackText: state.supportEmail,
                               ),
                             ),
-                            12.spaceH,
-                            SettingTile(
-                              icon: Image.asset(
-                                Assets.v2.icons.icMentorshipBooking.path,
-                                width: 24.sp,
-                                height: 24.sp,
+                            if (PilotFeatureFlags
+                                .instance
+                                .enableOneOnOneExperts) ...<Widget>[
+                              12.spaceH,
+                              SettingTile(
+                                icon: Image.asset(
+                                  Assets.v2.icons.icMentorshipBooking.path,
+                                  width: 24.sp,
+                                  height: 24.sp,
+                                ),
+                                iconBackgroundColor: const Color(0xFFFFF3E0),
+                                title: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.mentorshipBookingHelpTitle,
+                                  "Mentorship booking help",
+                                ),
+                                subtitle: AppLocale.tr(
+                                  context,
+                                  LocaleKeys.questionsAboutGuidesSessionsSub,
+                                  "Questions about guides and sessions",
+                                ),
+                                onTap: () => _launch(
+                                  "mailto:${state.supportEmail}?subject=Mentorship Booking Help",
+                                  copyFallbackText: state.supportEmail,
+                                ),
                               ),
-                              iconBackgroundColor: const Color(0xFFFFF3E0),
-                              title: AppLocale.tr(
-                                context,
-                                LocaleKeys.mentorshipBookingHelpTitle,
-                                "Mentorship booking help",
-                              ),
-                              subtitle: AppLocale.tr(
-                                context,
-                                LocaleKeys.questionsAboutGuidesSessionsSub,
-                                "Questions about guides and sessions",
-                              ),
-                              onTap: () => _launch(
-                                "mailto:${state.supportEmail}?subject=Mentorship Booking Help",
-                                copyFallbackText: state.supportEmail,
-                              ),
-                            ),
+                            ],
                             24.spaceH,
                             WarningBox(
                               label: AppLocale.tr(
@@ -241,7 +246,7 @@ class _HelpSafetyScreenState extends State<HelpSafetyScreen> {
                                   final String raw = state.emergencyPhone
                                       .replaceAll('tel:', '')
                                       .trim();
-                                  _launch("tel:$raw");
+                                  _launch("tel:$raw", copyFallbackText: raw);
                                 },
                                 borderRadius: BorderRadius.circular(12.r),
                                 child: Container(

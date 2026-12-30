@@ -1138,7 +1138,16 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
                     context,
                     state.config.cohortStatusLabel,
                   ),
-                  onTap: () {},
+                  onTap: () {
+                    showSnackBar(
+                      message: AppLocale.tr(
+                        context,
+                        LocaleKeys.restTogetherEnrollmentComingSoon,
+                        'Coming soon · Rest Together enrollment will open shortly.',
+                      ),
+                      type: SnackBarType.None,
+                    );
+                  },
                 ),
               ),
       ),

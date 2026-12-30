@@ -40,12 +40,42 @@ class NotificationUtil {
   static FlutterLocalNotificationsPlugin instance() => _localNotifications;
 
   static String? _pendingNotificationRoute;
+  static Object? _pendingNotificationExtra;
 
   /// Returns and clears any pending route queued by cold-start notification clicks.
   static String? consumePendingNotificationRoute() {
     final String? route = _pendingNotificationRoute;
     _pendingNotificationRoute = null;
+    _pendingNotificationExtra = null;
     return route;
+  }
+
+  /// Returns and clears both route and extra arguments queued by cold-start notifications.
+  static ({String route, Object? extra})? consumePendingNotificationLaunch() {
+    final String? route = _pendingNotificationRoute;
+    final Object? extra = _pendingNotificationExtra;
+    _pendingNotificationRoute = null;
+    _pendingNotificationExtra = null;
+    if (route == null) {
+      return null;
+    }
+    return (route: route, extra: extra);
+  }
+
+  /// Normalizes FCM data fields so invite IDs stay attached across foreground/background/cold starts.
+  static String extractNotificationPayload(RemoteMessage message) {
+    final String base =
+        message.data['type']?.toString().trim() ??
+        message.data['route']?.toString().trim() ??
+        '';
+    final String invId = message.data['invitationId']?.toString().trim() ?? '';
+    if (invId.isNotEmpty &&
+        (base == 'co_parent_invitation' ||
+            base == 'invitation' ||
+            base == 'invite')) {
+      return '$base:$invId';
+    }
+    return base;
   }
 
   /// Resolves the app route for a given notification payload or type string.
@@ -144,12 +174,23 @@ class NotificationUtil {
     V2NotificationScheduler.recordOpened(payload);
     final String targetRoute = resolveRouteForPayload(payload);
 
+    final String cleanSource = unstampPayload(payload);
+    final int colonIdx = cleanSource.indexOf(':');
+    final String inviteId = colonIdx != -1
+        ? cleanSource.substring(colonIdx + 1).trim()
+        : '';
+    final Object? routeExtra =
+        (targetRoute == RoutePaths.inviteRespond && inviteId.isNotEmpty)
+        ? <String, dynamic>{'invitationId': inviteId}
+        : null;
+
     final BuildContext? context = navigatorKey.currentContext;
     if (context != null && context.mounted) {
       try {
         final String currentPath = GoRouter.of(context).state.uri.path;
         if (currentPath == RoutePaths.splash) {
           _pendingNotificationRoute = targetRoute;
+          _pendingNotificationExtra = routeExtra;
           return;
         }
       } catch (_) {}
@@ -164,16 +205,8 @@ class NotificationUtil {
           context.go(RoutePaths.onboarding);
           return;
         }
-        final String cleanSource = unstampPayload(payload);
-        final int colonIdx = cleanSource.indexOf(':');
-        final String inviteId = colonIdx != -1
-            ? cleanSource.substring(colonIdx + 1).trim()
-            : '';
-        if (targetRoute == RoutePaths.inviteRespond && inviteId.isNotEmpty) {
-          context.push(
-            targetRoute,
-            extra: <String, dynamic>{'invitationId': inviteId},
-          );
+        if (routeExtra != null) {
+          context.push(targetRoute, extra: routeExtra);
           return;
         }
         context.push(targetRoute);
@@ -182,6 +215,7 @@ class NotificationUtil {
       }
     } else {
       _pendingNotificationRoute = targetRoute;
+      _pendingNotificationExtra = routeExtra;
     }
   }
 
@@ -263,10 +297,7 @@ class NotificationUtil {
           'Loving Brain';
       final String body =
           message.notification?.body ?? message.data['body']?.toString() ?? '';
-      final String payload =
-          message.data['type']?.toString() ??
-          message.data['route']?.toString() ??
-          '';
+      final String payload = extractNotificationPayload(message);
 
       if (preferences.getUserModel()?.isNotification == false) {
         return;
@@ -289,10 +320,7 @@ class NotificationUtil {
 
     // FCM opened app from background listener
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      final String payload =
-          message.data['type']?.toString() ??
-          message.data['route']?.toString() ??
-          '';
+      final String payload = extractNotificationPayload(message);
       handleNotificationClick(payload);
     }, onError: (_) {});
 
@@ -300,10 +328,7 @@ class NotificationUtil {
     final RemoteMessage? initialMessage = await FirebaseMessaging.instance
         .getInitialMessage();
     if (initialMessage != null) {
-      final String payload =
-          initialMessage.data['type']?.toString() ??
-          initialMessage.data['route']?.toString() ??
-          '';
+      final String payload = extractNotificationPayload(initialMessage);
       handleNotificationClick(payload);
     }
     await tightenPendingSchedules();

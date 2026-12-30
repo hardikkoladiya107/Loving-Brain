@@ -12,6 +12,7 @@ import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
+import 'package:loving_brain/ui/base_screen/bloc/base_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/short_program_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/short_program_state.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -40,6 +41,24 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ShortProgramCubit>().init(widget.programId);
     });
+  }
+
+  void _navigateBackToHub(
+    BuildContext context, {
+    bool selectProgramsTab = false,
+  }) {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (selectProgramsTab && PilotFeatureFlags.instance.enableProgramsTab) {
+      try {
+        context.read<BaseCubit>().changeProps(bottomNavigationIndex: 2);
+      } catch (_) {
+        // Standalone widget tests may mount without a root BaseCubit.
+      }
+    }
+    GoRouter.maybeOf(context)?.go(RoutePaths.base);
   }
 
   void _openLessonSheet(
@@ -269,13 +288,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(24.r),
-                  onTap: () {
-                    if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else {
-                      GoRouter.maybeOf(context)?.go(RoutePaths.base);
-                    }
-                  },
+                  onTap: () => _navigateBackToHub(context),
                   child: Container(
                     width: 40.w,
                     height: 40.w,
@@ -339,17 +352,8 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
                         LocaleKeys.goBackAction,
                         'Go back',
                       ),
-                      onTap: () {
-                        if (Navigator.of(context).canPop()) {
-                          Navigator.of(context).pop();
-                        } else if (PilotFeatureFlags
-                            .instance
-                            .enableProgramsTab) {
-                          GoRouter.maybeOf(context)?.go(RoutePaths.programs);
-                        } else {
-                          GoRouter.maybeOf(context)?.go(RoutePaths.base);
-                        }
-                      },
+                      onTap: () =>
+                          _navigateBackToHub(context, selectProgramsTab: true),
                     ),
                   ],
                 ),
@@ -374,13 +378,7 @@ class _ShortProgramDetailScreenState extends State<ShortProgramDetailScreen> {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(24.r),
-            onTap: () {
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              } else {
-                GoRouter.maybeOf(context)?.go(RoutePaths.base);
-              }
-            },
+            onTap: () => _navigateBackToHub(context),
             child: Container(
               width: 40.w,
               height: 40.w,

@@ -267,7 +267,7 @@ class _BehaviourCalmingScreenState extends State<BehaviourCalmingScreen> {
                 child: TextButton(
                   onPressed: () => context.push(
                     RoutePaths.brainyConversation,
-                    extra: BrainyEntryContext.gettingStarted(),
+                    extra: BrainyEntryContext.fromCalmPlan(),
                   ),
                   child:
                       AppLocale.tr(

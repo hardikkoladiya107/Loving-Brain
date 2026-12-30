@@ -125,7 +125,6 @@ class MentorshipRepo {
       sortOrder: 1,
       bio:
           'Specializes in gentle, developmentally-attuned settling routines and helping families recover from chronic sleep fragmentation without harsh methods.',
-      calendarUrl: 'https://cal.lovingbrain.com/elena-sleep',
     ),
     GuideProfileModel(
       id: 'guide_marcus_02',
@@ -142,7 +141,6 @@ class MentorshipRepo {
       sortOrder: 2,
       bio:
           'Passionate about helping parents decode the root triggers behind big emotional meltdowns and building co-regulation strategies.',
-      calendarUrl: 'https://cal.lovingbrain.com/marcus-behaviour',
     ),
     GuideProfileModel(
       id: 'guide_priya_03',
@@ -163,7 +161,6 @@ class MentorshipRepo {
       sortOrder: 3,
       bio:
           'Guides parenting partners and caregivers into unified rhythm alignment, shared expectations, and peaceful handovers.',
-      calendarUrl: 'https://cal.lovingbrain.com/priya-family',
     ),
   ];
 

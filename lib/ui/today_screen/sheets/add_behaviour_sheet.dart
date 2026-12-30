@@ -5,6 +5,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/ui/today_screen/widgets/action_grid.dart';
+import 'package:loving_brain/ui/widget/app_back_button.dart';
 
 void showAddBehaviourSheet(BuildContext context) {
   showModalBottomSheet<void>(
@@ -20,7 +21,9 @@ void showAddBehaviourSheet(BuildContext context) {
 }
 
 class AddBehaviourSheet extends StatelessWidget {
-  const AddBehaviourSheet({super.key});
+  const AddBehaviourSheet({super.key, this.showCloseButton = false});
+
+  final bool showCloseButton;
 
   @override
   Widget build(BuildContext context) {
@@ -30,19 +33,25 @@ class AddBehaviourSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  height: 4.h,
-                  width: 48.w,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10.r),
-                    color: greyColor7,
+            if (showCloseButton)
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: AppBackButton(),
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    height: 4.h,
+                    width: 48.w,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10.r),
+                      color: greyColor7,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             16.spaceH,
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,

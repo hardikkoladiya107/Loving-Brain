@@ -89,30 +89,36 @@ class CalmHeadsUpCubit extends Cubit<CalmHeadsUpState> {
 
     if (childId.isNotEmpty) {
       try {
-        final ApiResultStatus<List<TantrumLogModel>> tantrumRes =
-            await TodayLogRepo.instance.getRecentTantrumLogs(childId);
-        if (tantrumRes is Data<List<TantrumLogModel>>) {
-          tantrumLogs = tantrumRes.data;
+        if (TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
+          final ApiResultStatus<List<TantrumLogModel>> tantrumRes =
+              await TodayLogRepo.instance.getRecentTantrumLogs(childId);
+          if (tantrumRes is Data<List<TantrumLogModel>>) {
+            tantrumLogs = tantrumRes.data;
+          }
+
+          final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
+              .instance
+              .getRecentMoodLogs(childId);
+          if (moodRes is Data<List<MoodLogModel>>) {
+            moodLogs = moodRes.data;
+          }
         }
 
-        final ApiResultStatus<List<SleepLogModel>> sleepRes = await TodayLogRepo
-            .instance
-            .getRecentSleepLogs(childId);
-        if (sleepRes is Data<List<SleepLogModel>>) {
-          sleepLogs = sleepRes.data;
+        if (TodayLogRepo.instance.canCurrentCaregiverViewSleep()) {
+          final ApiResultStatus<List<SleepLogModel>> sleepRes = await TodayLogRepo
+              .instance
+              .getRecentSleepLogs(childId);
+          if (sleepRes is Data<List<SleepLogModel>>) {
+            sleepLogs = sleepRes.data;
+          }
         }
 
-        final ApiResultStatus<List<MoodLogModel>> moodRes = await TodayLogRepo
-            .instance
-            .getRecentMoodLogs(childId);
-        if (moodRes is Data<List<MoodLogModel>>) {
-          moodLogs = moodRes.data;
-        }
-
-        final ApiResultStatus<List<HealthLogModel>> healthRes =
-            await TodayLogRepo.instance.getRecentHealthLogs(childId);
-        if (healthRes is Data<List<HealthLogModel>>) {
-          healthLogs = healthRes.data;
+        if (TodayLogRepo.instance.canCurrentCaregiverViewHealth()) {
+          final ApiResultStatus<List<HealthLogModel>> healthRes =
+              await TodayLogRepo.instance.getRecentHealthLogs(childId);
+          if (healthRes is Data<List<HealthLogModel>>) {
+            healthLogs = healthRes.data;
+          }
         }
       } catch (_) {}
     }

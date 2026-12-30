@@ -11,6 +11,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/care_partner_models.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
@@ -1326,7 +1327,7 @@ class CarePartnerRepo {
           },
         );
       }
-      if (bookingUrl.trim().isNotEmpty) {
+      if (GuideProfileModel.isValidExternalBookingUrl(bookingUrl)) {
         final Uri? uri = Uri.tryParse(bookingUrl.trim());
         if (uri != null) {
           try {

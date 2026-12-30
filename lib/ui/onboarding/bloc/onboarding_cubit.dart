@@ -61,7 +61,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         currentPage: 1,
         concerns: selected,
         primaryConcern: selected.isNotEmpty ? selected.first : '',
-        isMoreThanOneSelected: selected.length > 1,
+        isMoreThanOneSelected: true,
       ),
     );
   }

@@ -3834,4 +3834,6 @@ abstract class LocaleKeys {
   static const reflectionSavedToast = 'reflectionSavedToast';
   static const expertQueueRequiresPlusOrProgram =
       'expertQueueRequiresPlusOrProgram';
+  static const spGuidesCount = 'spGuidesCount';
+  static const couldNotOpenCalendarLink = 'couldNotOpenCalendarLink';
 }

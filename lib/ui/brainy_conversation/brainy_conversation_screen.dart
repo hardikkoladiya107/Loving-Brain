@@ -1501,7 +1501,10 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   if (msg.type != MessageType.user &&
                       msg.type != MessageType.safetyAlert &&
                       msg.type != MessageType.clinicalConcern &&
-                      msg.type != MessageType.error)
+                      msg.type != MessageType.error &&
+                      !(msg.id ?? '').startsWith('default_') &&
+                      !(msg.id ?? '').startsWith('quota_') &&
+                      !(msg.id ?? '').startsWith('retry_'))
                     InkWell(
                       borderRadius: BorderRadius.circular(16),
                       onTap: () => context
@@ -1667,12 +1670,27 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                       textAlign: TextAlign.center,
                     ),
                 onPressed: () async {
+                  final String rawNumber =
+                      EmergencyDetector.getEmergencyDisplayNumber();
                   final Uri uri = Uri.parse(
                     EmergencyDetector.getEmergencyPhone(),
                   );
+                  bool launched = false;
                   try {
-                    await launchUrl(uri);
+                    launched = await launchUrl(uri);
                   } catch (_) {}
+                  if (!launched && context.mounted) {
+                    await Clipboard.setData(ClipboardData(text: rawNumber));
+                    showSnackBar(
+                      message: AppLocale.tr(
+                        context,
+                        LocaleKeys.callEmergencyServicesNumber,
+                        'Call emergency services ($rawNumber)',
+                        namedArgs: <String, String>{'number': rawNumber},
+                      ),
+                      type: SnackBarType.None,
+                    );
+                  }
                 },
               ),
             ),
@@ -1711,6 +1729,9 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             TextButton(
               onPressed: () {
                 FocusScope.of(context).unfocus();
+                context
+                    .read<BrainyConversationCubit>()
+                    .dismissTransientMessage(msg);
               },
               child:
                   AppLocale.tr(
@@ -1760,6 +1781,9 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             TextButton(
               onPressed: () {
                 FocusScope.of(context).unfocus();
+                context
+                    .read<BrainyConversationCubit>()
+                    .dismissTransientMessage(msg);
               },
               child:
                   AppLocale.tr(

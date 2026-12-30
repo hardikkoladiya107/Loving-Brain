@@ -3569,5 +3569,7 @@
   "eveningReflectionHint": "How did tonight’s wind-down feel?",
   "saveReflectionBtn": "Save reflection",
   "reflectionSavedToast": "Reflection saved.",
-  "expertQueueRequiresPlusOrProgram": "Ask an Expert private queue requires LovingBrain Plus or an active Rest Together enrollment."
+  "expertQueueRequiresPlusOrProgram": "Ask an Expert private queue requires LovingBrain Plus or an active Rest Together enrollment.",
+  "spGuidesCount": "{count} guides · Quick guides · Self-paced",
+  "couldNotOpenCalendarLink": "Could not open guide calendar link right now."
 }

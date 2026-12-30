@@ -212,10 +212,14 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                           imageQuality: 80,
                         );
                         if (picked != null && context.mounted) {
+                          final String draft = _textController.text.trim();
+                          context.read<BrainyHomeCubit>().clearChatText();
+                          _textController.clear();
                           await context.push(
                             RoutePaths.brainyConversation,
                             extra: <String, dynamic>{
                               'initialImagePaths': <String>[picked.path],
+                              if (draft.isNotEmpty) 'initialChat': draft,
                               'topic': topic,
                               'autoSpeak': _voiceRepliesEnabled,
                             },
@@ -306,6 +310,9 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                         final List<XFile> pickedList = await _imagePicker
                             .pickMultiImage(imageQuality: 80);
                         if (pickedList.isNotEmpty && context.mounted) {
+                          final String draft = _textController.text.trim();
+                          context.read<BrainyHomeCubit>().clearChatText();
+                          _textController.clear();
                           final List<String> paths = pickedList
                               .map((XFile e) => e.path)
                               .toList();
@@ -313,6 +320,7 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             RoutePaths.brainyConversation,
                             extra: <String, dynamic>{
                               'initialImagePaths': paths,
+                              if (draft.isNotEmpty) 'initialChat': draft,
                               'topic': topic,
                               'autoSpeak': _voiceRepliesEnabled,
                             },

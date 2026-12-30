@@ -895,20 +895,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     width: 1.4,
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: <Widget>[
-                    item.title.appText(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: darkBlue,
-                      textAlign: TextAlign.start,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          item.title.appText(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: darkBlue,
+                            textAlign: TextAlign.start,
+                          ),
+                          2.spaceH,
+                          item.subtitle.appText(
+                            fontSize: 12,
+                            color: greyColor6,
+                            textAlign: TextAlign.start,
+                          ),
+                        ],
+                      ),
                     ),
-                    2.spaceH,
-                    item.subtitle.appText(
-                      fontSize: 12,
-                      color: greyColor6,
-                      textAlign: TextAlign.start,
+                    12.spaceW,
+                    Icon(
+                      state.concerns.contains(item.id)
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      size: 20.sp,
+                      color: state.concerns.contains(item.id)
+                          ? _accentPurple
+                          : greyColor4,
                     ),
                   ],
                 ),

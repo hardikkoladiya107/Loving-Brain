@@ -206,6 +206,50 @@ class BrainySavedGuidanceCubit extends Cubit<BrainySavedGuidanceState> {
     }
   }
 
+  Future<void> removeSavedGuidance(BrainySavedItem item) async {
+    final String uid = preferences.getUserModel()?.uid ?? '';
+    final List<BrainySavedItem> nextSleep = state.sleepItems
+        .where((BrainySavedItem e) => e.id != item.id)
+        .toList();
+    final List<BrainySavedItem> nextBehaviour = state.behaviourItems
+        .where((BrainySavedItem e) => e.id != item.id)
+        .toList();
+    final List<BrainySavedItem> nextWellbeing = state.parentWellbeingItems
+        .where((BrainySavedItem e) => e.id != item.id)
+        .toList();
+    changeProps(
+      sleepItems: nextSleep,
+      behaviourItems: nextBehaviour,
+      parentWellbeingItems: nextWellbeing,
+    );
+    if (uid.isEmpty || item.id.trim().isEmpty) {
+      return;
+    }
+    try {
+      await AuthRepo.instance.userCollection
+          .doc(uid)
+          .collection('saved_guidance')
+          .doc(item.id)
+          .delete();
+      final String convId = (item.conversationId ?? '').trim();
+      if (convId.isNotEmpty) {
+        final QuerySnapshot<Map<String, dynamic>> chats = await AuthRepo
+            .instance
+            .userCollection
+            .doc(uid)
+            .collection('conversations')
+            .doc(convId)
+            .collection('chats')
+            .where('headline', isEqualTo: item.title)
+            .get();
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in chats.docs) {
+          await doc.reference.update(<String, dynamic>{'is_saved': false});
+        }
+      }
+    } catch (_) {}
+  }
+
   static String formatSavedSubtitleForTesting(DateTime savedAt, DateTime now) {
     final int days = DateTime(
       now.year,

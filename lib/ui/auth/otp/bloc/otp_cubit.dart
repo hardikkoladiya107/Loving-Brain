@@ -76,7 +76,13 @@ class OtpCubit extends Cubit<OtpState> {
     _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       if (state.lockoutSeconds <= 1) {
         timer.cancel();
-        changeProps(isLocked: false, lockoutSeconds: 0, failedAttempts: 0);
+        changeProps(
+          isLocked: false,
+          lockoutSeconds: 0,
+          failedAttempts: 0,
+          canResend: true,
+          resendCountdown: 0,
+        );
       } else {
         changeProps(
           lockoutSeconds: state.lockoutSeconds - 1,

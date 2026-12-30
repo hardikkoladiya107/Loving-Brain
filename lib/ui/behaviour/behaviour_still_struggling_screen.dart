@@ -96,7 +96,7 @@ class _BehaviourStillStrugglingScreenState
                       ),
                       onTap: () => context.push(
                         RoutePaths.brainyConversation,
-                        extra: BrainyEntryContext.gettingStarted(),
+                        extra: BrainyEntryContext.fromCalmPlan(),
                       ),
                     ),
                   ],
@@ -283,7 +283,20 @@ class _BehaviourStillStrugglingScreenState
               ),
               16.spaceH,
               InkWell(
-                onTap: () => AppBackButton.popOrHome(context),
+                onTap: () {
+                  final GoRouter? router = GoRouter.maybeOf(context);
+                  if (router != null) {
+                    while (router.canPop() &&
+                        router.state.uri.path != RoutePaths.behaviour) {
+                      router.pop();
+                    }
+                    if (router.state.uri.path != RoutePaths.behaviour) {
+                      router.go(RoutePaths.base);
+                    }
+                  } else {
+                    AppBackButton.popOrHome(context);
+                  }
+                },
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 6.h),
                   child: Row(

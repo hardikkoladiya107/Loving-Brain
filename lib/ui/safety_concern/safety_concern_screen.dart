@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -50,10 +51,27 @@ class _SafetyConcernScreenState extends State<SafetyConcernScreen> {
   }
 
   Future<void> _callEmergency() async {
+    final String rawNumber = EmergencyDetector.getEmergencyDisplayNumber();
     final Uri uri = Uri.parse(EmergencyDetector.getEmergencyPhone());
+    bool launched = false;
     try {
-      await launchUrl(uri);
+      launched = await launchUrl(uri);
     } catch (_) {}
+    if (!launched && mounted) {
+      await Clipboard.setData(ClipboardData(text: rawNumber));
+      if (!mounted) {
+        return;
+      }
+      showSnackBar(
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.callEmergencyServicesNumber,
+          'Call emergency services ($rawNumber)',
+          namedArgs: <String, String>{'number': rawNumber},
+        ),
+        type: SnackBarType.None,
+      );
+    }
   }
 
   void _goToHelpSafety() {

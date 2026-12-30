@@ -12,6 +12,7 @@ import 'package:loving_brain/model/child_state_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/child_repo.dart';
+import 'package:loving_brain/repo/today_log_repo.dart';
 
 import 'help_flow_state.dart';
 
@@ -34,11 +35,18 @@ class HelpFlowCubit extends Cubit<HelpFlowState> {
 
   void init() {
     final UserModel? userModel = preferences.getUserModel();
+    final ChildModel? cachedChild = preferences.getChildModel();
     if (isClosed) {
       return;
     }
-    emit(HelpFlowState(userModel: userModel));
-    _listenToChild(userModel?.defaultChild);
+    emit(
+      HelpFlowState(
+        userModel: userModel,
+        childModel: cachedChild,
+        childState: cachedChild?.childState,
+      ),
+    );
+    _listenToChild(userModel?.defaultChild ?? cachedChild?.reference);
   }
 
   void changeProps({
@@ -164,8 +172,13 @@ class HelpFlowCubit extends Cubit<HelpFlowState> {
   }
 
   Future<void> markHelped() async {
-    final String childId = state.childModel?.reference?.id ?? '';
-    final String uid = state.userModel?.uid ?? '';
+    final String childId =
+        state.childModel?.reference?.id ??
+        preferences.getChildModel()?.reference?.id ??
+        TodayLogRepo.instance.resolveActiveChildId() ??
+        '';
+    final String uid =
+        state.userModel?.uid ?? preferences.getUserModel()?.uid ?? '';
     if (childId.isEmpty || uid.isEmpty) {
       changeProps(
         saveApiResultStatus: ApiResultStatus.error(

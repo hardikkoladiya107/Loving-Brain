@@ -4,15 +4,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
 import 'package:loving_brain/core/payment_provider.dart';
 import 'package:loving_brain/core/pilot_feature_flags.dart';
+import 'package:loving_brain/main.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/model/child_model.dart';
+import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
-import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
@@ -20,12 +23,20 @@ import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/repo/membership_repo.dart';
+import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/sleep_log_repo.dart';
 import 'package:loving_brain/repo/user_repo.dart';
+import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
+import 'package:loving_brain/ui/my_experts/bloc/my_experts_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/rest_together_cubit.dart';
+import 'package:loving_brain/ui/programs/bloc/short_program_cubit.dart';
 import 'package:loving_brain/ui/programs/rest_together_screen.dart';
+import 'package:loving_brain/ui/programs/short_program_detail_screen.dart';
+import 'package:loving_brain/ui/request_session/bloc/request_session_cubit.dart';
+import 'package:loving_brain/ui/request_session/request_session_screen.dart';
+import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_cubit.dart';
 import 'package:loving_brain/ui/brainy_conversation/bloc/brainy_conversation_state.dart';
 import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
@@ -1323,6 +1334,226 @@ void main() {
         await tester.tap(find.text(firstFaq.question));
         await tester.pumpAndSettle();
         expect(find.text(firstFaq.answer), findsOneWidget);
+      },
+    );
+
+    test(
+      'Short programs match actual guide counts and exclude placeholder calendar URLs',
+      () {
+        for (final ShortProgramItem item
+            in ProgramsAndExpertContent.shortPrograms) {
+          expect(
+            item.lessonCountLabel,
+            contains('${item.lessons.length} guides'),
+            reason:
+                'Expected ${item.programId} count to match ${item.lessons.length}',
+          );
+        }
+
+        for (final GuideProfileModel guide in <GuideProfileModel>[
+          ...MentorshipRepo.defaultGuides,
+          ...MyExpertsCubit.defaultExpertProfiles,
+        ]) {
+          expect(guide.hasValidCalendarUrl, isFalse);
+          expect(guide.calendarUrl, isNull);
+        }
+
+        expect(
+          GuideProfileModel.isValidExternalBookingUrl(
+            'https://cal.lovingbrain.com/elena-sleep',
+          ),
+          isFalse,
+        );
+        expect(
+          GuideProfileModel.isValidExternalBookingUrl(
+            'https://calendly.com/loving-brain/demo',
+          ),
+          isTrue,
+        );
+
+        expect(
+          MembershipRepo.mergeStepLists(
+            const <int>[3, 1],
+            const <int>[2, 3, -1],
+          ),
+          const <int>[1, 2, 3],
+        );
+        expect(
+          MembershipRepo.mergeLessonProgressMaps(
+            <String, List<String>>{
+              'thyroid_health': <String>['th_1'],
+            },
+            <String, List<String>>{
+              'thyroid_health': <String>['th_1', 'th_2'],
+              'better_sleep_parents': <String>['bsp_1'],
+            },
+          ),
+          <String, List<String>>{
+            'thyroid_health': <String>['th_1', 'th_2'],
+            'better_sleep_parents': <String>['bsp_1'],
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'ShortProgramDetailScreen Go back routes to /base on Programs tab without dropping nav shell',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        await SharedPreference.init(forceRefresh: true);
+        PilotFeatureFlags.instance.resetToPilotDefaults();
+        PilotFeatureFlags.instance.configure(programsTab: true);
+
+        final BaseCubit baseCubit = BaseCubit();
+        final ShortProgramCubit programCubit = ShortProgramCubit();
+        addTearDown(() async {
+          await baseCubit.close();
+          await programCubit.close();
+        });
+
+        final GoRouter router = GoRouter(
+          initialLocation: RoutePaths.shortProgramDetail,
+          routes: <RouteBase>[
+            GoRoute(
+              path: RoutePaths.base,
+              builder: (_, _) => const Scaffold(body: Text('Base Shell')),
+            ),
+            GoRoute(
+              path: RoutePaths.programs,
+              builder: (_, _) =>
+                  const Scaffold(body: Text('Standalone Programs')),
+            ),
+            GoRoute(
+              path: RoutePaths.shortProgramDetail,
+              builder: (_, _) =>
+                  const ShortProgramDetailScreen(programId: 'missing_program'),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<BaseCubit>.value(value: baseCubit),
+              BlocProvider<ShortProgramCubit>.value(value: programCubit),
+            ],
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp.router(routerConfig: router),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Go back'), findsOneWidget);
+        await tester.tap(find.text('Go back'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Base Shell'), findsOneWidget);
+        expect(find.text('Standalone Programs'), findsNothing);
+        expect(baseCubit.state.bottomNavigationIndex, 2);
+      },
+    );
+
+    testWidgets(
+      'RestTogetherScreen cohort CTA shows snackbar feedback when subscription UI is off',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        await SharedPreference.init(forceRefresh: true);
+        PilotFeatureFlags.instance.resetToPilotDefaults();
+        PilotFeatureFlags.instance.configure(
+          paidSubscriptions: false,
+          subscriptionUi: false,
+        );
+        addTearDown(PilotFeatureFlags.instance.resetToPilotDefaults);
+
+        final RestTogetherCubit cubit = RestTogetherCubit();
+        addTearDown(cubit.close);
+
+        await tester.pumpWidget(
+          BlocProvider<RestTogetherCubit>.value(
+            value: cubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => MaterialApp(
+                scaffoldMessengerKey: scaffoldMessengerKey,
+                home: const RestTogetherScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder cohortButton = find.widgetWithText(
+          AppButton,
+          'Schedule to be confirmed',
+        );
+        expect(cohortButton, findsOneWidget);
+        await tester.tap(cohortButton);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Rest Together enrollment will open shortly'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'RequestSessionScreen hides placeholder calendar links and shows valid links',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{});
+        await SharedPreference.init(forceRefresh: true);
+        final RequestSessionCubit cubit = RequestSessionCubit();
+        addTearDown(cubit.close);
+
+        const GuideProfileModel placeholderGuide = GuideProfileModel(
+          id: 'g_placeholder',
+          name: 'Elena',
+          title: 'Sleep Guide',
+          experienceYears: 5,
+          languages: <String>['English'],
+          supportAreas: <String>['Sleep'],
+          bio: 'Bio',
+          calendarUrl: 'https://cal.lovingbrain.com/elena-sleep',
+        );
+
+        await tester.pumpWidget(
+          BlocProvider<RequestSessionCubit>.value(
+            value: cubit,
+            child: ScreenUtilInit(
+              designSize: const Size(390, 844),
+              builder: (_, _) => const MaterialApp(
+                home: RequestSessionScreen(guide: placeholderGuide),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text("Or schedule directly via your guide's calendar link"),
+          findsNothing,
+        );
+
+        const GuideProfileModel liveGuide = GuideProfileModel(
+          id: 'g_live',
+          name: 'Elena',
+          title: 'Sleep Guide',
+          experienceYears: 5,
+          languages: <String>['English'],
+          supportAreas: <String>['Sleep'],
+          bio: 'Bio',
+          calendarUrl: 'https://calendly.com/loving-brain/elena',
+        );
+        cubit.init(guide: liveGuide);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text("Or schedule directly via your guide's calendar link"),
+          findsOneWidget,
+        );
       },
     );
   });

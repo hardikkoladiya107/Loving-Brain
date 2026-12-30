@@ -36,7 +36,6 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
       rating: 4.96,
       bio:
           'Supports latch comfort, milk supply rhythm, and gentle newborn feeding transitions without replacing medical care.',
-      calendarUrl: 'https://cal.lovingbrain.com/ananya-lactation',
     ),
     GuideProfileModel(
       id: 'expert_sleep_elena',
@@ -51,7 +50,6 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
       rating: 4.95,
       bio:
           'Gentle, developmentally-attuned settling routines and predictable nap & bedtime plans.',
-      calendarUrl: 'https://cal.lovingbrain.com/elena-sleep',
     ),
     GuideProfileModel(
       id: 'expert_coach_priya',
@@ -66,7 +64,6 @@ class MyExpertsCubit extends Cubit<MyExpertsState> {
       rating: 4.98,
       bio:
           'Guides parents through tantrums, daily transitions, and calmer caregiver alignment.',
-      calendarUrl: 'https://cal.lovingbrain.com/priya-coach',
     ),
   ];
 

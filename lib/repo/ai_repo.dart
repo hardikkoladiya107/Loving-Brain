@@ -527,9 +527,11 @@ class AiRepo {
           error: Exception('Authentication required for photo upload.'),
         );
       }
-      final String fileName = file.uri.pathSegments.isNotEmpty
+      final String rawName = file.uri.pathSegments.isNotEmpty
           ? file.uri.pathSegments.last
           : 'chat_image.jpg';
+      final String fileName =
+          '${DateTime.now().microsecondsSinceEpoch}_$rawName';
       final String mimeType = lookupMimeType(file.path) ?? 'image/jpeg';
       final Reference ref = FirebaseStorage.instance
           .ref()
@@ -561,9 +563,11 @@ class AiRepo {
           error: Exception('Authentication required for audio upload.'),
         );
       }
-      final String fileName = file.uri.pathSegments.isNotEmpty
+      final String rawName = file.uri.pathSegments.isNotEmpty
           ? file.uri.pathSegments.last
           : 'chat_audio.m4a';
+      final String fileName =
+          '${DateTime.now().microsecondsSinceEpoch}_$rawName';
       final String mimeType = lookupMimeType(file.path) ?? 'audio/mp4';
       final Reference ref = FirebaseStorage.instance
           .ref()

@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
@@ -325,8 +328,173 @@ class MembershipRepo {
     if (!current.contains(lessonId)) {
       current.add(lessonId);
       await preferences.putStringList(_scopedShortProgKey(programId), current);
+      unawaited(_pushLearningProgressToRemote());
     }
     return current;
+  }
+
+  /// Returns a sorted unique union of local and remote Rest Together completed steps.
+  static List<int> mergeStepLists(List<int> local, List<int> remote) {
+    final Set<int> merged = <int>{...local, ...remote}
+      ..removeWhere((int step) => step <= 0);
+    final List<int> sorted = merged.toList()..sort();
+    return sorted;
+  }
+
+  /// Returns an order-preserving unique union of completed lesson IDs per program.
+  static Map<String, List<String>> mergeLessonProgressMaps(
+    Map<String, List<String>> local,
+    Map<String, List<String>> remote,
+  ) {
+    final Map<String, List<String>> result = <String, List<String>>{};
+    final Set<String> keys = <String>{...local.keys, ...remote.keys};
+    for (final String key in keys) {
+      final String cleanKey = key.trim();
+      if (cleanKey.isEmpty) {
+        continue;
+      }
+      final Set<String> seen = <String>{};
+      final List<String> combined = <String>[];
+      for (final String id in <String>[
+        ...(local[key] ?? const <String>[]),
+        ...(remote[key] ?? const <String>[]),
+      ]) {
+        final String cleanId = id.trim();
+        if (cleanId.isNotEmpty && seen.add(cleanId)) {
+          combined.add(cleanId);
+        }
+      }
+      result[cleanKey] = combined;
+    }
+    return result;
+  }
+
+  Map<String, List<String>> _loadAllLocalShortProgramLessons() {
+    final Map<String, List<String>> map = <String, List<String>>{};
+    for (final ShortProgramItem item
+        in ProgramsAndExpertContent.shortPrograms) {
+      final List<String> done = loadCompletedLessons(item.programId);
+      if (done.isNotEmpty) {
+        map[item.programId] = List<String>.from(done);
+      }
+    }
+    return map;
+  }
+
+  /// Syncs non-entitlement program progress from `users/{uid}` and returns true if local state changed.
+  Future<bool> syncProgressFromRemote() async {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
+      return false;
+    }
+    try {
+      final DocumentSnapshot<Map<String, dynamic>> doc = await FirebaseFirestore
+          .instance
+          .collection('users')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 4));
+      if (!doc.exists || doc.data() == null) {
+        return false;
+      }
+      final Map<String, dynamic> data = doc.data()!;
+      bool changed = false;
+
+      final dynamic rawDays = data['rest_together_completed_days'];
+      if (rawDays is List) {
+        final List<int> remoteDays = rawDays
+            .whereType<num>()
+            .map((num e) => e.toInt())
+            .where((int v) => v > 0)
+            .toList();
+        final MembershipStateData current = loadState();
+        final List<int> mergedDays = mergeStepLists(
+          current.restTogetherCompletedDays,
+          remoteDays,
+        );
+        if (mergedDays.length != current.restTogetherCompletedDays.length ||
+            !_sameIntList(mergedDays, current.restTogetherCompletedDays)) {
+          await saveState(
+            current.copyWith(restTogetherCompletedDays: mergedDays),
+          );
+          await preferences.putStringList(
+            _scopedRestDaysKey(),
+            mergedDays.map((int e) => e.toString()).toList(),
+          );
+          changed = true;
+        }
+      }
+
+      final dynamic rawLessons = data['short_program_completed_lessons'];
+      if (rawLessons is Map) {
+        final Map<String, List<String>> remoteLessons =
+            <String, List<String>>{};
+        rawLessons.forEach((dynamic k, dynamic v) {
+          final String progId = k?.toString().trim() ?? '';
+          if (progId.isNotEmpty && v is List) {
+            remoteLessons[progId] = v
+                .map((dynamic e) => e?.toString().trim() ?? '')
+                .where((String s) => s.isNotEmpty)
+                .toList();
+          }
+        });
+        final Map<String, List<String>> localLessons =
+            _loadAllLocalShortProgramLessons();
+        final Map<String, List<String>> mergedLessons = mergeLessonProgressMaps(
+          localLessons,
+          remoteLessons,
+        );
+        for (final MapEntry<String, List<String>> entry
+            in mergedLessons.entries) {
+          final List<String> existing = loadCompletedLessons(entry.key);
+          if (entry.value.length != existing.length) {
+            await preferences.putStringList(
+              _scopedShortProgKey(entry.key),
+              entry.value,
+            );
+            changed = true;
+          }
+        }
+      }
+
+      return changed;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _sameIntList(List<int> a, List<int> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _pushLearningProgressToRemote() async {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
+      return;
+    }
+    try {
+      final MembershipStateData current = loadState();
+      final Map<String, List<String>> allLessons =
+          _loadAllLocalShortProgramLessons();
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .set(<String, dynamic>{
+            'rest_together_completed_days': current.restTogetherCompletedDays,
+            'short_program_completed_lessons': allLessons,
+          }, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // Safe offline fallback; SharedPreferences retains progress locally.
+    }
   }
 
   List<int> loadRestTogetherCompletedDays() {
@@ -360,6 +528,7 @@ class MembershipRepo {
       _scopedRestDaysKey(),
       next.map((int e) => e.toString()).toList(),
     );
+    unawaited(_pushLearningProgressToRemote());
     return updated;
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
@@ -35,6 +37,16 @@ class RestTogetherCubit extends Cubit<RestTogetherState> {
       enrolledTabIndex: 0,
       loadStatus: const ApiResultStatus.data(data: true),
     );
+    unawaited(_syncRemoteProgress());
+  }
+
+  Future<void> _syncRemoteProgress() async {
+    final bool changed = await MembershipRepo.instance.syncProgressFromRemote();
+    if (!changed || isClosed) {
+      return;
+    }
+    final MembershipStateData refreshed = MembershipRepo.instance.loadState();
+    changeProps(membership: refreshed);
   }
 
   void changeProps({

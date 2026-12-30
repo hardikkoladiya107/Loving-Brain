@@ -76,13 +76,14 @@ class _SplashScreenState extends State<SplashScreen> {
         context.go(RoutePaths.onboarding);
         return;
       }
-      final String? pendingRoute =
-          NotificationUtil.consumePendingNotificationRoute();
-      if (pendingRoute != null) {
-        context.go(pendingRoute);
-        return;
+      final ({String route, Object? extra})? pendingLaunch =
+          NotificationUtil.consumePendingNotificationLaunch();
+      router.go(RoutePaths.base);
+      if (pendingLaunch != null && pendingLaunch.route != RoutePaths.base) {
+        Future<void>.microtask(() {
+          router.push(pendingLaunch.route, extra: pendingLaunch.extra);
+        });
       }
-      context.go(RoutePaths.base);
       return;
     }
     _openWelcomeAfterTokenRelease(clearStaleSession: hadLocalFlag);

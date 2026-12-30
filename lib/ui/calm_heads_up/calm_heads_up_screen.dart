@@ -10,7 +10,9 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/onboarding/widgets/info_chip.dart';
+import 'package:loving_brain/ui/today_screen/sheets/add_behaviour_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
+import 'package:loving_brain/ui/widget/app_loading_indicator.dart';
 
 import 'bloc/calm_heads_up_cubit.dart';
 import 'bloc/calm_heads_up_state.dart';
@@ -121,50 +123,56 @@ class _CalmHeadsUpScreenState extends State<CalmHeadsUpScreen> {
                         fraunces: true,
                         textAlign: TextAlign.start,
                       ),
-                      16.spaceH,
-                      _buildConfidencePill(context, state),
-                      24.spaceH,
-                      _buildMainCard(context, state),
-                      24.spaceH,
-                      _buildBottomNotice(state),
-                      if (state.healthCaveat != null) ...[
+                      if (state.isLoading) ...[
+                        28.spaceH,
+                        const Center(child: AppLoadingIndicator()),
+                        32.spaceH,
+                      ] else ...[
+                        16.spaceH,
+                        _buildConfidencePill(context, state),
+                        24.spaceH,
+                        _buildMainCard(context, state),
+                        24.spaceH,
+                        _buildBottomNotice(state),
+                        if (state.healthCaveat != null) ...[
+                          12.spaceH,
+                          _buildHealthCaveat(state.healthCaveat!),
+                        ],
+                        32.spaceH,
+                        AppButton(
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.askBrainyAction,
+                            'Ask Brainy',
+                          ),
+                          onTap: () {
+                            context.push(
+                              RoutePaths.brainyConversation,
+                              extra: BrainyEntryContext.fromHeadsUp(
+                                headline: state.headline,
+                                reason: state.reason,
+                                windowStart: state.windowStart,
+                                windowEnd: state.windowEnd,
+                                confidenceLabel: state.confidenceLabel,
+                                contributingSignals: state.contributingSignals,
+                                healthCaveat: state.healthCaveat,
+                                childName: state.childName,
+                              ),
+                            );
+                          },
+                        ),
                         12.spaceH,
-                        _buildHealthCaveat(state.healthCaveat!),
+                        AppButton(
+                          title: AppLocale.tr(
+                            context,
+                            LocaleKeys.addUpdateButton,
+                            'Add update',
+                          ),
+                          onTap: () => showAddBehaviourSheet(context),
+                          backgroundColor: Colors.white,
+                          textColor: greyColor9,
+                        ),
                       ],
-                      32.spaceH,
-                      AppButton(
-                        title: AppLocale.tr(
-                          context,
-                          LocaleKeys.askBrainyAction,
-                          'Ask Brainy',
-                        ),
-                        onTap: () {
-                          context.push(
-                            RoutePaths.brainyConversation,
-                            extra: BrainyEntryContext.fromHeadsUp(
-                              headline: state.headline,
-                              reason: state.reason,
-                              windowStart: state.windowStart,
-                              windowEnd: state.windowEnd,
-                              confidenceLabel: state.confidenceLabel,
-                              contributingSignals: state.contributingSignals,
-                              healthCaveat: state.healthCaveat,
-                              childName: state.childName,
-                            ),
-                          );
-                        },
-                      ),
-                      12.spaceH,
-                      AppButton(
-                        title: AppLocale.tr(
-                          context,
-                          LocaleKeys.addUpdateButton,
-                          'Add update',
-                        ),
-                        onTap: () => AppBackButton.popOrHome(context),
-                        backgroundColor: Colors.white,
-                        textColor: greyColor9,
-                      ),
                       32.spaceH,
                     ],
                   ),

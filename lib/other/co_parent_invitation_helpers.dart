@@ -34,6 +34,22 @@ class CoParentInvitationHelpers {
     'register',
     'otp',
     'invite.html',
+    'care-pass',
+    'programs',
+    'rest-together',
+    'short-program-detail',
+    'ask-expert',
+    'membership',
+    'notifications',
+    'essentials',
+    'feeding',
+    'health',
+    'behaviour',
+    'vaccination',
+    'family',
+    'journey',
+    'base',
+    'onboarding',
   };
 
   /// Builds the universal link sent in the invitation email.

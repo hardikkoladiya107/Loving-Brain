@@ -17,18 +17,6 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
   _conversationSubscription;
 
-  Set<String> _getDeletedSampleIds() {
-    final String stored = preferences.getString('deleted_brainy_samples') ?? '';
-    if (stored.isEmpty) return <String>{};
-    return stored.split(',').where((String s) => s.isNotEmpty).toSet();
-  }
-
-  void _saveDeletedSampleId(String id) {
-    final Set<String> current = _getDeletedSampleIds();
-    current.add(id);
-    preferences.putString('deleted_brainy_samples', current.join(','));
-  }
-
   void reset() {
     _conversationSubscription?.cancel();
     _conversationSubscription = null;
@@ -207,13 +195,9 @@ class BrainyHistoryCubit extends Cubit<BrainyHistoryState> {
 
   Future<void> deleteConversation(String conversationId) async {
     if (conversationId.isEmpty) return;
-    if (conversationId.startsWith('sample_')) {
-      _saveDeletedSampleId(conversationId);
-    } else {
-      await AuthRepo.instance.deleteConversation(
-        conversationId: conversationId,
-      );
-    }
+    await AuthRepo.instance.deleteConversation(
+      conversationId: conversationId,
+    );
 
     final List<BrainyHistoryItem> updatedThisWeek = state.thisWeekHistory
         .where(

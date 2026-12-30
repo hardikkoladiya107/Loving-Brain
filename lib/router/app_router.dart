@@ -384,7 +384,7 @@ class AppRouter {
           builder: (BuildContext context, GoRouterState state) =>
               const Scaffold(
                 backgroundColor: Color(0xFFF7F7F7),
-                body: SafeArea(child: AddBehaviourSheet()),
+                body: SafeArea(child: AddBehaviourSheet(showCloseButton: true)),
               ),
         ),
         GoRoute(

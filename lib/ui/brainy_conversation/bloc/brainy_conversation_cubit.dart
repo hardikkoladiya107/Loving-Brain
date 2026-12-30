@@ -758,18 +758,25 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     _chatsSubscription = query.snapshots().listen(
       (QuerySnapshot<Map<String, dynamic>> snapshot) {
         if (isClosed || generation != _chatLoadGeneration) return;
-        final List<QueryDocumentSnapshot<Map<String, dynamic>>> fresh = snapshot
-            .docs
-            .where(
-              (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
-                  !_knownChatDocIds.contains(doc.id),
-            )
-            .toList();
-        if (fresh.isEmpty) return;
-        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in fresh) {
-          _knownChatDocIds.add(doc.id);
+        final List<QueryDocumentSnapshot<Map<String, dynamic>>> fresh =
+            <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+        final List<QueryDocumentSnapshot<Map<String, dynamic>>> modified =
+            <QueryDocumentSnapshot<Map<String, dynamic>>>[];
+        for (final DocumentChange<Map<String, dynamic>> change
+            in snapshot.docChanges) {
+          final QueryDocumentSnapshot<Map<String, dynamic>> doc = change.doc;
+          if (!_knownChatDocIds.contains(doc.id)) {
+            _knownChatDocIds.add(doc.id);
+            fresh.add(doc);
+          } else if (change.type == DocumentChangeType.modified) {
+            modified.add(doc);
+          }
         }
-        _mergeServerMessages(_mapDocsChronological(fresh));
+        if (fresh.isEmpty && modified.isEmpty) return;
+        _mergeServerMessages(<BrainyMessage>[
+          ..._mapDocsChronological(fresh),
+          ..._mapDocsChronological(modified),
+        ]);
       },
       onError: (_) {
         _chatsSubscription?.cancel();
@@ -849,9 +856,16 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     String? updatedPlayingId;
 
     for (final BrainyMessage serverMsg in incoming) {
-      if (serverMsg.id != null &&
-          next.any((BrainyMessage m) => m.id == serverMsg.id)) {
-        continue;
+      if (serverMsg.id != null) {
+        final int exactIdx = next.indexWhere(
+          (BrainyMessage m) => m.id == serverMsg.id,
+        );
+        if (exactIdx >= 0) {
+          next[exactIdx] = serverMsg.copyWith(
+            isSaved: next[exactIdx].isSaved || serverMsg.isSaved,
+          );
+          continue;
+        }
       }
       final int replaceAt = next.indexWhere((BrainyMessage m) {
         final String id = m.id ?? '';
@@ -1100,42 +1114,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
           surface: 'brainy_ai',
         ),
       );
-      final String emergencyNumber =
-          EmergencyDetector.getEmergencyDisplayNumber();
-      final BrainyMessage safetyMsg = isAcuteEmergency
-          ? BrainyMessage(
-              id: 'safety_${DateTime.now().millisecondsSinceEpoch}',
-              type: MessageType.safetyAlert,
-              chipTitle: AppLocale.trStatic(
-                LocaleKeys.chipImmediateAttention,
-                'Immediate Attention',
-              ),
-              headline: AppLocale.trStatic(
-                LocaleKeys.pleaseContactEmergencyNumber,
-                'Please contact emergency services ($emergencyNumber)',
-                namedArgs: <String, String>{'number': emergencyNumber},
-              ),
-              subtext: AppLocale.trStatic(
-                LocaleKeys.brainyEmergencySafetyDesc,
-                'Loving Brain cannot assess acute medical symptoms or emergencies. If your child is struggling to breathe, turned blue, unresponsive, or in immediate danger, please call emergency services right away.',
-              ),
-            )
-          : BrainyMessage(
-              id: 'clinical_${DateTime.now().millisecondsSinceEpoch}',
-              type: MessageType.clinicalConcern,
-              chipTitle: AppLocale.trStatic(
-                LocaleKeys.chipHealthCheck,
-                'Health check',
-              ),
-              headline: AppLocale.trStatic(
-                LocaleKeys.pleaseSpeakHealthProHeadline,
-                'Please speak with a health professional',
-              ),
-              subtext: AppLocale.trStatic(
-                LocaleKeys.brainySymptomRefusalDesc,
-                'Loving Brain cannot assess symptoms. This sounds like something a doctor or health visitor should review. We will not generate parenting advice for this message.',
-              ),
-            );
+      final BrainyMessage safetyMsg = _buildSafetyMessage(
+        isAcute: isAcuteEmergency,
+      );
 
       changeProps(
         messages: <BrainyMessage>[
@@ -1299,10 +1280,22 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
       isAttachedAudioPlaying: false,
     );
 
-    final int requestGeneration = _chatLoadGeneration;
+    final bool hadConversationId =
+        state.conversationId != null && state.conversationId!.isNotEmpty;
+    final int preCreateGeneration = _chatLoadGeneration;
     final bool isAudioOnlyPlaceholder =
         cleanText.isEmpty && effectiveAudioFile != null;
     final String convId = await _ensureConversationCreated(displayHeadline);
+    if (isClosed) {
+      return;
+    }
+    // _ensureConversationCreated invokes _listenToConversation on a new chat,
+    // advancing _chatLoadGeneration by 1; advance requestGeneration to match
+    // unless the user switched or closed the conversation concurrently.
+    final int requestGeneration =
+        (!hadConversationId && _chatLoadGeneration == preCreateGeneration + 1)
+        ? _chatLoadGeneration
+        : preCreateGeneration;
     final DocumentReference<Object?>? userChatDocRef =
         await _persistUserMessageAndUploadMedia(
           convId: convId,
@@ -1512,6 +1505,30 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
               .catchError((_) => const ApiResultStatus<void>.initial()),
         );
       }
+      final bool voiceAcute = EmergencyDetector.isEmergency(
+        transcribedQuestion!,
+      );
+      final bool voiceClinical =
+          !voiceAcute &&
+          EmergencyDetector.isConcerningHealth(transcribedQuestion!);
+      if (voiceAcute || voiceClinical) {
+        unawaited(
+          CarePartnerAnalytics.instance.logSafetyOrPrivacyIncident(
+            category: voiceAcute
+                ? 'brainy_emergency_intercepted'
+                : 'brainy_clinical_redirected',
+            surface: 'brainy_ai_voice',
+          ),
+        );
+        final BrainyMessage safetyMsg = _buildSafetyMessage(isAcute: voiceAcute);
+        changeProps(
+          messages: <BrainyMessage>[...baseMessages, safetyMsg],
+          isTyping: false,
+          pendingSafetyMode: voiceAcute ? 'acute' : 'clinical',
+          pendingSafetySourceMessage: transcribedQuestion,
+        );
+        return;
+      }
     }
 
     if (aiCards.isEmpty) {
@@ -1663,7 +1680,9 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
 
     changeProps(messages: cleaned, isTyping: true);
 
-    final int requestGeneration = _chatLoadGeneration;
+    final bool hadConversationId =
+        state.conversationId != null && state.conversationId!.isNotEmpty;
+    final int preCreateGeneration = _chatLoadGeneration;
     final List<File> imgFiles = <File>[];
     if (lastUserMsg.imageLocalPaths.isNotEmpty) {
       for (final String p in lastUserMsg.imageLocalPaths) {
@@ -1684,6 +1703,13 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     final String convId =
         state.conversationId ??
         await _ensureConversationCreated(lastUserMsg.headline);
+    if (isClosed) {
+      return;
+    }
+    final int requestGeneration =
+        (!hadConversationId && _chatLoadGeneration == preCreateGeneration + 1)
+        ? _chatLoadGeneration
+        : preCreateGeneration;
 
     // If initial send failed offline before Firestore persistence, persist user msg now.
     if ((lastUserMsg.id ?? '').startsWith('local_')) {
@@ -2079,10 +2105,62 @@ class BrainyConversationCubit extends Cubit<BrainyConversationState> {
     return (filteredLines.first, filteredLines.sublist(1).join(' '));
   }
 
+  BrainyMessage _buildSafetyMessage({required bool isAcute}) {
+    final String emergencyNumber = EmergencyDetector.getEmergencyDisplayNumber();
+    if (isAcute) {
+      return BrainyMessage(
+        id: 'safety_${DateTime.now().millisecondsSinceEpoch}',
+        type: MessageType.safetyAlert,
+        chipTitle: AppLocale.trStatic(
+          LocaleKeys.chipImmediateAttention,
+          'Immediate Attention',
+        ),
+        headline: AppLocale.trStatic(
+          LocaleKeys.pleaseContactEmergencyNumber,
+          'Please contact emergency services ($emergencyNumber)',
+          namedArgs: <String, String>{'number': emergencyNumber},
+        ),
+        subtext: AppLocale.trStatic(
+          LocaleKeys.brainyEmergencySafetyDesc,
+          'Loving Brain cannot assess acute medical symptoms or emergencies. If your child is struggling to breathe, turned blue, unresponsive, or in immediate danger, please call emergency services right away.',
+        ),
+      );
+    }
+    return BrainyMessage(
+      id: 'clinical_${DateTime.now().millisecondsSinceEpoch}',
+      type: MessageType.clinicalConcern,
+      chipTitle: AppLocale.trStatic(
+        LocaleKeys.chipHealthCheck,
+        'Health check',
+      ),
+      headline: AppLocale.trStatic(
+        LocaleKeys.pleaseSpeakHealthProHeadline,
+        'Please speak with a health professional',
+      ),
+      subtext: AppLocale.trStatic(
+        LocaleKeys.brainySymptomRefusalDesc,
+        'Loving Brain cannot assess symptoms. This sounds like something a doctor or health visitor should review. We will not generate parenting advice for this message.',
+      ),
+    );
+  }
+
+  void dismissTransientMessage(BrainyMessage message) {
+    final List<BrainyMessage> updated = state.messages
+        .where((BrainyMessage m) => m != message)
+        .toList();
+    changeProps(messages: updated);
+  }
+
   Future<void> toggleSaveGuidance(BrainyMessage message, int index) async {
     if (index < 0 || index >= state.messages.length) return;
     if (message.type != MessageType.aiInfo &&
         message.type != MessageType.aiAction) {
+      return;
+    }
+    final String msgId = message.id ?? '';
+    if (msgId.startsWith('default_') ||
+        msgId.startsWith('quota_') ||
+        msgId.startsWith('retry_')) {
       return;
     }
 

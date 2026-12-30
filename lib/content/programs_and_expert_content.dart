@@ -197,8 +197,33 @@ class ProgramsAndExpertContent {
     ),
   ];
 
+  static ShortProgramItem _makeShortProgram({
+    required String programId,
+    required String title,
+    required String categoryLabel,
+    required String description,
+    required int accentColorHex,
+    required int cardTintHex,
+    required List<ShortProgramLessonItem> lessons,
+  }) {
+    return ShortProgramItem(
+      programId: programId,
+      title: title,
+      categoryLabel: categoryLabel,
+      description: description,
+      lessonCountLabel: AppLocale.trStatic(
+        LocaleKeys.spGuidesCount,
+        '${lessons.length} guides · Quick guides · Self-paced',
+        namedArgs: <String, String>{'count': lessons.length.toString()},
+      ),
+      accentColorHex: accentColorHex,
+      cardTintHex: cardTintHex,
+      lessons: lessons,
+    );
+  }
+
   static List<ShortProgramItem> get shortPrograms => <ShortProgramItem>[
-    ShortProgramItem(
+    _makeShortProgram(
       programId: 'thyroid_health',
       title: AppLocale.trStatic(LocaleKeys.spThyroidTitle, 'Thyroid Health'),
       categoryLabel: AppLocale.trStatic(
@@ -208,10 +233,6 @@ class ProgramsAndExpertContent {
       description: AppLocale.trStatic(
         LocaleKeys.spThyroidDesc,
         'Understand thyroid health and make informed choices about your wellbeing.',
-      ),
-      lessonCountLabel: AppLocale.trStatic(
-        LocaleKeys.sp12LessonsCount,
-        '12 lessons · Quick guides · Self-paced',
       ),
       accentColorHex: 0xFF9E6200,
       cardTintHex: 0xFFFFF2BC,
@@ -312,7 +333,7 @@ class ProgramsAndExpertContent {
         ),
       ],
     ),
-    ShortProgramItem(
+    _makeShortProgram(
       programId: 'better_sleep_parents',
       title: AppLocale.trStatic(
         LocaleKeys.spParentSleepTitle,
@@ -325,10 +346,6 @@ class ProgramsAndExpertContent {
       description: AppLocale.trStatic(
         LocaleKeys.spParentSleepDesc,
         'Practical rest recovery strategies for exhausted parents during broken nights.',
-      ),
-      lessonCountLabel: AppLocale.trStatic(
-        LocaleKeys.sp6LessonsCount,
-        '6 lessons · Quick guides · Self-paced',
       ),
       accentColorHex: 0xFF5D53D0,
       cardTintHex: 0xFFEFEBFD,
@@ -378,7 +395,7 @@ class ProgramsAndExpertContent {
         ),
       ],
     ),
-    ShortProgramItem(
+    _makeShortProgram(
       programId: 'manage_everyday_stress',
       title: AppLocale.trStatic(
         LocaleKeys.spStressTitle,
@@ -391,10 +408,6 @@ class ProgramsAndExpertContent {
       description: AppLocale.trStatic(
         LocaleKeys.spStressDesc,
         'Grounding techniques when crying, sensory overload, and daily demands stack up.',
-      ),
-      lessonCountLabel: AppLocale.trStatic(
-        LocaleKeys.sp8LessonsCount,
-        '8 lessons · Quick guides · Self-paced',
       ),
       accentColorHex: 0xFFC75B39,
       cardTintHex: 0xFFFFEFE9,
@@ -444,7 +457,7 @@ class ProgramsAndExpertContent {
         ),
       ],
     ),
-    ShortProgramItem(
+    _makeShortProgram(
       programId: 'feeding_nutrition',
       title: AppLocale.trStatic(
         LocaleKeys.spFeedingNutTitle,
@@ -457,10 +470,6 @@ class ProgramsAndExpertContent {
       description: AppLocale.trStatic(
         LocaleKeys.spFeedingNutDesc,
         'Low-pressure mealtime habits, responsive cues, and transitioning to family textures.',
-      ),
-      lessonCountLabel: AppLocale.trStatic(
-        LocaleKeys.sp8LessonsCount,
-        '8 lessons · Quick guides · Self-paced',
       ),
       accentColorHex: 0xFF2B7A56,
       cardTintHex: 0xFFEAF7EF,
