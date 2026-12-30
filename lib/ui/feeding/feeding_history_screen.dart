@@ -6,6 +6,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/feeding/sheets/add_feeding_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
@@ -217,6 +218,23 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                                       context,
                                       existingLog: dayLogs[i],
                                     ),
+                                    onDelete:
+                                        (dayLogs[i].id ?? '').trim().isNotEmpty
+                                        ? () async {
+                                            final bool ok = await cubit
+                                                .deleteFeedingLog(dayLogs[i]);
+                                            if (ok && context.mounted) {
+                                              showSnackBar(
+                                                message: AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.entryDeletedToast,
+                                                  'Entry deleted.',
+                                                ),
+                                                type: SnackBarType.SUCCESS,
+                                              );
+                                            }
+                                          }
+                                        : null,
                                   ),
                                   if (i < dayLogs.length - 1)
                                     const Divider(
@@ -300,21 +318,22 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
-                  child: AppButton(
-                    padding: EdgeInsets.zero,
-                    height: 50.h,
-                    backgroundColor: const Color(0xFF4F467A),
-                    borderColor: const Color(0xFF4F467A),
-                    title: AppLocale.tr(
-                      context,
-                      LocaleKeys.addFeedingBtn,
-                      '+ Add feeding',
+                if (cubit.canViewFeeding)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+                    child: AppButton(
+                      padding: EdgeInsets.zero,
+                      height: 50.h,
+                      backgroundColor: const Color(0xFF4F467A),
+                      borderColor: const Color(0xFF4F467A),
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.addFeedingBtn,
+                        '+ Add feeding',
+                      ),
+                      onTap: () => showAddFeedingSheet(context),
                     ),
-                    onTap: () => showAddFeedingSheet(context),
                   ),
-                ),
               ],
             ),
           ),
@@ -325,10 +344,15 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
 }
 
 class _FeedingHistoryItem extends StatelessWidget {
-  const _FeedingHistoryItem({required this.log, required this.onEdit});
+  const _FeedingHistoryItem({
+    required this.log,
+    required this.onEdit,
+    this.onDelete,
+  });
 
   final FeedingLogModel log;
   final VoidCallback onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -408,13 +432,31 @@ class _FeedingHistoryItem extends StatelessWidget {
                 color: darkBlue,
               ),
               4.spaceH,
-              GestureDetector(
-                onTap: onEdit,
-                child: AppLocale.tr(context, LocaleKeys.edit, 'Edit').appText(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: secondaryColor,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  GestureDetector(
+                    onTap: onEdit,
+                    child: AppLocale.tr(context, LocaleKeys.edit, 'Edit')
+                        .appText(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: secondaryColor,
+                        ),
+                  ),
+                  if (onDelete != null) ...<Widget>[
+                    10.spaceW,
+                    GestureDetector(
+                      onTap: onDelete,
+                      child: AppLocale.tr(context, LocaleKeys.delete, 'Delete')
+                          .appText(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFD94A38),
+                          ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),

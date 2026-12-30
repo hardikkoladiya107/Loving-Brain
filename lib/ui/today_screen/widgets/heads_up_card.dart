@@ -111,15 +111,18 @@ class HeadsUpCard extends StatelessWidget {
             12.spaceH,
             Builder(
               builder: (BuildContext innerCtx) {
-                final bool isPlaying = innerCtx
-                    .watch<CalmPlanCubit>()
-                    .state
-                    .isAudioPlaying;
+                CalmPlanCubit? calmCubit;
+                try {
+                  calmCubit = innerCtx.watch<CalmPlanCubit>();
+                } catch (_) {
+                  calmCubit = null;
+                }
+                final bool isPlaying = calmCubit?.state.isAudioPlaying ?? false;
                 return AppButton(
                   title: isPlaying
                       ? AppLocale.tr(
                           context,
-                          LocaleKeys.pauseAudioButton,
+                          LocaleKeys.pauseAudioBtn,
                           'Pause audio',
                         )
                       : AppLocale.tr(
@@ -129,9 +132,7 @@ class HeadsUpCard extends StatelessWidget {
                         ),
                   backgroundColor: Colors.white,
                   textColor: greyColor9,
-                  onTap: () {
-                    innerCtx.read<CalmPlanCubit>().toggleAudio();
-                  },
+                  onTap: calmCubit == null ? null : calmCubit.toggleAudio,
                 );
               },
             ),

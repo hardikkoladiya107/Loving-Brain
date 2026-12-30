@@ -296,7 +296,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                     IconButton(
                       tooltip: AppLocale.tr(
                         context,
-                        LocaleKeys.deleteButton,
+                        LocaleKeys.delete,
                         'Delete',
                       ),
                       onPressed: () => context
@@ -359,7 +359,7 @@ class _BrainySavedGuidanceScreenState extends State<BrainySavedGuidanceScreen> {
                         label:
                             AppLocale.tr(
                               context,
-                              LocaleKeys.deleteButton,
+                              LocaleKeys.delete,
                               'Delete',
                             ).appText(
                               fontSize: 12.5,

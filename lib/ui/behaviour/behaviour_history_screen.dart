@@ -6,6 +6,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/behaviour/sheets/behaviour_log_sheet.dart';
 import 'package:loving_brain/ui/widget/app_back_button.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -223,6 +224,22 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
                                       context,
                                       existingLog: log,
                                     ),
+                                    onDelete: (log.id ?? '').trim().isNotEmpty
+                                        ? () async {
+                                            final bool ok = await cubit
+                                                .deleteBehaviourLog(log);
+                                            if (ok && context.mounted) {
+                                              showSnackBar(
+                                                message: AppLocale.tr(
+                                                  context,
+                                                  LocaleKeys.entryDeletedToast,
+                                                  'Entry deleted.',
+                                                ),
+                                                type: SnackBarType.SUCCESS,
+                                              );
+                                            }
+                                          }
+                                        : null,
                                   ),
                                 ),
                                 8.spaceH,
@@ -297,21 +314,22 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
-                  child: AppButton(
-                    padding: EdgeInsets.zero,
-                    height: 50.h,
-                    backgroundColor: const Color(0xFF4F467A),
-                    borderColor: const Color(0xFF4F467A),
-                    title: AppLocale.tr(
-                      context,
-                      LocaleKeys.logDifficultMomentPlus,
-                      '+ Log a difficult moment',
+                if (cubit.canViewBehaviour)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 16.h),
+                    child: AppButton(
+                      padding: EdgeInsets.zero,
+                      height: 50.h,
+                      backgroundColor: const Color(0xFF4F467A),
+                      borderColor: const Color(0xFF4F467A),
+                      title: AppLocale.tr(
+                        context,
+                        LocaleKeys.logDifficultMomentPlus,
+                        '+ Log a difficult moment',
+                      ),
+                      onTap: () => showBehaviourLogSheet(context),
                     ),
-                    onTap: () => showBehaviourLogSheet(context),
                   ),
-                ),
               ],
             ),
           ),
@@ -322,10 +340,15 @@ class _BehaviourHistoryScreenState extends State<BehaviourHistoryScreen> {
 }
 
 class _BehaviourLogCard extends StatelessWidget {
-  const _BehaviourLogCard({required this.log, required this.onEdit});
+  const _BehaviourLogCard({
+    required this.log,
+    required this.onEdit,
+    this.onDelete,
+  });
 
   final TantrumLogModel log;
   final VoidCallback onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -393,6 +416,16 @@ class _BehaviourLogCard extends StatelessWidget {
                   color: secondaryColor,
                 ),
               ),
+              if (onDelete != null)
+                TextButton(
+                  onPressed: onDelete,
+                  child: AppLocale.tr(context, LocaleKeys.delete, 'Delete')
+                      .appText(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFD94A38),
+                      ),
+                ),
             ],
           ),
           if (log.triggers.isNotEmpty ||

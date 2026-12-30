@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -19,6 +20,7 @@ import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
 import 'package:loving_brain/other/family_membership_helpers.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
 
 /// Fell-asleep and wake times placed on real calendar dates.
@@ -294,13 +296,37 @@ class TodayLogRepo {
     }
   }
 
+  Future<void> _syncMirroredEvent({
+    required String childId,
+    required String refField,
+    required String logId,
+    Map<String, dynamic>? updateData,
+    bool delete = false,
+  }) async {
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snap = await _childrenCollection
+          .doc(childId)
+          .collection('events')
+          .where(refField, isEqualTo: logId)
+          .get()
+          .timeout(const Duration(seconds: 4));
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
+        if (delete) {
+          await doc.reference.delete();
+        } else if (updateData != null) {
+          await doc.reference.update(updateData);
+        }
+      }
+    } catch (_) {}
+  }
+
   Future<ApiResultStatus<bool>> updateSleepLog({
     required String childId,
     required String logId,
     required SleepLogModel log,
   }) async {
     try {
-      if (childId.trim().isEmpty) {
+      if (childId.trim().isEmpty || logId.trim().isEmpty) {
         return ApiResultStatus.error(
           error: Exception(
             AppLocale.trStatic(
@@ -311,13 +337,100 @@ class TodayLogRepo {
         );
       }
 
+      if (await _isOffline()) {
+        await OfflineSyncRepo.instance.queuePendingUpdate(
+          PendingLocalUpdateModel.create(
+            clientUpdateId:
+                'sleep_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+            updateType: 'sleep_edit',
+            timestamp: log.wakeTime.toIso8601String(),
+            payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+            childId: childId,
+          ),
+        );
+        return const ApiResultStatus<bool>.data(data: true);
+      }
+
       await _childrenCollection
           .doc(childId)
           .collection('sleep_logs')
           .doc(logId)
-          .update(log.toMap());
+          .update(log.toMap())
+          .timeout(const Duration(seconds: 4));
+
+      final int durationMins =
+          log.durationMinutes ?? log.wakeTime.difference(log.bedTime).inMinutes;
+      final String qualityText = log.sleepQualityIndex >= 0
+          ? '${log.sleepQualityIndex + 1}/5'
+          : AppLocale.trStatic(LocaleKeys.qualityNotRatedLower, 'not rated');
+      final String nightWakingSuffix = log.isNightWaking
+          ? AppLocale.trStatic(LocaleKeys.nightWakingSuffix, ' • Night waking')
+          : '';
+      final String sleepDurText = TimelineEventModel.formatSleepDuration(
+        durationMins,
+      );
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'sleepLogId',
+        logId: logId,
+        updateData: <String, dynamic>{
+          'timestamp': Timestamp.fromDate(log.wakeTime.toUtc()),
+          'subtitle': AppLocale.trStatic(
+            LocaleKeys.sleepLogSummaryLine,
+            '$sleepDurText • Quality: $qualityText$nightWakingSuffix',
+            namedArgs: <String, String>{
+              'duration': sleepDurText,
+              'quality': qualityText,
+              'nightWaking': nightWakingSuffix,
+            },
+          ),
+        },
+      );
 
       return const ApiResultStatus.data(data: true);
+    } catch (e) {
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId:
+              'sleep_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+          updateType: 'sleep_edit',
+          timestamp: log.wakeTime.toIso8601String(),
+          payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+          childId: childId,
+        ),
+      );
+      return const ApiResultStatus<bool>.data(data: true);
+    }
+  }
+
+  Future<ApiResultStatus<bool>> deleteSleepLog({
+    required String childId,
+    required String logId,
+  }) async {
+    if (childId.trim().isEmpty || logId.trim().isEmpty) {
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.pleaseSelectChildFirst,
+            'Please select a child profile first.',
+          ),
+        ),
+      );
+    }
+    try {
+      await _childrenCollection
+          .doc(childId)
+          .collection('sleep_logs')
+          .doc(logId)
+          .delete()
+          .timeout(const Duration(seconds: 4));
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'sleepLogId',
+        logId: logId,
+        delete: true,
+      );
+      return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
     }
@@ -392,6 +505,7 @@ class TodayLogRepo {
               'whatHelped': log.whatHelped,
               'userId': log.userId,
               'childId': childId,
+              'tantrumLogId': docRef.id,
               'createdAt': FieldValue.serverTimestamp(),
             })
             .timeout(const Duration(seconds: 4));
@@ -656,12 +770,135 @@ class TodayLogRepo {
           ),
         );
       }
+      if (await _isOffline()) {
+        await OfflineSyncRepo.instance.queuePendingUpdate(
+          PendingLocalUpdateModel.create(
+            clientUpdateId:
+                'tantrum_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+            updateType: 'tantrum_edit',
+            timestamp: log.timestamp.toIso8601String(),
+            payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+            childId: childId,
+          ),
+        );
+        return const ApiResultStatus<bool>.data(data: true);
+      }
       await _childrenCollection
           .doc(childId)
           .collection('tantrum_logs')
           .doc(logId)
           .update(log.toMap())
           .timeout(const Duration(seconds: 4));
+
+      final String localizedTriggersList = log.triggers
+          .map(TantrumLogModel.localizeTrigger)
+          .join(', ');
+      final String localizedHelped = TantrumLogModel.localizeWhatHelped(
+        log.whatHelped,
+      );
+      final String triggersStr = log.triggers.isNotEmpty
+          ? ' ($localizedTriggersList)'
+          : '';
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'tantrumLogId',
+        logId: logId,
+        updateData: <String, dynamic>{
+          'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
+          'subtitle': AppLocale.trStatic(
+            LocaleKeys.whatHappenedHelpedLine,
+            '${log.whatHappened}$triggersStr • Helped: $localizedHelped',
+            namedArgs: <String, String>{
+              'happened': log.whatHappened,
+              'triggers': triggersStr,
+              'helped': localizedHelped,
+            },
+          ),
+        },
+      );
+      try {
+        final QuerySnapshot<Map<String, dynamic>> behSnap =
+            await _childrenCollection
+                .doc(childId)
+                .collection('behaviours')
+                .where('tantrumLogId', isEqualTo: logId)
+                .get()
+                .timeout(const Duration(seconds: 4));
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in behSnap.docs) {
+          await doc.reference.update(<String, dynamic>{
+            'behaviour': log.whatHappened,
+            'note': AppLocale.trStatic(
+              LocaleKeys.triggersHelpedLine,
+              'Triggers: $localizedTriggersList | Helped: $localizedHelped',
+              namedArgs: <String, String>{
+                'triggers': localizedTriggersList,
+                'helped': localizedHelped,
+              },
+            ),
+            'time_stamp': Timestamp.fromDate(log.timestamp.toUtc()),
+            'intensity': log.intensity,
+            'triggers': log.triggers,
+            'whatHelped': log.whatHelped,
+          });
+        }
+      } catch (_) {}
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId:
+              'tantrum_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+          updateType: 'tantrum_edit',
+          timestamp: log.timestamp.toIso8601String(),
+          payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+          childId: childId,
+        ),
+      );
+      return const ApiResultStatus<bool>.data(data: true);
+    }
+  }
+
+  Future<ApiResultStatus<bool>> deleteTantrumLog({
+    required String childId,
+    required String logId,
+  }) async {
+    if (childId.trim().isEmpty || logId.trim().isEmpty) {
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.missingBehaviourRef,
+            'Missing behaviour entry reference.',
+          ),
+        ),
+      );
+    }
+    try {
+      await _childrenCollection
+          .doc(childId)
+          .collection('tantrum_logs')
+          .doc(logId)
+          .delete()
+          .timeout(const Duration(seconds: 4));
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'tantrumLogId',
+        logId: logId,
+        delete: true,
+      );
+      try {
+        final QuerySnapshot<Map<String, dynamic>> behSnap =
+            await _childrenCollection
+                .doc(childId)
+                .collection('behaviours')
+                .where('tantrumLogId', isEqualTo: logId)
+                .get()
+                .timeout(const Duration(seconds: 4));
+        for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+            in behSnap.docs) {
+          await doc.reference.delete();
+        }
+      } catch (_) {}
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -684,12 +921,83 @@ class TodayLogRepo {
           ),
         );
       }
+      if (await _isOffline()) {
+        await OfflineSyncRepo.instance.queuePendingUpdate(
+          PendingLocalUpdateModel.create(
+            clientUpdateId:
+                'health_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+            updateType: 'health_edit',
+            timestamp: log.timestamp.toIso8601String(),
+            payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+            childId: childId,
+          ),
+        );
+        return const ApiResultStatus<bool>.data(data: true);
+      }
       await _childrenCollection
           .doc(childId)
           .collection('health_logs')
           .doc(logId)
           .update(log.toMap())
           .timeout(const Duration(seconds: 4));
+      final String notesPart = log.notes.trim().isNotEmpty
+          ? ' • ${log.notes.trim()}'
+          : '';
+      final String issuesText = log.issues
+          .map(HealthLogModel.localizeIssue)
+          .join(', ');
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'healthLogId',
+        logId: logId,
+        updateData: <String, dynamic>{
+          'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
+          'subtitle': '$issuesText$notesPart',
+        },
+      );
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId:
+              'health_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+          updateType: 'health_edit',
+          timestamp: log.timestamp.toIso8601String(),
+          payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+          childId: childId,
+        ),
+      );
+      return const ApiResultStatus<bool>.data(data: true);
+    }
+  }
+
+  Future<ApiResultStatus<bool>> deleteHealthLog({
+    required String childId,
+    required String logId,
+  }) async {
+    if (childId.trim().isEmpty || logId.trim().isEmpty) {
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.missingHealthRef,
+            'Missing health entry reference.',
+          ),
+        ),
+      );
+    }
+    try {
+      await _childrenCollection
+          .doc(childId)
+          .collection('health_logs')
+          .doc(logId)
+          .delete()
+          .timeout(const Duration(seconds: 4));
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'healthLogId',
+        logId: logId,
+        delete: true,
+      );
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -801,12 +1109,92 @@ class TodayLogRepo {
           ),
         );
       }
+      if (await _isOffline()) {
+        await OfflineSyncRepo.instance.queuePendingUpdate(
+          PendingLocalUpdateModel.create(
+            clientUpdateId:
+                'feeding_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+            updateType: 'feeding_edit',
+            timestamp: log.timestamp.toIso8601String(),
+            payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+            childId: childId,
+          ),
+        );
+        return const ApiResultStatus<bool>.data(data: true);
+      }
       await _childrenCollection
           .doc(childId)
           .collection('feeding_logs')
           .doc(logId)
           .update(log.toMap())
           .timeout(const Duration(seconds: 4));
+      final String detail = log.formatDetailSummary();
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'feedingLogId',
+        logId: logId,
+        updateData: <String, dynamic>{
+          'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
+          'title': log.displayTitle,
+          'subtitle': detail.isNotEmpty
+              ? AppLocale.trStatic(
+                  LocaleKeys.detailAddedByCaregiver,
+                  '$detail · Added by ${log.caregiverName}',
+                  namedArgs: <String, String>{
+                    'detail': detail,
+                    'name': log.caregiverName,
+                  },
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.addedByCaregiver,
+                  'Added by ${log.caregiverName}',
+                  namedArgs: <String, String>{'name': log.caregiverName},
+                ),
+        },
+      );
+      return const ApiResultStatus<bool>.data(data: true);
+    } catch (e) {
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId:
+              'feeding_edit_${logId}_${DateTime.now().millisecondsSinceEpoch}',
+          updateType: 'feeding_edit',
+          timestamp: log.timestamp.toIso8601String(),
+          payload: <String, dynamic>{...log.toMap(), '__logId': logId},
+          childId: childId,
+        ),
+      );
+      return const ApiResultStatus<bool>.data(data: true);
+    }
+  }
+
+  Future<ApiResultStatus<bool>> deleteFeedingLog({
+    required String childId,
+    required String logId,
+  }) async {
+    if (childId.trim().isEmpty || logId.trim().isEmpty) {
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.missingFeedingRef,
+            'Missing feeding entry reference.',
+          ),
+        ),
+      );
+    }
+    try {
+      await _childrenCollection
+          .doc(childId)
+          .collection('feeding_logs')
+          .doc(logId)
+          .delete()
+          .timeout(const Duration(seconds: 4));
+      await _syncMirroredEvent(
+        childId: childId,
+        refField: 'feedingLogId',
+        logId: logId,
+        delete: true,
+      );
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
@@ -867,15 +1255,35 @@ class TodayLogRepo {
         return const ApiResultStatus.data(data: 'offline_queued');
       }
 
+      QuickNoteModel enrichedLog = log;
+      final String localAudio = (log.audioLocalPath ?? '').trim();
+      if (localAudio.isNotEmpty &&
+          (log.audioNetworkPath ?? '').trim().isEmpty) {
+        final File audioFile = File(localAudio);
+        if (audioFile.existsSync()) {
+          final ApiResultStatus uploadRes = await AiRepo.instance
+              .uploadAudioFileToFirebaseStorage(
+                file: audioFile,
+                referenceId: log.userId ?? preferences.getUserModel()?.uid,
+              );
+          if (uploadRes is Data && uploadRes.data is String) {
+            final String url = (uploadRes.data as String).trim();
+            if (url.isNotEmpty) {
+              enrichedLog = log.copyWith(audioNetworkPath: url);
+            }
+          }
+        }
+      }
+
       final DocumentReference<Map<String, dynamic>> docRef =
           await _childrenCollection
               .doc(childId)
               .collection('quick_notes')
-              .add(log.toMap())
+              .add(enrichedLog.toMap())
               .timeout(const Duration(seconds: 4));
 
       // Only fan out explicitly shared family notes to the shared timeline.
-      if (log.isSharedFamilyNote) {
+      if (enrichedLog.isSharedFamilyNote) {
         final String author =
             preferences.getUserModel()?.parentName?.trim() ??
             preferences.getUserModel()?.displayName?.trim() ??
@@ -885,22 +1293,24 @@ class TodayLogRepo {
             .collection('events')
             .add({
               'type': 'quick_note',
-              'timestamp': Timestamp.fromDate(log.timestamp.toUtc()),
+              'timestamp': Timestamp.fromDate(enrichedLog.timestamp.toUtc()),
               'title': AppLocale.trStatic(
                 LocaleKeys.quickNoteTitle,
                 'Quick note',
               ),
-              'subtitle': log.note.trim().isNotEmpty
-                  ? log.note.trim()
+              'subtitle': enrichedLog.note.trim().isNotEmpty
+                  ? enrichedLog.note.trim()
                   : AppLocale.trStatic(LocaleKeys.chipVoiceNote, 'Voice note'),
               if (author.isNotEmpty) 'authorName': author,
-              if (log.audioLocalPath != null)
-                'audioLocalPath': log.audioLocalPath,
-              if (log.audioDurationSeconds != null)
-                'audioDurationSeconds': log.audioDurationSeconds,
+              if (enrichedLog.audioLocalPath != null)
+                'audioLocalPath': enrichedLog.audioLocalPath,
+              if (enrichedLog.audioNetworkPath != null)
+                'audioNetworkPath': enrichedLog.audioNetworkPath,
+              if (enrichedLog.audioDurationSeconds != null)
+                'audioDurationSeconds': enrichedLog.audioDurationSeconds,
               'isSharedFamilyNote': true,
               'createdAt': FieldValue.serverTimestamp(),
-              'userId': log.userId,
+              'userId': enrichedLog.userId,
               'childId': childId,
               'noteId': docRef.id,
             })

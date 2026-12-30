@@ -3571,5 +3571,7 @@
   "reflectionSavedToast": "കുറിപ്പ് സേവ് ചെയ്തു.",
   "expertQueueRequiresPlusOrProgram": "വിദഗ്ധനോട് ചോദിക്കൂ ഉപയോഗിക്കാൻ LovingBrain Plus അല്ലെങ്കിൽ സജീവ Rest Together അംഗത്വം ആവശ്യമാണ്.",
   "spGuidesCount": "{count} ഗൈഡുകൾ · ചെറിയ ഗൈഡുകൾ · സ്വന്തം വേഗതയിൽ",
-  "couldNotOpenCalendarLink": "ഇപ്പോൾ ഗൈഡ് കലണ്ടർ ലിങ്ക് തുറക്കാനായില്ല."
+  "couldNotOpenCalendarLink": "ഇപ്പോൾ ഗൈഡ് കലണ്ടർ ലിങ്ക് തുറക്കാനായില്ല.",
+  "entryDeletedToast": "രേഖ നീക്കം ചെയ്തു.",
+  "noSleepRecordedYet": "ഇതുവരെ ഉറക്കം രേഖപ്പെടുത്തിയിട്ടില്ല"
 }

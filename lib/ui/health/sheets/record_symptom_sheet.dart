@@ -282,13 +282,18 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
     if (_isSaving) {
       return;
     }
-    final List<String> issuesToSave = _selectedIssues.isNotEmpty
-        ? _selectedIssues
-        : <String>[
-            widget.initialSymptom.trim().isNotEmpty
-                ? widget.initialSymptom
-                : 'Other',
-          ];
+    if (_selectedIssues.isEmpty) {
+      showSnackBar(
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.selectAtLeastOneHealthObservation,
+          'Please select at least one health observation',
+        ),
+        type: SnackBarType.ERROR,
+      );
+      return;
+    }
+    final List<String> issuesToSave = List<String>.from(_selectedIssues);
 
     setState(() => _isSaving = true);
     final HealthLogModel log = HealthLogModel(
@@ -339,8 +344,7 @@ class _RecordSymptomSheetState extends State<_RecordSymptomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isFever =
-        _selectedIssues.contains('Fever') || widget.initialSymptom == 'Fever';
+    final bool isFever = _selectedIssues.contains('Fever');
     final bool isUrgent = HealthCubit.isUrgentRedFlag(
       issues: _selectedIssues,
       temperatureCelsius: _temperatureCelsius,

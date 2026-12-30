@@ -74,11 +74,12 @@ class BehaviourPatternCubit extends Cubit<BehaviourPatternState> {
         '';
 
     List<TantrumLogModel> logs = <TantrumLogModel>[];
-    if (childId.isNotEmpty) {
+    if (childId.isNotEmpty &&
+        TodayLogRepo.instance.canCurrentCaregiverViewBehaviour()) {
       try {
         final ApiResultStatus<List<TantrumLogModel>> res = await TodayLogRepo
             .instance
-            .getRecentTantrumLogs(childId);
+            .getRecentTantrumLogs(childId, limit: 60);
         if (res is Data<List<TantrumLogModel>>) {
           logs = res.data;
         }

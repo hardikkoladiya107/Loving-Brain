@@ -6,6 +6,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
 import 'health_state.dart';
@@ -56,11 +57,13 @@ class HealthCubit extends Cubit<HealthState> {
         ? true
         : TodayLogRepo.instance.canCurrentCaregiverViewHealth();
 
+    final bool childChanged = state.childId != childId;
     changeProps(
       isLoading: true,
       childId: childId,
       childName: cName,
       canViewHealth: canView,
+      if (childChanged) logs: const <HealthLogModel>[],
     );
 
     if (childId.isEmpty || !canView) {
@@ -79,7 +82,7 @@ class HealthCubit extends Cubit<HealthState> {
         );
       changeProps(isLoading: false, logs: sorted);
     } else {
-      changeProps(isLoading: false);
+      changeProps(isLoading: false, logs: const <HealthLogModel>[]);
     }
   }
 
@@ -148,8 +151,16 @@ class HealthCubit extends Cubit<HealthState> {
           : TodayLogRepo.instance.resolveCaregiverLabel(),
     );
 
+    final bool isPendingLocal =
+        normalized.id != null && normalized.id!.startsWith('pending_');
     final ApiResultStatus<dynamic> res;
-    if (normalized.id != null && normalized.id!.isNotEmpty) {
+    if (isPendingLocal) {
+      await OfflineSyncRepo.instance.updateQueuedPayload(
+        normalized.id!.substring('pending_'.length),
+        normalized.toMap(),
+      );
+      res = const ApiResultStatus<String>.data(data: 'offline_queued');
+    } else if (normalized.id != null && normalized.id!.isNotEmpty) {
       res = await TodayLogRepo.instance.editHealthLog(
         childId: cid,
         logId: normalized.id!,
@@ -178,12 +189,21 @@ class HealthCubit extends Cubit<HealthState> {
         updated.add(normalized);
       }
     } else {
-      final String? id =
-          res is Data<dynamic> &&
-              res.data != null &&
-              res.data.toString() != 'offline_queued'
-          ? res.data.toString()
-          : null;
+      String? id;
+      if (res is Data<dynamic> && res.data != null) {
+        final String rawId = res.data.toString();
+        if (rawId == 'offline_queued') {
+          final pending = await OfflineSyncRepo.instance.getPendingUpdates();
+          for (int i = pending.length - 1; i >= 0; i--) {
+            if (pending[i].type == 'health' && pending[i].childId == cid) {
+              id = 'pending_${pending[i].id}';
+              break;
+            }
+          }
+        } else {
+          id = rawId;
+        }
+      }
       updated.insert(0, normalized.copyWith(id: id));
     }
     updated.sort(
@@ -194,6 +214,33 @@ class HealthCubit extends Cubit<HealthState> {
       logs: updated,
       saveStatus: ApiResultStatus<dynamic>.data(data: res),
     );
+    return true;
+  }
+
+  Future<bool> deleteHealthLog(HealthLogModel log) async {
+    final String cid = state.childId.isNotEmpty
+        ? state.childId
+        : (TodayLogRepo.instance.resolveActiveChildId() ?? '');
+    final String id = (log.id ?? '').trim();
+    if (cid.isEmpty || id.isEmpty) {
+      return false;
+    }
+    if (id.startsWith('pending_')) {
+      await OfflineSyncRepo.instance.removePendingUpdate(
+        id.substring('pending_'.length),
+      );
+    } else {
+      final ApiResultStatus<bool> res = await TodayLogRepo.instance
+          .deleteHealthLog(childId: cid, logId: id);
+      if (res is Error<bool>) {
+        changeProps(saveStatus: res);
+        return false;
+      }
+    }
+    final List<HealthLogModel> updated = state.logs
+        .where((HealthLogModel item) => item.id != id)
+        .toList();
+    changeProps(logs: updated);
     return true;
   }
 }

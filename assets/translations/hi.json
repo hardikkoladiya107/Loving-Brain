@@ -3571,5 +3571,7 @@
   "reflectionSavedToast": "विचार सहेजा गया।",
   "expertQueueRequiresPlusOrProgram": "एक्सपर्ट से पूछें के लिए LovingBrain Plus या सक्रिय Rest Together नामांकन आवश्यक है।",
   "spGuidesCount": "{count} गाइड · त्वरित गाइड · स्व-गति",
-  "couldNotOpenCalendarLink": "अभी गाइड कैलेंडर लिंक खोला नहीं जा सका।"
+  "couldNotOpenCalendarLink": "अभी गाइड कैलेंडर लिंक खोला नहीं जा सका।",
+  "entryDeletedToast": "प्रविष्टि हटा दी गई।",
+  "noSleepRecordedYet": "अभी तक कोई नींद दर्ज नहीं हुई"
 }

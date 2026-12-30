@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -12,11 +13,13 @@ import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/model/mood_log_model.dart';
 import 'package:loving_brain/model/pending_local_update_model.dart';
+import 'package:loving_brain/model/sleep_log_model.dart';
 import 'package:loving_brain/model/tantrum_log_model.dart';
 import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/extra_methods.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/ai_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
 /// Singleton Repository managing offline resilience, local queueing, and retry sync.
@@ -99,6 +102,37 @@ class OfflineSyncRepo {
     await _persistQueue();
   }
 
+  /// Updates the payload of an already queued pending update matching [clientUpdateId].
+  Future<bool> updateQueuedPayload(
+    String clientUpdateId,
+    Map<String, dynamic> payload,
+  ) async {
+    if (_inMemoryQueue.isEmpty) {
+      await loadPersistedQueue();
+    }
+    final int idx = _inMemoryQueue.indexWhere(
+      (PendingLocalUpdateModel item) => item.clientUpdateId == clientUpdateId,
+    );
+    if (idx < 0) {
+      return false;
+    }
+    _inMemoryQueue[idx] = _inMemoryQueue[idx].copyWith(payload: payload);
+    await _persistQueue();
+    return true;
+  }
+
+  /// Removes any queued update matching either [id] or [clientUpdateId].
+  Future<void> removeQueuedByClientId(String clientUpdateId) async {
+    if (_inMemoryQueue.isEmpty) {
+      await loadPersistedQueue();
+    }
+    _inMemoryQueue.removeWhere(
+      (PendingLocalUpdateModel item) =>
+          item.clientUpdateId == clientUpdateId || item.id == clientUpdateId,
+    );
+    await _persistQueue();
+  }
+
   /// Clears the entire queue
   Future<void> clearQueue() async {
     _inMemoryQueue.clear();
@@ -170,6 +204,27 @@ class OfflineSyncRepo {
             case 'note':
               final Map<String, dynamic> firestorePayload =
                   Map<String, dynamic>.from(item.payload);
+              final String localAudioPath =
+                  (firestorePayload['audioLocalPath'] as String?)?.trim() ?? '';
+              if (localAudioPath.isNotEmpty &&
+                  (firestorePayload['audioNetworkPath'] as String? ?? '')
+                      .trim()
+                      .isEmpty) {
+                final File audioFile = File(localAudioPath);
+                if (audioFile.existsSync()) {
+                  final ApiResultStatus uploadRes = await AiRepo.instance
+                      .uploadAudioFileToFirebaseStorage(
+                        file: audioFile,
+                        referenceId: currentUid,
+                      );
+                  if (uploadRes is Data && uploadRes.data is String) {
+                    final String url = (uploadRes.data as String).trim();
+                    if (url.isNotEmpty) {
+                      firestorePayload['audioNetworkPath'] = url;
+                    }
+                  }
+                }
+              }
               if (firestorePayload['timestamp'] is String) {
                 firestorePayload['timestamp'] = Timestamp.fromDate(
                   DateTime.tryParse(
@@ -211,8 +266,11 @@ class OfflineSyncRepo {
                               'Voice note',
                             ),
                       if (author.isNotEmpty) 'authorName': author,
-                      if (item.payload['audioLocalPath'] != null)
-                        'audioLocalPath': item.payload['audioLocalPath'],
+                      if (firestorePayload['audioLocalPath'] != null)
+                        'audioLocalPath': firestorePayload['audioLocalPath'],
+                      if (firestorePayload['audioNetworkPath'] != null)
+                        'audioNetworkPath':
+                            firestorePayload['audioNetworkPath'],
                       if (item.payload['audioDurationSeconds'] != null)
                         'audioDurationSeconds':
                             item.payload['audioDurationSeconds'],
@@ -277,6 +335,35 @@ class OfflineSyncRepo {
               final int qualityIdx =
                   (item.payload['sleepQualityIndex'] as num?)?.toInt() ?? 2;
               final bool isNightWaking = item.payload['isNightWaking'] == true;
+
+              final String localizedTriggersList = triggers
+                  .map((dynamic t) => TantrumLogModel.localizeTrigger(t.toString()))
+                  .join(', ');
+              try {
+                await childrenCollection
+                    .doc(childId)
+                    .collection('behaviours')
+                    .add(<String, dynamic>{
+                      'behaviour': whatHappened,
+                      'note': AppLocale.trStatic(
+                        LocaleKeys.triggersHelpedLine,
+                        'Triggers: $localizedTriggersList | Helped: $localizedHelped',
+                        namedArgs: <String, String>{
+                          'triggers': localizedTriggersList,
+                          'helped': localizedHelped,
+                        },
+                      ),
+                      'time_stamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                      'intensity': item.payload['intensity'],
+                      'triggers': item.payload['triggers'],
+                      'whatHelped': item.payload['whatHelped'],
+                      'userId': currentUid,
+                      'childId': childId,
+                      'tantrumLogId': docRef.id,
+                      'createdAt': FieldValue.serverTimestamp(),
+                    })
+                    .timeout(const Duration(seconds: 6));
+              } catch (_) {}
 
               await childrenCollection
                   .doc(childId)
@@ -358,6 +445,35 @@ class OfflineSyncRepo {
                     )
                   : '';
 
+              final String localizedTriggersList = triggers
+                  .map((dynamic t) => TantrumLogModel.localizeTrigger(t.toString()))
+                  .join(', ');
+              try {
+                await childrenCollection
+                    .doc(childId)
+                    .collection('behaviours')
+                    .add(<String, dynamic>{
+                      'behaviour': whatHappened,
+                      'note': AppLocale.trStatic(
+                        LocaleKeys.triggersHelpedLine,
+                        'Triggers: $localizedTriggersList | Helped: $localizedHelped',
+                        namedArgs: <String, String>{
+                          'triggers': localizedTriggersList,
+                          'helped': localizedHelped,
+                        },
+                      ),
+                      'time_stamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                      'intensity': item.payload['intensity'],
+                      'triggers': item.payload['triggers'],
+                      'whatHelped': item.payload['whatHelped'],
+                      'userId': currentUid,
+                      'childId': childId,
+                      'tantrumLogId': docRef.id,
+                      'createdAt': FieldValue.serverTimestamp(),
+                    })
+                    .timeout(const Duration(seconds: 6));
+              } catch (_) {}
+
               await childrenCollection
                   .doc(childId)
                   .collection('events')
@@ -409,6 +525,35 @@ class OfflineSyncRepo {
                   (item.payload['notes'] as String?)?.trim() ?? '';
               final String notesPart = notes.isNotEmpty ? ' • $notes' : '';
 
+              final String localizedTriggersList = triggers
+                  .map((dynamic t) => TantrumLogModel.localizeTrigger(t.toString()))
+                  .join(', ');
+              try {
+                await childrenCollection
+                    .doc(childId)
+                    .collection('behaviours')
+                    .add(<String, dynamic>{
+                      'behaviour': whatHappened,
+                      'note': AppLocale.trStatic(
+                        LocaleKeys.triggersHelpedLine,
+                        'Triggers: $localizedTriggersList | Helped: $localizedHelped',
+                        namedArgs: <String, String>{
+                          'triggers': localizedTriggersList,
+                          'helped': localizedHelped,
+                        },
+                      ),
+                      'time_stamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                      'intensity': item.payload['intensity'],
+                      'triggers': item.payload['triggers'],
+                      'whatHelped': item.payload['whatHelped'],
+                      'userId': currentUid,
+                      'childId': childId,
+                      'tantrumLogId': docRef.id,
+                      'createdAt': FieldValue.serverTimestamp(),
+                    })
+                    .timeout(const Duration(seconds: 6));
+              } catch (_) {}
+
               await childrenCollection
                   .doc(childId)
                   .collection('events')
@@ -456,6 +601,35 @@ class OfflineSyncRepo {
                   ? parsed.caregiverName.trim()
                   : TodayLogRepo.instance.resolveCaregiverLabel();
               final String detail = parsed.formatDetailSummary();
+              final String localizedTriggersList = triggers
+                  .map((dynamic t) => TantrumLogModel.localizeTrigger(t.toString()))
+                  .join(', ');
+              try {
+                await childrenCollection
+                    .doc(childId)
+                    .collection('behaviours')
+                    .add(<String, dynamic>{
+                      'behaviour': whatHappened,
+                      'note': AppLocale.trStatic(
+                        LocaleKeys.triggersHelpedLine,
+                        'Triggers: $localizedTriggersList | Helped: $localizedHelped',
+                        namedArgs: <String, String>{
+                          'triggers': localizedTriggersList,
+                          'helped': localizedHelped,
+                        },
+                      ),
+                      'time_stamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                      'intensity': item.payload['intensity'],
+                      'triggers': item.payload['triggers'],
+                      'whatHelped': item.payload['whatHelped'],
+                      'userId': currentUid,
+                      'childId': childId,
+                      'tantrumLogId': docRef.id,
+                      'createdAt': FieldValue.serverTimestamp(),
+                    })
+                    .timeout(const Duration(seconds: 6));
+              } catch (_) {}
+
               await childrenCollection
                   .doc(childId)
                   .collection('events')
@@ -535,11 +709,56 @@ class OfflineSyncRepo {
                       .add(firestorePayload)
                       .timeout(const Duration(seconds: 6));
 
+              if (currentUid.isNotEmpty) {
+                try {
+                  final DateTime moodDate = resolvedMoodTs != null
+                      ? resolvedMoodTs.toDate().toLocal()
+                      : item.timestamp.toLocal();
+                  final String dateKey = DateFormat('yyyy-MM-dd').format(moodDate);
+                  await FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(currentUid)
+                      .collection('mood')
+                      .doc(dateKey)
+                      .set(firestorePayload, SetOptions(merge: true))
+                      .timeout(const Duration(seconds: 6));
+                } catch (_) {}
+              }
+
               final String rawChildMood =
                   (item.payload['childMood'] as String?) ?? 'Calm';
               final String localizedChildMood = MoodLogModel.localizeMood(
                 rawChildMood,
               );
+
+              final String localizedTriggersList = triggers
+                  .map((dynamic t) => TantrumLogModel.localizeTrigger(t.toString()))
+                  .join(', ');
+              try {
+                await childrenCollection
+                    .doc(childId)
+                    .collection('behaviours')
+                    .add(<String, dynamic>{
+                      'behaviour': whatHappened,
+                      'note': AppLocale.trStatic(
+                        LocaleKeys.triggersHelpedLine,
+                        'Triggers: $localizedTriggersList | Helped: $localizedHelped',
+                        namedArgs: <String, String>{
+                          'triggers': localizedTriggersList,
+                          'helped': localizedHelped,
+                        },
+                      ),
+                      'time_stamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                      'intensity': item.payload['intensity'],
+                      'triggers': item.payload['triggers'],
+                      'whatHelped': item.payload['whatHelped'],
+                      'userId': currentUid,
+                      'childId': childId,
+                      'tantrumLogId': docRef.id,
+                      'createdAt': FieldValue.serverTimestamp(),
+                    })
+                    .timeout(const Duration(seconds: 6));
+              } catch (_) {}
 
               await childrenCollection
                   .doc(childId)
@@ -562,6 +781,88 @@ class OfflineSyncRepo {
                     'moodLogId': docRef.id,
                   })
                   .timeout(const Duration(seconds: 6));
+              success = true;
+              break;
+
+            case 'sleep_edit':
+              final String? logId = item.payload['__logId']?.toString().trim();
+              if (logId != null && logId.isNotEmpty) {
+                final Map<String, dynamic> raw = Map<String, dynamic>.from(
+                  item.payload,
+                )..remove('__logId');
+                final Map<String, dynamic> rehydrated = _rehydrateImportMap(
+                  raw,
+                  dateFields: const <String>[
+                    'date',
+                    'bedTime',
+                    'wakeTime',
+                    'createdAt',
+                  ],
+                );
+                await childrenCollection
+                    .doc(childId)
+                    .collection('sleep_logs')
+                    .doc(logId)
+                    .update(rehydrated)
+                    .timeout(const Duration(seconds: 6));
+              }
+              success = true;
+              break;
+
+            case 'tantrum_edit':
+              final String? logId = item.payload['__logId']?.toString().trim();
+              if (logId != null && logId.isNotEmpty) {
+                final Map<String, dynamic> raw = Map<String, dynamic>.from(
+                  item.payload,
+                )..remove('__logId');
+                final TantrumLogModel model = TantrumLogModel.fromMap(
+                  raw,
+                  id: logId,
+                );
+                await TodayLogRepo.instance.editTantrumLog(
+                  childId: childId,
+                  logId: logId,
+                  log: model,
+                );
+              }
+              success = true;
+              break;
+
+            case 'health_edit':
+              final String? logId = item.payload['__logId']?.toString().trim();
+              if (logId != null && logId.isNotEmpty) {
+                final Map<String, dynamic> raw = Map<String, dynamic>.from(
+                  item.payload,
+                )..remove('__logId');
+                final HealthLogModel model = HealthLogModel.fromMap(
+                  raw,
+                  id: logId,
+                );
+                await TodayLogRepo.instance.editHealthLog(
+                  childId: childId,
+                  logId: logId,
+                  log: model,
+                );
+              }
+              success = true;
+              break;
+
+            case 'feeding_edit':
+              final String? logId = item.payload['__logId']?.toString().trim();
+              if (logId != null && logId.isNotEmpty) {
+                final Map<String, dynamic> raw = Map<String, dynamic>.from(
+                  item.payload,
+                )..remove('__logId');
+                final FeedingLogModel model = FeedingLogModel.fromMap(
+                  raw,
+                  id: logId,
+                );
+                await TodayLogRepo.instance.updateFeedingLog(
+                  childId: childId,
+                  logId: logId,
+                  log: model,
+                );
+              }
               success = true;
               break;
 
@@ -611,8 +912,8 @@ class OfflineSyncRepo {
         'export_timestamp': DateTime.now().toIso8601String(),
         'app_version': '2.0.0',
         'user_id': userId,
-        'user_profile': user?.toJson() ?? <String, dynamic>{},
-        'child_profile': child?.toJson() ?? <String, dynamic>{},
+        'user_profile': user?.toJson(forConvert: true) ?? <String, dynamic>{},
+        'child_profile': child?.toJson(forConvert: true) ?? <String, dynamic>{},
         'pending_local_updates_count': _inMemoryQueue.length,
         'privacy_notice':
             'LovingBrain comprehensive personal data export. Includes child baseline, sleep logs, mood, health notes, and parental routines exclusively for the authorized account holder.',
@@ -774,12 +1075,46 @@ class OfflineSyncRepo {
           child?.reference?.id ??
           'default_child';
 
-      // 1. Restore Child Profile if present
+      CollectionReference<Map<String, dynamic>>? childrenCollection;
+      try {
+        childrenCollection = FirebaseFirestore.instance.collection('children');
+      } catch (_) {
+        childrenCollection = null;
+      }
+
+      // 1. Restore Child Profile if present (preserving reference & dates)
       final dynamic rawChild = payload['child_profile'];
+      String resolvedActiveChildId = activeChildId;
       if (rawChild is Map<String, dynamic> && rawChild.isNotEmpty) {
         try {
-          final ChildModel importedChild = ChildModel.fromJson(rawChild);
+          DocumentReference<Object?>? ref = child?.reference;
+          final String refPath =
+              rawChild['reference_path']?.toString().trim() ?? '';
+          if (ref == null && refPath.isNotEmpty && childrenCollection != null) {
+            try {
+              ref = FirebaseFirestore.instance.doc(refPath);
+            } catch (_) {}
+          }
+          final ChildModel importedChild = ChildModel.fromJson(
+            rawChild,
+            ref,
+            fromConvert: true,
+          );
           await preferences.saveChildModel(importedChild);
+          if ((importedChild.reference?.id ?? '').isNotEmpty) {
+            resolvedActiveChildId = importedChild.reference!.id;
+          }
+          if (childrenCollection != null &&
+              resolvedActiveChildId != 'default_child') {
+            try {
+              final Map<String, dynamic> safeProfile = importedChild.toJson();
+              safeProfile.remove('parent_reference_ids');
+              safeProfile.remove('primary_parent_uid');
+              await childrenCollection
+                  .doc(resolvedActiveChildId)
+                  .update(safeProfile);
+            } catch (_) {}
+          }
           importedCount++;
         } catch (_) {}
       }
@@ -788,17 +1123,30 @@ class OfflineSyncRepo {
       final dynamic rawUser = payload['user_profile'];
       if (rawUser is Map<String, dynamic> && rawUser.isNotEmpty) {
         try {
-          final UserModel importedUser = UserModel.fromJson(rawUser);
+          final UserModel importedUser = UserModel.fromJson(
+            rawUser,
+            fromConvert: true,
+          );
           await preferences.saveUserModel(importedUser);
+          final String uid = (importedUser.uid ?? '').trim();
+          if (childrenCollection != null && uid.isNotEmpty) {
+            try {
+              final Map<String, dynamic> safeUser = importedUser.toJson();
+              safeUser.remove('linked_user_ids');
+              safeUser.remove('care_pass_status');
+              safeUser.remove('care_pass_type');
+              safeUser.remove('care_pass_expires_at');
+              safeUser.remove('clinic_partner_id');
+              safeUser.remove('partner_user_id');
+              safeUser.remove('is_active_logger');
+              await FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(uid)
+                  .update(safeUser);
+            } catch (_) {}
+          }
           importedCount++;
         } catch (_) {}
-      }
-
-      CollectionReference<Map<String, dynamic>>? childrenCollection;
-      try {
-        childrenCollection = FirebaseFirestore.instance.collection('children');
-      } catch (_) {
-        childrenCollection = null;
       }
 
       // Restore log collections, rehydrating ISO date strings to Timestamps.
@@ -860,12 +1208,22 @@ class OfflineSyncRepo {
             rawMap,
             dateFields: dateFields,
           );
+          final String sig =
+              '${queueType}_${jsonEncode(rawMap).hashCode.abs()}';
           try {
             if (childrenCollection != null) {
               await childrenCollection
-                  .doc(activeChildId)
+                  .doc(resolvedActiveChildId)
                   .collection(collectionName)
-                  .add(firestoreDoc);
+                  .doc(sig)
+                  .set(firestoreDoc, SetOptions(merge: true));
+              await _writeImportedEventMirror(
+                childRef: childrenCollection.doc(resolvedActiveChildId),
+                queueType: queueType,
+                sigId: sig,
+                rawMap: rawMap,
+                firestoreDoc: firestoreDoc,
+              );
               importedCount++;
             } else {
               throw Exception('Firestore offline');
@@ -873,10 +1231,10 @@ class OfflineSyncRepo {
           } catch (_) {
             await queuePendingUpdate(
               PendingLocalUpdateModel(
-                id: 'import_${queueType}_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
+                id: 'import_$sig',
                 type: queueType,
                 timestamp: DateTime.now(),
-                childId: activeChildId,
+                childId: resolvedActiveChildId,
                 payload: rawMap,
               ),
             );
@@ -889,6 +1247,97 @@ class OfflineSyncRepo {
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
     }
+  }
+
+  Future<void> _writeImportedEventMirror({
+    required DocumentReference<Map<String, dynamic>> childRef,
+    required String queueType,
+    required String sigId,
+    required Map<String, dynamic> rawMap,
+    required Map<String, dynamic> firestoreDoc,
+  }) async {
+    try {
+      final dynamic rawTs =
+          firestoreDoc['wakeTime'] ??
+          firestoreDoc['timestamp'] ??
+          firestoreDoc['log_time'] ??
+          firestoreDoc['logTime'];
+      final Timestamp ts = rawTs is Timestamp ? rawTs : Timestamp.now();
+      final Map<String, dynamic> eventData = <String, dynamic>{
+        'timestamp': ts,
+        'createdAt': FieldValue.serverTimestamp(),
+        'childId': childRef.id,
+        if (rawMap['userId'] != null) 'userId': rawMap['userId'],
+      };
+      switch (queueType) {
+        case 'sleep':
+          final SleepLogModel sleep = SleepLogModel.fromMap(rawMap, id: sigId);
+          final int mins =
+              sleep.durationMinutes ??
+              sleep.wakeTime.difference(sleep.bedTime).inMinutes.abs();
+          eventData['type'] = 'sleep_log';
+          eventData['sleepLogId'] = sigId;
+          eventData['title'] = AppLocale.trStatic(
+            LocaleKeys.sleepUpdateSheetTitle,
+            'Sleep update',
+          );
+          eventData['subtitle'] = TimelineEventModel.formatSleepDuration(mins);
+          break;
+        case 'tantrum':
+          final TantrumLogModel t = TantrumLogModel.fromMap(rawMap, id: sigId);
+          eventData['type'] = 'tantrum_log';
+          eventData['tantrumLogId'] = sigId;
+          eventData['title'] = AppLocale.trStatic(
+            LocaleKeys.tantrumUpdateSheetTitle,
+            'Tantrum update',
+          );
+          eventData['subtitle'] = t.whatHappened;
+          break;
+        case 'health':
+          final HealthLogModel h = HealthLogModel.fromMap(rawMap, id: sigId);
+          eventData['type'] = 'health_log';
+          eventData['healthLogId'] = sigId;
+          eventData['title'] = AppLocale.trStatic(
+            LocaleKeys.healthUpdateSheetTitle,
+            'Health update',
+          );
+          eventData['subtitle'] = h.issues.join(', ');
+          break;
+        case 'feeding':
+          final FeedingLogModel f = FeedingLogModel.fromMap(rawMap, id: sigId);
+          eventData['type'] = 'feeding_log';
+          eventData['feedingLogId'] = sigId;
+          eventData['title'] = f.displayTitle;
+          eventData['subtitle'] = f.formatDetailSummary();
+          break;
+        case 'mood':
+          eventData['type'] = 'mood_log';
+          eventData['moodLogId'] = sigId;
+          eventData['title'] = AppLocale.trStatic(
+            LocaleKeys.timelineMoodCheckIn,
+            'Mood check-in',
+          );
+          eventData['subtitle'] = (rawMap['childMood'] ?? 'Calm').toString();
+          break;
+        case 'note':
+          if (rawMap['isSharedFamilyNote'] != true) return;
+          eventData['type'] = 'quick_note';
+          eventData['noteId'] = sigId;
+          eventData['isSharedFamilyNote'] = true;
+          eventData['title'] = AppLocale.trStatic(
+            LocaleKeys.quickNoteTitle,
+            'Quick note',
+          );
+          eventData['subtitle'] = (rawMap['note'] ?? '').toString();
+          break;
+        default:
+          return;
+      }
+      await childRef
+          .collection('events')
+          .doc('evt_$sigId')
+          .set(eventData, SetOptions(merge: true));
+    } catch (_) {}
   }
 
   Map<String, dynamic> _rehydrateImportMap(

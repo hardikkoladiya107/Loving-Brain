@@ -3571,5 +3571,7 @@
   "reflectionSavedToast": "Reflection saved.",
   "expertQueueRequiresPlusOrProgram": "Ask an Expert private queue requires LovingBrain Plus or an active Rest Together enrollment.",
   "spGuidesCount": "{count} guides · Quick guides · Self-paced",
-  "couldNotOpenCalendarLink": "Could not open guide calendar link right now."
+  "couldNotOpenCalendarLink": "Could not open guide calendar link right now.",
+  "entryDeletedToast": "Entry deleted.",
+  "noSleepRecordedYet": "No sleep recorded yet"
 }

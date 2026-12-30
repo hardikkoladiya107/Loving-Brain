@@ -7,6 +7,7 @@ import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/health_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
+import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/health/sheets/record_symptom_sheet.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
@@ -239,6 +240,29 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                                                 : 'Other',
                                             existingLog: entry.value[i],
                                           ),
+                                          onDelete:
+                                              (entry.value[i].id ?? '')
+                                                  .trim()
+                                                  .isNotEmpty
+                                              ? () async {
+                                                  final bool ok = await cubit
+                                                      .deleteHealthLog(
+                                                        entry.value[i],
+                                                      );
+                                                  if (ok && context.mounted) {
+                                                    showSnackBar(
+                                                      message: AppLocale.tr(
+                                                        context,
+                                                        LocaleKeys
+                                                            .entryDeletedToast,
+                                                        'Entry deleted.',
+                                                      ),
+                                                      type:
+                                                          SnackBarType.SUCCESS,
+                                                    );
+                                                  }
+                                                }
+                                              : null,
                                         ),
                                         if (i < entry.value.length - 1)
                                           const Divider(
@@ -349,10 +373,15 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
 }
 
 class _HealthHistoryRow extends StatelessWidget {
-  const _HealthHistoryRow({required this.log, required this.onEdit});
+  const _HealthHistoryRow({
+    required this.log,
+    required this.onEdit,
+    this.onDelete,
+  });
 
   final HealthLogModel log;
   final VoidCallback onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -430,13 +459,31 @@ class _HealthHistoryRow extends StatelessWidget {
                 color: darkBlue,
               ),
               4.spaceH,
-              GestureDetector(
-                onTap: onEdit,
-                child: AppLocale.tr(context, LocaleKeys.edit, 'Edit').appText(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: secondaryColor,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  GestureDetector(
+                    onTap: onEdit,
+                    child: AppLocale.tr(context, LocaleKeys.edit, 'Edit')
+                        .appText(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: secondaryColor,
+                        ),
+                  ),
+                  if (onDelete != null) ...<Widget>[
+                    10.spaceW,
+                    GestureDetector(
+                      onTap: onDelete,
+                      child: AppLocale.tr(context, LocaleKeys.delete, 'Delete')
+                          .appText(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFD94A38),
+                          ),
+                    ),
+                  ],
+                ],
               ),
             ],
           ),

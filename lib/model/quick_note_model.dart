@@ -9,6 +9,7 @@ class QuickNoteModel {
   final DocumentReference? ref;
   final String note;
   final String? audioLocalPath;
+  final String? audioNetworkPath;
   final int? audioDurationSeconds;
   final DateTime timestamp;
   final String? userId;
@@ -22,6 +23,7 @@ class QuickNoteModel {
     this.ref,
     required this.note,
     this.audioLocalPath,
+    this.audioNetworkPath,
     this.audioDurationSeconds,
     required this.timestamp,
     this.userId,
@@ -31,9 +33,40 @@ class QuickNoteModel {
     this.isSharedFamilyNote = false,
   });
 
+  QuickNoteModel copyWith({
+    String? id,
+    DocumentReference? ref,
+    String? note,
+    String? audioLocalPath,
+    String? audioNetworkPath,
+    int? audioDurationSeconds,
+    DateTime? timestamp,
+    String? userId,
+    String? childId,
+    DateTime? createdAt,
+    String? authorName,
+    bool? isSharedFamilyNote,
+  }) {
+    return QuickNoteModel(
+      id: id ?? this.id,
+      ref: ref ?? this.ref,
+      note: note ?? this.note,
+      audioLocalPath: audioLocalPath ?? this.audioLocalPath,
+      audioNetworkPath: audioNetworkPath ?? this.audioNetworkPath,
+      audioDurationSeconds: audioDurationSeconds ?? this.audioDurationSeconds,
+      timestamp: timestamp ?? this.timestamp,
+      userId: userId ?? this.userId,
+      childId: childId ?? this.childId,
+      createdAt: createdAt ?? this.createdAt,
+      authorName: authorName ?? this.authorName,
+      isSharedFamilyNote: isSharedFamilyNote ?? this.isSharedFamilyNote,
+    );
+  }
+
   Map<String, dynamic> toMap() => <String, dynamic>{
     'note': note,
     if (audioLocalPath != null) 'audioLocalPath': audioLocalPath,
+    if (audioNetworkPath != null) 'audioNetworkPath': audioNetworkPath,
     if (audioDurationSeconds != null)
       'audioDurationSeconds': audioDurationSeconds,
     'timestamp': Timestamp.fromDate(timestamp.toUtc()),
@@ -80,6 +113,7 @@ class QuickNoteModel {
       ref: ref,
       note: (map['note'] as String?) ?? '',
       audioLocalPath: map['audioLocalPath'] as String?,
+      audioNetworkPath: map['audioNetworkPath'] as String?,
       audioDurationSeconds: map['audioDurationSeconds'] is int
           ? map['audioDurationSeconds'] as int
           : (map['audioDurationSeconds'] as num?)?.toInt(),

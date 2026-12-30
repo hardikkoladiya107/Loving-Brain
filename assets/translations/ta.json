@@ -3571,5 +3571,7 @@
   "reflectionSavedToast": "பிரதிபலிப்பு சேமிக்கப்பட்டது.",
   "expertQueueRequiresPlusOrProgram": "நிபுணரிடம் கேளுங்கள் வசதிக்கு LovingBrain Plus அல்லது செயலில் உள்ள Rest Together பதிவு தேவை.",
   "spGuidesCount": "{count} வழிகாட்டிகள் · விரைவு வழிகாட்டிகள் · சுய வேகம்",
-  "couldNotOpenCalendarLink": "இப்போது வழிகாட்டி நாட்காட்டி இணைப்பைத் திறக்க முடியவில்லை."
+  "couldNotOpenCalendarLink": "இப்போது வழிகாட்டி நாட்காட்டி இணைப்பைத் திறக்க முடியவில்லை.",
+  "entryDeletedToast": "பதிவு நீக்கப்பட்டது.",
+  "noSleepRecordedYet": "இன்னும் தூக்கம் பதிவு செய்யப்படவில்லை"
 }

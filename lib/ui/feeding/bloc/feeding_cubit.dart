@@ -6,6 +6,7 @@ import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/other/preferances.dart';
+import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/repo/today_log_repo.dart';
 
 import 'feeding_state.dart';
@@ -70,12 +71,14 @@ class FeedingCubit extends Cubit<FeedingState> {
     final DateTime now = DateTime.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
 
+    final bool childChanged = state.childId != childId;
     changeProps(
       isLoading: true,
       childId: childId,
       childName: cName,
       childAgeMonths: ageMonths,
       clearChildAgeMonths: ageMonths == null,
+      if (childChanged) logs: const <FeedingLogModel>[],
       selectedHistoryDate: state.selectedHistoryDate ?? today,
     );
 
@@ -90,7 +93,7 @@ class FeedingCubit extends Cubit<FeedingState> {
     if (res is Data<List<FeedingLogModel>>) {
       applyLoadedLogs(res.data);
     } else {
-      changeProps(isLoading: false);
+      applyLoadedLogs(const <FeedingLogModel>[]);
     }
   }
 
@@ -204,8 +207,16 @@ class FeedingCubit extends Cubit<FeedingState> {
           : TodayLogRepo.instance.resolveCaregiverLabel(),
     );
 
+    final bool isPendingLocal =
+        normalized.id != null && normalized.id!.startsWith('pending_');
     final ApiResultStatus<dynamic> res;
-    if (normalized.id != null && normalized.id!.isNotEmpty) {
+    if (isPendingLocal) {
+      await OfflineSyncRepo.instance.updateQueuedPayload(
+        normalized.id!.substring('pending_'.length),
+        normalized.toMap(),
+      );
+      res = const ApiResultStatus<String>.data(data: 'offline_queued');
+    } else if (normalized.id != null && normalized.id!.isNotEmpty) {
       res = await TodayLogRepo.instance.updateFeedingLog(
         childId: cid,
         logId: normalized.id!,
@@ -236,17 +247,53 @@ class FeedingCubit extends Cubit<FeedingState> {
         updatedList.add(normalized);
       }
     } else {
-      final String? createdId =
-          res is Data<dynamic> &&
-              res.data != null &&
-              res.data.toString() != 'offline_queued'
-          ? res.data.toString()
-          : null;
+      String? createdId;
+      if (res is Data<dynamic> && res.data != null) {
+        final String rawId = res.data.toString();
+        if (rawId == 'offline_queued') {
+          final pending = await OfflineSyncRepo.instance.getPendingUpdates();
+          for (int i = pending.length - 1; i >= 0; i--) {
+            if (pending[i].type == 'feeding' && pending[i].childId == cid) {
+              createdId = 'pending_${pending[i].id}';
+              break;
+            }
+          }
+        } else {
+          createdId = rawId;
+        }
+      }
       updatedList.insert(0, normalized.copyWith(id: createdId));
     }
 
     applyLoadedLogs(updatedList);
     changeProps(saveStatus: ApiResultStatus<dynamic>.data(data: res));
+    return true;
+  }
+
+  Future<bool> deleteFeedingLog(FeedingLogModel log) async {
+    final String cid = state.childId.isNotEmpty
+        ? state.childId
+        : (TodayLogRepo.instance.resolveActiveChildId() ?? '');
+    final String id = (log.id ?? '').trim();
+    if (cid.isEmpty || id.isEmpty) {
+      return false;
+    }
+    if (id.startsWith('pending_')) {
+      await OfflineSyncRepo.instance.removePendingUpdate(
+        id.substring('pending_'.length),
+      );
+    } else {
+      final ApiResultStatus<bool> res = await TodayLogRepo.instance
+          .deleteFeedingLog(childId: cid, logId: id);
+      if (res is Error<bool>) {
+        changeProps(saveStatus: res);
+        return false;
+      }
+    }
+    final List<FeedingLogModel> updated = state.logs
+        .where((FeedingLogModel item) => item.id != id)
+        .toList();
+    applyLoadedLogs(updated);
     return true;
   }
 }

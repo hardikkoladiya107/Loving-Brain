@@ -41,6 +41,8 @@ class TimelineEventModel {
   }) {
     final String type = (data['type'] as String?) ?? 'unknown';
     final DateTime timestamp = _readTimestamp(data['timestamp']);
+    final String networkAudio = (data['audioNetworkPath'] as String?)?.trim() ?? '';
+    final String localAudio = (data['audioLocalPath'] as String?)?.trim() ?? '';
     return TimelineEventModel(
       id: id,
       type: type,
@@ -48,9 +50,9 @@ class TimelineEventModel {
       title: _titleFor(type, data),
       subtitle: _subtitleFor(type, data),
       iconKey: type,
-      audioLocalPath: (data['audioLocalPath'] as String?)?.isNotEmpty == true
-          ? (data['audioLocalPath'] as String)
-          : null,
+      audioLocalPath: networkAudio.isNotEmpty
+          ? networkAudio
+          : (localAudio.isNotEmpty ? localAudio : null),
       audioDurationSeconds: data['audioDurationSeconds'] is int
           ? data['audioDurationSeconds'] as int
           : (data['audioDurationSeconds'] as num?)?.toInt(),
