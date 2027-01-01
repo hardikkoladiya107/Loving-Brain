@@ -13,6 +13,7 @@ import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/journey/sheets/milestone_observation_sheet.dart';
 import 'package:loving_brain/ui/today_screen/sheets/child_switcher_sheet.dart';
@@ -152,9 +153,12 @@ class _JourneyScreenState extends State<JourneyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: PilotFeatureFlags.instance.changes,
-      builder: (BuildContext context, int _, Widget? _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge(<Listenable>[
+        PilotFeatureFlags.instance.changes,
+        MembershipRepo.instance.changes,
+      ]),
+      builder: (BuildContext context, Widget? _) {
         return BlocConsumer<JourneyCubit, JourneyState>(
           listener: (BuildContext context, JourneyState state) {
             final ApiResultStatus<dynamic> status = state.fetchStatus;
@@ -169,6 +173,15 @@ class _JourneyScreenState extends State<JourneyScreen> {
             final JourneyCubit cubit = context.read<JourneyCubit>();
             final String childName = _childDisplayName(state);
             final PilotFeatureFlags flags = PilotFeatureFlags.instance;
+            if (flags.enableMilestones &&
+                state.milestonePrompts.isEmpty &&
+                !state.isLoading) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  cubit.loadMilestonePreviewIfNeeded();
+                }
+              });
+            }
 
             return Scaffold(
               backgroundColor: const Color(0xFFFEF8F4),

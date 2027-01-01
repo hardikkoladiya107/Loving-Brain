@@ -41,12 +41,22 @@ class RestTogetherCubit extends Cubit<RestTogetherState> {
   }
 
   Future<void> _syncRemoteProgress() async {
+    await MembershipRepo.instance.syncEntitlementsFromRemote();
     final bool changed = await MembershipRepo.instance.syncProgressFromRemote();
-    if (!changed || isClosed) {
+    if (isClosed) {
       return;
     }
     final MembershipStateData refreshed = MembershipRepo.instance.loadState();
-    changeProps(membership: refreshed);
+    if (changed ||
+        refreshed.restTogetherEnrolled !=
+            state.membership.restTogetherEnrolled ||
+        refreshed.isPlusActive != state.membership.isPlusActive) {
+      changeProps(
+        membership: refreshed,
+        showEnrolledView:
+            state.showEnrolledView || refreshed.restTogetherEnrolled,
+      );
+    }
   }
 
   void changeProps({

@@ -25,6 +25,7 @@ import 'other/crash_reporting.dart';
 import 'other/notification_util.dart';
 import 'other/preferances.dart';
 import 'other/v2_notification_scheduler.dart';
+import 'repo/membership_repo.dart';
 import 'repo/pilot_config_repo.dart';
 import 'repo/user_repo.dart';
 
@@ -174,6 +175,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       NotificationUtil.cancelQuietHoursViolations();
       NotificationUtil.tightenPendingSchedules();
       UserRepo.instance.syncDeviceNotificationClock();
+      unawaited(PilotConfigRepo.instance.syncIfStale());
+      unawaited(MembershipRepo.instance.syncEntitlementsFromRemoteIfStale());
     }
   }
 

@@ -397,6 +397,53 @@ class JourneyCubit extends Cubit<JourneyState> {
     }
   }
 
+  bool _milestonePreviewLoading = false;
+
+  Future<void> loadMilestonePreviewIfNeeded() async {
+    if (!PilotFeatureFlags.instance.enableMilestones ||
+        state.milestonePrompts.isNotEmpty ||
+        _milestonePreviewLoading ||
+        isClosed) {
+      return;
+    }
+    _milestonePreviewLoading = true;
+    try {
+      final ChildModel? child = state.child ?? preferences.getChildModel();
+      final String childId =
+          child?.reference?.id ??
+          TodayLogRepo.instance.resolveActiveChildId() ??
+          '';
+      final int? ageMonths = AgeUtils.ageInMonthsFromDob(
+        child?.childDob ?? child?.expectedDueDate,
+      );
+      final String cName = (child?.childName?.trim().isNotEmpty ?? false)
+          ? child!.childName!.trim()
+          : AppLocale.trStatic(LocaleKeys.yourChild, 'your child');
+      final String pName =
+          (preferences.getUserModel()?.parentName?.trim().isNotEmpty ?? false)
+          ? preferences.getUserModel()!.parentName!.trim()
+          : AppLocale.trStatic(LocaleKeys.roleParent, 'Parent');
+      final List<MilestoneDefinition> prompts =
+          await MilestoneContent.promptsForAgeMonths(
+            childName: cName,
+            parentName: pName,
+            ageInMonths: ageMonths,
+          );
+      final Map<String, MilestoneObservationModel> obsMap = await MilestoneRepo
+          .instance
+          .fetchObservations(
+            childId: childId.isNotEmpty ? childId : 'local_child',
+          );
+      if (!isClosed) {
+        changeProps(milestonePrompts: prompts, milestoneObservations: obsMap);
+      }
+    } catch (_) {
+      // Degrade cleanly if milestone fetch fails offline.
+    } finally {
+      _milestonePreviewLoading = false;
+    }
+  }
+
   void cycleMode() {
     final int nextIndex = (state.mode.index + 1) % JourneyMode.values.length;
     final JourneyMode nextMode = JourneyMode.values[nextIndex];

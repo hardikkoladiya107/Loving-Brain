@@ -278,3 +278,43 @@ test("createExpertBooking marks booking confirmed when verified paymentRef exist
     process.env.REQUIRE_VERIFIED_PAYMENT = prevReq;
   }
 });
+
+test("processPaymentWebhook refund revokes Plus entitlement and restore reflects revocation", async () => {
+  const prevReq = process.env.REQUIRE_VERIFIED_PAYMENT;
+  const prevWebhookSecret = process.env.PAYMENT_WEBHOOK_SECRET;
+  process.env.REQUIRE_VERIFIED_PAYMENT = "false";
+  process.env.PAYMENT_WEBHOOK_SECRET = "whsec_refund_test";
+  try {
+    const db = createMemoryDb({
+      app_config: {pilot: {enablePaidSubscriptions: true}},
+    });
+    await verifyPaymentAndActivate(db, {
+      uid: "u_ref_1",
+      itemId: ITEM_PLUS_MONTHLY,
+      gateway: "stub",
+      receiptId: "rcpt_ref_1",
+    });
+    const before = await restoreMembershipEntitlements(db, {uid: "u_ref_1"});
+    assert.equal(before.tier, "lovingBrainPlus");
+
+    const refundOut = await processPaymentWebhook(db, {
+      gateway: "razorpay",
+      headers: {"x-payment-webhook-secret": "whsec_refund_test"},
+      payload: {
+        event: "refund.processed",
+        uid: "u_ref_1",
+        itemId: ITEM_PLUS_MONTHLY,
+        receiptId: "rcpt_ref_1",
+      },
+    });
+    assert.equal(refundOut.ok, true);
+    assert.equal(refundOut.action, "refund_revoked");
+
+    const after = await restoreMembershipEntitlements(db, {uid: "u_ref_1"});
+    assert.equal(after.tier, "free");
+    assert.equal(after.plusRevoked, true);
+  } finally {
+    process.env.REQUIRE_VERIFIED_PAYMENT = prevReq;
+    process.env.PAYMENT_WEBHOOK_SECRET = prevWebhookSecret;
+  }
+});

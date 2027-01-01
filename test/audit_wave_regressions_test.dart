@@ -41,6 +41,7 @@ import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
 import 'package:loving_brain/ui/care_timeline/bloc/care_timeline_cubit.dart';
 import 'package:loving_brain/ui/enrolled_journey_home/bloc/enrolled_journey_home_cubit.dart';
 import 'package:loving_brain/ui/family_timeline/bloc/family_timeline_cubit.dart';
+import 'package:loving_brain/ui/journey/bloc/journey_cubit.dart';
 import 'package:loving_brain/ui/journey/sheets/milestone_observation_sheet.dart';
 import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
 import 'package:loving_brain/ui/membership/checkout_screen.dart';
@@ -824,6 +825,36 @@ void main() {
         PilotFeatureFlags.instance.resetToPilotDefaults();
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
+      },
+    );
+
+    test(
+      'MembershipRepo.changes notifies listeners and JourneyCubit loads milestone preview lazily when flag enables',
+      () async {
+        int notifyCount = 0;
+        void onChange() {
+          notifyCount += 1;
+        }
+
+        MembershipRepo.instance.changes.addListener(onChange);
+        addTearDown(() {
+          MembershipRepo.instance.changes.removeListener(onChange);
+        });
+
+        await MembershipRepo.instance.completePurchase(
+          kind: CheckoutItemKind.restTogetherProgram,
+        );
+        expect(notifyCount, greaterThan(0));
+
+        PilotFeatureFlags.instance.configure(milestones: false);
+        final JourneyCubit journeyCubit = JourneyCubit();
+        await journeyCubit.loadMilestonePreviewIfNeeded();
+        expect(journeyCubit.state.milestonePrompts, isEmpty);
+
+        PilotFeatureFlags.instance.configure(milestones: true);
+        await journeyCubit.loadMilestonePreviewIfNeeded();
+        expect(journeyCubit.state.milestonePrompts, isNotEmpty);
+        await journeyCubit.close();
       },
     );
   });

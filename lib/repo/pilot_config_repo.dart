@@ -22,6 +22,8 @@ class PilotConfigRepo {
 
   MembershipConfig _activeConfig = ProgramsAndExpertContent.defaultConfig;
   Future<MembershipConfig>? _syncInFlight;
+  bool _hasRemoteSynced = false;
+  DateTime? _lastSyncAt;
 
   MembershipConfig get activeConfig => _activeConfig;
 
@@ -60,8 +62,20 @@ class PilotConfigRepo {
     }
   }
 
+  Future<MembershipConfig> syncIfStale({
+    Duration minInterval = const Duration(seconds: 20),
+  }) async {
+    final DateTime? last = _lastSyncAt;
+    if (last != null && DateTime.now().difference(last) < minInterval) {
+      return _activeConfig;
+    }
+    return syncFromRemote();
+  }
+
   Future<MembershipConfig> syncFromRemote() async {
-    loadCached();
+    if (!_hasRemoteSynced) {
+      loadCached();
+    }
     if (Firebase.apps.isEmpty) {
       return _activeConfig;
     }
@@ -77,6 +91,7 @@ class PilotConfigRepo {
   }
 
   Future<MembershipConfig> _performRemoteSync() async {
+    _lastSyncAt = DateTime.now();
     try {
       final DocumentSnapshot<Map<String, dynamic>> doc = await FirebaseFirestore
           .instance
@@ -85,6 +100,7 @@ class PilotConfigRepo {
           .get()
           .timeout(const Duration(seconds: 4));
       if (doc.exists && doc.data() != null) {
+        _hasRemoteSynced = true;
         await applyConfigMap(doc.data()!);
         return _activeConfig;
       }
@@ -97,6 +113,7 @@ class PilotConfigRepo {
           .call()
           .timeout(const Duration(seconds: 4));
       if (res.data is Map) {
+        _hasRemoteSynced = true;
         await applyConfigMap(Map<String, dynamic>.from(res.data as Map));
       }
     } catch (_) {
@@ -108,6 +125,8 @@ class PilotConfigRepo {
   @visibleForTesting
   void resetToDefaults() {
     _activeConfig = ProgramsAndExpertContent.defaultConfig;
+    _hasRemoteSynced = false;
+    _lastSyncAt = null;
     PilotFeatureFlags.instance.resetToPilotDefaults();
   }
 }

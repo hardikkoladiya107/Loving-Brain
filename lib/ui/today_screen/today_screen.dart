@@ -98,9 +98,12 @@ class _TodayScreenState extends State<TodayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: PilotFeatureFlags.instance.changes,
-      builder: (BuildContext context, int _, Widget? _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge(<Listenable>[
+        PilotFeatureFlags.instance.changes,
+        MembershipRepo.instance.changes,
+      ]),
+      builder: (BuildContext context, Widget? _) {
         return BlocConsumer<TodayCubit, TodayState>(
           listenWhen: (TodayState prev, TodayState curr) =>
               prev.carePartnerStatus != curr.carePartnerStatus,

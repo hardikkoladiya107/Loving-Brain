@@ -46,9 +46,12 @@ class _ParentProfileScreenState extends State<ParentProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: PilotFeatureFlags.instance.changes,
-      builder: (BuildContext context, int _, Widget? _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge(<Listenable>[
+        PilotFeatureFlags.instance.changes,
+        MembershipRepo.instance.changes,
+      ]),
+      builder: (BuildContext context, Widget? _) {
         return BlocConsumer<ParentProfileV2Cubit, ParentProfileV2State>(
           listener: (context, state) {
             state.saveStatus.whenOrNull(

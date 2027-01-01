@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
@@ -30,8 +31,12 @@ class MembershipRepo {
   static const String _restTogetherChecklistPrefix = 'lb_rest_together_days_';
   static const String _brainyDailyCountPrefix = 'lb_brainy_used_';
 
+  final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
   PaymentProvider? _customPaymentProvider;
   bool _checkoutInFlight = false;
+  Future<MembershipStateData>? _entitlementSyncInFlight;
+  DateTime? _lastEntitlementSyncAt;
 
   PaymentProvider get _effectivePaymentProvider =>
       _customPaymentProvider ?? PaymentProviderHub.instance.provider;
@@ -126,6 +131,7 @@ class MembershipRepo {
         'restTogetherPaidAmountInr': state.restTogetherPaidAmountInr,
       }),
     );
+    changes.value++;
   }
 
   /// True when the family holds active Clinic Care Pass OR LovingBrain Plus,
@@ -443,6 +449,16 @@ class MembershipRepo {
     } catch (_) {}
   }
 
+  Future<MembershipStateData> syncEntitlementsFromRemoteIfStale({
+    Duration minInterval = const Duration(seconds: 30),
+  }) async {
+    final DateTime? last = _lastEntitlementSyncAt;
+    if (last != null && DateTime.now().difference(last) < minInterval) {
+      return loadState();
+    }
+    return syncEntitlementsFromRemote();
+  }
+
   /// Syncs active LovingBrain Plus & Rest Together entitlements from server records
   /// so reinstalls or second devices recover paid access cleanly.
   Future<MembershipStateData> syncEntitlementsFromRemote() async {
@@ -451,6 +467,21 @@ class MembershipRepo {
     if (uid.isEmpty || Firebase.apps.isEmpty) {
       return current;
     }
+    final Future<MembershipStateData>? inFlight = _entitlementSyncInFlight;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final Future<MembershipStateData> task = _performEntitlementSync()
+        .whenComplete(() {
+          _entitlementSyncInFlight = null;
+        });
+    _entitlementSyncInFlight = task;
+    return task;
+  }
+
+  Future<MembershipStateData> _performEntitlementSync() async {
+    final MembershipStateData current = loadState();
+    _lastEntitlementSyncAt = DateTime.now();
     try {
       final HttpsCallableResult<dynamic> res = await FirebaseFunctions.instance
           .httpsCallable('restoreMembershipEntitlements')
@@ -470,7 +501,9 @@ class MembershipRepo {
         final bool plusActive =
             remoteTier == SubscriptionTier.lovingBrainPlus &&
             (remoteRenewal == null || remoteRenewal.isAfter(DateTime.now()));
+        final bool plusRevoked = map['plusRevoked'] == true;
         final bool remoteRest = map['restTogetherEnrolled'] == true;
+        final bool restRevoked = map['restRevoked'] == true;
         final DateTime? remoteRestAt = DateTime.tryParse(
           map['restTogetherEnrolledAt']?.toString() ?? '',
         );
@@ -486,14 +519,22 @@ class MembershipRepo {
           remoteDays,
         );
 
+        final SubscriptionTier resolvedTier = plusActive
+            ? SubscriptionTier.lovingBrainPlus
+            : (plusRevoked ? SubscriptionTier.free : current.tier);
+        final bool resolvedRest = remoteRest
+            ? true
+            : (restRevoked ? false : current.restTogetherEnrolled);
+
         final MembershipStateData merged = current.copyWith(
-          tier: plusActive ? SubscriptionTier.lovingBrainPlus : current.tier,
+          tier: resolvedTier,
           nextRenewalAt: plusActive
               ? (remoteRenewal ?? current.nextRenewalAt)
               : current.nextRenewalAt,
+          clearNextRenewalAt: plusRevoked && !plusActive,
           willCancelAtPeriodEnd: plusActive
               ? (map['willCancelAtPeriodEnd'] == true)
-              : current.willCancelAtPeriodEnd,
+              : (plusRevoked ? false : current.willCancelAtPeriodEnd),
           lastReceiptId:
               (map['lastReceiptId']?.toString().trim().isNotEmpty ?? false)
               ? map['lastReceiptId'].toString().trim()
@@ -503,7 +544,7 @@ class MembershipRepo {
                   (map['plusPaidAmountInr'] as num).toInt() > 0)
               ? (map['plusPaidAmountInr'] as num).toInt()
               : current.plusPaidAmountInr,
-          restTogetherEnrolled: current.restTogetherEnrolled || remoteRest,
+          restTogetherEnrolled: resolvedRest,
           restTogetherEnrolledAt:
               remoteRestAt ?? current.restTogetherEnrolledAt,
           restTogetherCompletedDays: mergedDays,

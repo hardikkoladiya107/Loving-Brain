@@ -62,6 +62,15 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
       _membership = MembershipRepo.instance.loadState();
     });
     unawaited(
+      MembershipRepo.instance.syncEntitlementsFromRemote().then((_) {
+        if (mounted) {
+          setState(() {
+            _membership = MembershipRepo.instance.loadState();
+          });
+        }
+      }),
+    );
+    unawaited(
       MembershipRepo.instance.syncProgressFromRemote().then((bool changed) {
         if (changed && mounted) {
           setState(() {
@@ -394,9 +403,13 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: PilotFeatureFlags.instance.changes,
-      builder: (BuildContext context, int _, Widget? _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge(<Listenable>[
+        PilotFeatureFlags.instance.changes,
+        MembershipRepo.instance.changes,
+      ]),
+      builder: (BuildContext context, Widget? _) {
+        _membership = MembershipRepo.instance.loadState();
         return BlocConsumer<ProgramsCubit, ProgramsState>(
           listener: (BuildContext context, ProgramsState state) {
             state.progressStatus.whenOrNull(

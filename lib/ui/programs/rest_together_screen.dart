@@ -11,6 +11,7 @@ import 'package:loving_brain/model/ask_expert_models.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/programs/bloc/rest_together_cubit.dart';
 import 'package:loving_brain/ui/programs/bloc/rest_together_state.dart';
@@ -51,31 +52,44 @@ class _RestTogetherScreenState extends State<RestTogetherScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<RestTogetherCubit, RestTogetherState>(
-      listener: (BuildContext context, RestTogetherState state) {},
-      builder: (BuildContext context, RestTogetherState state) {
-        final RestTogetherCubit cubit = context.read<RestTogetherCubit>();
-        final bool isEnrolled = state.membership.restTogetherEnrolled;
-        final bool showingEnrolled = isEnrolled && state.showEnrolledView;
+    return ListenableBuilder(
+      listenable: Listenable.merge(<Listenable>[
+        PilotFeatureFlags.instance.changes,
+        MembershipRepo.instance.changes,
+      ]),
+      builder: (BuildContext context, Widget? _) {
+        return BlocConsumer<RestTogetherCubit, RestTogetherState>(
+          listener: (BuildContext context, RestTogetherState state) {},
+          builder: (BuildContext context, RestTogetherState state) {
+            final RestTogetherCubit cubit = context.read<RestTogetherCubit>();
+            final bool isEnrolled = state.membership.restTogetherEnrolled;
+            final bool showingEnrolled = isEnrolled && state.showEnrolledView;
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFFEF8F4),
-          bottomNavigationBar: showingEnrolled
-              ? null
-              : _buildBottomBar(context, state, cubit, isEnrolled),
-          body: SafeArea(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
-              children: <Widget>[
-                _buildHeaderRow(context, isEnrolled, showingEnrolled, cubit),
-                16.spaceH,
-                if (showingEnrolled)
-                  _buildEnrolledProgramView(context, state, cubit)
-                else
-                  _buildOverviewView(context, state, cubit),
-              ],
-            ),
-          ),
+            return Scaffold(
+              backgroundColor: const Color(0xFFFEF8F4),
+              bottomNavigationBar: showingEnrolled
+                  ? null
+                  : _buildBottomBar(context, state, cubit, isEnrolled),
+              body: SafeArea(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
+                  children: <Widget>[
+                    _buildHeaderRow(
+                      context,
+                      isEnrolled,
+                      showingEnrolled,
+                      cubit,
+                    ),
+                    16.spaceH,
+                    if (showingEnrolled)
+                      _buildEnrolledProgramView(context, state, cubit)
+                    else
+                      _buildOverviewView(context, state, cubit),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );

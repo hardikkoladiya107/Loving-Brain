@@ -687,21 +687,83 @@ async function processPaymentWebhook(
   }
 
   if (eventType.includes("fail") || eventType.includes("refund")) {
-    await db
-        .collection(PAYMENT_RECEIPTS_COL)
-        .doc(receiptId)
-        .set(
+    const isRefund = eventType.includes("refund");
+    const now = new Date();
+    const revBatch = db.batch();
+    revBatch.set(
+        db.collection(PAYMENT_RECEIPTS_COL).doc(receiptId),
+        {
+          receipt_id: receiptId,
+          family_id: uid,
+          item_id: itemId,
+          status: isRefund ? "refunded" : "failed",
+          verified: false,
+          updated_at: admin.firestore.Timestamp.fromDate(now),
+        },
+        {merge: true},
+    );
+    if (isRefund) {
+      if (itemId === ITEM_PLUS_MONTHLY) {
+        revBatch.set(
+            db
+                .collection(PROGRAM_ENTITLEMENTS_COL)
+                .doc(`${uid}_${PLUS_ENTITLEMENT_ID}`),
             {
-              receipt_id: receiptId,
               family_id: uid,
-              item_id: itemId,
-              status: eventType.includes("refund") ? "refunded" : "failed",
-              verified: false,
-              updated_at: admin.firestore.Timestamp.fromDate(new Date()),
+              full_access: false,
+              revoked_at: admin.firestore.Timestamp.fromDate(now),
+              updated_at: admin.firestore.Timestamp.fromDate(now),
             },
             {merge: true},
         );
-    return {ok: true, status: 200, action: "status_recorded"};
+        revBatch.set(
+            db.collection(USERS_COL).doc(uid),
+            {
+              subscription_tier: "free",
+              subscription_will_cancel_at_period_end: false,
+              updated_date: admin.firestore.Timestamp.fromDate(now),
+            },
+            {merge: true},
+        );
+      } else if (itemId === ITEM_REST_TOGETHER) {
+        revBatch.set(
+            db
+                .collection(PROGRAM_ENTITLEMENTS_COL)
+                .doc(`${uid}_${REST_TOGETHER_ENTITLEMENT_ID}`),
+            {
+              family_id: uid,
+              full_access: false,
+              revoked_at: admin.firestore.Timestamp.fromDate(now),
+              updated_at: admin.firestore.Timestamp.fromDate(now),
+            },
+            {merge: true},
+        );
+        revBatch.set(
+            db.collection(USERS_COL).doc(uid),
+            {
+              rest_together_enrolled: false,
+              updated_date: admin.firestore.Timestamp.fromDate(now),
+            },
+            {merge: true},
+        );
+      } else if (itemId === ITEM_EXPERT_BOOKING && bookingId) {
+        revBatch.set(
+            db.collection(EXPERT_BOOKINGS_COL).doc(bookingId),
+            {
+              payment_status: "refunded",
+              status: "cancelled",
+              updated_at: admin.firestore.Timestamp.fromDate(now),
+            },
+            {merge: true},
+        );
+      }
+    }
+    await revBatch.commit();
+    return {
+      ok: true,
+      status: 200,
+      action: isRefund ? "refund_revoked" : "failure_recorded",
+    };
   }
 
   const granted = await grantEntitlementForVerifiedReceipt(db, {
@@ -763,8 +825,19 @@ async function restoreMembershipEntitlements(db, {uid}) {
         .filter((n) => Number.isInteger(n) && n > 0) :
     [];
 
+  const plusRevoked = Boolean(
+      (plusData && (plusData.revoked_at || plusData.full_access === false)) ||
+      (userData.subscription_last_receipt_id && !plusActive),
+  );
+  const restRevoked = Boolean(
+      (restData && (restData.revoked_at || restData.full_access === false)) ||
+      (userData.rest_together_receipt_id && !restEnrolled),
+  );
+
   return {
     tier: plusActive ? "lovingBrainPlus" : "free",
+    plusRevoked,
+    restRevoked,
     nextRenewalAt: plusActive && plusUntil ? plusUntil.toISOString() : null,
     willCancelAtPeriodEnd: plusActive ?
       Boolean(
