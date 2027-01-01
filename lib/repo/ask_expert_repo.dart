@@ -111,13 +111,16 @@ class AskExpertRepo {
   Future<void> _pushFeedbackIdsToRemote({
     Set<String>? savedIds,
     Set<String>? helpfulIds,
+    FirebaseFirestore? firestore,
+    String? uidOverride,
   }) async {
-    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
-    if (uid.isEmpty || Firebase.apps.isEmpty) {
+    final String uid = (uidOverride ?? preferences.getUserModel()?.uid ?? '')
+        .trim();
+    if (uid.isEmpty || (firestore == null && Firebase.apps.isEmpty)) {
       return;
     }
     try {
-      await FirebaseFirestore.instance
+      await (firestore ?? FirebaseFirestore.instance)
           .collection('users')
           .doc(uid)
           .set(<String, dynamic>{
@@ -142,19 +145,23 @@ class AskExpertRepo {
     return remaining < 0 ? 0 : remaining;
   }
 
-  Future<List<ExpertQuestionItem>> syncQuestionsFromRemote() async {
+  Future<List<ExpertQuestionItem>> syncQuestionsFromRemote({
+    FirebaseFirestore? firestore,
+    String? uidOverride,
+  }) async {
     final List<ExpertQuestionItem> local = loadQuestions();
-    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
-    if (uid.isEmpty || Firebase.apps.isEmpty) {
+    final String uid = (uidOverride ?? preferences.getUserModel()?.uid ?? '')
+        .trim();
+    if (uid.isEmpty || (firestore == null && Firebase.apps.isEmpty)) {
       return local;
     }
+    final FirebaseFirestore db = firestore ?? FirebaseFirestore.instance;
     try {
-      final DocumentSnapshot<Map<String, dynamic>> userDoc =
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(uid)
-              .get()
-              .timeout(const Duration(seconds: 4));
+      final DocumentSnapshot<Map<String, dynamic>> userDoc = await db
+          .collection('users')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 4));
       if (userDoc.exists && userDoc.data() != null) {
         final Map<String, dynamic> userData = userDoc.data()!;
         final Set<String> localSaved = loadSavedAnswerIds();
@@ -195,12 +202,13 @@ class AskExpertRepo {
           await _pushFeedbackIdsToRemote(
             savedIds: mergedSaved,
             helpfulIds: mergedHelpful,
+            firestore: db,
+            uidOverride: uid,
           );
         }
       }
 
-      final QuerySnapshot<Map<String, dynamic>> snap = await FirebaseFirestore
-          .instance
+      final QuerySnapshot<Map<String, dynamic>> snap = await db
           .collection('expert_questions')
           .where('uid', isEqualTo: uid)
           .get()
@@ -218,7 +226,9 @@ class AskExpertRepo {
         final ExpertQuestionItem? existing = byId[remoteItem.questionId];
         if (existing == null ||
             remoteItem.status != existing.status ||
-            remoteItem.answerSummary.trim().isNotEmpty) {
+            remoteItem.answerSummary.trim() != existing.answerSummary.trim() ||
+            remoteItem.reviewedBy != existing.reviewedBy ||
+            remoteItem.answeredAt != existing.answeredAt) {
           byId[remoteItem.questionId] = remoteItem;
         }
       }

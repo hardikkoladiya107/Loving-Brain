@@ -1723,16 +1723,20 @@ class TodayLogRepo {
   Future<ApiResultStatus<List<QuickNoteModel>>> getSharedFamilyNotes(
     String childId, {
     int limit = 20,
+    FirebaseFirestore? firestore,
   }) async {
     if (!canCurrentCaregiverViewFamilyNotes()) {
       return const ApiResultStatus<List<QuickNoteModel>>.data(
         data: <QuickNoteModel>[],
       );
     }
+    final CollectionReference<Map<String, dynamic>> quickNotesRef =
+        (firestore ?? FirebaseFirestore.instance)
+            .collection('children')
+            .doc(childId)
+            .collection('quick_notes');
     try {
-      final QuerySnapshot<Map<String, dynamic>> snap = await _childrenCollection
-          .doc(childId)
-          .collection('quick_notes')
+      final QuerySnapshot<Map<String, dynamic>> snap = await quickNotesRef
           .where('isSharedFamilyNote', isEqualTo: true)
           .orderBy('timestamp', descending: true)
           .limit(limit)
@@ -1743,6 +1747,29 @@ class TodayLogRepo {
           .where((QuickNoteModel note) => note.isSharedFamilyNote)
           .toList();
       return ApiResultStatus<List<QuickNoteModel>>.data(data: sharedOnly);
+    } on FirebaseException catch (e) {
+      final String msg = (e.message ?? '').toLowerCase();
+      if (e.code == 'failed-precondition' ||
+          msg.contains('requires an index')) {
+        try {
+          final QuerySnapshot<Map<String, dynamic>> fallbackSnap =
+              await quickNotesRef
+                  .orderBy('timestamp', descending: true)
+                  .limit(limit * 3)
+                  .get();
+          final List<QuickNoteModel> sharedOnly = fallbackSnap.docs
+              .map(QuickNoteModel.fromDoc)
+              .where((QuickNoteModel note) => note.isSharedFamilyNote)
+              .take(limit)
+              .toList();
+          return ApiResultStatus<List<QuickNoteModel>>.data(data: sharedOnly);
+        } catch (fallbackErr) {
+          return ApiResultStatus.error(
+            error: Exception(fallbackErr.toString()),
+          );
+        }
+      }
+      return ApiResultStatus.error(error: Exception(e.toString()));
     } catch (e) {
       return ApiResultStatus.error(error: Exception(e.toString()));
     }

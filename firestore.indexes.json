@@ -55,6 +55,14 @@
         { "fieldPath": "pass_type", "order": "ASCENDING" },
         { "fieldPath": "status", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "quick_notes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isSharedFamilyNote", "order": "ASCENDING" },
+        { "fieldPath": "timestamp", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

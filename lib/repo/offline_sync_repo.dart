@@ -922,15 +922,10 @@ class OfflineSyncRepo {
                   item.payload['questionId']?.toString().trim() ??
                   item.id.replaceFirst('expert_q_', '');
               if (qId.isNotEmpty) {
-                final Map<String, dynamic> qData = Map<String, dynamic>.from(
-                  item.payload,
+                await syncQueuedExpertQuestion(
+                  questionId: qId,
+                  payload: item.payload,
                 );
-                qData['createdAt'] ??= FieldValue.serverTimestamp();
-                await FirebaseFirestore.instance
-                    .collection('expert_questions')
-                    .doc(qId)
-                    .set(qData, SetOptions(merge: true))
-                    .timeout(const Duration(seconds: 6));
               }
               success = true;
               break;
@@ -959,6 +954,36 @@ class OfflineSyncRepo {
     }
 
     return ApiResultStatus.data(data: syncedCount);
+  }
+
+  /// Persists a queued Ask an Expert question idempotently so retries succeed
+  /// even when `expert_questions/{questionId}` already exists on Firestore.
+  Future<void> syncQueuedExpertQuestion({
+    required String questionId,
+    required Map<String, dynamic> payload,
+    FirebaseFirestore? firestore,
+  }) async {
+    final Map<String, dynamic> qData = Map<String, dynamic>.from(payload);
+    qData['createdAt'] ??= FieldValue.serverTimestamp();
+    final DocumentReference<Map<String, dynamic>> docRef =
+        (firestore ?? FirebaseFirestore.instance)
+            .collection('expert_questions')
+            .doc(questionId);
+    try {
+      await docRef
+          .set(qData, SetOptions(merge: true))
+          .timeout(const Duration(seconds: 6));
+    } on FirebaseException catch (e) {
+      if (e.code == 'already-exists' || e.code == 'permission-denied') {
+        final DocumentSnapshot<Map<String, dynamic>> existing = await docRef
+            .get()
+            .timeout(const Duration(seconds: 6));
+        if (existing.exists) {
+          return;
+        }
+      }
+      rethrow;
+    }
   }
 
   /// Assembles comprehensive user data export per Screen 62 requirements.

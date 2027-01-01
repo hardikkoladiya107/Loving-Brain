@@ -808,11 +808,10 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                                 children: [
                                   ClipRRect(
                                     borderRadius: BorderRadius.circular(16.r),
-                                    child: Image.file(
-                                      File(imagePath),
+                                    child: _buildLocalChatImage(
+                                      imagePath,
                                       height: 72.h,
                                       width: 72.h,
-                                      fit: BoxFit.cover,
                                     ),
                                   ),
                                   Positioned(
@@ -1530,11 +1529,10 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
             if (localImages.length == 1)
               ClipRRect(
                 borderRadius: BorderRadius.circular(16.r),
-                child: Image.file(
-                  File(localImages.first),
+                child: _buildLocalChatImage(
+                  localImages.first,
                   height: 160.h,
                   width: double.infinity,
-                  fit: BoxFit.cover,
                 ),
               )
             else if (networkImages.length == 1 && localImages.isEmpty)
@@ -1560,11 +1558,10 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                     return ClipRRect(
                       borderRadius: BorderRadius.circular(14.r),
                       child: localImages.isNotEmpty
-                          ? Image.file(
-                              File(localImages[imgIdx]),
+                          ? _buildLocalChatImage(
+                              localImages[imgIdx],
                               height: 110.h,
                               width: 110.h,
-                              fit: BoxFit.cover,
                             )
                           : _buildNetworkChatImage(
                               networkImages[imgIdx],
@@ -1846,20 +1843,47 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
         );
       },
       errorWidget: (BuildContext _, String _, Object _) {
-        return Container(
-          width: width,
-          height: height,
-          color: const Color(0xFFF6F2EE),
-          alignment: Alignment.center,
-          child: Icon(
-            Icons.broken_image_outlined,
-            color: greyColor4,
-            size: 28.sp,
-          ),
-        );
+        return _buildChatImageErrorFallback(width: width, height: height);
       },
     );
   }
+}
+
+Widget _buildLocalChatImage(
+  String imagePath, {
+  required double width,
+  required double height,
+}) {
+  final String trimmed = imagePath.trim();
+  if (trimmed.isEmpty) {
+    return _buildChatImageErrorFallback(width: width, height: height);
+  }
+  final File file = File(trimmed);
+  if (!file.existsSync()) {
+    return _buildChatImageErrorFallback(width: width, height: height);
+  }
+  return Image.file(
+    file,
+    width: width,
+    height: height,
+    fit: BoxFit.cover,
+    errorBuilder: (BuildContext _, Object _, StackTrace? _) {
+      return _buildChatImageErrorFallback(width: width, height: height);
+    },
+  );
+}
+
+Widget _buildChatImageErrorFallback({
+  required double width,
+  required double height,
+}) {
+  return Container(
+    width: width,
+    height: height,
+    color: const Color(0xFFF6F2EE),
+    alignment: Alignment.center,
+    child: Icon(Icons.broken_image_outlined, color: greyColor4, size: 28.sp),
+  );
 }
 
 class _OlderMessagesLoader extends StatelessWidget {

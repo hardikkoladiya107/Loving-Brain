@@ -182,7 +182,15 @@ service cloud.firestore {
           'clinic_partner_id',
           'linked_user_ids',
           'partner_user_id',
-          'is_active_logger'
+          'is_active_logger',
+          'subscription_tier',
+          'subscription_next_renewal_at',
+          'subscription_last_receipt_id',
+          'subscription_plus_paid_amount_inr',
+          'rest_together_enrolled',
+          'rest_together_enrolled_at',
+          'rest_together_receipt_id',
+          'rest_together_paid_amount_inr'
         ]);
       allow update: if isSelf(userId) &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
@@ -192,7 +200,15 @@ service cloud.firestore {
           'clinic_partner_id',
           'linked_user_ids',
           'partner_user_id',
-          'is_active_logger'
+          'is_active_logger',
+          'subscription_tier',
+          'subscription_next_renewal_at',
+          'subscription_last_receipt_id',
+          'subscription_plus_paid_amount_inr',
+          'rest_together_enrolled',
+          'rest_together_enrolled_at',
+          'rest_together_receipt_id',
+          'rest_together_paid_amount_inr'
         ]);
       allow delete: if isAdmin() || isSelf(userId);
 
