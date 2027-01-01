@@ -392,6 +392,7 @@ void main() {
           'enableShortPrograms': false,
           'enableRestTogetherRecommendations': false,
           'enableAskAnExpert': false,
+          'enableOneOnOneExperts': false,
           'showSubscriptionUi': false,
           'enablePaidSubscriptions': false,
           'enableMilestones': false,
@@ -407,6 +408,7 @@ void main() {
           RoutePaths.subscriptionCheckout,
           RoutePaths.paymentSuccess,
           RoutePaths.littleMilestones,
+          RoutePaths.myExperts,
         ]) {
           router.go(gated);
           await tester.pump();
@@ -424,6 +426,7 @@ void main() {
           'enableShortPrograms': true,
           'enableRestTogetherRecommendations': true,
           'enableAskAnExpert': true,
+          'enableOneOnOneExperts': true,
           'showSubscriptionUi': true,
           'enablePaidSubscriptions': true,
           'enableMilestones': true,
@@ -437,6 +440,7 @@ void main() {
           RoutePaths.membership,
           RoutePaths.subscriptionCheckout,
           RoutePaths.littleMilestones,
+          RoutePaths.myExperts,
         ]) {
           router.go(enabledRoute);
           await tester.pump();
@@ -722,6 +726,19 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(router.canPop(), isTrue);
+        await tester.tap(find.byType(AppBackButton));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          RoutePaths.base,
+        );
+
+        // /parent-success-guide launched as root falls back safely via AppBackButton
+        router.go(RoutePaths.parentSuccessGuide);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(router.canPop(), isFalse);
         await tester.tap(find.byType(AppBackButton));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));

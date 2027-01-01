@@ -186,6 +186,10 @@ class AppRouter {
                 !flags.enableMilestones) {
               return RoutePaths.base;
             }
+            if (location == RoutePaths.myExperts &&
+                !flags.enableOneOnOneExperts) {
+              return RoutePaths.base;
+            }
           }
         } else {
           const Set<String> publicRoutes = <String>{

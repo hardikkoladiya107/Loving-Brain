@@ -391,6 +391,7 @@ class UserRepo {
       }
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'transferActiveLogger',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 15)),
       );
       await callable.call<dynamic>(<String, dynamic>{
         'partnerUid': cleanPartner,

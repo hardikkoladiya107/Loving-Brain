@@ -1672,6 +1672,12 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                 onPressed: () async {
                   final String rawNumber =
                       EmergencyDetector.getEmergencyDisplayNumber();
+                  final String copyMessage = AppLocale.tr(
+                    context,
+                    LocaleKeys.callEmergencyServicesNumber,
+                    'Call emergency services ($rawNumber)',
+                    namedArgs: <String, String>{'number': rawNumber},
+                  );
                   final Uri uri = Uri.parse(
                     EmergencyDetector.getEmergencyPhone(),
                   );
@@ -1681,15 +1687,8 @@ class _BrainyConversationScreenState extends State<BrainyConversationScreen> {
                   } catch (_) {}
                   if (!launched && context.mounted) {
                     await Clipboard.setData(ClipboardData(text: rawNumber));
-                    showSnackBar(
-                      message: AppLocale.tr(
-                        context,
-                        LocaleKeys.callEmergencyServicesNumber,
-                        'Call emergency services ($rawNumber)',
-                        namedArgs: <String, String>{'number': rawNumber},
-                      ),
-                      type: SnackBarType.None,
-                    );
+                    if (!context.mounted) return;
+                    showSnackBar(message: copyMessage, type: SnackBarType.None);
                   }
                 },
               ),

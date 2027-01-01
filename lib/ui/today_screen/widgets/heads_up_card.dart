@@ -132,7 +132,7 @@ class HeadsUpCard extends StatelessWidget {
                         ),
                   backgroundColor: Colors.white,
                   textColor: greyColor9,
-                  onTap: calmCubit == null ? null : calmCubit.toggleAudio,
+                  onTap: calmCubit?.toggleAudio,
                 );
               },
             ),

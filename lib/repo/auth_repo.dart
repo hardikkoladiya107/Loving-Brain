@@ -395,6 +395,7 @@ class AuthRepo {
 
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'deleteMyAccount',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 30)),
       );
       await callable.call<dynamic>(<String, dynamic>{});
 
@@ -887,6 +888,7 @@ class AuthRepo {
     try {
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'resolveAuthIdentity',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 15)),
       );
       final HttpsCallableResult<dynamic> res = await callable
           .call<dynamic>(<String, dynamic>{
@@ -1403,6 +1405,7 @@ class AuthRepo {
     try {
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'sendEmailOtp',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
       );
       final HttpsCallableResult response = await callable.call(
         <String, dynamic>{
@@ -1499,6 +1502,7 @@ class AuthRepo {
     try {
       final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
         'verifyEmailOtp',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
       );
       final HttpsCallableResult response = await callable.call(
         <String, dynamic>{'email': email.trim(), 'otp': otpCode.trim()},

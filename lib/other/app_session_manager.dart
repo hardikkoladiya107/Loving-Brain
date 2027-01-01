@@ -6,6 +6,7 @@ import 'package:loving_brain/main.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/repo/offline_sync_repo.dart';
 import 'package:loving_brain/ui/after_reflection/bloc/after_reflection_cubit.dart';
@@ -120,6 +121,7 @@ class AppSessionManager {
       await preferences.putBool(SharedPreference.isLogin, false);
       await OfflineSyncRepo.instance.clearQueue();
       CarePartnerRepo.instance.clearCache();
+      MembershipRepo.instance.clearSessionCache();
       MentorshipRepo.instance.clearSessionCaches();
     } catch (_) {}
   }

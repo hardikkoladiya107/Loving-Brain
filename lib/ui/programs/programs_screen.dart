@@ -41,8 +41,6 @@ class ProgramsScreen extends StatefulWidget {
 }
 
 class _ProgramsScreenState extends State<ProgramsScreen> {
-  MembershipStateData _membership = const MembershipStateData();
-
   @override
   void initState() {
     super.initState();
@@ -51,34 +49,20 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     });
   }
 
-  void _refreshHub() {
+  Future<void> _refreshHub() async {
     if (!mounted) {
       return;
     }
-    context.read<ProgramsCubit>().init(
-      initialProgramId: widget.initialProgramId,
-    );
-    setState(() {
-      _membership = MembershipRepo.instance.loadState();
-    });
-    unawaited(
-      MembershipRepo.instance.syncEntitlementsFromRemote().then((_) {
-        if (mounted) {
-          setState(() {
-            _membership = MembershipRepo.instance.loadState();
-          });
-        }
-      }),
-    );
-    unawaited(
-      MembershipRepo.instance.syncProgressFromRemote().then((bool changed) {
-        if (changed && mounted) {
-          setState(() {
-            _membership = MembershipRepo.instance.loadState();
-          });
-        }
-      }),
-    );
+    await Future.wait<void>(<Future<void>>[
+      context.read<ProgramsCubit>().init(
+        initialProgramId: widget.initialProgramId,
+      ),
+      MembershipRepo.instance.syncEntitlementsFromRemote().then((_) {}),
+      MembershipRepo.instance.syncProgressFromRemote().then((_) {}),
+    ]);
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _pushAndRefresh(String route, {Object? extra}) async {
@@ -409,7 +393,8 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
         MembershipRepo.instance.changes,
       ]),
       builder: (BuildContext context, Widget? _) {
-        _membership = MembershipRepo.instance.loadState();
+        final MembershipStateData currentMembership = MembershipRepo.instance
+            .loadState();
         return BlocConsumer<ProgramsCubit, ProgramsState>(
           listener: (BuildContext context, ProgramsState state) {
             state.progressStatus.whenOrNull(
@@ -448,9 +433,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
               body: SafeArea(
                 bottom: false,
                 child: RefreshIndicator(
-                  onRefresh: () async {
-                    _refreshHub();
-                  },
+                  onRefresh: _refreshHub,
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 120.h),
                     children: <Widget>[
@@ -509,7 +492,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                       16.spaceH,
                       _buildDoctorReviewedDisclosureCard(),
                       if (flags.enableRestTogetherRecommendations ||
-                          _membership.restTogetherEnrolled) ...<Widget>[
+                          currentMembership.restTogetherEnrolled) ...<Widget>[
                         16.spaceH,
                         _buildRestTogetherFeaturedCard(config),
                       ],
@@ -1182,7 +1165,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     final Color tint = Color(item.cardTintHex);
     final bool unlocked =
         !PilotFeatureFlags.instance.enablePaidSubscriptions ||
-        _membership.isPlusActive;
+        MembershipRepo.instance.loadState().isPlusActive;
 
     return GestureDetector(
       onTap: () {
@@ -1419,6 +1402,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
   }
 
   Widget _buildMembershipSummaryFooter(bool hasCarePassAccess) {
+    final bool isPlusActive = MembershipRepo.instance.loadState().isPlusActive;
     return GestureDetector(
       onTap: () => _pushAndRefresh(RoutePaths.membership),
       child: Container(
@@ -1445,7 +1429,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
                               LocaleKeys.carePassActiveViewDetails,
                               'Clinic Care Pass active · view membership details',
                             )
-                          : _membership.isPlusActive
+                          : isPlusActive
                           ? AppLocale.tr(
                               context,
                               LocaleKeys.plusActiveManagePlan,

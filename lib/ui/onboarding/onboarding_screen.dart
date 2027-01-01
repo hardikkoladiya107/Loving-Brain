@@ -1008,10 +1008,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       },
       builder: (BuildContext context, OnboardingState state) {
         final bool isStepReady = _isCurrentStepReady(state);
-        final bool isSubmitting = state.completeStatus.maybeWhen(
-          loading: () => true,
-          orElse: () => false,
-        );
+        final bool isSubmitting = state.isSubmitting;
 
         return Scaffold(
           backgroundColor: const Color(0xFFFEF8F4),

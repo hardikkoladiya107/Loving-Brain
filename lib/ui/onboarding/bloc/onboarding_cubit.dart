@@ -261,6 +261,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     List<String>? possibleTriggers,
     String? possibleTriggersError,
     String? activeTimeField,
+    bool? isSubmitting,
     ApiResultStatus? completeStatus,
   }) {
     if (isClosed) {
@@ -308,6 +309,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         possibleTriggersError:
             possibleTriggersError ?? state.possibleTriggersError,
         activeTimeField: activeTimeField ?? state.activeTimeField,
+        isSubmitting: isSubmitting ?? state.isSubmitting,
         completeStatus: completeStatus ?? const ApiResultStatus.initial(),
       ),
     );
@@ -620,7 +622,10 @@ class OnboardingCubit extends Cubit<OnboardingState> {
   }
 
   Future<void> addAnotherChild() async {
-    changeProps(completeStatus: const ApiResultStatus.loading());
+    changeProps(
+      isSubmitting: true,
+      completeStatus: const ApiResultStatus.loading(),
+    );
     try {
       final UserModel? user = preferences.getUserModel();
       if (user == null || user.uid == null) {
@@ -673,7 +678,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       final ApiResultStatus<UserModel> result = await AuthRepo.instance
           .addChild(request: childRequest);
       if (result is Error<UserModel>) {
-        changeProps(completeStatus: result);
+        changeProps(isSubmitting: false, completeStatus: result);
         return;
       }
 
@@ -696,6 +701,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       );
     } catch (e) {
       changeProps(
+        isSubmitting: false,
         completeStatus: ApiResultStatus.error(error: Exception(e.toString())),
       );
     }
@@ -764,7 +770,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     final ApiResultStatus updateResult = await AuthRepo.instance
         .updateUserToFireStore(uId: user.uid, request: userUpdate);
     if (updateResult is Error) {
-      changeProps(completeStatus: updateResult);
+      changeProps(isSubmitting: false, completeStatus: updateResult);
       return;
     }
 
@@ -781,7 +787,10 @@ class OnboardingCubit extends Cubit<OnboardingState> {
   }
 
   Future<void> completeOnboarding() async {
-    changeProps(completeStatus: const ApiResultStatus.loading());
+    changeProps(
+      isSubmitting: true,
+      completeStatus: const ApiResultStatus.loading(),
+    );
     try {
       final UserModel? user = preferences.getUserModel();
       if (user == null || user.uid == null) {
@@ -870,7 +879,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       final ApiResultStatus updateUserResult = await AuthRepo.instance
           .updateUserToFireStore(uId: user.uid, request: userUpdate);
       if (updateUserResult is Error) {
-        changeProps(completeStatus: updateUserResult);
+        changeProps(isSubmitting: false, completeStatus: updateUserResult);
         return;
       }
 
@@ -908,6 +917,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       );
     } catch (e) {
       changeProps(
+        isSubmitting: false,
         completeStatus: ApiResultStatus.error(error: Exception(e.toString())),
       );
     }

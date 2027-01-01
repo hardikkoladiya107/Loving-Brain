@@ -374,6 +374,33 @@ void main() {
         },
       );
 
+      test(
+        'MembershipRepo.clearSessionCache notifies listeners cleanly',
+        () {
+          int notifications = 0;
+          void listener() => notifications += 1;
+          MembershipRepo.instance.changes.addListener(listener);
+          addTearDown(
+            () => MembershipRepo.instance.changes.removeListener(listener),
+          );
+
+          MembershipRepo.instance.clearSessionCache();
+          expect(notifications, equals(1));
+        },
+      );
+
+      test('MembershipRepo.clearSessionCache notifies listeners cleanly', () {
+        int notifications = 0;
+        void listener() => notifications += 1;
+        MembershipRepo.instance.changes.addListener(listener);
+        addTearDown(
+          () => MembershipRepo.instance.changes.removeListener(listener),
+        );
+
+        MembershipRepo.instance.clearSessionCache();
+        expect(notifications, equals(1));
+      });
+
       testWidgets(
         'AskExpertScreen advertises supported reply languages honestly',
         (WidgetTester tester) async {

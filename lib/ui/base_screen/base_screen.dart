@@ -124,15 +124,15 @@ class _BaseScreenState extends State<BaseScreen> {
         }
         final List<Widget> tabPages = showPrograms
             ? const <Widget>[
-                TodayScreen(),
-                BrainyHomeScreen(),
-                ProgramsScreen(),
-                JourneyScreen(),
+                TodayScreen(key: ValueKey<String>('base_tab_today')),
+                BrainyHomeScreen(key: ValueKey<String>('base_tab_brainy')),
+                ProgramsScreen(key: ValueKey<String>('base_tab_programs')),
+                JourneyScreen(key: ValueKey<String>('base_tab_journey')),
               ]
             : const <Widget>[
-                TodayScreen(),
-                BrainyHomeScreen(),
-                JourneyScreen(),
+                TodayScreen(key: ValueKey<String>('base_tab_today')),
+                BrainyHomeScreen(key: ValueKey<String>('base_tab_brainy')),
+                JourneyScreen(key: ValueKey<String>('base_tab_journey')),
               ];
 
         return BlocConsumer<BaseCubit, BaseState>(

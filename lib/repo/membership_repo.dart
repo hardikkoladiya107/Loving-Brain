@@ -64,6 +64,13 @@ class MembershipRepo {
     _customPaymentProvider = provider;
   }
 
+  void clearSessionCache() {
+    _checkoutInFlight = false;
+    _entitlementSyncInFlight = null;
+    _lastEntitlementSyncAt = null;
+    changes.value++;
+  }
+
   MembershipStateData loadState() {
     final String scopedKey = _scopedMembershipKey();
     final String raw = preferences.getString(scopedKey) ?? '';
@@ -244,9 +251,14 @@ class MembershipRepo {
         try {
           final HttpsCallableResult<dynamic> orderRes = await FirebaseFunctions
               .instance
-              .httpsCallable('createPaymentOrder')
+              .httpsCallable(
+                'createPaymentOrder',
+                options: HttpsCallableOptions(
+                  timeout: const Duration(seconds: 12),
+                ),
+              )
               .call(<String, dynamic>{'itemId': itemId})
-              .timeout(const Duration(seconds: 6));
+              .timeout(const Duration(seconds: 10));
           if (orderRes.data is Map) {
             orderId =
                 (orderRes.data as Map)['orderId']?.toString().trim() ?? '';
@@ -320,7 +332,12 @@ class MembershipRepo {
         try {
           final HttpsCallableResult<dynamic> verifyRes = await FirebaseFunctions
               .instance
-              .httpsCallable('verifyPaymentAndActivate')
+              .httpsCallable(
+                'verifyPaymentAndActivate',
+                options: HttpsCallableOptions(
+                  timeout: const Duration(seconds: 15),
+                ),
+              )
               .call(<String, dynamic>{
                 'itemId': itemId,
                 'orderId': result.orderId.isNotEmpty ? result.orderId : orderId,
@@ -484,9 +501,12 @@ class MembershipRepo {
     _lastEntitlementSyncAt = DateTime.now();
     try {
       final HttpsCallableResult<dynamic> res = await FirebaseFunctions.instance
-          .httpsCallable('restoreMembershipEntitlements')
+          .httpsCallable(
+            'restoreMembershipEntitlements',
+            options: HttpsCallableOptions(timeout: const Duration(seconds: 12)),
+          )
           .call()
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 10));
       if (res.data is Map) {
         final Map<String, dynamic> map = Map<String, dynamic>.from(
           res.data as Map,

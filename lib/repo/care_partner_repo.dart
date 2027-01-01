@@ -75,6 +75,16 @@ class CarePartnerRepo {
   FirebaseFunctions get _functions => FirebaseFunctions.instance;
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
+  HttpsCallable _callable(
+    String name, {
+    Duration timeout = const Duration(seconds: 20),
+  }) {
+    return _functions.httpsCallable(
+      name,
+      options: HttpsCallableOptions(timeout: timeout),
+    );
+  }
+
   CarePartnerSnapshot? _cachedSnapshot;
   String _cachedUid = '';
   String _cachedChildId = '';
@@ -125,8 +135,8 @@ class CarePartnerRepo {
     if (existing != null) {
       return existing;
     }
-    final Future<void> run = _functions
-        .httpsCallable('syncChildCareEvents')
+    final Future<void>
+    run = _callable('syncChildCareEvents', timeout: const Duration(seconds: 15))
         .call(<String, dynamic>{'childId': childId})
         .then((_) {
           _lastScheduleSyncAt[childId] = DateTime.now();
@@ -662,9 +672,10 @@ class CarePartnerRepo {
       );
     }
     try {
-      final HttpsCallableResult<dynamic> res = await _functions
-          .httpsCallable('previewPartnerCode')
-          .call(<String, dynamic>{'code': normalized});
+      final HttpsCallableResult<dynamic> res = await _callable(
+        'previewPartnerCode',
+        timeout: const Duration(seconds: 15),
+      ).call(<String, dynamic>{'code': normalized});
       final Map<String, dynamic> data = Map<String, dynamic>.from(
         res.data as Map,
       );
@@ -766,9 +777,10 @@ class CarePartnerRepo {
           (childId != null && childId.trim().isNotEmpty)
           ? childId.trim()
           : preferences.getChildModel()?.reference?.id;
-      final HttpsCallableResult<dynamic> res = await _functions
-          .httpsCallable('validateAndRedeemPartnerCode')
-          .call(<String, dynamic>{
+      final HttpsCallableResult<dynamic> res =
+          await _callable(
+            'validateAndRedeemPartnerCode',
+          ).call(<String, dynamic>{
             'code': normalized,
             if (resolvedChildId != null && resolvedChildId.isNotEmpty)
               'childId': resolvedChildId,
@@ -907,9 +919,8 @@ class CarePartnerRepo {
       if (checkout.gateway != 'stub' &&
           (checkout.signature.isNotEmpty ||
               checkout.purchaseToken.isNotEmpty)) {
-        final HttpsCallableResult<dynamic> res = await _functions
-            .httpsCallable('verifyPaymentAndActivate')
-            .call(<String, dynamic>{
+        final HttpsCallableResult<dynamic> res =
+            await _callable('verifyPaymentAndActivate').call(<String, dynamic>{
               'itemId': 'personal_care_pass_$durationDays',
               'orderId': checkout.orderId,
               'receiptId': checkout.referenceId,
@@ -923,9 +934,8 @@ class CarePartnerRepo {
             });
         data = Map<String, dynamic>.from(res.data as Map);
       } else {
-        final HttpsCallableResult<dynamic> res = await _functions
-            .httpsCallable('activatePersonalCarePass')
-            .call(<String, dynamic>{
+        final HttpsCallableResult<dynamic> res =
+            await _callable('activatePersonalCarePass').call(<String, dynamic>{
               'paymentRef': checkout.referenceId,
               'durationDays': durationDays,
             });
@@ -961,7 +971,7 @@ class CarePartnerRepo {
       );
     }
     try {
-      await _functions.httpsCallable('unlinkClinicPartner').call();
+      await _callable('unlinkClinicPartner').call();
       _clinicCache.clear();
       _lastScheduleSyncAt.clear();
       await Future.wait<void>(<Future<void>>[
@@ -997,16 +1007,14 @@ class CarePartnerRepo {
         case CareEventStatus.unknown:
           statusStr = 'unknown';
       }
-      await _functions
-          .httpsCallable('updateCareEventStatus')
-          .call(<String, dynamic>{
-            'childId': childId,
-            'careEventId': careEventId,
-            'status': statusStr,
-            if (confirmedDate != null)
-              'confirmedDate': confirmedDate.toIso8601String(),
-            'notes': notes,
-          });
+      await _callable('updateCareEventStatus').call(<String, dynamic>{
+        'childId': childId,
+        'careEventId': careEventId,
+        'status': statusStr,
+        if (confirmedDate != null)
+          'confirmedDate': confirmedDate.toIso8601String(),
+        'notes': notes,
+      });
       await loadSnapshot(childId: childId, syncCareSchedule: false);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
@@ -1120,25 +1128,23 @@ class CarePartnerRepo {
         });
       }
 
-      await _functions.httpsCallable('updateCareVisitAndDoses').call(
-        <String, dynamic>{
-          'childId': childId,
-          'stageId': stageId,
-          if (visitStatus != null)
-            'visitStatus': ChildCareEventModel.visitStatusToWire(visitStatus),
-          if (visitAttendedAt != null)
-            'visitAttendedAt': visitAttendedAt.toIso8601String(),
-          if (confirmedAppointmentAt != null)
-            'confirmedAppointmentAt': confirmedAppointmentAt.toIso8601String(),
-          if (serializedDoses.isNotEmpty) 'doseUpdates': serializedDoses,
-          if (clinicConfirmedFollowupAt != null)
-            'clinicConfirmedFollowupAt': clinicConfirmedFollowupAt
-                .toIso8601String(),
-          'clearFollowupDate': clearFollowupDate,
-          'notes': notes,
-          'clearNotes': clearNotes,
-        },
-      );
+      await _callable('updateCareVisitAndDoses').call(<String, dynamic>{
+        'childId': childId,
+        'stageId': stageId,
+        if (visitStatus != null)
+          'visitStatus': ChildCareEventModel.visitStatusToWire(visitStatus),
+        if (visitAttendedAt != null)
+          'visitAttendedAt': visitAttendedAt.toIso8601String(),
+        if (confirmedAppointmentAt != null)
+          'confirmedAppointmentAt': confirmedAppointmentAt.toIso8601String(),
+        if (serializedDoses.isNotEmpty) 'doseUpdates': serializedDoses,
+        if (clinicConfirmedFollowupAt != null)
+          'clinicConfirmedFollowupAt': clinicConfirmedFollowupAt
+              .toIso8601String(),
+        'clearFollowupDate': clearFollowupDate,
+        'notes': notes,
+        'clearNotes': clearNotes,
+      });
       await loadSnapshot(childId: childId, syncCareSchedule: false);
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
@@ -1405,9 +1411,8 @@ class CarePartnerRepo {
           ),
         );
       }
-      final HttpsCallableResult<dynamic> res = await _functions
-          .httpsCallable('createExpertBooking')
-          .call(<String, dynamic>{
+      final HttpsCallableResult<dynamic> res =
+          await _callable('createExpertBooking').call(<String, dynamic>{
             'childId': childId,
             'specialistId': specialistId,
             'specialistName': specialistName,
@@ -1433,21 +1438,19 @@ class CarePartnerRepo {
       if (payment.gateway != 'stub' &&
           (payment.signature.isNotEmpty || payment.purchaseToken.isNotEmpty)) {
         try {
-          await _functions
-              .httpsCallable('verifyPaymentAndActivate')
-              .call(<String, dynamic>{
-                'itemId': 'expert_booking',
-                'bookingId': booking.bookingId,
-                'orderId': payment.orderId,
-                'receiptId': payment.referenceId,
-                'gateway': payment.gateway,
-                'gatewayOrderId': payment.orderId,
-                'gatewayPaymentId': payment.paymentId.isNotEmpty
-                    ? payment.paymentId
-                    : payment.referenceId,
-                'gatewaySignature': payment.signature,
-                'purchaseToken': payment.purchaseToken,
-              });
+          await _callable('verifyPaymentAndActivate').call(<String, dynamic>{
+            'itemId': 'expert_booking',
+            'bookingId': booking.bookingId,
+            'orderId': payment.orderId,
+            'receiptId': payment.referenceId,
+            'gateway': payment.gateway,
+            'gatewayOrderId': payment.orderId,
+            'gatewayPaymentId': payment.paymentId.isNotEmpty
+                ? payment.paymentId
+                : payment.referenceId,
+            'gatewaySignature': payment.signature,
+            'purchaseToken': payment.purchaseToken,
+          });
           bookingMap['payment_status'] = 'paid';
           bookingMap['status'] = 'confirmed';
           booking = ExpertBookingModel.fromMap(bookingMap);
@@ -1486,12 +1489,10 @@ class CarePartnerRepo {
     required String agreedNonMedicalPlan,
   }) async {
     try {
-      await _functions.httpsCallable('completeExpertBooking').call(
-        <String, dynamic>{
-          'bookingId': bookingId,
-          'agreedNonMedicalPlan': agreedNonMedicalPlan,
-        },
-      );
+      await _callable('completeExpertBooking').call(<String, dynamic>{
+        'bookingId': bookingId,
+        'agreedNonMedicalPlan': agreedNonMedicalPlan,
+      });
       await CarePartnerAnalytics.instance.logEvent(
         CarePartnerAnalytics.expertBookingCompleted,
         parameters: <String, Object>{'booking_id': bookingId},

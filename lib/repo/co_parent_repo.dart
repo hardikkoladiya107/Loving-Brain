@@ -38,6 +38,16 @@ class CoParentRepo {
   CollectionReference<Map<String, dynamic>> get userCollection =>
       FirebaseFirestore.instance.collection('users');
 
+  HttpsCallable _callable(
+    String name, {
+    Duration timeout = const Duration(seconds: 20),
+  }) {
+    return FirebaseFunctions.instance.httpsCallable(
+      name,
+      options: HttpsCallableOptions(timeout: timeout),
+    );
+  }
+
   Future<ApiResultStatus> addSharedEvent({
     required Map<String, dynamic> request,
   }) async {
@@ -162,9 +172,7 @@ class CoParentRepo {
     Map<String, dynamic>? permissions,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'createCoParentInvitation',
-      );
+      final HttpsCallable callable = _callable('createCoParentInvitation');
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
             'toEmail': toEmail.trim(),
@@ -200,9 +208,7 @@ class CoParentRepo {
     bool forceNew = false,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'createCoParentCode',
-      );
+      final HttpsCallable callable = _callable('createCoParentCode');
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
             'role': role.trim(),
@@ -243,9 +249,7 @@ class CoParentRepo {
     required String invitationId,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'getInvitationPreview',
-      );
+      final HttpsCallable callable = _callable('getInvitationPreview');
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
             'invitationId': invitationId.trim(),
@@ -270,9 +274,7 @@ class CoParentRepo {
     required String invitationId,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'resendInvitationEmail',
-      );
+      final HttpsCallable callable = _callable('resendInvitationEmail');
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
             'invitationId': invitationId.trim(),
@@ -296,9 +298,7 @@ class CoParentRepo {
     required String invitationId,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'cancelInvitation',
-      );
+      final HttpsCallable callable = _callable('cancelInvitation');
       await callable.call<dynamic>(<String, dynamic>{
         'invitationId': invitationId.trim(),
       });
@@ -312,9 +312,7 @@ class CoParentRepo {
     required String invitationId,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'rejectInvitation',
-      );
+      final HttpsCallable callable = _callable('rejectInvitation');
       await callable.call<dynamic>(<String, dynamic>{
         'invitationId': invitationId.trim(),
       });
@@ -345,9 +343,7 @@ class CoParentRepo {
     String invitationReferenceId,
   ) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'acceptInvitation',
-      );
+      final HttpsCallable callable = _callable('acceptInvitation');
       final HttpsCallableResult<dynamic> response = await callable
           .call<dynamic>(<String, dynamic>{
             'invitationId': invitationReferenceId.trim(),
@@ -381,9 +377,7 @@ class CoParentRepo {
     required String userUid,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'leaveChild',
-      );
+      final HttpsCallable callable = _callable('leaveChild');
       await callable.call<dynamic>(<String, dynamic>{
         'childId': childId.trim(),
       });
@@ -403,9 +397,7 @@ class CoParentRepo {
     required String targetUid,
   }) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'revokeCaregiver',
-      );
+      final HttpsCallable callable = _callable('revokeCaregiver');
       await callable.call<dynamic>(<String, dynamic>{
         'childId': childId.trim(),
         'targetUid': targetUid.trim(),
@@ -418,9 +410,7 @@ class CoParentRepo {
 
   Future<ApiResultStatus> removeChild({required String childId}) async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
-        'removeChild',
-      );
+      final HttpsCallable callable = _callable('removeChild');
       await callable.call<dynamic>(<String, dynamic>{
         'childId': childId.trim(),
       });
@@ -436,8 +426,9 @@ class CoParentRepo {
 
   Future<ApiResultStatus> deleteMyAccount() async {
     try {
-      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable(
+      final HttpsCallable callable = _callable(
         'deleteMyAccount',
+        timeout: const Duration(seconds: 30),
       );
       await callable.call<dynamic>(<String, dynamic>{});
       return const ApiResultStatus.data(data: '');

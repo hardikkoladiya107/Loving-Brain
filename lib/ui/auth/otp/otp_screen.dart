@@ -17,6 +17,7 @@ import 'package:loving_brain/other/pending_invitation_nav.dart';
 import 'package:loving_brain/other/preferances.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/repo/care_partner_repo.dart';
+import 'package:loving_brain/repo/membership_repo.dart';
 import 'package:loving_brain/repo/mentorship_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/auth/register/bloc/register_cubit.dart';
@@ -91,6 +92,7 @@ class _OtpScreenState extends State<OtpScreen> {
               );
               await preferences.saveUserModel(userModel);
               CarePartnerRepo.instance.clearCache();
+              MembershipRepo.instance.clearSessionCache();
               MentorshipRepo.instance.clearSessionCaches();
               if (!context.mounted) return;
               await AppLocale.syncFromUserIfUnset(
