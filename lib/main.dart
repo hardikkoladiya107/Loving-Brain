@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/provider.dart';
@@ -90,8 +91,7 @@ Future<void> main() async {
   if (!kIsWeb) {
     try {
       FirebaseFirestore.instance.settings = const Settings(
-        persiste
-        nceEnabled: true,
+        persistenceEnabled: true,
         cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
       );
     } catch (_) {}
@@ -131,7 +131,7 @@ Future<void> main() async {
       useOnlyLangCode: true,
       saveLocale: true,
       useFallbackTranslations: true,
-      child: MyApp(),
+      child: const MyApp(),
     ),
   );
 }
@@ -148,13 +148,13 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
-  late final _router = AppRouter.createRouter(navigatorKey);
+  late final GoRouter _router = AppRouter.createRouter(navigatorKey);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
       initNotification();
       unawaited(PilotConfigRepo.instance.syncFromRemote());
       // Must run at startup so invitation links work on cold start (before BaseScreen).
