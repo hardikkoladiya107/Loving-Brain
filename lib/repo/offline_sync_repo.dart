@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -961,24 +962,31 @@ class OfflineSyncRepo {
   Future<void> syncQueuedExpertQuestion({
     required String questionId,
     required Map<String, dynamic> payload,
-    FirebaseFirestore? firestore,
+    @visibleForTesting
+    Future<void> Function(Map<String, dynamic> data)? setOverride,
+    @visibleForTesting Future<bool> Function()? existsOverride,
   }) async {
     final Map<String, dynamic> qData = Map<String, dynamic>.from(payload);
     qData['createdAt'] ??= FieldValue.serverTimestamp();
-    final DocumentReference<Map<String, dynamic>> docRef =
-        (firestore ?? FirebaseFirestore.instance)
-            .collection('expert_questions')
-            .doc(questionId);
+    final DocumentReference<Map<String, dynamic>>? docRef = setOverride == null
+        ? FirebaseFirestore.instance
+              .collection('expert_questions')
+              .doc(questionId)
+        : null;
     try {
-      await docRef
-          .set(qData, SetOptions(merge: true))
-          .timeout(const Duration(seconds: 6));
+      if (setOverride != null) {
+        await setOverride(qData);
+      } else {
+        await docRef!
+            .set(qData, SetOptions(merge: true))
+            .timeout(const Duration(seconds: 6));
+      }
     } on FirebaseException catch (e) {
       if (e.code == 'already-exists' || e.code == 'permission-denied') {
-        final DocumentSnapshot<Map<String, dynamic>> existing = await docRef
-            .get()
-            .timeout(const Duration(seconds: 6));
-        if (existing.exists) {
+        final bool exists = existsOverride != null
+            ? await existsOverride()
+            : (await docRef!.get().timeout(const Duration(seconds: 6))).exists;
+        if (exists) {
           return;
         }
       }

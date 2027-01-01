@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -1723,27 +1724,32 @@ class TodayLogRepo {
   Future<ApiResultStatus<List<QuickNoteModel>>> getSharedFamilyNotes(
     String childId, {
     int limit = 20,
-    FirebaseFirestore? firestore,
+    @visibleForTesting
+    Future<List<QuickNoteModel>> Function()? primaryFetchOverride,
+    @visibleForTesting
+    Future<List<QuickNoteModel>> Function()? fallbackFetchOverride,
   }) async {
     if (!canCurrentCaregiverViewFamilyNotes()) {
       return const ApiResultStatus<List<QuickNoteModel>>.data(
         data: <QuickNoteModel>[],
       );
     }
-    final CollectionReference<Map<String, dynamic>> quickNotesRef =
-        (firestore ?? FirebaseFirestore.instance)
-            .collection('children')
-            .doc(childId)
-            .collection('quick_notes');
     try {
-      final QuerySnapshot<Map<String, dynamic>> snap = await quickNotesRef
-          .where('isSharedFamilyNote', isEqualTo: true)
-          .orderBy('timestamp', descending: true)
-          .limit(limit)
-          .get();
-
-      final List<QuickNoteModel> sharedOnly = snap.docs
-          .map(QuickNoteModel.fromDoc)
+      final List<QuickNoteModel> rawList;
+      if (primaryFetchOverride != null) {
+        rawList = await primaryFetchOverride();
+      } else {
+        final QuerySnapshot<Map<String, dynamic>> snap =
+            await _childrenCollection
+                .doc(childId)
+                .collection('quick_notes')
+                .where('isSharedFamilyNote', isEqualTo: true)
+                .orderBy('timestamp', descending: true)
+                .limit(limit)
+                .get();
+        rawList = snap.docs.map(QuickNoteModel.fromDoc).toList();
+      }
+      final List<QuickNoteModel> sharedOnly = rawList
           .where((QuickNoteModel note) => note.isSharedFamilyNote)
           .toList();
       return ApiResultStatus<List<QuickNoteModel>>.data(data: sharedOnly);
@@ -1752,13 +1758,22 @@ class TodayLogRepo {
       if (e.code == 'failed-precondition' ||
           msg.contains('requires an index')) {
         try {
-          final QuerySnapshot<Map<String, dynamic>> fallbackSnap =
-              await quickNotesRef
-                  .orderBy('timestamp', descending: true)
-                  .limit(limit * 3)
-                  .get();
-          final List<QuickNoteModel> sharedOnly = fallbackSnap.docs
-              .map(QuickNoteModel.fromDoc)
+          final List<QuickNoteModel> fallbackList;
+          if (fallbackFetchOverride != null) {
+            fallbackList = await fallbackFetchOverride();
+          } else {
+            final QuerySnapshot<Map<String, dynamic>> fallbackSnap =
+                await _childrenCollection
+                    .doc(childId)
+                    .collection('quick_notes')
+                    .orderBy('timestamp', descending: true)
+                    .limit(limit * 3)
+                    .get();
+            fallbackList = fallbackSnap.docs
+                .map(QuickNoteModel.fromDoc)
+                .toList();
+          }
+          final List<QuickNoteModel> sharedOnly = fallbackList
               .where((QuickNoteModel note) => note.isSharedFamilyNote)
               .take(limit)
               .toList();

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/care_partner_analytics.dart';
@@ -111,16 +112,13 @@ class AskExpertRepo {
   Future<void> _pushFeedbackIdsToRemote({
     Set<String>? savedIds,
     Set<String>? helpfulIds,
-    FirebaseFirestore? firestore,
-    String? uidOverride,
   }) async {
-    final String uid = (uidOverride ?? preferences.getUserModel()?.uid ?? '')
-        .trim();
-    if (uid.isEmpty || (firestore == null && Firebase.apps.isEmpty)) {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
       return;
     }
     try {
-      await (firestore ?? FirebaseFirestore.instance)
+      await FirebaseFirestore.instance
           .collection('users')
           .doc(uid)
           .set(<String, dynamic>{
@@ -146,89 +144,107 @@ class AskExpertRepo {
   }
 
   Future<List<ExpertQuestionItem>> syncQuestionsFromRemote({
-    FirebaseFirestore? firestore,
-    String? uidOverride,
+    @visibleForTesting
+    Future<List<Map<String, dynamic>>> Function(String uid)?
+    remoteQuestionsOverride,
+    @visibleForTesting String? uidOverride,
   }) async {
     final List<ExpertQuestionItem> local = loadQuestions();
     final String uid = (uidOverride ?? preferences.getUserModel()?.uid ?? '')
         .trim();
-    if (uid.isEmpty || (firestore == null && Firebase.apps.isEmpty)) {
+    if (uid.isEmpty ||
+        (remoteQuestionsOverride == null && Firebase.apps.isEmpty)) {
       return local;
     }
-    final FirebaseFirestore db = firestore ?? FirebaseFirestore.instance;
     try {
-      final DocumentSnapshot<Map<String, dynamic>> userDoc = await db
-          .collection('users')
-          .doc(uid)
-          .get()
-          .timeout(const Duration(seconds: 4));
-      if (userDoc.exists && userDoc.data() != null) {
-        final Map<String, dynamic> userData = userDoc.data()!;
-        final Set<String> localSaved = loadSavedAnswerIds();
-        final Set<String> remoteSaved =
-            (userData['saved_expert_answer_ids'] as List<dynamic>?)
-                ?.map((dynamic e) => e.toString().trim())
-                .where((String s) => s.isNotEmpty)
-                .toSet() ??
-            <String>{};
-        final Set<String> mergedSaved = <String>{...localSaved, ...remoteSaved};
-        if (mergedSaved.length != localSaved.length) {
-          await preferences.putStringList(
-            _scopedKey(_savedAnswerIdsKey),
-            mergedSaved.toList(),
-          );
-        }
+      if (remoteQuestionsOverride == null) {
+        final DocumentSnapshot<Map<String, dynamic>> userDoc =
+            await FirebaseFirestore.instance
+                .collection('users')
+                .doc(uid)
+                .get()
+                .timeout(const Duration(seconds: 4));
+        if (userDoc.exists && userDoc.data() != null) {
+          final Map<String, dynamic> userData = userDoc.data()!;
+          final Set<String> localSaved = loadSavedAnswerIds();
+          final Set<String> remoteSaved =
+              (userData['saved_expert_answer_ids'] as List<dynamic>?)
+                  ?.map((dynamic e) => e.toString().trim())
+                  .where((String s) => s.isNotEmpty)
+                  .toSet() ??
+              <String>{};
+          final Set<String> mergedSaved = <String>{
+            ...localSaved,
+            ...remoteSaved,
+          };
+          if (mergedSaved.length != localSaved.length) {
+            await preferences.putStringList(
+              _scopedKey(_savedAnswerIdsKey),
+              mergedSaved.toList(),
+            );
+          }
 
-        final Set<String> localHelpful = loadHelpfulVoteIds();
-        final Set<String> remoteHelpful =
-            (userData['helpful_expert_answer_ids'] as List<dynamic>?)
-                ?.map((dynamic e) => e.toString().trim())
-                .where((String s) => s.isNotEmpty)
-                .toSet() ??
-            <String>{};
-        final Set<String> mergedHelpful = <String>{
-          ...localHelpful,
-          ...remoteHelpful,
-        };
-        if (mergedHelpful.length != localHelpful.length) {
-          await preferences.putStringList(
-            _scopedKey(_helpfulVoteIdsKey),
-            mergedHelpful.toList(),
-          );
-        }
+          final Set<String> localHelpful = loadHelpfulVoteIds();
+          final Set<String> remoteHelpful =
+              (userData['helpful_expert_answer_ids'] as List<dynamic>?)
+                  ?.map((dynamic e) => e.toString().trim())
+                  .where((String s) => s.isNotEmpty)
+                  .toSet() ??
+              <String>{};
+          final Set<String> mergedHelpful = <String>{
+            ...localHelpful,
+            ...remoteHelpful,
+          };
+          if (mergedHelpful.length != localHelpful.length) {
+            await preferences.putStringList(
+              _scopedKey(_helpfulVoteIdsKey),
+              mergedHelpful.toList(),
+            );
+          }
 
-        if (mergedSaved.length > remoteSaved.length ||
-            mergedHelpful.length > remoteHelpful.length) {
-          await _pushFeedbackIdsToRemote(
-            savedIds: mergedSaved,
-            helpfulIds: mergedHelpful,
-            firestore: db,
-            uidOverride: uid,
-          );
+          if (mergedSaved.length > remoteSaved.length ||
+              mergedHelpful.length > remoteHelpful.length) {
+            await _pushFeedbackIdsToRemote(
+              savedIds: mergedSaved,
+              helpfulIds: mergedHelpful,
+            );
+          }
         }
       }
 
-      final QuerySnapshot<Map<String, dynamic>> snap = await db
-          .collection('expert_questions')
-          .where('uid', isEqualTo: uid)
-          .get()
-          .timeout(const Duration(seconds: 5));
-      if (snap.docs.isEmpty) {
+      final List<Map<String, dynamic>> remoteRows;
+      if (remoteQuestionsOverride != null) {
+        remoteRows = await remoteQuestionsOverride(uid);
+      } else {
+        final QuerySnapshot<Map<String, dynamic>> snap = await FirebaseFirestore
+            .instance
+            .collection('expert_questions')
+            .where('uid', isEqualTo: uid)
+            .get()
+            .timeout(const Duration(seconds: 5));
+        remoteRows = snap.docs.map((
+          QueryDocumentSnapshot<Map<String, dynamic>> doc,
+        ) {
+          final Map<String, dynamic> data = Map<String, dynamic>.from(
+            doc.data(),
+          );
+          data['questionId'] = data['questionId'] ?? doc.id;
+          return data;
+        }).toList();
+      }
+      if (remoteRows.isEmpty) {
         return local;
       }
       final Map<String, ExpertQuestionItem> byId = <String, ExpertQuestionItem>{
         for (final ExpertQuestionItem item in local) item.questionId: item,
       };
-      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc in snap.docs) {
-        final Map<String, dynamic> data = Map<String, dynamic>.from(doc.data());
-        data['questionId'] = data['questionId'] ?? doc.id;
+      for (final Map<String, dynamic> data in remoteRows) {
         final ExpertQuestionItem remoteItem = ExpertQuestionItem.fromMap(data);
         final ExpertQuestionItem? existing = byId[remoteItem.questionId];
         if (existing == null ||
             remoteItem.status != existing.status ||
             remoteItem.answerSummary.trim() != existing.answerSummary.trim() ||
-            remoteItem.reviewedBy != existing.reviewedBy ||
-            remoteItem.answeredAt != existing.answeredAt) {
+            remoteItem.topicLabel != existing.topicLabel) {
           byId[remoteItem.questionId] = remoteItem;
         }
       }

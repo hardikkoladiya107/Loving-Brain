@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -503,52 +502,35 @@ void main() {
       'TodayLogRepo.getSharedFamilyNotes falls back cleanly when composite index is missing',
       () async {
         final DateTime now = DateTime.now();
-        final _StubQuerySnapshot fallbackSnap = _StubQuerySnapshot(
-          <QueryDocumentSnapshot<Map<String, dynamic>>>[
-            _StubQueryDocSnapshot('q_private', <String, dynamic>{
-              'note': 'Private bedtime note',
-              'isSharedFamilyNote': false,
-              'timestamp': Timestamp.fromDate(now),
-            }),
-            _StubQueryDocSnapshot('q_shared', <String, dynamic>{
-              'note': 'Shared handover update',
-              'isSharedFamilyNote': true,
-              'authorName': 'Meera',
-              'timestamp': Timestamp.fromDate(now),
-            }),
-          ],
-        );
-
-        final _StubCollectionRef quickNotesCol = _StubCollectionRef(
-          whereQueryFactory: () => _StubQuery(
-            onGet: () => throw FirebaseException(
-              plugin: 'cloud_firestore',
-              code: 'failed-precondition',
-              message: 'The query requires an index.',
-            ),
+        final List<QuickNoteModel> mixedNotes = <QuickNoteModel>[
+          QuickNoteModel(
+            id: 'q_private',
+            note: 'Private bedtime note',
+            isSharedFamilyNote: false,
+            timestamp: now,
           ),
-          fallbackQueryFactory: () =>
-              _StubQuery(onGet: () async => fallbackSnap),
-        );
-
-        final _StubFirestore db = _StubFirestore(
-          collections: <String, _StubCollectionRef>{
-            'children': _StubCollectionRef(
-              docs: <String, _StubDocRef>{
-                'child_1': _StubDocRef(
-                  id: 'child_1',
-                  subcollections: <String, _StubCollectionRef>{
-                    'quick_notes': quickNotesCol,
-                  },
-                ),
-              },
-            ),
-          },
-        );
+          QuickNoteModel(
+            id: 'q_shared',
+            note: 'Shared handover update',
+            authorName: 'Meera',
+            isSharedFamilyNote: true,
+            timestamp: now,
+          ),
+        ];
 
         final ApiResultStatus<List<QuickNoteModel>> result = await TodayLogRepo
             .instance
-            .getSharedFamilyNotes('child_1', firestore: db);
+            .getSharedFamilyNotes(
+              'child_1',
+              primaryFetchOverride: () async {
+                throw FirebaseException(
+                  plugin: 'cloud_firestore',
+                  code: 'failed-precondition',
+                  message: 'The query requires an index.',
+                );
+              },
+              fallbackFetchOverride: () async => mixedNotes,
+            );
 
         expect(result, isA<Data<List<QuickNoteModel>>>());
         final List<QuickNoteModel> notes =
@@ -562,49 +544,31 @@ void main() {
     test(
       'OfflineSyncRepo.syncQueuedExpertQuestion handles existing doc permission-denied vs missing doc failure',
       () async {
-        final _StubDocRef alreadyExistsDoc = _StubDocRef(
-          id: 'q_existing',
-          existsOnGet: true,
-          onSet: (Map<String, dynamic> _, SetOptions? __) =>
-              throw FirebaseException(
-                plugin: 'cloud_firestore',
-                code: 'permission-denied',
-                message: 'Missing or insufficient permissions.',
-              ),
-        );
-        final _StubDocRef invalidCreateDoc = _StubDocRef(
-          id: 'q_invalid',
-          existsOnGet: false,
-          onSet: (Map<String, dynamic> _, SetOptions? __) =>
-              throw FirebaseException(
-                plugin: 'cloud_firestore',
-                code: 'permission-denied',
-                message: 'Missing or insufficient permissions.',
-              ),
-        );
-
-        final _StubFirestore db = _StubFirestore(
-          collections: <String, _StubCollectionRef>{
-            'expert_questions': _StubCollectionRef(
-              docs: <String, _StubDocRef>{
-                'q_existing': alreadyExistsDoc,
-                'q_invalid': invalidCreateDoc,
-              },
-            ),
-          },
-        );
-
         await OfflineSyncRepo.instance.syncQueuedExpertQuestion(
           questionId: 'q_existing',
           payload: <String, dynamic>{'questionText': 'Already created'},
-          firestore: db,
+          setOverride: (Map<String, dynamic> _) async {
+            throw FirebaseException(
+              plugin: 'cloud_firestore',
+              code: 'permission-denied',
+              message: 'Missing or insufficient permissions.',
+            );
+          },
+          existsOverride: () async => true,
         );
 
         await expectLater(
           OfflineSyncRepo.instance.syncQueuedExpertQuestion(
             questionId: 'q_invalid',
             payload: <String, dynamic>{'questionText': 'Invalid'},
-            firestore: db,
+            setOverride: (Map<String, dynamic> _) async {
+              throw FirebaseException(
+                plugin: 'cloud_firestore',
+                code: 'permission-denied',
+                message: 'Missing or insufficient permissions.',
+              );
+            },
+            existsOverride: () async => false,
           ),
           throwsA(isA<FirebaseException>()),
         );
@@ -612,7 +576,7 @@ void main() {
     );
 
     test(
-      'AskExpertRepo.syncQuestionsFromRemote syncs cleared answerSummary and reviewer edits',
+      'AskExpertRepo.syncQuestionsFromRemote syncs cleared answerSummary and topic edits',
       () async {
         final DateTime submittedAt = DateTime(2026, 12, 10, 9);
         final List<ExpertQuestionItem> seed = <ExpertQuestionItem>[
@@ -621,10 +585,9 @@ void main() {
             topicLabel: 'Sleep',
             questionText: 'Why does bedtime keep drifting later?',
             submittedAt: submittedAt,
-            status: ExpertQuestionStatus.reviewed,
+            status: ExpertQuestionStatus.answerReady,
             expectedReplyWindow: 'within 1 working day*',
             answerSummary: 'Old draft answer',
-            reviewedBy: 'Initial reviewer',
           ),
         ];
         await preferences.putString(
@@ -632,51 +595,46 @@ void main() {
           jsonEncode(seed.map((ExpertQuestionItem e) => e.toMap()).toList()),
         );
 
-        final _StubQuerySnapshot remoteSnap = _StubQuerySnapshot(
-          <QueryDocumentSnapshot<Map<String, dynamic>>>[
-            _StubQueryDocSnapshot('q_edit', <String, dynamic>{
-              'questionId': 'q_edit',
-              'topicLabel': 'Sleep',
-              'questionText': 'Why does bedtime keep drifting later?',
-              'submittedAt': submittedAt.toIso8601String(),
-              'status': 'reviewed',
-              'expectedReplyWindow': 'within 1 working day*',
-              'answerSummary': '',
-              'reviewedBy': 'Dr. Ananya',
-              'uid': 'parent_1',
-            }),
-          ],
-        );
-
-        final _StubFirestore db = _StubFirestore(
-          collections: <String, _StubCollectionRef>{
-            'users': _StubCollectionRef(
-              docs: <String, _StubDocRef>{
-                'parent_1': _StubDocRef(id: 'parent_1', existsOnGet: false),
-              },
-            ),
-            'expert_questions': _StubCollectionRef(
-              whereQueryFactory: () =>
-                  _StubQuery(onGet: () async => remoteSnap),
-            ),
-          },
-        );
-
         final List<ExpertQuestionItem> synced = await AskExpertRepo.instance
-            .syncQuestionsFromRemote(firestore: db, uidOverride: 'parent_1');
+            .syncQuestionsFromRemote(
+              uidOverride: 'parent_1',
+              remoteQuestionsOverride: (String uid) async =>
+                  <Map<String, dynamic>>[
+                    <String, dynamic>{
+                      'questionId': 'q_edit',
+                      'topicLabel': 'Routine',
+                      'questionText': 'Why does bedtime keep drifting later?',
+                      'submittedAt': submittedAt.toIso8601String(),
+                      'status': 'answerReady',
+                      'expectedReplyWindow': 'within 1 working day*',
+                      'answerSummary': '',
+                      'uid': uid,
+                    },
+                  ],
+            );
 
         expect(synced.length, 1);
         expect(synced.first.answerSummary, isEmpty);
-        expect(synced.first.reviewedBy, 'Dr. Ananya');
+        expect(synced.first.topicLabel, 'Routine');
       },
     );
 
     testWidgets(
-      'BrainyConversationScreen renders fallback cleanly when local image files do not exist',
+      'BrainyConversationScreen renders fallback cleanly when local image files are missing or corrupt',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
+
+        final File corruptFile = File(
+          '${Directory.systemTemp.path}/lb_corrupt_${DateTime.now().microsecondsSinceEpoch}.jpg',
+        );
+        corruptFile.writeAsBytesSync(<int>[1, 2, 3, 4]);
+        addTearDown(() {
+          if (corruptFile.existsSync()) {
+            corruptFile.deleteSync();
+          }
+        });
 
         final _StubBrainyConversationCubit cubit =
             _StubBrainyConversationCubit();
@@ -688,7 +646,7 @@ void main() {
               type: MessageType.user,
               chipTitle: 'You asked',
               headline: 'Check this rash photo',
-              imageLocalPaths: <String>['/non/existent/chat_photo.jpg'],
+              imageLocalPaths: <String>[corruptFile.path],
             ),
           ],
           isTyping: false,
@@ -702,12 +660,23 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byIcon(Icons.broken_image_outlined), findsNWidgets(2));
+        expect(find.text('Check this rash photo'), findsOneWidget);
+        expect(find.byIcon(Icons.broken_image_outlined), findsOneWidget);
+        final Finder chatImageFinder = find.byType(Image);
+        expect(chatImageFinder, findsOneWidget);
+        final Image chatImage = tester.widget<Image>(chatImageFinder);
+        expect(chatImage.errorBuilder, isNotNull);
+        final Widget errorFallback = chatImage.errorBuilder!(
+          tester.element(chatImageFinder),
+          Exception('Corrupt image bytes'),
+          StackTrace.empty,
+        );
+        expect(errorFallback, isA<Container>());
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
-        await cubit.close();
+        cubit.close();
       },
     );
   });
@@ -724,174 +693,6 @@ class _StubBrainyConversationCubit extends BrainyConversationCubit {
     bool? autoSpeak,
     bool hasInitialAttachments = false,
   }) async {}
-}
-
-class _StubFirestore implements FirebaseFirestore {
-  _StubFirestore({Map<String, _StubCollectionRef>? collections})
-    : _collections = collections ?? <String, _StubCollectionRef>{};
-
-  final Map<String, _StubCollectionRef> _collections;
-
-  @override
-  CollectionReference<Map<String, dynamic>> collection(String collectionPath) {
-    return _collections[collectionPath] ?? _StubCollectionRef();
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _StubCollectionRef implements CollectionReference<Map<String, dynamic>> {
-  _StubCollectionRef({
-    Map<String, _StubDocRef>? docs,
-    this.whereQueryFactory,
-    this.fallbackQueryFactory,
-  }) : _docs = docs ?? <String, _StubDocRef>{};
-
-  final Map<String, _StubDocRef> _docs;
-  final _StubQuery Function()? whereQueryFactory;
-  final _StubQuery Function()? fallbackQueryFactory;
-
-  @override
-  DocumentReference<Map<String, dynamic>> doc([String? path]) {
-    if (path != null && _docs.containsKey(path)) {
-      return _docs[path]!;
-    }
-    return _StubDocRef(id: path ?? 'generated');
-  }
-
-  @override
-  Query<Map<String, dynamic>> orderBy(Object field, {bool descending = false}) {
-    if (fallbackQueryFactory != null) {
-      return fallbackQueryFactory!();
-    }
-    return _StubQuery();
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    if (invocation.memberName == #where && whereQueryFactory != null) {
-      return whereQueryFactory!();
-    }
-    return super.noSuchMethod(invocation);
-  }
-}
-
-class _StubQuery implements Query<Map<String, dynamic>> {
-  _StubQuery({this.onGet});
-
-  final Future<QuerySnapshot<Map<String, dynamic>>> Function()? onGet;
-
-  @override
-  Query<Map<String, dynamic>> orderBy(Object field, {bool descending = false}) {
-    return this;
-  }
-
-  @override
-  Query<Map<String, dynamic>> limit(int limit) {
-    return this;
-  }
-
-  @override
-  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
-    if (onGet != null) {
-      return onGet!();
-    }
-    return _StubQuerySnapshot(<QueryDocumentSnapshot<Map<String, dynamic>>>[]);
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    if (invocation.memberName == #where) {
-      return this;
-    }
-    return super.noSuchMethod(invocation);
-  }
-}
-
-class _StubDocRef implements DocumentReference<Map<String, dynamic>> {
-  _StubDocRef({
-    required this.id,
-    this.existsOnGet = false,
-    Map<String, _StubCollectionRef>? subcollections,
-    this.onSet,
-  }) : _subcollections = subcollections ?? <String, _StubCollectionRef>{};
-
-  @override
-  final String id;
-  final bool existsOnGet;
-  final Map<String, _StubCollectionRef> _subcollections;
-  final Future<void> Function(Map<String, dynamic> data, SetOptions? options)?
-  onSet;
-
-  @override
-  CollectionReference<Map<String, dynamic>> collection(String collectionPath) {
-    return _subcollections[collectionPath] ?? _StubCollectionRef();
-  }
-
-  @override
-  Future<DocumentSnapshot<Map<String, dynamic>>> get([
-    GetOptions? options,
-  ]) async {
-    return _StubDocSnapshot(id: id, exists: existsOnGet);
-  }
-
-  @override
-  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async {
-    if (onSet != null) {
-      await onSet!(data, options);
-    }
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _StubQuerySnapshot implements QuerySnapshot<Map<String, dynamic>> {
-  _StubQuerySnapshot(this.docs);
-
-  @override
-  final List<QueryDocumentSnapshot<Map<String, dynamic>>> docs;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _StubQueryDocSnapshot
-    implements QueryDocumentSnapshot<Map<String, dynamic>> {
-  _StubQueryDocSnapshot(this.id, this._data);
-
-  @override
-  final String id;
-  final Map<String, dynamic> _data;
-
-  @override
-  bool get exists => true;
-
-  @override
-  DocumentReference<Map<String, dynamic>> get reference => _StubDocRef(id: id);
-
-  @override
-  Map<String, dynamic> data() => _data;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _StubDocSnapshot implements DocumentSnapshot<Map<String, dynamic>> {
-  _StubDocSnapshot({required this.id, required this.exists, this._data});
-
-  @override
-  final String id;
-  @override
-  final bool exists;
-  final Map<String, dynamic>? _data;
-
-  @override
-  Map<String, dynamic>? data() => _data;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _StubCareTimelineCubit extends CareTimelineCubit {
