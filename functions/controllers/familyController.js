@@ -2,9 +2,10 @@
  * Callable Cloud Functions for co-parent invites and child membership.
  * All privileged cross-account writes run here with the Admin SDK.
  */
-const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const familyAccess = require("../services/familyAccess");
+const {verifyAdminHttpRequest} = require("../utils/requestAuth");
 const {
   normalizeEmail,
   normalizePhone,
@@ -199,6 +200,56 @@ exports.removeChild = onCall(async (request) => {
 exports.deleteMyAccount = onCall(async (request) => {
   const uid = requireAuth(request);
   return familyAccess.deleteMyAccount(db, uid);
+});
+
+exports.adminDeleteUser = onRequest(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.set("Access-Control-Allow-Methods", "POST, DELETE, OPTIONS");
+  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).send("");
+  }
+  if (req.method !== "POST" && req.method !== "DELETE") {
+    return res.status(405).send({success: false, error: "Method not allowed"});
+  }
+
+  const adminCheck = await verifyAdminHttpRequest(req, admin, db);
+  if (!adminCheck.ok) {
+    return res.status(adminCheck.status || 403).send({
+      success: false,
+      error: adminCheck.error || "Forbidden",
+    });
+  }
+
+  const targetUid = typeof (req.body && req.body.uid) === "string" ?
+    req.body.uid.trim() :
+    "";
+  if (!targetUid) {
+    return res.status(400).send({
+      success: false,
+      error: "Target user uid is required.",
+    });
+  }
+  if (targetUid === adminCheck.uid) {
+    return res.status(400).send({
+      success: false,
+      error: "Cannot delete the currently signed-in admin account.",
+    });
+  }
+
+  try {
+    const result = await familyAccess.deleteMyAccount(db, targetUid, {
+      blockIfAdmin: true,
+    });
+    return res.status(200).send(result);
+  } catch (err) {
+    const status = err && err.code === "permission-denied" ? 403 : 500;
+    return res.status(status).send({
+      success: false,
+      error: (err && err.message) || "Failed to delete user.",
+    });
+  }
 });
 
 exports.transferActiveLogger = onCall(async (request) => {

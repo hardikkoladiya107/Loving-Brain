@@ -5,6 +5,7 @@ const {
   verifyAdminHttpRequest,
 } = require("../utils/requestAuth");
 const authIdentity = require("../services/authIdentityHelpers");
+const {deleteMyAccount} = require("../services/familyAccess");
 
 function mockReq(headers = {}) {
   const lowered = {};
@@ -115,4 +116,21 @@ test("evaluateOtpAttempt locks after max failed verification attempts", () => {
   assert.equal(fifthMiss.ok, false);
   assert.equal(fifthMiss.locked, true);
   assert.equal(fifthMiss.reason, "locked");
+});
+
+test("deleteMyAccount blocks deleting protected admins/{uid} when blockIfAdmin is true", async () => {
+  const fakeDb = {
+    collection: (name) => ({
+      doc: (id) => ({
+        get: async () => ({
+          exists: name === "admins" && id === "admin_uid_1",
+          data: () => ({}),
+        }),
+      }),
+    }),
+  };
+  await assert.rejects(
+      () => deleteMyAccount(fakeDb, "admin_uid_1", {blockIfAdmin: true}),
+      /Protected admin accounts cannot be deleted/,
+  );
 });

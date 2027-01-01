@@ -146,7 +146,13 @@ async function deleteChildSubcollections(db, childId) {
     ["pre_opd_briefs", "child_id"],
     ["optional_child_vaccines", "child_id"],
     ["enrolled_programs", "childId"],
+    ["enrolled_programs", "child_id"],
     ["post_session_plans", "childId"],
+    ["post_session_plans", "child_id"],
+    ["mentorship_requests", "childId"],
+    ["mentorship_requests", "child_id"],
+    ["mentorship_waitlist", "childId"],
+    ["mentorship_waitlist", "child_id"],
     ["milestones", "child_id"],
     ["milestones", "childId"],
   ]) {
@@ -1188,16 +1194,40 @@ async function removeChild(db, params) {
 }
 
 /**
+ * Permanently deletes a user account and all associated Firestore documents,
+ * owned children and child subcollections, invitations, Storage uploads, and
+ * Firebase Auth credentials.
  * @param {FirebaseFirestore.Firestore} db
  * @param {string} uid
+ * @param {object=} opts
  * @return {Promise<object>}
  */
-async function deleteMyAccount(db, uid) {
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
-  const userRef = db.collection(USERS_COLLECTION).doc(uid);
+async function deleteMyAccount(db, uid, opts = {}) {
+  const cleanUid = String(uid || "").trim();
+  if (!cleanUid) throw new HttpsError("unauthenticated", "Sign in required.");
+  const {blockIfAdmin = false} = opts || {};
+
+  if (blockIfAdmin) {
+    const adminDoc = await db.collection("admins").doc(cleanUid).get();
+    if (adminDoc.exists) {
+      throw new HttpsError(
+          "permission-denied",
+          "Protected admin accounts cannot be deleted.",
+      );
+    }
+  }
+
+  const userRef = db.collection(USERS_COLLECTION).doc(cleanUid);
   const userSnap = await userRef.get();
   const userData = userSnap.exists ? userSnap.data() || {} : {};
-  const email = normalizeEmail(userData.email);
+  let authEmail = "";
+  try {
+    const authRec = await admin.auth().getUser(cleanUid);
+    authEmail = normalizeEmail(authRec && authRec.email);
+  } catch (_) {
+    // Auth record may already be deleted.
+  }
+  const email = normalizeEmail(userData.email) || authEmail;
   const phone = normalizePhone(userData.phone_number);
 
   const childIds = new Set();
@@ -1209,7 +1239,7 @@ async function deleteMyAccount(db, uid) {
   try {
     const linked = await db
         .collection(CHILDREN_COLLECTION)
-        .where("parent_reference_ids", "array-contains", uid)
+        .where("parent_reference_ids", "array-contains", cleanUid)
         .get();
     for (const doc of linked.docs) childIds.add(doc.id);
   } catch (e) {
@@ -1223,14 +1253,15 @@ async function deleteMyAccount(db, uid) {
     if (!childSnap.exists) continue;
     const childData = childSnap.data() || {};
     const primary = resolvePrimaryParentUid(childData);
-    if (primary === uid) {
+    const parentIds = Array.isArray(childData.parent_reference_ids) ?
+      childData.parent_reference_ids.map(String) :
+      [];
+    const remainingParents = parentIds.filter((id) => id && id !== cleanUid);
+    if (primary === cleanUid || remainingParents.length === 0) {
       await deleteChildSubcollections(db, childId);
       await deleteSharedEventsForChild(db, childId);
-      const parentIds = Array.isArray(childData.parent_reference_ids) ?
-        childData.parent_reference_ids.map(String) :
-        [];
       for (const parentUid of parentIds) {
-        if (parentUid === uid) continue;
+        if (parentUid === cleanUid) continue;
         const otherRef = db.collection(USERS_COLLECTION).doc(parentUid);
         const otherSnap = await otherRef.get();
         if (!otherSnap.exists) continue;
@@ -1242,7 +1273,7 @@ async function deleteMyAccount(db, uid) {
           const next = nextDefaultChild(otherData, childRef);
           updates.default_child = next || admin.firestore.FieldValue.delete();
         }
-        if (otherData.partner_user_id === uid) {
+        if (otherData.partner_user_id === cleanUid) {
           updates.partner_user_id = admin.firestore.FieldValue.delete();
         }
         await otherRef.update(updates);
@@ -1251,10 +1282,10 @@ async function deleteMyAccount(db, uid) {
       deletedChildIds.push(childId);
     } else {
       await childRef.update({
-        parent_reference_ids: admin.firestore.FieldValue.arrayRemove(uid),
+        parent_reference_ids: admin.firestore.FieldValue.arrayRemove(cleanUid),
       });
       try {
-        await childRef.collection("caregiver_permissions").doc(uid).delete();
+        await childRef.collection("caregiver_permissions").doc(cleanUid).delete();
       } catch (_) {
         // ignore
       }
@@ -1263,7 +1294,7 @@ async function deleteMyAccount(db, uid) {
         const primarySnap = await primaryRef.get();
         if (primarySnap.exists) {
           const pdata = primarySnap.data() || {};
-          if (pdata.partner_user_id === uid) {
+          if (pdata.partner_user_id === cleanUid) {
             await primaryRef.update({
               partner_user_id: admin.firestore.FieldValue.delete(),
             });
@@ -1276,10 +1307,10 @@ async function deleteMyAccount(db, uid) {
   // Delete invitations by uid, email, and phone
   const inviteQueries = [];
   inviteQueries.push(
-      db.collection(INVITE_COLLECTION).where("from_uid", "==", uid).get(),
+      db.collection(INVITE_COLLECTION).where("from_uid", "==", cleanUid).get(),
   );
   inviteQueries.push(
-      db.collection(INVITE_COLLECTION).where("to_uid", "==", uid).get(),
+      db.collection(INVITE_COLLECTION).where("to_uid", "==", cleanUid).get(),
   );
   if (email) {
     inviteQueries.push(
@@ -1308,29 +1339,48 @@ async function deleteMyAccount(db, uid) {
     }
   }
   for (const childId of deletedChildIds) {
-    await deleteInvitesForChild(db, childId, [uid]);
+    await deleteInvitesForChild(db, childId, [cleanUid]);
   }
 
-  // Clear UID from linked_user_ids on connected co-parent profiles.
+  // Clear UID from linked_user_ids and partner_user_id on connected profiles.
   try {
-    const linkedUsersSnap = await db
-        .collection(USERS_COLLECTION)
-        .where("linked_user_ids", "array-contains", uid)
-        .get();
+    const [linkedUsersSnap, partnerUsersSnap] = await Promise.all([
+      db
+          .collection(USERS_COLLECTION)
+          .where("linked_user_ids", "array-contains", cleanUid)
+          .get(),
+      db
+          .collection(USERS_COLLECTION)
+          .where("partner_user_id", "==", cleanUid)
+          .get(),
+    ]);
     for (const doc of linkedUsersSnap.docs) {
       await doc.ref.update({
-        linked_user_ids: admin.firestore.FieldValue.arrayRemove(uid),
+        linked_user_ids: admin.firestore.FieldValue.arrayRemove(cleanUid),
+      });
+    }
+    for (const doc of partnerUsersSnap.docs) {
+      if (doc.id === cleanUid) continue;
+      await doc.ref.update({
+        partner_user_id: admin.firestore.FieldValue.delete(),
       });
     }
   } catch (e) {
-    logger.warn("linked_user_ids cleanup", {uid, error: String(e)});
+    logger.warn("linked_user_ids cleanup", {uid: cleanUid, error: String(e)});
   }
 
-  // Delete Care Partner, mentorship, and milestone documents owned by user.
+  // Delete Care Partner, mentorship, analytics, OTP, and milestone documents owned by user.
   try {
-    await db.collection("care_passes").doc(uid).delete();
+    await db.collection("care_passes").doc(cleanUid).delete();
   } catch (e) {
-    logger.warn("care_passes cleanup", {uid, error: String(e)});
+    logger.warn("care_passes cleanup", {uid: cleanUid, error: String(e)});
+  }
+  if (email) {
+    try {
+      await db.collection("otps").doc(email).delete();
+    } catch (e) {
+      logger.warn("otps cleanup", {uid: cleanUid, error: String(e)});
+    }
   }
   for (const [col, field] of [
     ["program_entitlements", "family_id"],
@@ -1349,6 +1399,7 @@ async function deleteMyAccount(db, uid) {
     ["safety_privacy_incidents", "family_id"],
     ["safety_privacy_incidents", "user_id"],
     ["analytics_events", "user_id"],
+    ["analytics_events", "family_id"],
     ["notification_events", "user_id"],
     ["notification_events", "family_id"],
     ["mentorship_requests", "userId"],
@@ -1356,12 +1407,14 @@ async function deleteMyAccount(db, uid) {
     ["mentorship_waitlist", "userId"],
     ["mentorship_waitlist", "user_id"],
     ["enrolled_programs", "userId"],
+    ["enrolled_programs", "family_id"],
     ["post_session_plans", "userId"],
+    ["post_session_plans", "user_id"],
     ["milestones", "userId"],
     ["milestones", "logged_by"],
   ]) {
     try {
-      const snap = await db.collection(col).where(field, "==", uid).get();
+      const snap = await db.collection(col).where(field, "==", cleanUid).get();
       for (const doc of snap.docs) await doc.ref.delete();
     } catch (e) {
       logger.warn("user collection cleanup", {col, field, error: String(e)});
@@ -1370,14 +1423,14 @@ async function deleteMyAccount(db, uid) {
 
   // Best-effort Firebase Storage cleanup for user uploads.
   for (const prefix of [
-    `users/${uid}/`,
-    `brainy/${uid}/`,
-    `uploads/${uid}/`,
-    `profile-images/${uid}/`,
-    `essential-documents/${uid}/`,
-    `ai-chat-images/${uid}/`,
-    `ai-chat-audio/${uid}/`,
-    `shared-event-documents/${uid}/`,
+    `users/${cleanUid}/`,
+    `brainy/${cleanUid}/`,
+    `uploads/${cleanUid}/`,
+    `profile-images/${cleanUid}/`,
+    `essential-documents/${cleanUid}/`,
+    `ai-chat-images/${cleanUid}/`,
+    `ai-chat-audio/${cleanUid}/`,
+    `shared-event-documents/${cleanUid}/`,
   ]) {
     try {
       await admin.storage().bucket().deleteFiles({prefix});
@@ -1391,7 +1444,7 @@ async function deleteMyAccount(db, uid) {
     try {
       const snap = await db
           .collection(SHARED_EVENT_COLLECTION)
-          .where(field, "==", uid)
+          .where(field, "==", cleanUid)
           .get();
       for (const doc of snap.docs) await doc.ref.delete();
     } catch (e) {
@@ -1428,7 +1481,7 @@ async function deleteMyAccount(db, uid) {
   }
 
   try {
-    await admin.auth().deleteUser(uid);
+    await admin.auth().deleteUser(cleanUid);
   } catch (error) {
     if (error.code !== "auth/user-not-found") {
       throw new HttpsError(
@@ -1438,7 +1491,7 @@ async function deleteMyAccount(db, uid) {
     }
   }
 
-  return {success: true};
+  return {success: true, deletedUid: cleanUid, deletedChildIds};
 }
 
 /**
