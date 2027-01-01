@@ -21,6 +21,7 @@ import 'package:loving_brain/model/mentorship_models.dart';
 import 'package:loving_brain/model/milestone_model.dart';
 import 'package:loving_brain/model/notification_preferences_model.dart';
 import 'package:loving_brain/model/sleep_log_model.dart';
+import 'package:loving_brain/model/timeline_event_model.dart';
 import 'package:loving_brain/model/user_model.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/app_session_manager.dart';
@@ -36,8 +37,10 @@ import 'package:loving_brain/repo/pilot_config_repo.dart';
 import 'package:loving_brain/router/route_paths.dart';
 import 'package:loving_brain/ui/ask_expert/ask_expert_screen.dart';
 import 'package:loving_brain/ui/ask_expert/bloc/ask_expert_cubit.dart';
+import 'package:loving_brain/ui/brainy_home/bloc/brainy_home_cubit.dart';
 import 'package:loving_brain/ui/care_timeline/bloc/care_timeline_cubit.dart';
 import 'package:loving_brain/ui/enrolled_journey_home/bloc/enrolled_journey_home_cubit.dart';
+import 'package:loving_brain/ui/family_timeline/bloc/family_timeline_cubit.dart';
 import 'package:loving_brain/ui/journey/sheets/milestone_observation_sheet.dart';
 import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
 import 'package:loving_brain/ui/membership/checkout_screen.dart';
@@ -705,6 +708,44 @@ void main() {
         );
         expect(cubit.state.canViewPlans, isTrue);
         await cubit.close();
+      },
+    );
+
+    test(
+      'Archived milestones remain hidden in FamilyTimelineCubit and BrainyHomeCubit unless enabled',
+      () {
+        final FamilyTimelineCubit timelineCubit = FamilyTimelineCubit();
+        final List<TimelineEventModel> events = <TimelineEventModel>[
+          TimelineEventModel(
+            id: '1',
+            type: 'sleep_night',
+            title: 'Night sleep',
+            subtitle: 'Slept 10h',
+            timestamp: DateTime(2026, 12, 30),
+          ),
+          TimelineEventModel(
+            id: '2',
+            type: 'milestone',
+            title: 'First steps',
+            subtitle: 'Walked across room',
+            timestamp: DateTime(2026, 12, 30),
+          ),
+        ];
+        timelineCubit.changeProps(allEvents: events, filteredEvents: events);
+        timelineCubit.setFilter('All');
+        expect(timelineCubit.state.filteredEvents.length, equals(1));
+        expect(timelineCubit.state.filteredEvents.first.id, equals('1'));
+
+        PilotFeatureFlags.instance.configure(milestones: true);
+        timelineCubit.setFilter('All');
+        expect(timelineCubit.state.filteredEvents.length, equals(2));
+        PilotFeatureFlags.instance.resetToPilotDefaults();
+        timelineCubit.close();
+
+        final BrainyHomeCubit brainyCubit = BrainyHomeCubit();
+        brainyCubit.setTopic('Milestones');
+        expect(brainyCubit.state.selectedTopic, isEmpty);
+        brainyCubit.close();
       },
     );
   });

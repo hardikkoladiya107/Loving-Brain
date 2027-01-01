@@ -226,7 +226,7 @@ void main() {
     );
 
     testWidgets(
-      'JourneyScreen hides 1:1 My Experts by default and shows Phase C Little Milestones + Family cards',
+      'JourneyScreen hides archived Little Milestones & 1:1 My Experts by default and shows Milestones when enabled',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1.0;
@@ -235,12 +235,17 @@ void main() {
         await tester.pumpWidget(buildApp(const JourneyScreen()));
         await tester.pumpAndSettle();
 
-        expect(find.text('Little Milestones'), findsOneWidget);
+        expect(find.text('Little Milestones'), findsNothing);
         expect(find.text('Sleep & behaviour patterns'), findsOneWidget);
         expect(find.text('Saved guidance'), findsOneWidget);
         expect(find.text('Family'), findsOneWidget);
         expect(find.text('Consistency recognition'), findsOneWidget);
         expect(find.text('1:1 Specialist'), findsNothing);
+
+        PilotFeatureFlags.instance.configure(milestones: true);
+        await tester.pumpAndSettle();
+        expect(find.text('Little Milestones'), findsOneWidget);
+        PilotFeatureFlags.instance.resetToPilotDefaults();
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();

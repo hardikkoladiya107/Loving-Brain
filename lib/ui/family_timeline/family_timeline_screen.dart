@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -314,7 +315,9 @@ class _FamilyTimelineScreenState extends State<FamilyTimelineScreen> {
       return;
     }
     if (type.contains('milestone')) {
-      context.push(RoutePaths.littleMilestones);
+      if (PilotFeatureFlags.instance.enableMilestones) {
+        context.push(RoutePaths.littleMilestones);
+      }
       return;
     }
     if (type.contains('experiment')) {

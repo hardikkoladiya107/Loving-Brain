@@ -182,6 +182,10 @@ class AppRouter {
                 !flags.enablePaidSubscriptions) {
               return RoutePaths.base;
             }
+            if (location == RoutePaths.littleMilestones &&
+                !flags.enableMilestones) {
+              return RoutePaths.base;
+            }
           }
         } else {
           const Set<String> publicRoutes = <String>{

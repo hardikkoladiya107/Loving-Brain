@@ -19,6 +19,7 @@ class PilotFeatureFlags {
   bool enableAskAnExpert = false;
   bool enablePaidSubscriptions = false;
   bool enableOneOnOneExperts = false;
+  bool enableMilestones = false;
   bool showSubscriptionUi = true;
 
   /// Applies remote/environment overrides when available.
@@ -29,6 +30,7 @@ class PilotFeatureFlags {
     bool? askAnExpert,
     bool? paidSubscriptions,
     bool? oneOnOneExperts,
+    bool? milestones,
     bool? subscriptionUi,
   }) {
     if (programsTab != null) {
@@ -48,6 +50,9 @@ class PilotFeatureFlags {
     }
     if (oneOnOneExperts != null) {
       enableOneOnOneExperts = oneOnOneExperts;
+    }
+    if (milestones != null) {
+      enableMilestones = milestones;
     }
     if (subscriptionUi != null) {
       showSubscriptionUi = subscriptionUi;
@@ -77,6 +82,9 @@ class PilotFeatureFlags {
       oneOnOneExperts: map['enableOneOnOneExperts'] is bool
           ? map['enableOneOnOneExperts'] as bool
           : null,
+      milestones: map['enableMilestones'] is bool
+          ? map['enableMilestones'] as bool
+          : null,
       subscriptionUi: map['showSubscriptionUi'] is bool
           ? map['showSubscriptionUi'] as bool
           : null,
@@ -90,6 +98,7 @@ class PilotFeatureFlags {
     'enableAskAnExpert': enableAskAnExpert,
     'enablePaidSubscriptions': enablePaidSubscriptions,
     'enableOneOnOneExperts': enableOneOnOneExperts,
+    'enableMilestones': enableMilestones,
     'showSubscriptionUi': showSubscriptionUi,
   };
 
@@ -101,6 +110,7 @@ class PilotFeatureFlags {
     enableAskAnExpert = false;
     enablePaidSubscriptions = false;
     enableOneOnOneExperts = false;
+    enableMilestones = false;
     showSubscriptionUi = true;
     changes.value++;
   }

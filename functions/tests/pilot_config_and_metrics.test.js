@@ -13,6 +13,7 @@ test("DEFAULT_PILOT_CONFIG enforces Priority 1 pilot gating and defaults", () =>
   assert.equal(DEFAULT_PILOT_CONFIG.enableAskAnExpert, false);
   assert.equal(DEFAULT_PILOT_CONFIG.enablePaidSubscriptions, false);
   assert.equal(DEFAULT_PILOT_CONFIG.enableOneOnOneExperts, false);
+  assert.equal(DEFAULT_PILOT_CONFIG.enableMilestones, false);
   assert.equal(DEFAULT_PILOT_CONFIG.plusMonthlyPriceInr, 499);
   assert.equal(DEFAULT_PILOT_CONFIG.restTogetherPriceInr, 5499);
   assert.deepEqual(DEFAULT_PILOT_CONFIG.supportedReplyLanguages, [

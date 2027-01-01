@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/child_model.dart';
@@ -147,6 +148,10 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
         if (!allowBehaviour && (pType == 'tantrum' || pType == 'behaviour')) {
           continue;
         }
+        if (pType.contains('milestone') &&
+            !PilotFeatureFlags.instance.enableMilestones) {
+          continue;
+        }
         if (pType == 'note') {
           if (!allowNotes) continue;
           final bool shared = p.payload['isSharedFamilyNote'] == true;
@@ -286,15 +291,24 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
     List<TimelineEventModel> source,
     String filter,
   ) {
+    final bool includeMilestones = PilotFeatureFlags.instance.enableMilestones;
+    final List<TimelineEventModel> visible = includeMilestones
+        ? source
+        : source
+              .where(
+                (TimelineEventModel e) =>
+                    !e.type.toLowerCase().contains('milestone'),
+              )
+              .toList();
     if (filter == 'Sleep') {
-      return source
+      return visible
           .where(
             (TimelineEventModel e) =>
                 e.type.contains('sleep') || e.type == 'nap',
           )
           .toList();
     } else if (filter == 'Behaviour') {
-      return source
+      return visible
           .where(
             (TimelineEventModel e) =>
                 e.type.contains('tantrum') ||
@@ -305,11 +319,11 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
           )
           .toList();
     } else if (filter == 'Notes' || filter == 'Note') {
-      return source
+      return visible
           .where((TimelineEventModel e) => e.type.contains('note'))
           .toList();
     } else if (filter == 'Mentorship') {
-      return source
+      return visible
           .where(
             (TimelineEventModel e) =>
                 e.type.contains('mentorship') ||
@@ -321,6 +335,6 @@ class FamilyTimelineCubit extends Cubit<FamilyTimelineState> {
           )
           .toList();
     }
-    return source;
+    return visible;
   }
 }

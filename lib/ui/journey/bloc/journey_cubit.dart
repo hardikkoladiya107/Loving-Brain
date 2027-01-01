@@ -4,6 +4,7 @@ import 'package:loving_brain/content/milestone_content.dart';
 import 'package:loving_brain/core/age_utils.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/core/journey_insights_engine.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/active_experiment_model.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -316,16 +317,18 @@ class JourneyCubit extends Cubit<JourneyState> {
     List<MilestoneDefinition> prompts = <MilestoneDefinition>[];
     Map<String, MilestoneObservationModel> obsMap =
         <String, MilestoneObservationModel>{};
-    try {
-      prompts = await MilestoneContent.promptsForAgeMonths(
-        childName: cName,
-        parentName: pName,
-        ageInMonths: ageMonths,
-      );
-      obsMap = await MilestoneRepo.instance.fetchObservations(
-        childId: childId.isNotEmpty ? childId : 'local_child',
-      );
-    } catch (_) {}
+    if (PilotFeatureFlags.instance.enableMilestones) {
+      try {
+        prompts = await MilestoneContent.promptsForAgeMonths(
+          childName: cName,
+          parentName: pName,
+          ageInMonths: ageMonths,
+        );
+        obsMap = await MilestoneRepo.instance.fetchObservations(
+          childId: childId.isNotEmpty ? childId : 'local_child',
+        );
+      } catch (_) {}
+    }
 
     if (isClosed) return;
 

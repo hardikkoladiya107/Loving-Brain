@@ -22,6 +22,7 @@ const DEFAULT_PILOT_CONFIG = {
   enableAskAnExpert: false,
   enablePaidSubscriptions: false,
   enableOneOnOneExperts: false,
+  enableMilestones: false,
   showSubscriptionUi: true,
   doctorIntroEnabled: true,
   doctorIntroTitle: "A welcome from our doctor",

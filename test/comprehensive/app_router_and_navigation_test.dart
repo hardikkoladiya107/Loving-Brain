@@ -394,6 +394,7 @@ void main() {
           'enableAskAnExpert': false,
           'showSubscriptionUi': false,
           'enablePaidSubscriptions': false,
+          'enableMilestones': false,
         });
 
         for (final String gated in <String>[
@@ -405,6 +406,7 @@ void main() {
           RoutePaths.membership,
           RoutePaths.subscriptionCheckout,
           RoutePaths.paymentSuccess,
+          RoutePaths.littleMilestones,
         ]) {
           router.go(gated);
           await tester.pump();
@@ -424,6 +426,7 @@ void main() {
           'enableAskAnExpert': true,
           'showSubscriptionUi': true,
           'enablePaidSubscriptions': true,
+          'enableMilestones': true,
         });
 
         for (final String enabledRoute in <String>[
@@ -433,6 +436,7 @@ void main() {
           RoutePaths.askExpert,
           RoutePaths.membership,
           RoutePaths.subscriptionCheckout,
+          RoutePaths.littleMilestones,
         ]) {
           router.go(enabledRoute);
           await tester.pump();

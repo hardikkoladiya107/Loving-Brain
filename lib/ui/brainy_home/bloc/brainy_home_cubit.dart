@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/ai_data_tools.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/model/child_model.dart';
 import 'package:loving_brain/model/user_model.dart';
@@ -242,6 +243,9 @@ class BrainyHomeCubit extends Cubit<BrainyHomeState> {
   }
 
   void setTopic(String topic) {
+    if (topic == 'Milestones' && !PilotFeatureFlags.instance.enableMilestones) {
+      return;
+    }
     if (state.selectedTopic == topic) {
       changeProps(
         selectedTopic: '',

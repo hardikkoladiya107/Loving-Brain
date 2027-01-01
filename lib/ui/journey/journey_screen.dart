@@ -306,13 +306,15 @@ class _JourneyScreenState extends State<JourneyScreen> {
                             ),
                             16.spaceH,
                             _buildWeeklyReviewCard(context, state),
-                            16.spaceH,
-                            _buildLittleMilestonesCard(
-                              context,
-                              cubit,
-                              state,
-                              childName,
-                            ),
+                            if (flags.enableMilestones) ...<Widget>[
+                              16.spaceH,
+                              _buildLittleMilestonesCard(
+                                context,
+                                cubit,
+                                state,
+                                childName,
+                              ),
+                            ],
                             14.spaceH,
                             _NavListCard(
                               icon: Icons.bedtime_outlined,

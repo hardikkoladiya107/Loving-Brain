@@ -50,6 +50,7 @@ void main() {
       expect(flags.enablePaidSubscriptions, isFalse);
       expect(flags.showSubscriptionUi, isTrue);
       expect(flags.enableOneOnOneExperts, isFalse);
+      expect(flags.enableMilestones, isFalse);
 
       flags.configure(programsTab: false);
       expect(flags.enableProgramsTab, isFalse);

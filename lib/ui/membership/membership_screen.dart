@@ -707,7 +707,7 @@ class _MembershipScreenState extends State<MembershipScreen> {
           AppLocale.tr(
             context,
             LocaleKeys.alwaysFreeFeaturesDesc,
-            'Daily routine logging, Little Milestones, Family sharing, Vaccination records, and Urgent Help tools always remain free.',
+            'Daily routine logging, Family sharing, Vaccination records, and Urgent Help tools always remain free.',
           ).appText(
             fontSize: 12.5,
             color: greyColor6,

@@ -90,7 +90,8 @@ Future<void> main() async {
   if (!kIsWeb) {
     try {
       FirebaseFirestore.instance.settings = const Settings(
-        persistenceEnabled: true,
+        persiste
+        nceEnabled: true,
         cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
       );
     } catch (_) {}

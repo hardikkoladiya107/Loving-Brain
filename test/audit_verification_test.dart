@@ -922,15 +922,17 @@ void main() {
 
   group('Journey Tab: 5 Feature Buttons & Flow Verification', () {
     testWidgets(
-      'Renders all 5 Journey feature buttons properly with expected titles',
+      'Hides archived Little Milestones by default and renders all 5 Journey cards when enabled',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(750, 3000);
         tester.view.devicePixelRatio = 2.0;
         addTearDown(() {
+          PilotFeatureFlags.instance.resetToPilotDefaults();
           tester.view.resetPhysicalSize();
           tester.view.resetDevicePixelRatio();
         });
 
+        PilotFeatureFlags.instance.resetToPilotDefaults();
         final JourneyCubit cubit = JourneyCubit();
 
         await tester.pumpWidget(
@@ -948,8 +950,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Little Milestones (replaces standalone Family timeline on Journey)
-        expect(find.text('Little Milestones'), findsOneWidget);
+        // 1. Little Milestones is archived/hidden by default
+        expect(find.text('Little Milestones'), findsNothing);
 
         // 2. Sleep & behaviour patterns
         expect(find.text('Sleep & behaviour patterns'), findsOneWidget);
@@ -962,6 +964,11 @@ void main() {
 
         // 5. Consistency recognition
         expect(find.text('Consistency recognition'), findsOneWidget);
+
+        // When re-enabled remotely or in tests, Little Milestones reappears cleanly
+        PilotFeatureFlags.instance.configure(milestones: true);
+        await tester.pumpAndSettle();
+        expect(find.text('Little Milestones'), findsOneWidget);
       },
     );
 
