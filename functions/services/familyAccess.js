@@ -117,21 +117,36 @@ async function findUserByPhone(db, phone) {
  */
 async function deleteChildSubcollections(db, childId) {
   const childRef = db.collection(CHILDREN_COLLECTION).doc(childId);
-  for (const name of CHILD_SUBCOLLECTIONS) {
-    const snap = await childRef.collection(name).get();
-    const batchSize = 400;
-    let batch = db.batch();
-    let count = 0;
-    for (const doc of snap.docs) {
-      batch.delete(doc.ref);
-      count += 1;
-      if (count >= batchSize) {
-        await batch.commit();
-        batch = db.batch();
-        count = 0;
+  if (typeof db.recursiveDelete === "function" &&
+      typeof childRef.listCollections === "function") {
+    try {
+      const cols = await childRef.listCollections();
+      for (const colRef of cols) {
+        await db.recursiveDelete(colRef);
       }
+    } catch (e) {
+      logger.warn("recursive child subcollection cleanup", {
+        childId,
+        error: String(e),
+      });
     }
-    if (count > 0) await batch.commit();
+  } else {
+    for (const name of CHILD_SUBCOLLECTIONS) {
+      const snap = await childRef.collection(name).get();
+      const batchSize = 400;
+      let batch = db.batch();
+      let count = 0;
+      for (const doc of snap.docs) {
+        batch.delete(doc.ref);
+        count += 1;
+        if (count >= batchSize) {
+          await batch.commit();
+          batch = db.batch();
+          count = 0;
+        }
+      }
+      if (count > 0) await batch.commit();
+    }
   }
   try {
     await db.collection("energy_bridge").doc(childId).delete();
@@ -1452,32 +1467,39 @@ async function deleteMyAccount(db, uid, opts = {}) {
     }
   }
 
-  // User subcollections
-  for (const name of [
-    "conversations",
-    "saved_guidance",
-    "journals",
-    "mood",
-    "connect_prompt_history",
-    "notifications",
-    "brainy_quota",
-  ]) {
+  // User subcollections (recursiveDelete removes phantom parents like conversations/{id}/chats).
+  if (typeof db.recursiveDelete === "function") {
     try {
-      const snap = await userRef.collection(name).get();
-      for (const doc of snap.docs) {
-        if (name === "conversations") {
-          const chats = await doc.ref.collection("chats").get();
-          for (const chat of chats.docs) await chat.ref.delete();
-        }
-        await doc.ref.delete();
-      }
+      await db.recursiveDelete(userRef);
     } catch (e) {
-      logger.warn("user subcollection cleanup", {name, error: String(e)});
+      logger.warn("user recursiveDelete cleanup", {uid: cleanUid, error: String(e)});
     }
-  }
-
-  if (userSnap.exists) {
-    await userRef.delete();
+  } else {
+    for (const name of [
+      "conversations",
+      "saved_guidance",
+      "journals",
+      "mood",
+      "connect_prompt_history",
+      "notifications",
+      "brainy_quota",
+    ]) {
+      try {
+        const snap = await userRef.collection(name).get();
+        for (const doc of snap.docs) {
+          if (name === "conversations") {
+            const chats = await doc.ref.collection("chats").get();
+            for (const chat of chats.docs) await chat.ref.delete();
+          }
+          await doc.ref.delete();
+        }
+      } catch (e) {
+        logger.warn("user subcollection cleanup", {name, error: String(e)});
+      }
+    }
+    if (userSnap.exists) {
+      await userRef.delete();
+    }
   }
 
   try {
