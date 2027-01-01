@@ -173,9 +173,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
             final JourneyCubit cubit = context.read<JourneyCubit>();
             final String childName = _childDisplayName(state);
             final PilotFeatureFlags flags = PilotFeatureFlags.instance;
-            if (flags.enableMilestones &&
-                state.milestonePrompts.isEmpty &&
-                !state.isLoading) {
+            if (flags.enableMilestones && state.milestonePrompts.isEmpty) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) {
                   cubit.loadMilestonePreviewIfNeeded();
