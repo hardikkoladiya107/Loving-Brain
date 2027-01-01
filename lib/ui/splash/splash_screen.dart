@@ -40,7 +40,14 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
   }
 
-  void _continueFromSplash() {
+  Future<void> _continueFromSplash() async {
+    try {
+      await PilotConfigRepo.instance.syncFromRemote().timeout(
+        const Duration(milliseconds: 700),
+      );
+    } catch (_) {
+      // Keep cached/default pilot configuration on slow or offline launch.
+    }
     if (!mounted) {
       return;
     }

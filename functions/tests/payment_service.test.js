@@ -3,6 +3,9 @@ const assert = require("node:assert/strict");
 const crypto = require("crypto");
 
 const {
+  createExpertBooking,
+} = require("../services/carePartnerService");
+const {
   ITEM_PLUS_MONTHLY,
   ITEM_REST_TOGETHER,
   ITEM_EXPERT_BOOKING,
@@ -47,6 +50,17 @@ function createMemoryDb(seed = {}) {
     store,
     collection: (colName) => ({
       doc: (id) => makeRef(colName, id || `auto_${++autoId}`),
+      where: (field, op, value) => ({
+        get: async () => {
+          const docs = [];
+          for (const [id, data] of ensureCol(colName).entries()) {
+            if (op === "==" && data[field] === value) {
+              docs.push({id, exists: true, data: () => ({...data})});
+            }
+          }
+          return {empty: docs.length === 0, docs};
+        },
+      }),
     }),
     batch: () => {
       const ops = [];
@@ -225,5 +239,42 @@ test("processPaymentWebhook verifies signature header and activates Rest Togethe
   } finally {
     process.env.REQUIRE_VERIFIED_PAYMENT = prevReq;
     process.env.PAYMENT_WEBHOOK_SECRET = prevWebhookSecret;
+  }
+});
+
+test("createExpertBooking marks booking confirmed when verified paymentRef exists", async () => {
+  const prevReq = process.env.REQUIRE_VERIFIED_PAYMENT;
+  process.env.REQUIRE_VERIFIED_PAYMENT = "true";
+  try {
+    const db = createMemoryDb({
+      guides: {
+        guide_1: {
+          name: "Dr. Meera",
+          priceAmount: 1200,
+          is_active: true,
+        },
+      },
+      payment_receipts: {
+        rcpt_verified_1: {
+          family_id: "u_book_1",
+          status: "paid",
+          verified: true,
+        },
+      },
+    });
+    const out = await createExpertBooking(db, {
+      uid: "u_book_1",
+      specialistId: "guide_1",
+      specialistName: "Dr. Meera",
+      category: "Lactation",
+      slotLabel: "Tue 11 AM",
+      paymentStatus: "external_checkout",
+      paymentRef: "rcpt_verified_1",
+    });
+    assert.equal(out.booking.status, "confirmed");
+    assert.equal(out.booking.payment_status, "paid");
+    assert.equal(out.booking.amount, 1200);
+  } finally {
+    process.env.REQUIRE_VERIFIED_PAYMENT = prevReq;
   }
 });

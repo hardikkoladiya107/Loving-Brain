@@ -3590,5 +3590,9 @@
   "noActiveWeeklyFocusYet": "No active weekly focus yet.",
   "logSleepForTodaysPlan": "Log sleep to see today's plan",
   "remindersPausedLabel": "Reminders paused",
-  "plansRestrictedPrivacy": "Learning plans are restricted by parent privacy settings."
+  "plansRestrictedPrivacy": "Learning plans are restricted by parent privacy settings.",
+  "restorePurchasesBtn": "Restore purchases",
+  "restorePurchasesSuccessToast": "Purchases restored from your account.",
+  "noPreviousPurchasesFoundToast": "No active purchases found on this account.",
+  "milestonesTopicLabel": "Milestones"
 }

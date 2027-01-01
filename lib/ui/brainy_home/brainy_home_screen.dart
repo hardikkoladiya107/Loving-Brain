@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:loving_brain/core/app_locale.dart';
+import 'package:loving_brain/core/pilot_feature_flags.dart';
 import 'package:loving_brain/gen/assets.gen.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
 import 'package:loving_brain/other/app_color.dart';
@@ -517,16 +518,29 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
                             textAlign: TextAlign.start,
                           ),
                           8.spaceH,
-                          Wrap(
-                            spacing: 8.w,
-                            runSpacing: 8.h,
-                            children: [
-                              _buildTopicChip(context, state, "Sleep"),
-                              _buildTopicChip(context, state, "Behaviour"),
-                              _buildTopicChip(context, state, "Mood"),
-                              _buildTopicChip(context, state, "Health"),
-                              _buildTopicChip(context, state, "General"),
-                            ],
+                          ValueListenableBuilder<int>(
+                            valueListenable: PilotFeatureFlags.instance.changes,
+                            builder: (BuildContext context, int _, Widget? _) {
+                              return Wrap(
+                                spacing: 8.w,
+                                runSpacing: 8.h,
+                                children: [
+                                  _buildTopicChip(context, state, "Sleep"),
+                                  _buildTopicChip(context, state, "Behaviour"),
+                                  _buildTopicChip(context, state, "Mood"),
+                                  _buildTopicChip(context, state, "Health"),
+                                  _buildTopicChip(context, state, "General"),
+                                  if (PilotFeatureFlags
+                                      .instance
+                                      .enableMilestones)
+                                    _buildTopicChip(
+                                      context,
+                                      state,
+                                      "Milestones",
+                                    ),
+                                ],
+                              );
+                            },
                           ),
                           18.spaceH,
                           AppLocale.tr(
@@ -673,6 +687,12 @@ class _BrainyHomeScreenState extends State<BrainyHomeScreen> {
         return AppLocale.tr(context, LocaleKeys.healthTitle, 'Health');
       case 'General':
         return AppLocale.tr(context, LocaleKeys.topicGeneral, 'General');
+      case 'Milestones':
+        return AppLocale.tr(
+          context,
+          LocaleKeys.milestonesTopicLabel,
+          'Milestones',
+        );
       default:
         return topic;
     }

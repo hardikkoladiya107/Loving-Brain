@@ -66,15 +66,23 @@ class ShortProgramCubit extends Cubit<ShortProgramState> {
   }
 
   Future<void> _syncRemoteProgress(String programId) async {
+    await MembershipRepo.instance.syncEntitlementsFromRemote();
     final bool changed = await MembershipRepo.instance.syncProgressFromRemote();
-    if (!changed || isClosed || state.program?.programId != programId) {
+    if (isClosed || state.program?.programId != programId) {
       return;
     }
+    final bool hasAccess =
+        !PilotFeatureFlags.instance.enablePaidSubscriptions ||
+        MembershipRepo.instance.hasPlusContentAccess();
     final List<String> refreshed = MembershipRepo.instance.loadCompletedLessons(
       programId,
     );
+    if (!changed && hasAccess == state.hasFullAccess) {
+      return;
+    }
     changeProps(
       completedLessonIds: refreshed,
+      hasFullAccess: hasAccess,
       startedLearningView: state.startedLearningView || refreshed.isNotEmpty,
     );
   }

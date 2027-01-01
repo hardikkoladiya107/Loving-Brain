@@ -67,7 +67,16 @@ const {
   completeExpertBooking,
   processCarePartnerNotifications,
   getPilotConfig,
+  getAdminPilotConfig,
+  updatePilotConfig,
 } = require("./controllers/carePartnerController");
+const {
+  createPaymentOrder,
+  verifyPaymentAndActivate,
+  restoreMembershipEntitlements,
+  updatePlusRenewalPreference,
+  paymentWebhook,
+} = require("./controllers/paymentController");
 
 exports.sendScheduledNotification = sendScheduledNotification;
 exports.sendNotificationToAll = sendNotificationToAll;
@@ -108,4 +117,11 @@ exports.createExpertBooking = createExpertBooking;
 exports.completeExpertBooking = completeExpertBooking;
 exports.processCarePartnerNotifications = processCarePartnerNotifications;
 exports.getPilotConfig = getPilotConfig;
+exports.getAdminPilotConfig = getAdminPilotConfig;
+exports.updatePilotConfig = updatePilotConfig;
+exports.createPaymentOrder = createPaymentOrder;
+exports.verifyPaymentAndActivate = verifyPaymentAndActivate;
+exports.restoreMembershipEntitlements = restoreMembershipEntitlements;
+exports.updatePlusRenewalPreference = updatePlusRenewalPreference;
+exports.paymentWebhook = paymentWebhook;
 

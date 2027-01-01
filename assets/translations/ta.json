@@ -3590,5 +3590,9 @@
   "noActiveWeeklyFocusYet": "இன்னும் செயலில் உள்ள வாராந்திர இலக்கு இல்லை.",
   "logSleepForTodaysPlan": "இன்றைய திட்டத்தைக் காண தூக்கத்தைப் பதிவு செய்யவும்",
   "remindersPausedLabel": "நினைவூட்டல்கள் இடைநிறுத்தப்பட்டன",
-  "plansRestrictedPrivacy": "கற்றல் திட்டங்கள் பெற்றோரின் தனியுரிமை அமைப்புகளால் கட்டுப்படுத்தப்பட்டுள்ளன."
+  "plansRestrictedPrivacy": "கற்றல் திட்டங்கள் பெற்றோரின் தனியுரிமை அமைப்புகளால் கட்டுப்படுத்தப்பட்டுள்ளன.",
+  "restorePurchasesBtn": "வாங்குதல்களை மீட்டெடு",
+  "restorePurchasesSuccessToast": "உங்கள் கணக்கிலிருந்து வாங்குதல்கள் மீட்டெடுக்கப்பட்டன.",
+  "noPreviousPurchasesFoundToast": "இந்தக் கணக்கில் செயலில் உள்ள வாங்குதல்கள் எதுவும் இல்லை.",
+  "milestonesTopicLabel": "மைல்கற்கள்"
 }

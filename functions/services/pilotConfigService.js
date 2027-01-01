@@ -234,6 +234,140 @@ function buildPilotSummary(metrics = {}) {
   };
 }
 
+const {HttpsError} = require("firebase-functions/v2/https");
+const admin = require("firebase-admin");
+
+const PILOT_BOOLEAN_KEYS = [
+  "enableProgramsTab",
+  "enableRestTogetherRecommendations",
+  "enableShortPrograms",
+  "enableAskAnExpert",
+  "enablePaidSubscriptions",
+  "enableOneOnOneExperts",
+  "enableMilestones",
+  "showSubscriptionUi",
+  "doctorIntroEnabled",
+];
+
+const PILOT_NUMBER_BOUNDS = {
+  plusMonthlyPriceInr: [1, 100000],
+  restTogetherPriceInr: [1, 500000],
+  monthlyQuestionAllowance: [0, 50],
+  brainyDailyLimitFree: [1, 500],
+  brainyDailyLimitCarePass: [1, 500],
+  brainyDailyLimitPlus: [1, 500],
+};
+
+const PILOT_STRING_LIMITS = {
+  doctorIntroTitle: 80,
+  doctorIntroSubtitle: 140,
+  doctorIntroDoctorName: 80,
+  doctorIntroDurationLabel: 20,
+  expectedReplyWindow: 80,
+  cohortStatusLabel: 80,
+};
+
+const PILOT_URL_KEYS = new Set([
+  "doctorIntroThumbnailUrl",
+  "doctorIntroVideoUrl",
+]);
+
+/**
+ * Validates and sanitizes an admin patch for `app_config/pilot`.
+ * Rejects unknown/unrecognized shapes cleanly while allowing partial updates.
+ * @param {object} rawInput Partial pilot config fields.
+ * @return {object} Sanitized patch ready to merge into `app_config/pilot`.
+ */
+function sanitizePilotConfigPatch(rawInput) {
+  if (!rawInput || typeof rawInput !== "object" || Array.isArray(rawInput)) {
+    throw new HttpsError("invalid-argument", "Config payload must be an object.");
+  }
+  const patch = {};
+
+  for (const key of PILOT_BOOLEAN_KEYS) {
+    if (rawInput[key] !== undefined) {
+      if (typeof rawInput[key] !== "boolean") {
+        throw new HttpsError("invalid-argument", `${key} must be a boolean.`);
+      }
+      patch[key] = rawInput[key];
+    }
+  }
+
+  for (const [key, bounds] of Object.entries(PILOT_NUMBER_BOUNDS)) {
+    if (rawInput[key] !== undefined) {
+      const val = Number(rawInput[key]);
+      if (!Number.isFinite(val) || val < bounds[0] || val > bounds[1]) {
+        throw new HttpsError(
+            "invalid-argument",
+            `${key} must be between ${bounds[0]} and ${bounds[1]}.`,
+        );
+      }
+      patch[key] = Math.trunc(val);
+    }
+  }
+
+  for (const [key, maxLen] of Object.entries(PILOT_STRING_LIMITS)) {
+    if (rawInput[key] !== undefined) {
+      if (typeof rawInput[key] !== "string") {
+        throw new HttpsError("invalid-argument", `${key} must be a string.`);
+      }
+      patch[key] = rawInput[key].trim().slice(0, maxLen);
+    }
+  }
+
+  for (const key of PILOT_URL_KEYS) {
+    if (rawInput[key] !== undefined) {
+      const raw = String(rawInput[key] || "").trim();
+      if (raw === "") {
+        patch[key] = "";
+      } else {
+        let parsed = null;
+        try {
+          parsed = new URL(raw);
+        } catch (_) {
+          parsed = null;
+        }
+        if (!parsed ||
+            (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+          throw new HttpsError(
+              "invalid-argument",
+              `${key} must be an http/https URL or empty.`,
+          );
+        }
+        patch[key] = raw;
+      }
+    }
+  }
+
+  if (rawInput.supportedReplyLanguages !== undefined) {
+    if (!Array.isArray(rawInput.supportedReplyLanguages)) {
+      throw new HttpsError(
+          "invalid-argument",
+          "supportedReplyLanguages must be an array of language strings.",
+      );
+    }
+    const cleanLangs = rawInput.supportedReplyLanguages
+        .map((item) => String(item || "").trim())
+        .filter((s) => s.length > 0)
+        .slice(0, 12);
+    if (cleanLangs.length === 0) {
+      throw new HttpsError(
+          "invalid-argument",
+          "supportedReplyLanguages cannot be empty.",
+      );
+    }
+    patch.supportedReplyLanguages = cleanLangs;
+  }
+
+  if (Object.keys(patch).length === 0) {
+    throw new HttpsError(
+        "invalid-argument",
+        "No valid pilot configuration fields were provided.",
+    );
+  }
+  return patch;
+}
+
 /**
  * Fetches remotely configurable pilot flags & pricing merged over Priority 1 defaults.
  * @param {object} db
@@ -257,9 +391,37 @@ async function getPilotConfig(db) {
   }
 }
 
+/**
+ * Applies a validated admin update to `app_config/pilot` and returns the
+ * effective merged config so admin dashboards reflect persisted state cleanly.
+ * @param {object} db Firestore handle.
+ * @param {object} rawPatch Requested partial update fields.
+ * @param {string} adminUid Authenticated admin UID for audit attribution.
+ * @return {Promise<object>} Merged pilot config after update.
+ */
+async function updatePilotConfigRecord(db, rawPatch, adminUid = "") {
+  const patch = sanitizePilotConfigPatch(rawPatch);
+  const now = new Date();
+  await db
+      .collection("app_config")
+      .doc("pilot")
+      .set(
+          {
+            ...patch,
+            updated_at: admin.firestore.Timestamp.fromDate(now),
+            updated_by_uid: String(adminUid || ""),
+          },
+          {merge: true},
+      );
+  return getPilotConfig(db);
+}
+
 module.exports = {
   DEFAULT_PILOT_CONFIG,
+  PILOT_BOOLEAN_KEYS,
   sanitizeTelemetryPayload,
+  sanitizePilotConfigPatch,
   buildPilotSummary,
   getPilotConfig,
+  updatePilotConfigRecord,
 };

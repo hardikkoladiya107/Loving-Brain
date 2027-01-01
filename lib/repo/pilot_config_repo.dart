@@ -21,6 +21,7 @@ class PilotConfigRepo {
   static const String _cacheKey = 'lb_pilot_remote_config_v2';
 
   MembershipConfig _activeConfig = ProgramsAndExpertContent.defaultConfig;
+  Future<MembershipConfig>? _syncInFlight;
 
   MembershipConfig get activeConfig => _activeConfig;
 
@@ -64,6 +65,18 @@ class PilotConfigRepo {
     if (Firebase.apps.isEmpty) {
       return _activeConfig;
     }
+    final Future<MembershipConfig>? existing = _syncInFlight;
+    if (existing != null) {
+      return existing;
+    }
+    final Future<MembershipConfig> task = _performRemoteSync().whenComplete(() {
+      _syncInFlight = null;
+    });
+    _syncInFlight = task;
+    return task;
+  }
+
+  Future<MembershipConfig> _performRemoteSync() async {
     try {
       final DocumentSnapshot<Map<String, dynamic>> doc = await FirebaseFirestore
           .instance

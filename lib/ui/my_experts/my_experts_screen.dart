@@ -268,333 +268,361 @@ class _MyExpertsScreenState extends State<MyExpertsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<MyExpertsCubit, MyExpertsState>(
-      listener: (BuildContext context, MyExpertsState state) {
-        state.bookingStatus.whenOrNull(
-          loading: () => EasyLoading.show(),
-          data: (dynamic msg) {
-            EasyLoading.dismiss();
-            showSnackBar(
-              message:
-                  msg?.toString() ??
-                  AppLocale.tr(
-                    context,
-                    LocaleKeys.bookingUpdatedToast,
-                    'Booking updated',
-                  ),
-              type: SnackBarType.SUCCESS,
+    return ValueListenableBuilder<int>(
+      valueListenable: PilotFeatureFlags.instance.changes,
+      builder: (BuildContext context, int _, Widget? _) {
+        return BlocConsumer<MyExpertsCubit, MyExpertsState>(
+          listener: (BuildContext context, MyExpertsState state) {
+            state.bookingStatus.whenOrNull(
+              loading: () => EasyLoading.show(),
+              data: (dynamic msg) {
+                EasyLoading.dismiss();
+                showSnackBar(
+                  message:
+                      msg?.toString() ??
+                      AppLocale.tr(
+                        context,
+                        LocaleKeys.bookingUpdatedToast,
+                        'Booking updated',
+                      ),
+                  type: SnackBarType.SUCCESS,
+                );
+              },
+              error: (Exception error) {
+                EasyLoading.dismiss();
+                showSnackBar(
+                  message: error.toString().replaceAll('Exception: ', ''),
+                  type: SnackBarType.ERROR,
+                );
+              },
             );
           },
-          error: (Exception error) {
-            EasyLoading.dismiss();
-            showSnackBar(
-              message: error.toString().replaceAll('Exception: ', ''),
-              type: SnackBarType.ERROR,
-            );
-          },
-        );
-      },
-      builder: (BuildContext context, MyExpertsState state) {
-        final MyExpertsCubit cubit = context.read<MyExpertsCubit>();
-        final List<GuideProfileModel> list = cubit.filteredSpecialists();
-        final bool comingSoonOnly =
-            !PilotFeatureFlags.instance.enableOneOnOneExperts;
+          builder: (BuildContext context, MyExpertsState state) {
+            final MyExpertsCubit cubit = context.read<MyExpertsCubit>();
+            final List<GuideProfileModel> list = cubit.filteredSpecialists();
+            final bool comingSoonOnly =
+                !PilotFeatureFlags.instance.enableOneOnOneExperts;
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFFEF8F4),
-          body: SafeArea(
-            child: Column(
-              children: <Widget>[
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 20.w,
-                    vertical: 10.h,
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      InkWell(
-                        onTap: () => AppBackButton.popOrHome(context),
-                        child: Container(
-                          padding: EdgeInsets.all(8.r),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.arrow_back,
-                            color: darkBlue,
-                            size: 22.sp,
-                          ),
-                        ),
+            return Scaffold(
+              backgroundColor: const Color(0xFFFEF8F4),
+              body: SafeArea(
+                child: Column(
+                  children: <Widget>[
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20.w,
+                        vertical: 10.h,
                       ),
-                      12.spaceW,
-                      Expanded(
-                        child:
-                            AppLocale.tr(
-                              context,
-                              LocaleKeys.myExpertsScreenTitle,
-                              'My Experts',
-                            ).appText(
-                              fontSize: 20,
-                              fraunces: true,
-                              color: darkBlue,
-                              textAlign: TextAlign.start,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: comingSoonOnly
-                      ? _buildComingSoonView(context)
-                      : ListView(
-                          padding: EdgeInsets.fromLTRB(20.w, 6.h, 20.w, 32.h),
-                          children: <Widget>[
-                            Container(
-                              padding: EdgeInsets.all(14.w),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF3F2FF),
-                                borderRadius: BorderRadius.circular(18.r),
+                      child: Row(
+                        children: <Widget>[
+                          InkWell(
+                            onTap: () => AppBackButton.popOrHome(context),
+                            child: Container(
+                              padding: EdgeInsets.all(8.r),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
                               ),
-                              child:
-                                  AppLocale.tr(
-                                    context,
-                                    LocaleKeys.bookNonMedicalSpecialistsDesc,
-                                    'Book 1-on-1 non-medical specialists in Lactation, Sleep & Routine, or Parent Coaching. Your partner pediatrician remains your medical Care Partner.',
-                                  ).appText(
-                                    fontSize: 12,
-                                    color: darkBlue,
-                                    textAlign: TextAlign.start,
-                                    height: 1.4,
-                                  ),
+                              child: Icon(
+                                Icons.arrow_back,
+                                color: darkBlue,
+                                size: 22.sp,
+                              ),
                             ),
-                            14.spaceH,
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: MyExpertsCubit.categories.map((
-                                  String cat,
-                                ) {
-                                  final bool selected =
-                                      state.selectedCategory == cat;
-                                  return Padding(
-                                    padding: EdgeInsets.only(right: 8.w),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(24.r),
-                                      onTap: () => cubit.selectCategory(cat),
-                                      child: Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 14.w,
-                                          vertical: 8.h,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: selected
-                                              ? primaryColor
-                                              : Colors.white,
+                          ),
+                          12.spaceW,
+                          Expanded(
+                            child:
+                                AppLocale.tr(
+                                  context,
+                                  LocaleKeys.myExpertsScreenTitle,
+                                  'My Experts',
+                                ).appText(
+                                  fontSize: 20,
+                                  fraunces: true,
+                                  color: darkBlue,
+                                  textAlign: TextAlign.start,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: comingSoonOnly
+                          ? _buildComingSoonView(context)
+                          : ListView(
+                              padding: EdgeInsets.fromLTRB(
+                                20.w,
+                                6.h,
+                                20.w,
+                                32.h,
+                              ),
+                              children: <Widget>[
+                                Container(
+                                  padding: EdgeInsets.all(14.w),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF3F2FF),
+                                    borderRadius: BorderRadius.circular(18.r),
+                                  ),
+                                  child:
+                                      AppLocale.tr(
+                                        context,
+                                        LocaleKeys
+                                            .bookNonMedicalSpecialistsDesc,
+                                        'Book 1-on-1 non-medical specialists in Lactation, Sleep & Routine, or Parent Coaching. Your partner pediatrician remains your medical Care Partner.',
+                                      ).appText(
+                                        fontSize: 12,
+                                        color: darkBlue,
+                                        textAlign: TextAlign.start,
+                                        height: 1.4,
+                                      ),
+                                ),
+                                14.spaceH,
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: MyExpertsCubit.categories.map((
+                                      String cat,
+                                    ) {
+                                      final bool selected =
+                                          state.selectedCategory == cat;
+                                      return Padding(
+                                        padding: EdgeInsets.only(right: 8.w),
+                                        child: InkWell(
                                           borderRadius: BorderRadius.circular(
                                             24.r,
                                           ),
-                                          border: Border.all(
-                                            color: selected
-                                                ? primaryColor
-                                                : const Color(0xFFE5DDD5),
-                                          ),
-                                        ),
-                                        child: _localizedCategory(context, cat)
-                                            .appText(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
+                                          onTap: () =>
+                                              cubit.selectCategory(cat),
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 14.w,
+                                              vertical: 8.h,
+                                            ),
+                                            decoration: BoxDecoration(
                                               color: selected
-                                                  ? Colors.white
-                                                  : darkBlue,
-                                            ),
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                            16.spaceH,
-                            ...list.map(
-                              (GuideProfileModel guide) => Padding(
-                                padding: EdgeInsets.only(bottom: 12.h),
-                                child: Container(
-                                  padding: EdgeInsets.all(16.w),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(22.r),
-                                    border: Border.all(
-                                      color: const Color(0xFFF0E9E2),
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: <Widget>[
-                                          Flexible(
-                                            child: InfoChip(
-                                              chipTitle:
-                                                  guide.supportAreas.isNotEmpty
-                                                  ? _localizedCategory(
-                                                      context,
-                                                      guide.supportAreas.first,
-                                                    )
-                                                  : AppLocale.tr(
-                                                      context,
-                                                      LocaleKeys
-                                                          .specialistFallbackRole,
-                                                      'Specialist',
-                                                    ),
-                                            ),
-                                          ),
-                                          8.spaceW,
-                                          '${guide.currency} ${guide.priceAmount.toStringAsFixed(0)} · ${guide.sessionDurationMinutes}m'
-                                              .appText(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w700,
-                                                color: primaryColor,
+                                                  ? primaryColor
+                                                  : Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(24.r),
+                                              border: Border.all(
+                                                color: selected
+                                                    ? primaryColor
+                                                    : const Color(0xFFE5DDD5),
                                               ),
-                                        ],
-                                      ),
-                                      10.spaceH,
-                                      guide.name.appText(
-                                        fontSize: 18,
-                                        fraunces: true,
-                                        color: darkBlue,
-                                        textAlign: TextAlign.start,
-                                      ),
-                                      4.spaceH,
-                                      _localizedExpertTitle(
-                                        context,
-                                        guide,
-                                      ).appText(
-                                        fontSize: 13,
-                                        color: greyColor6,
-                                        textAlign: TextAlign.start,
-                                      ),
-                                      6.spaceH,
-                                      AppLocale.tr(
-                                        context,
-                                        LocaleKeys.languagesColonList,
-                                        'Languages: ${guide.languages.join(', ')}',
-                                        namedArgs: <String, String>{
-                                          'languages': guide.languages
-                                              .map(
-                                                (String l) =>
-                                                    _localizedLanguageName(
-                                                      context,
-                                                      l,
-                                                    ),
-                                              )
-                                              .join(', '),
-                                        },
-                                      ).appText(
-                                        fontSize: 12,
-                                        color: greyColor4,
-                                        textAlign: TextAlign.start,
-                                      ),
-                                      12.spaceH,
-                                      AppButton(
-                                        padding: EdgeInsets.zero,
-                                        height: 44.h,
-                                        fontSize: 13,
-                                        title: AppLocale.tr(
-                                          context,
-                                          LocaleKeys.selectSlotAndBookBtn,
-                                          'Select slot & book',
-                                        ),
-                                        onTap: () => _openBookingSheet(
-                                          context,
-                                          cubit,
-                                          guide,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (state.bookings.isNotEmpty) ...<Widget>[
-                              16.spaceH,
-                              AppLocale.tr(
-                                context,
-                                LocaleKeys.yourExpertBookingsUpper,
-                                'YOUR EXPERT BOOKINGS',
-                              ).appText(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: secondaryColor,
-                                textAlign: TextAlign.start,
-                              ),
-                              10.spaceH,
-                              ...state.bookings.map(
-                                (ExpertBookingModel booking) => Padding(
-                                  padding: EdgeInsets.only(bottom: 10.h),
-                                  child: Container(
-                                    padding: EdgeInsets.all(14.w),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(18.r),
-                                    ),
-                                    child: Row(
-                                      children: <Widget>[
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              '${booking.specialistName} (${_localizedCategory(context, booking.category)})'
-                                                  .appText(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: darkBlue,
-                                                    textAlign: TextAlign.start,
-                                                  ),
-                                              4.spaceH,
-                                              '${_localizedSlotLabel(context, booking.slotLabel)} · ${_localizedBookingStatus(context, booking.status)}'
-                                                  .appText(
-                                                    fontSize: 12,
-                                                    color: greyColor6,
-                                                    textAlign: TextAlign.start,
-                                                  ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (booking.status != 'completed')
-                                          TextButton(
-                                            onPressed: () =>
-                                                _openCompletePlanDialog(
-                                                  context,
-                                                  cubit,
-                                                  booking,
-                                                ),
+                                            ),
                                             child:
-                                                AppLocale.tr(
+                                                _localizedCategory(
                                                   context,
-                                                  LocaleKeys.completeAction,
-                                                  'Complete',
+                                                  cat,
                                                 ).appText(
                                                   fontSize: 12,
                                                   fontWeight: FontWeight.w700,
-                                                  color: secondaryColor,
+                                                  color: selected
+                                                      ? Colors.white
+                                                      : darkBlue,
                                                 ),
                                           ),
-                                      ],
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                                16.spaceH,
+                                ...list.map(
+                                  (GuideProfileModel guide) => Padding(
+                                    padding: EdgeInsets.only(bottom: 12.h),
+                                    child: Container(
+                                      padding: EdgeInsets.all(16.w),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(
+                                          22.r,
+                                        ),
+                                        border: Border.all(
+                                          color: const Color(0xFFF0E9E2),
+                                        ),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: <Widget>[
+                                              Flexible(
+                                                child: InfoChip(
+                                                  chipTitle:
+                                                      guide
+                                                          .supportAreas
+                                                          .isNotEmpty
+                                                      ? _localizedCategory(
+                                                          context,
+                                                          guide
+                                                              .supportAreas
+                                                              .first,
+                                                        )
+                                                      : AppLocale.tr(
+                                                          context,
+                                                          LocaleKeys
+                                                              .specialistFallbackRole,
+                                                          'Specialist',
+                                                        ),
+                                                ),
+                                              ),
+                                              8.spaceW,
+                                              '${guide.currency} ${guide.priceAmount.toStringAsFixed(0)} · ${guide.sessionDurationMinutes}m'
+                                                  .appText(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: primaryColor,
+                                                  ),
+                                            ],
+                                          ),
+                                          10.spaceH,
+                                          guide.name.appText(
+                                            fontSize: 18,
+                                            fraunces: true,
+                                            color: darkBlue,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                          4.spaceH,
+                                          _localizedExpertTitle(
+                                            context,
+                                            guide,
+                                          ).appText(
+                                            fontSize: 13,
+                                            color: greyColor6,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                          6.spaceH,
+                                          AppLocale.tr(
+                                            context,
+                                            LocaleKeys.languagesColonList,
+                                            'Languages: ${guide.languages.join(', ')}',
+                                            namedArgs: <String, String>{
+                                              'languages': guide.languages
+                                                  .map(
+                                                    (String l) =>
+                                                        _localizedLanguageName(
+                                                          context,
+                                                          l,
+                                                        ),
+                                                  )
+                                                  .join(', '),
+                                            },
+                                          ).appText(
+                                            fontSize: 12,
+                                            color: greyColor4,
+                                            textAlign: TextAlign.start,
+                                          ),
+                                          12.spaceH,
+                                          AppButton(
+                                            padding: EdgeInsets.zero,
+                                            height: 44.h,
+                                            fontSize: 13,
+                                            title: AppLocale.tr(
+                                              context,
+                                              LocaleKeys.selectSlotAndBookBtn,
+                                              'Select slot & book',
+                                            ),
+                                            onTap: () => _openBookingSheet(
+                                              context,
+                                              cubit,
+                                              guide,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ],
-                        ),
+                                if (state.bookings.isNotEmpty) ...<Widget>[
+                                  16.spaceH,
+                                  AppLocale.tr(
+                                    context,
+                                    LocaleKeys.yourExpertBookingsUpper,
+                                    'YOUR EXPERT BOOKINGS',
+                                  ).appText(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: secondaryColor,
+                                    textAlign: TextAlign.start,
+                                  ),
+                                  10.spaceH,
+                                  ...state.bookings.map(
+                                    (ExpertBookingModel booking) => Padding(
+                                      padding: EdgeInsets.only(bottom: 10.h),
+                                      child: Container(
+                                        padding: EdgeInsets.all(14.w),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            18.r,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: <Widget>[
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: <Widget>[
+                                                  '${booking.specialistName} (${_localizedCategory(context, booking.category)})'
+                                                      .appText(
+                                                        fontSize: 14,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: darkBlue,
+                                                        textAlign:
+                                                            TextAlign.start,
+                                                      ),
+                                                  4.spaceH,
+                                                  '${_localizedSlotLabel(context, booking.slotLabel)} · ${_localizedBookingStatus(context, booking.status)}'
+                                                      .appText(
+                                                        fontSize: 12,
+                                                        color: greyColor6,
+                                                        textAlign:
+                                                            TextAlign.start,
+                                                      ),
+                                                ],
+                                              ),
+                                            ),
+                                            if (booking.status != 'completed')
+                                              TextButton(
+                                                onPressed: () =>
+                                                    _openCompletePlanDialog(
+                                                      context,
+                                                      cubit,
+                                                      booking,
+                                                    ),
+                                                child:
+                                                    AppLocale.tr(
+                                                      context,
+                                                      LocaleKeys.completeAction,
+                                                      'Complete',
+                                                    ).appText(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: secondaryColor,
+                                                    ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );

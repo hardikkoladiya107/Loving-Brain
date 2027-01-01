@@ -12,7 +12,6 @@ const logger = require("firebase-functions/logger");
 const {HttpsError} = require("firebase-functions/v2/https");
 const {getPilotConfig} = require("./pilotConfigService");
 const {
-  DAY_MS,
   DEFAULT_COMMISSION_RATE,
   calculateExpertCommission,
 } = require("./carePartnerHelpers");

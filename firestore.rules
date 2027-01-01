@@ -600,6 +600,18 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    match /payment_orders/{orderId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && resource != null && fieldEq(resource.data, 'family_id', request.auth.uid));
+      allow create, update, delete: if false;
+    }
+
+    match /payment_receipts/{receiptId} {
+      allow read: if isAdmin() ||
+        (isSignedIn() && resource != null && fieldEq(resource.data, 'family_id', request.auth.uid));
+      allow create, update, delete: if false;
+    }
+
     match /safety_privacy_incidents/{docId} {
       allow create: if isSignedIn() &&
         request.resource.data.category is string &&

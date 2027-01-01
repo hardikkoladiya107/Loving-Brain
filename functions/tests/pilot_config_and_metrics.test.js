@@ -3,8 +3,10 @@ const assert = require("node:assert/strict");
 const {
   DEFAULT_PILOT_CONFIG,
   sanitizeTelemetryPayload,
+  sanitizePilotConfigPatch,
   buildPilotSummary,
   getPilotConfig,
+  updatePilotConfigRecord,
 } = require("../services/pilotConfigService");
 const {updateCareVisitAndDoses} = require("../services/carePartnerService");
 
@@ -103,6 +105,48 @@ test("getPilotConfig merges app_config/pilot over safe defaults", async () => {
   assert.equal(merged.enableOneOnOneExperts, false);
   assert.equal(merged.plusMonthlyPriceInr, 599);
   assert.equal(merged.restTogetherPriceInr, 5499);
+});
+
+test("sanitizePilotConfigPatch and updatePilotConfigRecord validate admin toggle updates", async () => {
+  await assert.rejects(
+      async () => sanitizePilotConfigPatch({enableMilestones: "yes"}),
+      /must be a boolean/,
+  );
+  await assert.rejects(
+      async () => sanitizePilotConfigPatch({plusMonthlyPriceInr: 0}),
+      /must be between/,
+  );
+
+  let storedPilot = {enableProgramsTab: true, enableMilestones: false};
+  const mockDb = {
+    collection: (name) => ({
+      doc: (id) => ({
+        get: async () => ({
+          exists: name === "app_config" && id === "pilot",
+          data: () => ({...storedPilot}),
+        }),
+        set: async (payload, opts = {}) => {
+          storedPilot = opts.merge ? {...storedPilot, ...payload} : {...payload};
+        },
+      }),
+    }),
+  };
+
+  const updated = await updatePilotConfigRecord(
+      mockDb,
+      {
+        enableMilestones: true,
+        enableAskAnExpert: true,
+        enableOneOnOneExperts: true,
+        plusMonthlyPriceInr: 699,
+      },
+      "admin_uid_1",
+  );
+  assert.equal(updated.enableMilestones, true);
+  assert.equal(updated.enableAskAnExpert, true);
+  assert.equal(updated.enableOneOnOneExperts, true);
+  assert.equal(updated.plusMonthlyPriceInr, 699);
+  assert.equal(storedPilot.updated_by_uid, "admin_uid_1");
 });
 
 test("updateCareVisitAndDoses persists visit_source clinic_confirmed vs parent_reported", async () => {

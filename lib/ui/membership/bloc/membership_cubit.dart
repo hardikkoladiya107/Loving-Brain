@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -42,6 +44,18 @@ class MembershipCubit extends Cubit<MembershipState> {
       if (!isClosed && res is Data<CarePartnerSnapshot>) {
         changeProps(carePartnerSnapshot: res.data);
       }
+    }
+    unawaited(_syncRemoteEntitlements());
+  }
+
+  Future<void> _syncRemoteEntitlements() async {
+    final MembershipStateData refreshed = await MembershipRepo.instance
+        .syncEntitlementsFromRemote();
+    if (!isClosed) {
+      changeProps(
+        membership: refreshed,
+        config: PilotConfigRepo.instance.activeConfig,
+      );
     }
   }
 
@@ -135,5 +149,33 @@ class MembershipCubit extends Cubit<MembershipState> {
         ),
       ),
     );
+  }
+
+  Future<void> restorePurchases() async {
+    changeProps(manageStatus: const ApiResultStatus.loading());
+    final ApiResultStatus<MembershipStateData> res = await MembershipRepo
+        .instance
+        .restorePurchases();
+    if (res is Data<MembershipStateData>) {
+      final bool hasEntitlement =
+          res.data.isPlusActive || res.data.restTogetherEnrolled;
+      changeProps(
+        membership: res.data,
+        config: PilotConfigRepo.instance.activeConfig,
+        manageStatus: ApiResultStatus.data(
+          data: hasEntitlement
+              ? AppLocale.trStatic(
+                  LocaleKeys.restorePurchasesSuccessToast,
+                  'Purchases restored from your account.',
+                )
+              : AppLocale.trStatic(
+                  LocaleKeys.noPreviousPurchasesFoundToast,
+                  'No active purchases found on this account.',
+                ),
+        ),
+      );
+    } else if (res is Error<MembershipStateData>) {
+      changeProps(manageStatus: res);
+    }
   }
 }

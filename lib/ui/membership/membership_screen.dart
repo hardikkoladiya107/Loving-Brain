@@ -114,169 +114,201 @@ class _MembershipScreenState extends State<MembershipScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<MembershipCubit, MembershipState>(
-      listener: (BuildContext context, MembershipState state) {
-        state.manageStatus.whenOrNull(
-          loading: () => EasyLoading.show(),
-          data: (dynamic data) {
-            EasyLoading.dismiss();
-            if (data is String && data.isNotEmpty) {
-              showSnackBar(message: data, type: SnackBarType.SUCCESS);
-            }
-          },
-          error: (Exception error) {
-            EasyLoading.dismiss();
-            showSnackBar(
-              message: error.toString().replaceAll('Exception: ', ''),
-              type: SnackBarType.ERROR,
+    return ValueListenableBuilder<int>(
+      valueListenable: PilotFeatureFlags.instance.changes,
+      builder: (BuildContext context, int _, Widget? _) {
+        return BlocConsumer<MembershipCubit, MembershipState>(
+          listener: (BuildContext context, MembershipState state) {
+            state.manageStatus.whenOrNull(
+              loading: () => EasyLoading.show(),
+              data: (dynamic data) {
+                EasyLoading.dismiss();
+                if (data is String && data.isNotEmpty) {
+                  showSnackBar(message: data, type: SnackBarType.SUCCESS);
+                }
+              },
+              error: (Exception error) {
+                EasyLoading.dismiss();
+                showSnackBar(
+                  message: error.toString().replaceAll('Exception: ', ''),
+                  type: SnackBarType.ERROR,
+                );
+              },
             );
           },
-        );
-      },
-      builder: (BuildContext context, MembershipState state) {
-        final MembershipCubit cubit = context.read<MembershipCubit>();
-        final MembershipStateData membership = state.membership;
-        final MembershipConfig config = state.config;
-        final bool hasCarePass = cubit.hasCarePassAccess;
-        final String renewalText = membership.nextRenewalAt != null
-            ? AppLocale.formatDate(
-                membership.nextRenewalAt!,
-                'd MMM yyyy',
-                context: context,
-              )
-            : AppLocale.tr(
-                context,
-                LocaleKeys.monthlyBillingCycle,
-                'Monthly billing cycle',
-              );
+          builder: (BuildContext context, MembershipState state) {
+            final MembershipCubit cubit = context.read<MembershipCubit>();
+            final MembershipStateData membership = state.membership;
+            final MembershipConfig config = state.config;
+            final bool hasCarePass = cubit.hasCarePassAccess;
+            final String renewalText = membership.nextRenewalAt != null
+                ? AppLocale.formatDate(
+                    membership.nextRenewalAt!,
+                    'd MMM yyyy',
+                    context: context,
+                  )
+                : AppLocale.tr(
+                    context,
+                    LocaleKeys.monthlyBillingCycle,
+                    'Monthly billing cycle',
+                  );
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFFEF8F4),
-          body: SafeArea(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
-              children: <Widget>[
-                Row(
+            return Scaffold(
+              backgroundColor: const Color(0xFFFEF8F4),
+              body: SafeArea(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 28.h),
                   children: <Widget>[
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(24.r),
-                        onTap: () {
-                          if (Navigator.of(context).canPop()) {
-                            Navigator.of(context).pop();
-                          } else {
-                            GoRouter.maybeOf(context)?.go(RoutePaths.base);
-                          }
-                        },
-                        child: Container(
-                          width: 40.w,
-                          height: 40.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFFF0E9E2)),
-                          ),
-                          child: Icon(
-                            Icons.arrow_back_rounded,
-                            color: darkBlue,
-                            size: 20.sp,
+                    Row(
+                      children: <Widget>[
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(24.r),
+                            onTap: () {
+                              if (Navigator.of(context).canPop()) {
+                                Navigator.of(context).pop();
+                              } else {
+                                GoRouter.maybeOf(context)?.go(RoutePaths.base);
+                              }
+                            },
+                            child: Container(
+                              width: 40.w,
+                              height: 40.w,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFFF0E9E2),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.arrow_back_rounded,
+                                color: darkBlue,
+                                size: 20.sp,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        const Spacer(),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 6.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: hasCarePass
+                                ? lightGreenColor
+                                : membership.isPlusActive
+                                ? const Color(0xFFF3F2FF)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(18.r),
+                            border: Border.all(color: const Color(0xFFEBE4DC)),
+                          ),
+                          child:
+                              (hasCarePass
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys.clinicCarePassActiveBadge,
+                                          'Clinic Care Pass active',
+                                        )
+                                      : membership.isPlusActive
+                                      ? AppLocale.tr(
+                                          context,
+                                          LocaleKeys.lovingBrainPlusName,
+                                          'LovingBrain Plus',
+                                        )
+                                      : AppLocale.tr(
+                                          context,
+                                          LocaleKeys.freePlanBadge,
+                                          'Free plan',
+                                        ))
+                                  .appText(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: hasCarePass
+                                        ? greenColor
+                                        : membership.isPlusActive
+                                        ? secondaryColor
+                                        : darkBlue,
+                                  ),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 6.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: hasCarePass
-                            ? lightGreenColor
-                            : membership.isPlusActive
-                            ? const Color(0xFFF3F2FF)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(18.r),
-                        border: Border.all(color: const Color(0xFFEBE4DC)),
-                      ),
-                      child:
-                          (hasCarePass
-                                  ? AppLocale.tr(
-                                      context,
-                                      LocaleKeys.clinicCarePassActiveBadge,
-                                      'Clinic Care Pass active',
-                                    )
-                                  : membership.isPlusActive
-                                  ? AppLocale.tr(
-                                      context,
-                                      LocaleKeys.lovingBrainPlusName,
-                                      'LovingBrain Plus',
-                                    )
-                                  : AppLocale.tr(
-                                      context,
-                                      LocaleKeys.freePlanBadge,
-                                      'Free plan',
-                                    ))
-                              .appText(
-                                fontSize: 12,
+                    16.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.yourMembershipTitle,
+                      'Your membership',
+                    ).appText(
+                      fontSize: 30,
+                      fraunces: true,
+                      color: darkBlue,
+                      textAlign: TextAlign.start,
+                      height: 1.12,
+                    ),
+                    4.spaceH,
+                    AppLocale.tr(
+                      context,
+                      LocaleKeys.clearPlanBenefitsSubtitle,
+                      'Clear plan benefits with zero surprise charges.',
+                    ).appText(
+                      fontSize: 13.5,
+                      color: greyColor6,
+                      textAlign: TextAlign.start,
+                    ),
+                    18.spaceH,
+                    if (hasCarePass) ...<Widget>[
+                      _buildCarePassCard(context, cubit.clinicName),
+                      16.spaceH,
+                    ],
+                    _buildPlusPlanCard(
+                      context: context,
+                      cubit: cubit,
+                      membership: membership,
+                      config: config,
+                      hasCarePass: hasCarePass,
+                      renewalText: renewalText,
+                    ),
+                    16.spaceH,
+                    if (PilotFeatureFlags
+                            .instance
+                            .enableRestTogetherRecommendations ||
+                        membership.restTogetherEnrolled) ...<Widget>[
+                      _buildRestTogetherCard(context, membership, config),
+                      16.spaceH,
+                    ],
+                    if (PilotFeatureFlags
+                        .instance
+                        .enablePaidSubscriptions) ...<Widget>[
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => cubit.restorePurchases(),
+                          icon: Icon(
+                            Icons.refresh_rounded,
+                            size: 18.sp,
+                            color: secondaryColor,
+                          ),
+                          label:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.restorePurchasesBtn,
+                                'Restore purchases',
+                              ).appText(
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
-                                color: hasCarePass
-                                    ? greenColor
-                                    : membership.isPlusActive
-                                    ? secondaryColor
-                                    : darkBlue,
+                                color: secondaryColor,
                               ),
-                    ),
+                        ),
+                      ),
+                      12.spaceH,
+                    ],
+                    _buildAlwaysFreeCard(context),
                   ],
                 ),
-                16.spaceH,
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.yourMembershipTitle,
-                  'Your membership',
-                ).appText(
-                  fontSize: 30,
-                  fraunces: true,
-                  color: darkBlue,
-                  textAlign: TextAlign.start,
-                  height: 1.12,
-                ),
-                4.spaceH,
-                AppLocale.tr(
-                  context,
-                  LocaleKeys.clearPlanBenefitsSubtitle,
-                  'Clear plan benefits with zero surprise charges.',
-                ).appText(
-                  fontSize: 13.5,
-                  color: greyColor6,
-                  textAlign: TextAlign.start,
-                ),
-                18.spaceH,
-                if (hasCarePass) ...<Widget>[
-                  _buildCarePassCard(context, cubit.clinicName),
-                  16.spaceH,
-                ],
-                _buildPlusPlanCard(
-                  context: context,
-                  cubit: cubit,
-                  membership: membership,
-                  config: config,
-                  hasCarePass: hasCarePass,
-                  renewalText: renewalText,
-                ),
-                16.spaceH,
-                if (PilotFeatureFlags
-                        .instance
-                        .enableRestTogetherRecommendations ||
-                    membership.restTogetherEnrolled) ...<Widget>[
-                  _buildRestTogetherCard(context, membership, config),
-                  16.spaceH,
-                ],
-                _buildAlwaysFreeCard(context),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );

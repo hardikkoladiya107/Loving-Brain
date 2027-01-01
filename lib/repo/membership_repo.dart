@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:loving_brain/content/programs_and_expert_content.dart';
 import 'package:loving_brain/core/app_locale.dart';
@@ -29,8 +30,11 @@ class MembershipRepo {
   static const String _restTogetherChecklistPrefix = 'lb_rest_together_days_';
   static const String _brainyDailyCountPrefix = 'lb_brainy_used_';
 
-  PaymentProvider _paymentProvider = const StubExternalPaymentProvider();
+  PaymentProvider? _customPaymentProvider;
   bool _checkoutInFlight = false;
+
+  PaymentProvider get _effectivePaymentProvider =>
+      _customPaymentProvider ?? PaymentProviderHub.instance.provider;
 
   String _uidScope() {
     final String uid = (preferences.getUserModel()?.uid ?? '').trim();
@@ -51,8 +55,8 @@ class MembershipRepo {
     return '$_brainyDailyCountPrefix${_uidScope()}_${now.year}-$m-$d';
   }
 
-  void setPaymentProvider(PaymentProvider provider) {
-    _paymentProvider = provider;
+  void setPaymentProvider(PaymentProvider? provider) {
+    _customPaymentProvider = provider;
   }
 
   MembershipStateData loadState() {
@@ -220,25 +224,67 @@ class MembershipRepo {
 
     _checkoutInFlight = true;
     try {
-      final PaymentCheckoutResult result = await _paymentProvider.startCheckout(
-        PaymentCheckoutRequest(
-          itemId: kind == CheckoutItemKind.plusSubscription
-              ? 'lovingbrain_plus_monthly'
-              : 'rest_together_21d',
-          title: kind == CheckoutItemKind.plusSubscription
-              ? AppLocale.trStatic(
-                  LocaleKeys.lovingBrainPlusMonthlyTitle,
-                  'LovingBrain Plus Monthly',
-                )
-              : AppLocale.trStatic(
-                  LocaleKeys.restTogether21DayTitle,
-                  'Rest Together (21-day mentor-led program)',
-                ),
-          amount: kind == CheckoutItemKind.plusSubscription
-              ? config.plusMonthlyPriceInr.toDouble()
-              : config.restTogetherPriceInr.toDouble(),
-        ),
-      );
+      final String uid = _uidScope();
+      final bool useServerPayments =
+          Firebase.apps.isNotEmpty &&
+          uid != 'guest' &&
+          preferences.getUserModel()?.uid != null &&
+          preferences.getUserModel()!.uid!.trim().isNotEmpty;
+      final String itemId = kind == CheckoutItemKind.plusSubscription
+          ? 'lovingbrain_plus_monthly'
+          : 'rest_together_21d';
+      String orderId = '';
+      if (useServerPayments) {
+        try {
+          final HttpsCallableResult<dynamic> orderRes = await FirebaseFunctions
+              .instance
+              .httpsCallable('createPaymentOrder')
+              .call(<String, dynamic>{'itemId': itemId})
+              .timeout(const Duration(seconds: 6));
+          if (orderRes.data is Map) {
+            orderId =
+                (orderRes.data as Map)['orderId']?.toString().trim() ?? '';
+          }
+        } on FirebaseFunctionsException catch (fe) {
+          if (fe.code == 'failed-precondition' ||
+              fe.code == 'permission-denied' ||
+              fe.code == 'invalid-argument' ||
+              fe.code == 'unauthenticated') {
+            return ApiResultStatus<MembershipStateData>.error(
+              error: Exception(
+                fe.message ??
+                    AppLocale.trStatic(
+                      LocaleKeys.unableToCompleteCheckoutSafe,
+                      'Unable to complete checkout. Please retry safely.',
+                    ),
+              ),
+            );
+          }
+        } catch (_) {
+          // Offline or unconfigured callable degrades safely below.
+        }
+      }
+
+      final PaymentCheckoutResult result = await _effectivePaymentProvider
+          .startCheckout(
+            PaymentCheckoutRequest(
+              itemId: itemId,
+              uid: uid == 'guest' ? '' : uid,
+              orderId: orderId,
+              title: kind == CheckoutItemKind.plusSubscription
+                  ? AppLocale.trStatic(
+                      LocaleKeys.lovingBrainPlusMonthlyTitle,
+                      'LovingBrain Plus Monthly',
+                    )
+                  : AppLocale.trStatic(
+                      LocaleKeys.restTogether21DayTitle,
+                      'Rest Together (21-day mentor-led program)',
+                    ),
+              amount: kind == CheckoutItemKind.plusSubscription
+                  ? config.plusMonthlyPriceInr.toDouble()
+                  : config.restTogetherPriceInr.toDouble(),
+            ),
+          );
 
       final String status = result.paymentStatus.trim().toLowerCase();
       if (!result.succeeded ||
@@ -257,22 +303,87 @@ class MembershipRepo {
         );
       }
 
+      String verifiedReceiptId = result.referenceId;
+      DateTime? serverNextRenewalAt;
+      DateTime? serverEnrolledAt;
+      int serverAmount = kind == CheckoutItemKind.plusSubscription
+          ? config.plusMonthlyPriceInr
+          : config.restTogetherPriceInr;
+
+      if (useServerPayments) {
+        try {
+          final HttpsCallableResult<dynamic> verifyRes = await FirebaseFunctions
+              .instance
+              .httpsCallable('verifyPaymentAndActivate')
+              .call(<String, dynamic>{
+                'itemId': itemId,
+                'orderId': result.orderId.isNotEmpty ? result.orderId : orderId,
+                'receiptId': result.referenceId,
+                'gateway': result.gateway,
+                'gatewayOrderId': result.orderId.isNotEmpty
+                    ? result.orderId
+                    : orderId,
+                'gatewayPaymentId': result.paymentId.isNotEmpty
+                    ? result.paymentId
+                    : result.referenceId,
+                'gatewaySignature': result.signature,
+                'purchaseToken': result.purchaseToken,
+              })
+              .timeout(const Duration(seconds: 8));
+          if (verifyRes.data is Map) {
+            final Map<String, dynamic> vMap = Map<String, dynamic>.from(
+              verifyRes.data as Map,
+            );
+            final String rId = vMap['receiptId']?.toString().trim() ?? '';
+            if (rId.isNotEmpty) {
+              verifiedReceiptId = rId;
+            }
+            if (vMap['amount'] is num) {
+              serverAmount = (vMap['amount'] as num).toInt();
+            }
+            serverNextRenewalAt = DateTime.tryParse(
+              vMap['nextRenewalAt']?.toString() ?? '',
+            );
+            serverEnrolledAt = DateTime.tryParse(
+              vMap['enrolledAt']?.toString() ?? '',
+            );
+          }
+        } on FirebaseFunctionsException catch (fe) {
+          if (fe.code == 'failed-precondition' ||
+              fe.code == 'permission-denied' ||
+              fe.code == 'invalid-argument' ||
+              fe.code == 'unauthenticated') {
+            return ApiResultStatus<MembershipStateData>.error(
+              error: Exception(
+                fe.message ??
+                    AppLocale.trStatic(
+                      LocaleKeys.paymentDidNotCompleteSafe,
+                      'Payment did not complete. No charge was finalised; please try again.',
+                    ),
+              ),
+            );
+          }
+        } catch (_) {
+          // Non-fatal network interruption after provider completion stays recoverable.
+        }
+      }
+
       final DateTime now = DateTime.now();
       final MembershipStateData nextState;
       if (kind == CheckoutItemKind.plusSubscription) {
         nextState = current.copyWith(
           tier: SubscriptionTier.lovingBrainPlus,
-          nextRenewalAt: _addOneMonthClamped(now),
+          nextRenewalAt: serverNextRenewalAt ?? _addOneMonthClamped(now),
           willCancelAtPeriodEnd: false,
-          lastReceiptId: result.referenceId,
-          plusPaidAmountInr: config.plusMonthlyPriceInr,
+          lastReceiptId: verifiedReceiptId,
+          plusPaidAmountInr: serverAmount,
         );
       } else {
         nextState = current.copyWith(
           restTogetherEnrolled: true,
-          restTogetherEnrolledAt: now,
-          restTogetherReceiptId: result.referenceId,
-          restTogetherPaidAmountInr: config.restTogetherPriceInr,
+          restTogetherEnrolledAt: serverEnrolledAt ?? now,
+          restTogetherReceiptId: verifiedReceiptId,
+          restTogetherPaidAmountInr: serverAmount,
         );
       }
 
@@ -303,6 +414,7 @@ class MembershipRepo {
       willCancelAtPeriodEnd: true,
     );
     await saveState(updated);
+    unawaited(_syncRenewalPreferenceRemote(true));
     return updated;
   }
 
@@ -312,7 +424,123 @@ class MembershipRepo {
       willCancelAtPeriodEnd: false,
     );
     await saveState(updated);
+    unawaited(_syncRenewalPreferenceRemote(false));
     return updated;
+  }
+
+  Future<void> _syncRenewalPreferenceRemote(bool willCancelAtPeriodEnd) async {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
+      return;
+    }
+    try {
+      await FirebaseFunctions.instance
+          .httpsCallable('updatePlusRenewalPreference')
+          .call(<String, dynamic>{
+            'willCancelAtPeriodEnd': willCancelAtPeriodEnd,
+          })
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
+  /// Syncs active LovingBrain Plus & Rest Together entitlements from server records
+  /// so reinstalls or second devices recover paid access cleanly.
+  Future<MembershipStateData> syncEntitlementsFromRemote() async {
+    final MembershipStateData current = loadState();
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty || Firebase.apps.isEmpty) {
+      return current;
+    }
+    try {
+      final HttpsCallableResult<dynamic> res = await FirebaseFunctions.instance
+          .httpsCallable('restoreMembershipEntitlements')
+          .call()
+          .timeout(const Duration(seconds: 5));
+      if (res.data is Map) {
+        final Map<String, dynamic> map = Map<String, dynamic>.from(
+          res.data as Map,
+        );
+        final String tierRaw = map['tier']?.toString() ?? 'free';
+        final SubscriptionTier remoteTier = tierRaw == 'lovingBrainPlus'
+            ? SubscriptionTier.lovingBrainPlus
+            : SubscriptionTier.free;
+        final DateTime? remoteRenewal = DateTime.tryParse(
+          map['nextRenewalAt']?.toString() ?? '',
+        );
+        final bool plusActive =
+            remoteTier == SubscriptionTier.lovingBrainPlus &&
+            (remoteRenewal == null || remoteRenewal.isAfter(DateTime.now()));
+        final bool remoteRest = map['restTogetherEnrolled'] == true;
+        final DateTime? remoteRestAt = DateTime.tryParse(
+          map['restTogetherEnrolledAt']?.toString() ?? '',
+        );
+        final List<int> remoteDays =
+            (map['restTogetherCompletedDays'] as List<dynamic>?)
+                ?.whereType<num>()
+                .map((num e) => e.toInt())
+                .where((int v) => v > 0)
+                .toList() ??
+            const <int>[];
+        final List<int> mergedDays = mergeStepLists(
+          current.restTogetherCompletedDays,
+          remoteDays,
+        );
+
+        final MembershipStateData merged = current.copyWith(
+          tier: plusActive ? SubscriptionTier.lovingBrainPlus : current.tier,
+          nextRenewalAt: plusActive
+              ? (remoteRenewal ?? current.nextRenewalAt)
+              : current.nextRenewalAt,
+          willCancelAtPeriodEnd: plusActive
+              ? (map['willCancelAtPeriodEnd'] == true)
+              : current.willCancelAtPeriodEnd,
+          lastReceiptId:
+              (map['lastReceiptId']?.toString().trim().isNotEmpty ?? false)
+              ? map['lastReceiptId'].toString().trim()
+              : current.lastReceiptId,
+          plusPaidAmountInr:
+              (map['plusPaidAmountInr'] is num &&
+                  (map['plusPaidAmountInr'] as num).toInt() > 0)
+              ? (map['plusPaidAmountInr'] as num).toInt()
+              : current.plusPaidAmountInr,
+          restTogetherEnrolled: current.restTogetherEnrolled || remoteRest,
+          restTogetherEnrolledAt:
+              remoteRestAt ?? current.restTogetherEnrolledAt,
+          restTogetherCompletedDays: mergedDays,
+          restTogetherReceiptId:
+              (map['restTogetherReceiptId']?.toString().trim().isNotEmpty ??
+                  false)
+              ? map['restTogetherReceiptId'].toString().trim()
+              : current.restTogetherReceiptId,
+          restTogetherPaidAmountInr:
+              (map['restTogetherPaidAmountInr'] is num &&
+                  (map['restTogetherPaidAmountInr'] as num).toInt() > 0)
+              ? (map['restTogetherPaidAmountInr'] as num).toInt()
+              : current.restTogetherPaidAmountInr,
+        );
+        await saveState(merged);
+        return merged;
+      }
+    } catch (_) {
+      // Offline or unconfigured environment leaves local state intact.
+    }
+    return current;
+  }
+
+  Future<ApiResultStatus<MembershipStateData>> restorePurchases() async {
+    final String uid = (preferences.getUserModel()?.uid ?? '').trim();
+    if (uid.isEmpty) {
+      return ApiResultStatus<MembershipStateData>.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.pleaseSignInFirst,
+            'Please sign in first.',
+          ),
+        ),
+      );
+    }
+    final MembershipStateData refreshed = await syncEntitlementsFromRemote();
+    return ApiResultStatus<MembershipStateData>.data(data: refreshed);
   }
 
   List<String> loadCompletedLessons(String programId) {

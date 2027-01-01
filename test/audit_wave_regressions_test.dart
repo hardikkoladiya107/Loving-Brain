@@ -44,6 +44,7 @@ import 'package:loving_brain/ui/family_timeline/bloc/family_timeline_cubit.dart'
 import 'package:loving_brain/ui/journey/sheets/milestone_observation_sheet.dart';
 import 'package:loving_brain/ui/membership/bloc/membership_cubit.dart';
 import 'package:loving_brain/ui/membership/checkout_screen.dart';
+import 'package:loving_brain/ui/membership/membership_screen.dart';
 import 'package:loving_brain/ui/membership/payment_success_screen.dart';
 import 'package:loving_brain/ui/my_experts/bloc/my_experts_cubit.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
@@ -748,7 +749,104 @@ void main() {
         brainyCubit.close();
       },
     );
+
+    test(
+      'PaymentProviderHub and gateway proof fields wire into MembershipRepo and restorePurchases',
+      () async {
+        final _GatewayProofProvider fakeGateway = _GatewayProofProvider();
+        PaymentProviderHub.instance.setProvider(fakeGateway);
+        MembershipRepo.instance.setPaymentProvider(null);
+        addTearDown(() {
+          PaymentProviderHub.instance.reset();
+          MembershipRepo.instance.setPaymentProvider(
+            const StubExternalPaymentProvider(),
+          );
+        });
+
+        final ApiResultStatus<MembershipStateData> res = await MembershipRepo
+            .instance
+            .completePurchase(kind: CheckoutItemKind.plusSubscription);
+        expect(res, isA<Data<MembershipStateData>>());
+        expect(fakeGateway.lastRequest?.uid, equals('parent_a'));
+        expect(
+          fakeGateway.lastRequest?.itemId,
+          equals('lovingbrain_plus_monthly'),
+        );
+        expect(
+          MembershipRepo.instance.loadState().lastReceiptId,
+          equals('pay_gateway_99'),
+        );
+
+        final ApiResultStatus<MembershipStateData> restored =
+            await MembershipRepo.instance.restorePurchases();
+        expect(restored, isA<Data<MembershipStateData>>());
+        expect(
+          (restored as Data<MembershipStateData>).data.isPlusActive,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'MembershipScreen updates reactively when admin enables paid subscriptions and shows Restore purchases',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(430, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(430, 932),
+            builder: (BuildContext _, Widget? _) => MaterialApp(
+              home: BlocProvider<MembershipCubit>(
+                create: (BuildContext _) => MembershipCubit(),
+                child: const MembershipScreen(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Restore purchases', skipOffstage: false),
+          findsNothing,
+        );
+
+        PilotFeatureFlags.instance.configure(paidSubscriptions: true);
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.text('Restore purchases'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Restore purchases'), findsOneWidget);
+        PilotFeatureFlags.instance.resetToPilotDefaults();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      },
+    );
   });
+}
+
+class _GatewayProofProvider implements PaymentProvider {
+  PaymentCheckoutRequest? lastRequest;
+
+  @override
+  Future<PaymentCheckoutResult> startCheckout(
+    PaymentCheckoutRequest request,
+  ) async {
+    lastRequest = request;
+    return const PaymentCheckoutResult(
+      succeeded: true,
+      paymentStatus: 'paid',
+      referenceId: 'pay_gateway_99',
+      gateway: 'razorpay',
+      orderId: 'ord_test_1',
+      paymentId: 'pay_gateway_99',
+      signature: 'sig_hmac_abc',
+    );
+  }
 }
 
 class _CountingSlowPaymentProvider implements PaymentProvider {

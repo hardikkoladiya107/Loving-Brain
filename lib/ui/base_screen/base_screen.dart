@@ -36,9 +36,12 @@ class BaseScreen extends StatefulWidget {
 }
 
 class _BaseScreenState extends State<BaseScreen> {
+  bool? _lastShowPrograms;
+
   @override
   void initState() {
     super.initState();
+    _lastShowPrograms = PilotFeatureFlags.instance.enableProgramsTab;
     WidgetsBinding.instance.addPostFrameCallback((Duration timeStamp) {
       context.read<BaseCubit>().init();
       _consumePendingPartnerCode();
@@ -98,6 +101,27 @@ class _BaseScreenState extends State<BaseScreen> {
       valueListenable: PilotFeatureFlags.instance.changes,
       builder: (BuildContext context, int _, Widget? _) {
         final bool showPrograms = PilotFeatureFlags.instance.enableProgramsTab;
+        if (_lastShowPrograms != null && _lastShowPrograms != showPrograms) {
+          final bool wasPrograms = _lastShowPrograms!;
+          _lastShowPrograms = showPrograms;
+          final BaseCubit baseCubit = context.read<BaseCubit>();
+          final int currentIdx = baseCubit.state.bottomNavigationIndex;
+          if (!wasPrograms && showPrograms && currentIdx == 2) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                context.read<BaseCubit>().changeProps(bottomNavigationIndex: 3);
+              }
+            });
+          } else if (wasPrograms && !showPrograms && currentIdx == 3) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                context.read<BaseCubit>().changeProps(bottomNavigationIndex: 2);
+              }
+            });
+          }
+        } else {
+          _lastShowPrograms = showPrograms;
+        }
         final List<Widget> tabPages = showPrograms
             ? const <Widget>[
                 TodayScreen(),

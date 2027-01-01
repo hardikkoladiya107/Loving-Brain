@@ -1258,6 +1258,7 @@ async function createExpertBooking(db, params) {
     amount = 0,
     currency = "INR",
     paymentStatus = "external_checkout",
+    paymentRef = "",
     notes = "",
   } = params;
   if (!specialistId || !category) {
@@ -1325,14 +1326,38 @@ async function createExpertBooking(db, params) {
     }
   }
 
-  const normalizedPaymentStatus = VALID_PAYMENT_STATUSES.has(
+  let normalizedPaymentStatus = VALID_PAYMENT_STATUSES.has(
       String(paymentStatus || "").toLowerCase(),
   ) ?
     String(paymentStatus).toLowerCase() :
     "external_checkout";
+
+  const cleanPaymentRef = String(paymentRef || "").trim();
+  let paymentVerified = false;
+  if (cleanPaymentRef) {
+    const receiptSnap = await db
+        .collection(PAYMENT_RECEIPTS_COL)
+        .doc(cleanPaymentRef)
+        .get();
+    if (receiptSnap.exists) {
+      const rData = receiptSnap.data() || {};
+      if (rData.family_id && rData.family_id !== uid) {
+        throw new HttpsError(
+            "permission-denied",
+            "Payment reference belongs to another account.",
+        );
+      }
+      if (rData.status === "paid" || rData.verified === true) {
+        paymentVerified = true;
+        normalizedPaymentStatus = "paid";
+      }
+    }
+  }
+
   const effectiveStatus =
-    normalizedPaymentStatus === "paid" &&
-    process.env.REQUIRE_VERIFIED_PAYMENT === "false" ?
+    paymentVerified ||
+    (normalizedPaymentStatus === "paid" &&
+      process.env.REQUIRE_VERIFIED_PAYMENT === "false") ?
       "confirmed" :
       "requested";
 
@@ -1362,6 +1387,7 @@ async function createExpertBooking(db, params) {
     commission_rate: commissionRate,
     commission_amount: commissionAmount,
     payment_status: normalizedPaymentStatus,
+    ...(cleanPaymentRef ? {payment_reference: cleanPaymentRef} : {}),
     status: effectiveStatus,
     notes: String(notes || ""),
     created_at: admin.firestore.Timestamp.fromDate(now),

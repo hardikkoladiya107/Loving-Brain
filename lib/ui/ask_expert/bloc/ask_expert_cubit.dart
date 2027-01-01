@@ -52,6 +52,7 @@ class AskExpertCubit extends Cubit<AskExpertState> {
       loadStatus: const ApiResultStatus.data(data: true),
     );
 
+    await MembershipRepo.instance.syncEntitlementsFromRemote();
     final List<ExpertQuestionItem> synced = await AskExpertRepo.instance
         .syncQuestionsFromRemote();
     if (isClosed) {

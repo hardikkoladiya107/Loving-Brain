@@ -63,7 +63,14 @@ class CarePartnerRepo {
   factory CarePartnerRepo() => _instance;
   static CarePartnerRepo get instance => _instance;
 
-  final PaymentProvider _paymentProvider = const StubExternalPaymentProvider();
+  PaymentProvider? _customPaymentProvider;
+
+  PaymentProvider get _effectivePaymentProvider =>
+      _customPaymentProvider ?? PaymentProviderHub.instance.provider;
+
+  void setPaymentProvider(PaymentProvider? provider) {
+    _customPaymentProvider = provider;
+  }
 
   FirebaseFunctions get _functions => FirebaseFunctions.instance;
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -879,10 +886,11 @@ class CarePartnerRepo {
       CarePartnerAnalytics.personalPassClicked,
     );
     try {
-      final PaymentCheckoutResult checkout = await _paymentProvider
+      final PaymentCheckoutResult checkout = await _effectivePaymentProvider
           .startCheckout(
             PaymentCheckoutRequest(
               itemId: 'personal_care_pass_$durationDays',
+              uid: uid,
               title: AppLocale.trStatic(
                 LocaleKeys.personalCarePassLabel,
                 'Personal Care Pass',
@@ -895,15 +903,34 @@ class CarePartnerRepo {
           error: Exception(checkout.message),
         );
       }
-      final HttpsCallableResult<dynamic> res = await _functions
-          .httpsCallable('activatePersonalCarePass')
-          .call(<String, dynamic>{
-            'paymentRef': checkout.referenceId,
-            'durationDays': durationDays,
-          });
-      final Map<String, dynamic> data = Map<String, dynamic>.from(
-        res.data as Map,
-      );
+      Map<String, dynamic> data;
+      if (checkout.gateway != 'stub' &&
+          (checkout.signature.isNotEmpty ||
+              checkout.purchaseToken.isNotEmpty)) {
+        final HttpsCallableResult<dynamic> res = await _functions
+            .httpsCallable('verifyPaymentAndActivate')
+            .call(<String, dynamic>{
+              'itemId': 'personal_care_pass_$durationDays',
+              'orderId': checkout.orderId,
+              'receiptId': checkout.referenceId,
+              'gateway': checkout.gateway,
+              'gatewayOrderId': checkout.orderId,
+              'gatewayPaymentId': checkout.paymentId.isNotEmpty
+                  ? checkout.paymentId
+                  : checkout.referenceId,
+              'gatewaySignature': checkout.signature,
+              'purchaseToken': checkout.purchaseToken,
+            });
+        data = Map<String, dynamic>.from(res.data as Map);
+      } else {
+        final HttpsCallableResult<dynamic> res = await _functions
+            .httpsCallable('activatePersonalCarePass')
+            .call(<String, dynamic>{
+              'paymentRef': checkout.referenceId,
+              'durationDays': durationDays,
+            });
+        data = Map<String, dynamic>.from(res.data as Map);
+      }
       final CarePassModel pass = CarePassModel.fromMap(
         Map<String, dynamic>.from(data['carePass'] as Map),
         id: uid,
@@ -1347,10 +1374,12 @@ class CarePartnerRepo {
       },
     );
     try {
-      final PaymentCheckoutResult payment = await _paymentProvider
+      final String uid = _currentUid();
+      final PaymentCheckoutResult payment = await _effectivePaymentProvider
           .startCheckout(
             PaymentCheckoutRequest(
               itemId: specialistId,
+              uid: uid,
               title: AppLocale.trStatic(
                 LocaleKeys.categoryWithSpecialist,
                 '$category with $specialistName',
@@ -1391,14 +1420,41 @@ class CarePartnerRepo {
             'amount': amount,
             'currency': currency,
             'paymentStatus': payment.paymentStatus,
+            'paymentRef': payment.referenceId,
             'notes': notes,
           });
       final Map<String, dynamic> data = Map<String, dynamic>.from(
         res.data as Map,
       );
-      final ExpertBookingModel booking = ExpertBookingModel.fromMap(
-        Map<String, dynamic>.from(data['booking'] as Map),
+      final Map<String, dynamic> bookingMap = Map<String, dynamic>.from(
+        data['booking'] as Map,
       );
+      ExpertBookingModel booking = ExpertBookingModel.fromMap(bookingMap);
+      if (payment.gateway != 'stub' &&
+          (payment.signature.isNotEmpty || payment.purchaseToken.isNotEmpty)) {
+        try {
+          await _functions
+              .httpsCallable('verifyPaymentAndActivate')
+              .call(<String, dynamic>{
+                'itemId': 'expert_booking',
+                'bookingId': booking.bookingId,
+                'orderId': payment.orderId,
+                'receiptId': payment.referenceId,
+                'gateway': payment.gateway,
+                'gatewayOrderId': payment.orderId,
+                'gatewayPaymentId': payment.paymentId.isNotEmpty
+                    ? payment.paymentId
+                    : payment.referenceId,
+                'gatewaySignature': payment.signature,
+                'purchaseToken': payment.purchaseToken,
+              });
+          bookingMap['payment_status'] = 'paid';
+          bookingMap['status'] = 'confirmed';
+          booking = ExpertBookingModel.fromMap(bookingMap);
+        } catch (_) {
+          // Webhook verification can still promote pending booking asynchronously.
+        }
+      }
       if (booking.paymentStatus == 'paid') {
         await CarePartnerAnalytics.instance.logEvent(
           CarePartnerAnalytics.expertBookingPaid,

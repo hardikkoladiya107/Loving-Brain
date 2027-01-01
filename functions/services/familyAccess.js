@@ -1340,6 +1340,8 @@ async function deleteMyAccount(db, uid) {
     ["pre_opd_briefs", "family_id"],
     ["optional_child_vaccines", "family_id"],
     ["expert_bookings", "family_id"],
+    ["payment_orders", "family_id"],
+    ["payment_receipts", "family_id"],
     ["expert_questions", "uid"],
     ["expert_questions", "user_id"],
     ["pilot_satisfaction_responses", "family_id"],
