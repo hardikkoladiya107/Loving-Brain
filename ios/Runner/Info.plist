@@ -51,6 +51,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>GIDClientID</key>
 	<string>779880600850-3fmj2q4ngfmm84vfb3rinnqclk9us4it.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>779880600850-18h1ttsrfpsj0r4l8vk5qehdujoedn9c.apps.googleusercontent.com</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
