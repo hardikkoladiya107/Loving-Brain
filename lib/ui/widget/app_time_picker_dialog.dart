@@ -220,6 +220,9 @@ class _AppTimePickerDialogState extends State<AppTimePickerDialog> {
     final double dx = localPosition.dx - center.dx;
     final double dy = localPosition.dy - center.dy;
     final double distance = math.sqrt(dx * dx + dy * dy);
+    if (distance < 8.w) {
+      return;
+    }
     final double rawAngle = math.atan2(dy, dx) + math.pi / 2;
     final double twoPi = 2 * math.pi;
     final double normalizedAngle = ((rawAngle % twoPi) + twoPi) % twoPi;
@@ -402,8 +405,8 @@ class _AppTimePickerDialogState extends State<AppTimePickerDialog> {
                   IconButton(
                     key: const ValueKey<String>('app_time_picker_mode_toggle'),
                     tooltip: _isInputMode
-                        ? localizations.timePickerDialModeAnnouncement
-                        : localizations.timePickerInputModeAnnouncement,
+                        ? localizations.timePickerDialHelpText
+                        : localizations.timePickerInputHelpText,
                     onPressed: _toggleEntryMode,
                     icon: Icon(
                       _isInputMode

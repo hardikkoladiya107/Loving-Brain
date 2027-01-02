@@ -18,6 +18,7 @@ const {
   generateOtpCode,
   hashOtp,
   createSalt,
+  evaluateOtpAttempt,
 } = helpers;
 
 /**
@@ -478,6 +479,7 @@ module.exports = {
   generateOtpCode,
   hashOtp,
   createSalt,
+  evaluateOtpAttempt,
   findUserDocByEmail,
   findUserDocByPhone,
   resolveUidForEmail,

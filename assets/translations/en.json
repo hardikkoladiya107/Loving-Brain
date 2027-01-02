@@ -3594,5 +3594,9 @@
   "restorePurchasesBtn": "Restore purchases",
   "restorePurchasesSuccessToast": "Purchases restored from your account.",
   "noPreviousPurchasesFoundToast": "No active purchases found on this account.",
-  "milestonesTopicLabel": "Milestones"
+  "milestonesTopicLabel": "Milestones",
+  "verificationServiceUnavailableError": "Verification service is temporarily unavailable. Please try again.",
+  "deleteFeedingEntryTitle": "Delete feeding entry?",
+  "deleteFeedingEntryConfirmDesc": "Are you sure you want to delete this feeding entry? This action cannot be undone.",
+  "unableDeleteFeedingError": "Unable to delete feeding entry. Please try again."
 }

@@ -3594,5 +3594,9 @@
   "restorePurchasesBtn": "खरीदारी पुनर्स्थापित करें",
   "restorePurchasesSuccessToast": "आपके खाते से खरीदारी पुनर्स्थापित हो गई।",
   "noPreviousPurchasesFoundToast": "इस खाते पर कोई सक्रिय खरीदारी नहीं मिली।",
-  "milestonesTopicLabel": "माइलस्टोन्स"
+  "milestonesTopicLabel": "माइलस्टोन्स",
+  "verificationServiceUnavailableError": "सत्यापन सेवा अस्थायी रूप से अनुपलब्ध है। कृपया पुनः प्रयास करें।",
+  "deleteFeedingEntryTitle": "फ़ीडिंग प्रविष्टि हटाएं?",
+  "deleteFeedingEntryConfirmDesc": "क्या आप वाकई इस फ़ीडिंग प्रविष्टि को हटाना चाहते हैं? यह क्रिया पूर्ववत नहीं की जा सकती।",
+  "unableDeleteFeedingError": "फ़ीडिंग प्रविष्टि हटाने में असमर्थ। कृपया पुनः प्रयास करें।"
 }

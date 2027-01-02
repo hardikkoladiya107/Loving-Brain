@@ -1013,28 +1013,40 @@ class TodayLogRepo {
     required String childId,
     required FeedingLogModel log,
   }) async {
-    try {
-      if (childId.trim().isEmpty) {
-        return ApiResultStatus.error(
-          error: Exception(
-            AppLocale.trStatic(
-              LocaleKeys.pleaseSelectChildFirst,
-              'Please select a child profile first.',
-            ),
+    if (childId.trim().isEmpty) {
+      return ApiResultStatus.error(
+        error: Exception(
+          AppLocale.trStatic(
+            LocaleKeys.pleaseSelectChildFirst,
+            'Please select a child profile first.',
           ),
-        );
-      }
-      final FeedingLogModel enriched = log.caregiverName.trim().isEmpty
-          ? log.copyWith(caregiverName: resolveCaregiverLabel())
-          : log;
+        ),
+      );
+    }
+    final FeedingLogModel enriched = log.caregiverName.trim().isEmpty
+        ? log.copyWith(caregiverName: resolveCaregiverLabel())
+        : log;
+    String? docId;
+    try {
+      docId = _childrenCollection
+          .doc(childId)
+          .collection('feeding_logs')
+          .doc()
+          .id;
+    } catch (_) {}
 
+    try {
       if (await _isOffline()) {
         await OfflineSyncRepo.instance.queuePendingUpdate(
           PendingLocalUpdateModel.create(
-            clientUpdateId: 'feeding_${DateTime.now().millisecondsSinceEpoch}',
+            clientUpdateId:
+                'feeding_${docId ?? DateTime.now().millisecondsSinceEpoch}',
             updateType: 'feeding',
             timestamp: enriched.timestamp.toIso8601String(),
-            payload: enriched.toMap(),
+            payload: <String, dynamic>{
+              ...enriched.toMap(),
+              if (docId != null) '__docId': docId,
+            },
             childId: childId,
           ),
         );
@@ -1042,51 +1054,63 @@ class TodayLogRepo {
       }
 
       final DocumentReference<Map<String, dynamic>> docRef =
-          await _childrenCollection
-              .doc(childId)
-              .collection('feeding_logs')
-              .add(enriched.toMap())
-              .timeout(const Duration(seconds: 4));
+          (docId != null && docId.isNotEmpty)
+          ? _childrenCollection
+                .doc(childId)
+                .collection('feeding_logs')
+                .doc(docId)
+          : _childrenCollection.doc(childId).collection('feeding_logs').doc();
+      docId = docRef.id;
+      await docRef.set(enriched.toMap()).timeout(const Duration(seconds: 6));
 
-      final String detail = enriched.formatDetailSummary();
-      await _childrenCollection
-          .doc(childId)
-          .collection('events')
-          .add(<String, dynamic>{
-            'type': 'feeding_log',
-            'timestamp': Timestamp.fromDate(enriched.timestamp.toUtc()),
-            'title': enriched.displayTitle,
-            'subtitle': detail.isNotEmpty
-                ? AppLocale.trStatic(
-                    LocaleKeys.detailAddedByCaregiver,
-                    '$detail · Added by ${enriched.caregiverName}',
-                    namedArgs: <String, String>{
-                      'detail': detail,
-                      'name': enriched.caregiverName,
-                    },
-                  )
-                : AppLocale.trStatic(
-                    LocaleKeys.addedByCaregiver,
-                    'Added by ${enriched.caregiverName}',
-                    namedArgs: <String, String>{'name': enriched.caregiverName},
-                  ),
-            if (enriched.caregiverName.isNotEmpty)
-              'authorName': enriched.caregiverName,
-            'createdAt': FieldValue.serverTimestamp(),
-            'userId': enriched.userId,
-            'childId': childId,
-            'feedingLogId': docRef.id,
-          })
-          .timeout(const Duration(seconds: 4));
+      try {
+        final String detail = enriched.formatDetailSummary();
+        await _childrenCollection
+            .doc(childId)
+            .collection('events')
+            .doc('feeding_$docId')
+            .set(<String, dynamic>{
+              'type': 'feeding_log',
+              'timestamp': Timestamp.fromDate(enriched.timestamp.toUtc()),
+              'title': enriched.displayTitle,
+              'subtitle': detail.isNotEmpty
+                  ? AppLocale.trStatic(
+                      LocaleKeys.detailAddedByCaregiver,
+                      '$detail · Added by ${enriched.caregiverName}',
+                      namedArgs: <String, String>{
+                        'detail': detail,
+                        'name': enriched.caregiverName,
+                      },
+                    )
+                  : AppLocale.trStatic(
+                      LocaleKeys.addedByCaregiver,
+                      'Added by ${enriched.caregiverName}',
+                      namedArgs: <String, String>{
+                        'name': enriched.caregiverName,
+                      },
+                    ),
+              if (enriched.caregiverName.isNotEmpty)
+                'authorName': enriched.caregiverName,
+              'createdAt': FieldValue.serverTimestamp(),
+              'userId': enriched.userId,
+              'childId': childId,
+              'feedingLogId': docId,
+            })
+            .timeout(const Duration(seconds: 4));
+      } catch (_) {}
 
-      return ApiResultStatus.data(data: docRef.id);
+      return ApiResultStatus.data(data: docId);
     } catch (e) {
       await OfflineSyncRepo.instance.queuePendingUpdate(
         PendingLocalUpdateModel.create(
-          clientUpdateId: 'feeding_${DateTime.now().millisecondsSinceEpoch}',
+          clientUpdateId:
+              'feeding_${docId ?? DateTime.now().millisecondsSinceEpoch}',
           updateType: 'feeding',
-          timestamp: DateTime.now().toIso8601String(),
-          payload: log.toMap(),
+          timestamp: enriched.timestamp.toIso8601String(),
+          payload: <String, dynamic>{
+            ...enriched.toMap(),
+            if (docId != null) '__docId': docId,
+          },
           childId: childId,
         ),
       );
@@ -1183,13 +1207,26 @@ class TodayLogRepo {
         ),
       );
     }
+    await OfflineSyncRepo.instance.removeQueuedFeedingUpdatesForLog(logId);
+    if (await _isOffline()) {
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId: 'feeding_delete_$logId',
+          updateType: 'feeding_delete',
+          timestamp: DateTime.now().toIso8601String(),
+          payload: <String, dynamic>{'__logId': logId},
+          childId: childId,
+        ),
+      );
+      return const ApiResultStatus<bool>.data(data: true);
+    }
     try {
       await _childrenCollection
           .doc(childId)
           .collection('feeding_logs')
           .doc(logId)
           .delete()
-          .timeout(const Duration(seconds: 4));
+          .timeout(const Duration(seconds: 6));
       await _syncMirroredEvent(
         childId: childId,
         refField: 'feedingLogId',
@@ -1198,7 +1235,20 @@ class TodayLogRepo {
       );
       return const ApiResultStatus<bool>.data(data: true);
     } catch (e) {
-      return ApiResultStatus.error(error: Exception(e.toString()));
+      final String msg = e.toString().toLowerCase();
+      if (msg.contains('permission-denied') || msg.contains('no-app')) {
+        return ApiResultStatus.error(error: Exception(e.toString()));
+      }
+      await OfflineSyncRepo.instance.queuePendingUpdate(
+        PendingLocalUpdateModel.create(
+          clientUpdateId: 'feeding_delete_$logId',
+          updateType: 'feeding_delete',
+          timestamp: DateTime.now().toIso8601String(),
+          payload: <String, dynamic>{'__logId': logId},
+          childId: childId,
+        ),
+      );
+      return const ApiResultStatus<bool>.data(data: true);
     }
   }
 

@@ -636,6 +636,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                 height: 50.h,
                 backgroundColor: const Color(0xFF4F467A),
                 borderColor: const Color(0xFF4F467A),
+                isLoading: _isSaving,
                 title: _isSaving
                     ? AppLocale.tr(
                         context,
@@ -647,7 +648,7 @@ class _AddFeedingSheetState extends State<_AddFeedingSheet> {
                         LocaleKeys.saveFeedingBtn,
                         'Save feeding',
                       ),
-                onTap: _save,
+                onTap: _isSaving ? null : _save,
               ),
             ],
           ),

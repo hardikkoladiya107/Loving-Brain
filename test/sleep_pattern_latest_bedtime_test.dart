@@ -63,9 +63,7 @@ void main() {
         expect(cubit.state.earliestBedtime, equals('7:30 PM'));
         expect(cubit.state.latestBedtime, equals('8:30 PM'));
         expect(
-          cubit.state.recordedSleepLogs
-              .map((SleepLogModel l) => l.id)
-              .toList(),
+          cubit.state.recordedSleepLogs.map((SleepLogModel l) => l.id).toList(),
           equals(<String?>['jan1', 'dec31', 'dec30']),
         );
 

@@ -320,7 +320,8 @@ class OtpCubit extends Cubit<OtpState> {
             lower.contains('timeout') ||
             lower.contains('unavailable') ||
             lower.contains('connection') ||
-            lower.contains('quota');
+            lower.contains('quota') ||
+            lower.contains('internal');
 
         if (isSystemOrExpiredError && rawErr.isNotEmpty) {
           changeProps(

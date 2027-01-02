@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
@@ -91,7 +92,7 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
 
     final ApiResultStatus<List<SleepLogModel>> result = await TodayLogRepo
         .instance
-        .getRecentSleepLogs(childId, limit: 20);
+        .getRecentSleepLogs(childId, limit: 30);
     if (result is Data<List<SleepLogModel>>) {
       sleepLogs = result.data;
     }
@@ -103,6 +104,7 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
   void applyLoadedSleepLogs({
     required String childName,
     required List<SleepLogModel> sleepLogs,
+    @visibleForTesting DateTime? now,
   }) {
     if (sleepLogs.isEmpty) {
       changeProps(
@@ -131,8 +133,18 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
       return;
     }
 
-    final DateTime weekAgo = DateTime.now().subtract(const Duration(days: 7));
-    final List<SleepLogModel> weeklyLogs = sleepLogs
+    final DateTime currentNow = now ?? DateTime.now();
+    final List<SleepLogModel> sortedLogs = List<SleepLogModel>.from(sleepLogs)
+      ..sort((SleepLogModel a, SleepLogModel b) {
+        final int bedCmp = b.bedTime.compareTo(a.bedTime);
+        if (bedCmp != 0) {
+          return bedCmp;
+        }
+        return b.wakeTime.compareTo(a.wakeTime);
+      });
+
+    final DateTime weekAgo = currentNow.subtract(const Duration(days: 7));
+    final List<SleepLogModel> weeklyLogs = sortedLogs
         .where((SleepLogModel log) => log.bedTime.isAfter(weekAgo))
         .toList();
 
@@ -144,7 +156,7 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
     final List<({SleepLogModel log, int normalizedMinutes})> nightBedtimes =
         <({SleepLogModel log, int normalizedMinutes})>[];
 
-    for (final SleepLogModel log in sleepLogs.take(7)) {
+    for (final SleepLogModel log in sortedLogs.take(7)) {
       if (!log.isStillSleeping) {
         final int mins =
             log.durationMinutes ??
@@ -180,19 +192,22 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
     int spreadMinutes = 0;
 
     if (nightBedtimes.isNotEmpty) {
-      nightBedtimes.sort(
-        (
-          ({SleepLogModel log, int normalizedMinutes}) a,
-          ({SleepLogModel log, int normalizedMinutes}) b,
-        ) => a.normalizedMinutes.compareTo(b.normalizedMinutes),
-      );
-      final SleepLogModel earliestLog = nightBedtimes.first.log;
-      final SleepLogModel latestLog = nightBedtimes.last.log;
+      final List<({SleepLogModel log, int normalizedMinutes})> byClock =
+          List<({SleepLogModel log, int normalizedMinutes})>.from(nightBedtimes)
+            ..sort(
+              (
+                ({SleepLogModel log, int normalizedMinutes}) a,
+                ({SleepLogModel log, int normalizedMinutes}) b,
+              ) => a.normalizedMinutes.compareTo(b.normalizedMinutes),
+            );
+      final SleepLogModel earliestLog = byClock.first.log;
+      // Latest bedtime shows the most recent night sleep (nearest to now),
+      // regardless of when older missed entries were backfilled.
+      final SleepLogModel latestLog = nightBedtimes.first.log;
       earliest = AppLocale.formatDate(earliestLog.bedTime, 'h:mm a');
       latest = AppLocale.formatDate(latestLog.bedTime, 'h:mm a');
       spreadMinutes =
-          nightBedtimes.last.normalizedMinutes -
-          nightBedtimes.first.normalizedMinutes;
+          byClock.last.normalizedMinutes - byClock.first.normalizedMinutes;
       if (nightBedtimes.length >= 2) {
         if (spreadMinutes <= 30) {
           spreadSummary = AppLocale.trStatic(
@@ -275,7 +290,7 @@ class SleepPatternCubit extends Cubit<SleepPatternState> {
       patternDetail: detail,
       dailySleepHours: dailyHours,
       hasData: true,
-      recordedSleepLogs: sleepLogs,
+      recordedSleepLogs: sortedLogs,
       nightsLoggedThisWeek: distinctNightDays.length,
       earliestBedtime: earliest,
       latestBedtime: latest,

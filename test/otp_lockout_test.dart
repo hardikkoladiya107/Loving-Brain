@@ -1,4 +1,6 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loving_brain/repo/auth_repo.dart';
 import 'package:loving_brain/ui/auth/otp/bloc/otp_cubit.dart';
 
 void main() {
@@ -39,5 +41,33 @@ void main() {
       expect(cubit.state.otpCode, equals('1234'));
       cubit.close();
     });
+
+    test(
+      'maps raw INTERNAL Cloud Functions errors without leaking internal code',
+      () {
+        final FirebaseFunctionsException internalEx =
+            FirebaseFunctionsException(message: 'INTERNAL', code: 'internal');
+        final String mapped = AuthRepo.instance.friendlyOtpFunctionError(
+          internalEx,
+          fallback: 'Invalid OTP',
+        );
+        expect(
+          mapped,
+          equals(
+            'Verification service is temporarily unavailable. Please try again.',
+          ),
+        );
+
+        final FirebaseFunctionsException otpEx = FirebaseFunctionsException(
+          message: 'OTP has expired.',
+          code: 'permission-denied',
+        );
+        final String passedThrough = AuthRepo.instance.friendlyOtpFunctionError(
+          otpEx,
+          fallback: 'Invalid OTP',
+        );
+        expect(passedThrough, equals('OTP has expired.'));
+      },
+    );
   });
 }

@@ -84,9 +84,24 @@ class OfflineSyncRepo {
     PendingLocalUpdateModel update,
   ) async {
     try {
-      _inMemoryQueue.removeWhere(
-        (PendingLocalUpdateModel item) => item.id == update.id,
-      );
+      if (_inMemoryQueue.isEmpty) {
+        await loadPersistedQueue();
+      }
+      final String? docId = update.payload['__docId']?.toString().trim();
+      _inMemoryQueue.removeWhere((PendingLocalUpdateModel item) {
+        if (item.id == update.id) {
+          return true;
+        }
+        if (docId != null &&
+            docId.isNotEmpty &&
+            item.type.toLowerCase() == update.type.toLowerCase()) {
+          final String? existingDocId = item.payload['__docId']
+              ?.toString()
+              .trim();
+          return existingDocId == docId;
+        }
+        return false;
+      });
       _inMemoryQueue.add(update);
       await _persistQueue();
       return const ApiResultStatus.data(data: true);
@@ -97,9 +112,34 @@ class OfflineSyncRepo {
 
   /// Removes a synced or discarded update by ID
   Future<void> removePendingUpdate(String updateId) async {
+    if (_inMemoryQueue.isEmpty) {
+      await loadPersistedQueue();
+    }
     _inMemoryQueue.removeWhere(
-      (PendingLocalUpdateModel item) => item.id == updateId,
+      (PendingLocalUpdateModel item) =>
+          item.id == updateId || item.clientUpdateId == updateId,
     );
+    await _persistQueue();
+  }
+
+  /// Removes queued feeding create/edit operations associated with [logId].
+  Future<void> removeQueuedFeedingUpdatesForLog(String logId) async {
+    final String trimmed = logId.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    if (_inMemoryQueue.isEmpty) {
+      await loadPersistedQueue();
+    }
+    _inMemoryQueue.removeWhere((PendingLocalUpdateModel item) {
+      final String typeLower = item.type.toLowerCase();
+      if (typeLower != 'feeding' && typeLower != 'feeding_edit') {
+        return false;
+      }
+      final String? docId = item.payload['__docId']?.toString().trim();
+      final String? editId = item.payload['__logId']?.toString().trim();
+      return docId == trimmed || editId == trimmed || item.id == trimmed;
+    });
     await _persistQueue();
   }
 
@@ -112,12 +152,24 @@ class OfflineSyncRepo {
       await loadPersistedQueue();
     }
     final int idx = _inMemoryQueue.indexWhere(
-      (PendingLocalUpdateModel item) => item.clientUpdateId == clientUpdateId,
+      (PendingLocalUpdateModel item) =>
+          item.clientUpdateId == clientUpdateId || item.id == clientUpdateId,
     );
     if (idx < 0) {
       return false;
     }
-    _inMemoryQueue[idx] = _inMemoryQueue[idx].copyWith(payload: payload);
+    final String? existingDocId = _inMemoryQueue[idx].payload['__docId']
+        ?.toString()
+        .trim();
+    final Map<String, dynamic> mergedPayload = Map<String, dynamic>.from(
+      sanitizeForJson(payload) as Map,
+    );
+    if (existingDocId != null &&
+        existingDocId.isNotEmpty &&
+        !mergedPayload.containsKey('__docId')) {
+      mergedPayload['__docId'] = existingDocId;
+    }
+    _inMemoryQueue[idx] = _inMemoryQueue[idx].copyWith(payload: mergedPayload);
     await _persistQueue();
     return true;
   }
@@ -534,6 +586,10 @@ class OfflineSyncRepo {
             case 'feeding':
               final Map<String, dynamic> firestorePayload =
                   Map<String, dynamic>.from(item.payload);
+              final String? queuedDocId = firestorePayload
+                  .remove('__docId')
+                  ?.toString()
+                  .trim();
               if (firestorePayload['timestamp'] is String) {
                 firestorePayload['timestamp'] = Timestamp.fromDate(
                   DateTime.tryParse(
@@ -544,12 +600,15 @@ class OfflineSyncRepo {
               }
               firestorePayload['createdAt'] = FieldValue.serverTimestamp();
 
+              final CollectionReference<Map<String, dynamic>> feedingCol =
+                  childrenCollection.doc(childId).collection('feeding_logs');
               final DocumentReference<Map<String, dynamic>> feedRef =
-                  await childrenCollection
-                      .doc(childId)
-                      .collection('feeding_logs')
-                      .add(firestorePayload)
-                      .timeout(const Duration(seconds: 6));
+                  (queuedDocId != null && queuedDocId.isNotEmpty)
+                  ? feedingCol.doc(queuedDocId)
+                  : feedingCol.doc();
+              await feedRef
+                  .set(firestorePayload)
+                  .timeout(const Duration(seconds: 6));
 
               final FeedingLogModel parsed = FeedingLogModel.fromMap(
                 item.payload,
@@ -559,34 +618,37 @@ class OfflineSyncRepo {
                   : TodayLogRepo.instance.resolveCaregiverLabel();
               final String detail = parsed.formatDetailSummary();
 
-              await childrenCollection
-                  .doc(childId)
-                  .collection('events')
-                  .add(<String, dynamic>{
-                    'type': 'feeding_log',
-                    'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
-                    'title': parsed.displayTitle,
-                    'subtitle': detail.isNotEmpty
-                        ? AppLocale.trStatic(
-                            LocaleKeys.detailAddedByCaregiver,
-                            '$detail · Added by $caregiver',
-                            namedArgs: <String, String>{
-                              'detail': detail,
-                              'name': caregiver,
-                            },
-                          )
-                        : AppLocale.trStatic(
-                            LocaleKeys.addedByCaregiver,
-                            'Added by $caregiver',
-                            namedArgs: <String, String>{'name': caregiver},
-                          ),
-                    if (caregiver.isNotEmpty) 'authorName': caregiver,
-                    'createdAt': FieldValue.serverTimestamp(),
-                    'userId': currentUid,
-                    'childId': childId,
-                    'feedingLogId': feedRef.id,
-                  })
-                  .timeout(const Duration(seconds: 6));
+              try {
+                await childrenCollection
+                    .doc(childId)
+                    .collection('events')
+                    .doc('feeding_${feedRef.id}')
+                    .set(<String, dynamic>{
+                      'type': 'feeding_log',
+                      'timestamp': Timestamp.fromDate(item.timestamp.toUtc()),
+                      'title': parsed.displayTitle,
+                      'subtitle': detail.isNotEmpty
+                          ? AppLocale.trStatic(
+                              LocaleKeys.detailAddedByCaregiver,
+                              '$detail · Added by $caregiver',
+                              namedArgs: <String, String>{
+                                'detail': detail,
+                                'name': caregiver,
+                              },
+                            )
+                          : AppLocale.trStatic(
+                              LocaleKeys.addedByCaregiver,
+                              'Added by $caregiver',
+                              namedArgs: <String, String>{'name': caregiver},
+                            ),
+                      if (caregiver.isNotEmpty) 'authorName': caregiver,
+                      'createdAt': FieldValue.serverTimestamp(),
+                      'userId': currentUid,
+                      'childId': childId,
+                      'feedingLogId': feedRef.id,
+                    })
+                    .timeout(const Duration(seconds: 6));
+              } catch (_) {}
               success = true;
               break;
 
@@ -764,6 +826,32 @@ class OfflineSyncRepo {
                   logId: logId,
                   log: model,
                 );
+              }
+              success = true;
+              break;
+
+            case 'feeding_delete':
+              final String? logId = item.payload['__logId']?.toString().trim();
+              if (logId != null && logId.isNotEmpty) {
+                await childrenCollection
+                    .doc(childId)
+                    .collection('feeding_logs')
+                    .doc(logId)
+                    .delete()
+                    .timeout(const Duration(seconds: 6));
+                try {
+                  final QuerySnapshot<Map<String, dynamic>> evSnap =
+                      await childrenCollection
+                          .doc(childId)
+                          .collection('events')
+                          .where('feedingLogId', isEqualTo: logId)
+                          .get()
+                          .timeout(const Duration(seconds: 4));
+                  for (final QueryDocumentSnapshot<Map<String, dynamic>> ev
+                      in evSnap.docs) {
+                    await ev.reference.delete();
+                  }
+                } catch (_) {}
               }
               success = true;
               break;

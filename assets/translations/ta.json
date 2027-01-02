@@ -3594,5 +3594,9 @@
   "restorePurchasesBtn": "வாங்குதல்களை மீட்டெடு",
   "restorePurchasesSuccessToast": "உங்கள் கணக்கிலிருந்து வாங்குதல்கள் மீட்டெடுக்கப்பட்டன.",
   "noPreviousPurchasesFoundToast": "இந்தக் கணக்கில் செயலில் உள்ள வாங்குதல்கள் எதுவும் இல்லை.",
-  "milestonesTopicLabel": "மைல்கற்கள்"
+  "milestonesTopicLabel": "மைல்கற்கள்",
+  "verificationServiceUnavailableError": "சரிபார்ப்பு சேவை தற்காலிகமாக கிடைக்கவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.",
+  "deleteFeedingEntryTitle": "உணவுப் பதிவை நீக்கவா?",
+  "deleteFeedingEntryConfirmDesc": "இந்த உணவுப் பதிவை நிச்சயமாக நீக்க விரும்புகிறீர்களா? இந்தச் செயலைத் திரும்பப் பெற முடியாது.",
+  "unableDeleteFeedingError": "உணவுப் பதிவை நீக்க முடியவில்லை. தயவுசெய்து மீண்டும் முயற்சிக்கவும்."
 }

@@ -15,6 +15,7 @@ import 'package:loving_brain/repo/today_log_repo.dart';
 import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/app_check_tile.dart';
+import 'package:loving_brain/ui/widget/app_time_picker_dialog.dart';
 
 /// Single-popup Add / Edit Sleep sheet matching Mockup 5 Screen 3:
 /// - Toggle between `Nap` and `Night sleep`
@@ -25,6 +26,7 @@ Future<bool> showPhaseBAddSleepSheet(
   BuildContext context, {
   SleepLogModel? existingLog,
   bool defaultIsNap = true,
+  @visibleForTesting DateTime Function()? nowProvider,
 }) async {
   final bool? saved = await showModalBottomSheet<bool>(
     context: context,
@@ -34,6 +36,7 @@ Future<bool> showPhaseBAddSleepSheet(
     builder: (BuildContext sheetContext) => _AddSleepPopupSheet(
       existingLog: existingLog,
       defaultIsNap: defaultIsNap,
+      nowProvider: nowProvider,
     ),
   );
   if (saved == true && context.mounted) {
@@ -45,10 +48,15 @@ Future<bool> showPhaseBAddSleepSheet(
 }
 
 class _AddSleepPopupSheet extends StatefulWidget {
-  const _AddSleepPopupSheet({this.existingLog, required this.defaultIsNap});
+  const _AddSleepPopupSheet({
+    this.existingLog,
+    required this.defaultIsNap,
+    this.nowProvider,
+  });
 
   final SleepLogModel? existingLog;
   final bool defaultIsNap;
+  final DateTime Function()? nowProvider;
 
   @override
   State<_AddSleepPopupSheet> createState() => _AddSleepPopupSheetState();
@@ -64,6 +72,8 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
   bool _isSaving = false;
   String _errorText = '';
 
+  DateTime get _now => (widget.nowProvider ?? DateTime.now)();
+
   @override
   void initState() {
     super.initState();
@@ -72,11 +82,11 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       _isNap = existing.isNap;
       _fellAsleepAt = existing.bedTime;
       _isStillSleeping = existing.isStillSleeping;
-      _wokeUpAt = existing.isStillSleeping ? DateTime.now() : existing.wakeTime;
+      _wokeUpAt = existing.isStillSleeping ? _now : existing.wakeTime;
       _isNightWaking = existing.isNightWaking;
       _sleepQualityIndex = existing.sleepQualityIndex;
     } else {
-      final DateTime now = DateTime.now();
+      final DateTime now = _now;
       _isNap = widget.defaultIsNap;
       _isStillSleeping = false;
       _wokeUpAt = now;
@@ -88,13 +98,14 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
 
   Future<void> _pickDateTime({required bool isStart}) async {
     final DateTime initial = isStart ? _fellAsleepAt : _wokeUpAt;
-    final DateTime now = DateTime.now();
+    final DateTime now = _now;
     final DateTime firstDate = now.subtract(const Duration(days: 30));
     final DateTime? pickedDate = await showDatePicker(
       context: context,
       initialDate: clampPickerDate(initial, firstDate, now),
       firstDate: firstDate,
       lastDate: now,
+      currentDate: now,
       builder: (BuildContext pickerContext, Widget? child) {
         return Theme(
           data: ThemeData.light().copyWith(
@@ -112,37 +123,45 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     if (pickedDate == null || !mounted) {
       return;
     }
-    final TimeOfDay? pickedTime = await showTimePicker(
+    final DateTime nowAfterDate = _now;
+    final TimeOfDay rawInitialTime = TimeOfDay.fromDateTime(initial);
+    final TimeOfDay initialTime =
+        isSelectedDateTimeInFuture(
+          selectedDate: pickedDate,
+          selectedTime: rawInitialTime,
+          now: nowAfterDate,
+        )
+        ? TimeOfDay.fromDateTime(nowAfterDate)
+        : rawInitialTime;
+    final TimeOfDay? pickedTime = await showAppTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-      builder: (BuildContext pickerContext, Widget? child) {
-        return Theme(
-          data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: secondaryColor,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: darkBlue,
+      initialTime: initialTime,
+      selectedDate: pickedDate,
+      nowProvider: widget.nowProvider,
+      futureErrorMessage: isStart
+          ? AppLocale.tr(
+              context,
+              LocaleKeys.fellAsleepFutureError,
+              'Fell asleep time cannot be in the future.',
+            )
+          : AppLocale.tr(
+              context,
+              LocaleKeys.wakeTimeFutureError,
+              'Wake time cannot be in the future.',
             ),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
+      accentColor: secondaryColor,
     );
     if (pickedTime == null || !mounted) {
       return;
     }
-    DateTime updated = DateTime(
+    final DateTime updated = DateTime(
       pickedDate.year,
       pickedDate.month,
       pickedDate.day,
       pickedTime.hour,
       pickedTime.minute,
     );
-    final DateTime latestAllowed = DateTime.now();
-    if (updated.isAfter(latestAllowed)) {
-      updated = latestAllowed;
-    }
+    final DateTime latestAllowed = _now;
     setState(() {
       _errorText = '';
       if (isStart) {
@@ -162,7 +181,7 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
   }
 
   String _formatDateTimeLabel(DateTime dt) {
-    final DateTime now = DateTime.now();
+    final DateTime now = _now;
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTime dateOnly = DateTime(dt.year, dt.month, dt.day);
     final String timeStr = AppLocale.formatDate(dt, 'h:mm a', context: context);
@@ -189,7 +208,7 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
     if (_isSaving) {
       return;
     }
-    final DateTime now = DateTime.now();
+    final DateTime now = _now;
     if (_fellAsleepAt.isAfter(now.add(const Duration(minutes: 1)))) {
       setState(() {
         _errorText = AppLocale.tr(
@@ -279,7 +298,7 @@ class _AddSleepPopupSheetState extends State<_AddSleepPopupSheet> {
       userId: preferences.getUserModel()?.uid,
       caregiverName: TodayLogRepo.instance.resolveCaregiverLabel(),
       childId: childId,
-      createdAt: widget.existingLog?.createdAt ?? DateTime.now(),
+      createdAt: widget.existingLog?.createdAt ?? _now,
     );
 
     final ApiResultStatus<dynamic> result;

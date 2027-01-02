@@ -5,6 +5,7 @@ const {
   verifyAdminHttpRequest,
 } = require("../utils/requestAuth");
 const authIdentity = require("../services/authIdentityHelpers");
+const authIdentityService = require("../services/authIdentity");
 const {deleteMyAccount} = require("../services/familyAccess");
 
 function mockReq(headers = {}) {
@@ -112,7 +113,11 @@ test("evaluateOtpAttempt locks after max failed verification attempts", () => {
     expires_at: Date.now() + 60000,
     attempts: 4,
   };
-  const fifthMiss = authIdentity.evaluateOtpAttempt(stored, "000000", Date.now());
+  const fifthMiss = authIdentityService.evaluateOtpAttempt(
+      stored,
+      "000000",
+      Date.now(),
+  );
   assert.equal(fifthMiss.ok, false);
   assert.equal(fifthMiss.locked, true);
   assert.equal(fifthMiss.reason, "locked");

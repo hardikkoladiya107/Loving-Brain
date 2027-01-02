@@ -7,7 +7,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/model/api_result_status.dart';
@@ -1433,11 +1433,13 @@ class AuthRepo {
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
         error: Exception(
-          e.message ??
-              AppLocale.trStatic(
-                LocaleKeys.failedToSendOtp,
-                'Failed to send OTP',
-              ),
+          friendlyOtpFunctionError(
+            e,
+            fallback: AppLocale.trStatic(
+              LocaleKeys.failedToSendOtp,
+              'Failed to send OTP',
+            ),
+          ),
         ),
       );
     } catch (e) {
@@ -1614,8 +1616,13 @@ class AuthRepo {
     } on FirebaseFunctionsException catch (e) {
       return ApiResultStatus.error(
         error: Exception(
-          e.message ??
-              AppLocale.trStatic(LocaleKeys.invalidOtpError, 'Invalid OTP'),
+          friendlyOtpFunctionError(
+            e,
+            fallback: AppLocale.trStatic(
+              LocaleKeys.invalidOtpError,
+              'Invalid OTP',
+            ),
+          ),
         ),
       );
     } catch (e) {
@@ -1628,6 +1635,25 @@ class AuthRepo {
         ),
       );
     }
+  }
+
+  /// Maps raw Cloud Functions `internal`/`INTERNAL` or `unavailable` errors
+  /// to localized user copy without exposing raw backend codes.
+  @visibleForTesting
+  String friendlyOtpFunctionError(
+    FirebaseFunctionsException error, {
+    required String fallback,
+  }) {
+    final String raw = (error.message ?? '').trim();
+    if (error.code == 'internal' ||
+        error.code == 'unavailable' ||
+        raw.toUpperCase() == 'INTERNAL') {
+      return AppLocale.trStatic(
+        LocaleKeys.verificationServiceUnavailableError,
+        'Verification service is temporarily unavailable. Please try again.',
+      );
+    }
+    return raw.isNotEmpty ? raw : fallback;
   }
 
   // ---------------------------------------------------------------------------

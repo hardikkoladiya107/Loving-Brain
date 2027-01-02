@@ -78,10 +78,12 @@ void main() {
 
         final Rect buttonRect = tester.getRect(myLearningButton);
         final Rect cardRect = tester.getRect(
-          find.ancestor(
-            of: find.text('Guided programs (review pending)'),
-            matching: find.byType(Container),
-          ).first,
+          find
+              .ancestor(
+                of: find.text('Guided programs (review pending)'),
+                matching: find.byType(Container),
+              )
+              .first,
         );
 
         expect(buttonRect.right, closeTo(cardRect.right, 1.0));
@@ -145,10 +147,12 @@ void main() {
         );
         final Rect buttonRect = tester.getRect(myLearningButton);
         final Rect cardRect = tester.getRect(
-          find.ancestor(
-            of: find.text('Guided programs (review pending)'),
-            matching: find.byType(Container),
-          ).first,
+          find
+              .ancestor(
+                of: find.text('Guided programs (review pending)'),
+                matching: find.byType(Container),
+              )
+              .first,
         );
 
         expect(buttonRect.right, closeTo(cardRect.right, 1.0));

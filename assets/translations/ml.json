@@ -3594,5 +3594,9 @@
   "restorePurchasesBtn": "വാങ്ങലുകൾ പുനഃസ്ഥാപിക്കുക",
   "restorePurchasesSuccessToast": "നിങ്ങളുടെ അക്കൗണ്ടിൽ നിന്ന് വാങ്ങലുകൾ പുനഃസ്ഥാപിച്ചു.",
   "noPreviousPurchasesFoundToast": "ഈ അക്കൗണ്ടിൽ സജീവമായ വാങ്ങലുകളൊന്നും കണ്ടെത്തിയില്ല.",
-  "milestonesTopicLabel": "നാഴികക്കല്ലുകൾ"
+  "milestonesTopicLabel": "നാഴികക്കല്ലുകൾ",
+  "verificationServiceUnavailableError": "പരിശോധനാ സേവനം താൽക്കാലികമായി ലഭ്യമല്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+  "deleteFeedingEntryTitle": "ഭക്ഷണ രേഖ ഇല്ലാതാക്കണോ?",
+  "deleteFeedingEntryConfirmDesc": "ഈ ഭക്ഷണ രേഖ ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ? ഈ പ്രവൃത്തി പഴയപടിയാക്കാനാകില്ല.",
+  "unableDeleteFeedingError": "ഭക്ഷണ രേഖ ഇല്ലാതാക്കാൻ കഴിഞ്ഞില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക."
 }

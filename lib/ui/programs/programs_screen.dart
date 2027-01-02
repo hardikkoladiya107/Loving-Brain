@@ -604,132 +604,152 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
     String childName,
     CarePartnerSnapshot? snapshot,
   ) {
-    return Row(
-      children: <Widget>[
-        if (Navigator.of(context).canPop()) ...<Widget>[
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(24.r),
-              onTap: () {
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
-                } else {
-                  GoRouter.maybeOf(context)?.go(RoutePaths.base);
-                }
-              },
-              child: Container(
-                width: 40.w,
-                height: 40.w,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFF0E9E2)),
-                ),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: darkBlue,
-                  size: 20.sp,
-                ),
-              ),
-            ),
-          ),
-          8.spaceW,
-        ],
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: GestureDetector(
-              onTap: () async {
-                await showChildSwitcherSheet(context);
-                if (mounted) {
-                  _refreshHub();
-                }
-              },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: Colors.white,
+    final bool canPop = Navigator.of(context).canPop();
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double backWidth = canPop ? 48.w : 0.0;
+        final double availableForPills =
+            (constraints.maxWidth - backWidth - 8.w).clamp(
+              0.0,
+              double.infinity,
+            );
+        final double maxMyLearningWidth = availableForPills * 0.55;
+
+        return Row(
+          children: <Widget>[
+            if (canPop) ...<Widget>[
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
                   borderRadius: BorderRadius.circular(24.r),
-                  border: Border.all(color: const Color(0xFFF0E9E2)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    CircleAvatar(
-                      radius: 11.r,
-                      backgroundColor: const Color(0xFFF6C65B),
-                      child: Icon(
-                        Icons.person,
-                        size: 13.sp,
-                        color: Colors.white,
-                      ),
+                  onTap: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    } else {
+                      GoRouter.maybeOf(context)?.go(RoutePaths.base);
+                    }
+                  },
+                  child: Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFF0E9E2)),
                     ),
-                    6.spaceW,
-                    Flexible(
-                      child: childName.appText(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: darkBlue,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    child: Icon(
+                      Icons.arrow_back_rounded,
+                      color: darkBlue,
+                      size: 20.sp,
                     ),
-                    4.spaceW,
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 16.sp,
-                      color: greyColor6,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        8.spaceW,
-        Flexible(
-          fit: FlexFit.loose,
-          child: GestureDetector(
-            onTap: () => _showMyLearningSheet(snapshot),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22.r),
-                border: Border.all(color: const Color(0xFFE7DFD7)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Icon(
-                    Icons.auto_stories_outlined,
-                    size: 15.sp,
-                    color: secondaryColor,
                   ),
-                  6.spaceW,
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child:
-                          AppLocale.tr(
-                            context,
-                            LocaleKeys.myLearningTitle,
-                            'My learning',
-                          ).appText(
-                            fontSize: 12.5,
+                ),
+              ),
+              8.spaceW,
+            ],
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: GestureDetector(
+                  onTap: () async {
+                    await showChildSwitcherSheet(context);
+                    if (mounted) {
+                      _refreshHub();
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.w,
+                      vertical: 6.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24.r),
+                      border: Border.all(color: const Color(0xFFF0E9E2)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        CircleAvatar(
+                          radius: 11.r,
+                          backgroundColor: const Color(0xFFF6C65B),
+                          child: Icon(
+                            Icons.person,
+                            size: 13.sp,
+                            color: Colors.white,
+                          ),
+                        ),
+                        6.spaceW,
+                        Flexible(
+                          child: childName.appText(
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: darkBlue,
                             maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
+                        ),
+                        4.spaceW,
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 16.sp,
+                          color: greyColor6,
+                        ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+            8.spaceW,
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxMyLearningWidth),
+              child: GestureDetector(
+                key: const ValueKey<String>('programs_my_learning_button'),
+                onTap: () => _showMyLearningSheet(snapshot),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 8.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22.r),
+                    border: Border.all(color: const Color(0xFFE7DFD7)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(
+                        Icons.auto_stories_outlined,
+                        size: 15.sp,
+                        color: secondaryColor,
+                      ),
+                      6.spaceW,
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child:
+                              AppLocale.tr(
+                                context,
+                                LocaleKeys.myLearningTitle,
+                                'My learning',
+                              ).appText(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: darkBlue,
+                                maxLines: 1,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

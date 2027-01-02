@@ -184,9 +184,24 @@ void main() {
         expect(
           tester
               .widget<TextButton>(
-                find.byKey(
-                  const ValueKey<String>('app_time_picker_ok_button'),
-                ),
+                find.byKey(const ValueKey<String>('app_time_picker_ok_button')),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        // Enter out-of-range hour (99) -> shows invalid time error and disables OK.
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('app_time_picker_hour_field')),
+          '99',
+        );
+        await tester.pumpAndSettle();
+        expect(errorBox, findsOneWidget);
+        expect(find.text('Enter a valid time'), findsOneWidget);
+        expect(
+          tester
+              .widget<TextButton>(
+                find.byKey(const ValueKey<String>('app_time_picker_ok_button')),
               )
               .onPressed,
           isNull,
@@ -210,6 +225,89 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(pickedResult, equals(const TimeOfDay(hour: 9, minute: 25)));
+      },
+    );
+
+    testWidgets(
+      'dial tap to future hour shows error and restricts OK until past hour is tapped',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final DateTime fixedNow = DateTime(2027, 1, 2, 10, 47);
+        TimeOfDay? pickedResult;
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(390, 844),
+            builder: (_, _) => MaterialApp(
+              home: Builder(
+                builder: (BuildContext context) => Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        pickedResult = await showAppTimePicker(
+                          context: context,
+                          initialTime: const TimeOfDay(hour: 10, minute: 15),
+                          selectedDate: DateTime(2027, 1, 2),
+                          nowProvider: () => fixedNow,
+                          use24HourFormat: false,
+                          futureErrorMessage:
+                              'Wake time cannot be in the future.',
+                        );
+                      },
+                      child: const Text('Pick Dial Time'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Pick Dial Time'));
+        await tester.pumpAndSettle();
+
+        final Finder dialFinder = find.byKey(
+          const ValueKey<String>('app_time_picker_dial'),
+        );
+        final Offset dialCenter = tester.getCenter(dialFinder);
+
+        // Tap 11 o'clock on the dial -> 11:15 AM (future relative to 10:47 AM).
+        await tester.tapAt(Offset(dialCenter.dx - 42.5, dialCenter.dy - 73.6));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Wake time cannot be in the future.'), findsOneWidget);
+        expect(
+          tester
+              .widget<TextButton>(
+                find.byKey(const ValueKey<String>('app_time_picker_ok_button')),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        // Tap hour box ('11') to select hour again, then tap 9 o'clock -> 9:15 AM.
+        await tester.tap(find.text('11'));
+        await tester.pumpAndSettle();
+        final Offset updatedDialCenter = tester.getCenter(dialFinder);
+        await tester.tapAt(
+          Offset(updatedDialCenter.dx - 85.0, updatedDialCenter.dy),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('app_time_picker_error_box')),
+          findsNothing,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey<String>('app_time_picker_ok_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(pickedResult, equals(const TimeOfDay(hour: 9, minute: 15)));
       },
     );
 
@@ -326,9 +424,7 @@ void main() {
         expect(
           tester
               .widget<TextButton>(
-                find.byKey(
-                  const ValueKey<String>('app_time_picker_ok_button'),
-                ),
+                find.byKey(const ValueKey<String>('app_time_picker_ok_button')),
               )
               .onPressed,
           isNull,
@@ -372,16 +468,11 @@ void main() {
         await tester.tap(find.text('PM'));
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Wake time cannot be in the future.'),
-          findsOneWidget,
-        );
+        expect(find.text('Wake time cannot be in the future.'), findsOneWidget);
         expect(
           tester
               .widget<TextButton>(
-                find.byKey(
-                  const ValueKey<String>('app_time_picker_ok_button'),
-                ),
+                find.byKey(const ValueKey<String>('app_time_picker_ok_button')),
               )
               .onPressed,
           isNull,

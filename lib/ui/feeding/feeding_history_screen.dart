@@ -3,11 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:loving_brain/core/app_locale.dart';
 import 'package:loving_brain/generated/locale_keys.g.dart';
+import 'package:loving_brain/model/api_result_status.dart';
 import 'package:loving_brain/model/feeding_log_model.dart';
 import 'package:loving_brain/other/app_color.dart';
 import 'package:loving_brain/other/app_extentions.dart';
 import 'package:loving_brain/other/snack_bar.dart';
 import 'package:loving_brain/ui/feeding/sheets/add_feeding_sheet.dart';
+import 'package:loving_brain/ui/today_screen/bloc/today_cubit.dart';
 import 'package:loving_brain/ui/widget/app_button.dart';
 import 'package:loving_brain/ui/widget/phase_b_hub_header.dart';
 
@@ -29,6 +31,131 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<FeedingCubit>().init();
     });
+  }
+
+  Future<void> _confirmAndDelete(
+    BuildContext context,
+    FeedingCubit cubit,
+    FeedingLogModel log,
+  ) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.4),
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28.r),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(24.w, 28.h, 24.w, 24.h),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    width: 56.w,
+                    height: 56.w,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFFEBEE),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      color: const Color(0xFFD84315),
+                      size: 28.sp,
+                    ),
+                  ),
+                  18.spaceH,
+                  AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.deleteFeedingEntryTitle,
+                    'Delete feeding entry?',
+                  ).appText(fontSize: 22, color: greyColor9, fraunces: true),
+                  10.spaceH,
+                  AppLocale.tr(
+                    dialogContext,
+                    LocaleKeys.deleteFeedingEntryConfirmDesc,
+                    'Are you sure you want to delete this feeding entry? This action cannot be undone.',
+                  ).appText(fontSize: 14, color: greyColor, height: 1.4),
+                  24.spaceH,
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: AppButton(
+                          height: 48.h,
+                          padding: EdgeInsets.zero,
+                          title: AppLocale.tr(
+                            dialogContext,
+                            LocaleKeys.cancel,
+                            'Cancel',
+                          ),
+                          backgroundColor: const Color(0xFFF8F5F2),
+                          borderColor: const Color(0xFFE9E2DC),
+                          textColor: greyColor9,
+                          onTap: () => Navigator.of(dialogContext).pop(false),
+                        ),
+                      ),
+                      12.spaceW,
+                      Expanded(
+                        child: AppButton(
+                          height: 48.h,
+                          padding: EdgeInsets.zero,
+                          title: AppLocale.tr(
+                            dialogContext,
+                            LocaleKeys.delete,
+                            'Delete',
+                          ),
+                          backgroundColor: const Color(0xFFD84315),
+                          borderColor: const Color(0xFFD84315),
+                          textColor: Colors.white,
+                          onTap: () => Navigator.of(dialogContext).pop(true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) {
+      return;
+    }
+
+    final bool ok = await cubit.deleteFeedingLog(log);
+    if (!context.mounted) {
+      return;
+    }
+    if (ok) {
+      try {
+        context.read<TodayCubit>().init();
+      } catch (_) {}
+      showSnackBar(
+        message: AppLocale.tr(
+          context,
+          LocaleKeys.entryDeletedToast,
+          'Entry deleted.',
+        ),
+        type: SnackBarType.SUCCESS,
+      );
+    } else {
+      String errMsg = AppLocale.tr(
+        context,
+        LocaleKeys.unableDeleteFeedingError,
+        'Unable to delete feeding entry. Please try again.',
+      );
+      final ApiResultStatus status = cubit.state.saveStatus;
+      if (status is Error<dynamic>) {
+        errMsg = status.error.toString().replaceAll('Exception: ', '');
+      }
+      showSnackBar(message: errMsg, type: SnackBarType.ERROR);
+    }
   }
 
   String _formatDateSelector(DateTime? date) {
@@ -218,23 +345,11 @@ class _FeedingHistoryScreenState extends State<FeedingHistoryScreen> {
                                       context,
                                       existingLog: dayLogs[i],
                                     ),
-                                    onDelete:
-                                        (dayLogs[i].id ?? '').trim().isNotEmpty
-                                        ? () async {
-                                            final bool ok = await cubit
-                                                .deleteFeedingLog(dayLogs[i]);
-                                            if (ok && context.mounted) {
-                                              showSnackBar(
-                                                message: AppLocale.tr(
-                                                  context,
-                                                  LocaleKeys.entryDeletedToast,
-                                                  'Entry deleted.',
-                                                ),
-                                                type: SnackBarType.SUCCESS,
-                                              );
-                                            }
-                                          }
-                                        : null,
+                                    onDelete: () => _confirmAndDelete(
+                                      context,
+                                      cubit,
+                                      dayLogs[i],
+                                    ),
                                   ),
                                   if (i < dayLogs.length - 1)
                                     const Divider(
@@ -435,25 +550,47 @@ class _FeedingHistoryItem extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  GestureDetector(
-                    onTap: onEdit,
-                    child: AppLocale.tr(context, LocaleKeys.edit, 'Edit')
-                        .appText(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: secondaryColor,
-                        ),
+                  IconButton(
+                    key: ValueKey<String>(
+                      'feeding_edit_${log.id ?? log.timestamp.millisecondsSinceEpoch}',
+                    ),
+                    tooltip: AppLocale.tr(context, LocaleKeys.edit, 'Edit'),
+                    onPressed: onEdit,
+                    visualDensity: VisualDensity.compact,
+                    constraints: BoxConstraints(
+                      minWidth: 34.w,
+                      minHeight: 34.w,
+                    ),
+                    padding: EdgeInsets.all(6.r),
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      size: 19.sp,
+                      color: secondaryColor,
+                    ),
                   ),
                   if (onDelete != null) ...<Widget>[
-                    10.spaceW,
-                    GestureDetector(
-                      onTap: onDelete,
-                      child: AppLocale.tr(context, LocaleKeys.delete, 'Delete')
-                          .appText(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFFD94A38),
-                          ),
+                    2.spaceW,
+                    IconButton(
+                      key: ValueKey<String>(
+                        'feeding_delete_${log.id ?? log.timestamp.millisecondsSinceEpoch}',
+                      ),
+                      tooltip: AppLocale.tr(
+                        context,
+                        LocaleKeys.delete,
+                        'Delete',
+                      ),
+                      onPressed: onDelete,
+                      visualDensity: VisualDensity.compact,
+                      constraints: BoxConstraints(
+                        minWidth: 34.w,
+                        minHeight: 34.w,
+                      ),
+                      padding: EdgeInsets.all(6.r),
+                      icon: Icon(
+                        Icons.delete_outline_rounded,
+                        size: 19.sp,
+                        color: const Color(0xFFD84315),
+                      ),
                     ),
                   ],
                 ],

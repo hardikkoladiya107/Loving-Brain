@@ -3858,4 +3858,9 @@ abstract class LocaleKeys {
   static const restorePurchasesSuccessToast = 'restorePurchasesSuccessToast';
   static const noPreviousPurchasesFoundToast = 'noPreviousPurchasesFoundToast';
   static const milestonesTopicLabel = 'milestonesTopicLabel';
+  static const verificationServiceUnavailableError =
+      'verificationServiceUnavailableError';
+  static const deleteFeedingEntryTitle = 'deleteFeedingEntryTitle';
+  static const deleteFeedingEntryConfirmDesc = 'deleteFeedingEntryConfirmDesc';
+  static const unableDeleteFeedingError = 'unableDeleteFeedingError';
 }
